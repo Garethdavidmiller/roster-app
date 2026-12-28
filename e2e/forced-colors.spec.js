@@ -477,7 +477,7 @@ async function ink(loc) {
 // were bare words (measured: 0 px of edge each). And every Usage and App Speed bar is a background or a gradient, so
 // the theme left blank tracks — "By page" had nothing to compare. The page's first forced-colours rule (v28.82) sat
 // before the `border: 0` it answered and never applied, which is why this reads PIXELS: a rule can be present,
-// correct and beaten. operations-reports.css → "WINDOWS HIGH CONTRAST" has the recipe.
+// correct and beaten.
 
 /** Operations as the admin, every card open, with something in each. @param {import('@playwright/test').Page} page */
 async function opsEveryCardOpen(page) {

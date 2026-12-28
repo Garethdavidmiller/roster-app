@@ -135,7 +135,7 @@ const UNCHECKED = 'couldn’t check';
 
 /**
  * Wire the strip. `container` stays EMPTY until an item exists or every item has reported zero (`allClear`), and an empty
- * one takes no room (operations-reports.css). Never `hidden`: a live region put on the page with its words already in it
+ * one takes no room (operations.css). Never `hidden`: a live region put on the page with its words already in it
  * is not read out, and the first item is the one that matters.
  * @param {{container: HTMLElement|null, onJump?: (hash: string) => void}} cfg
  * @returns {{report: (id: string, count: number, extra?: {truncated?: boolean}) => void, withdraw: (id: string) => void, unchecked: (id: string) => void}}

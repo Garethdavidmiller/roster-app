@@ -9,14 +9,13 @@
    and move rules between them only as whole blocks. Not `@import`: that fetches the parts one after another. */
 
 /* ══ SATIN — Admin's own rules ══
- * They open the page's first part: after the card pages' shared recipe (the end of shared-cards.css), before every rule
+ * They open the page's first part: after the shared files, before every rule
  * below and in admin-bulk … admin-staged.css. Screen only: Admin prints a note, under the shared masthead
  * (print-masthead.js).
  */
 @media screen {
-    /* Beside the rail (Satin's shared layer, the end of shared-cards.css: from 1200px), Admin's bars stand under the
-       page, not over the rail (the Satin review, 13 Dec 2026). Here since the shared layer's move (2.10), first, so it
-       keeps its place: after the shared rules, before every rule of Admin's own; nothing between styles these. */
+    /* Beside the rail (shared-nav.css: from 1200px), Admin's bars stand under the page, not over the rail (the Satin
+       review, 13 Dec 2026). */
     @media (min-width: 1200px) {
         body.sp-rail:has(> #navPanel) #stagedBar, body.sp-rail:has(> #navPanel) #alConfirmBar { left: calc(var(--rail-w) + 40px); right: 24px; }
         /* …and what they hold starts and ends where a card's own words do: 16px inside the page, which stops growing at --sub-page-max-width

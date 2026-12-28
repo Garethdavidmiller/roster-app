@@ -3,7 +3,7 @@
    paycalc.css's header names all 9 and says why their order is the cascade. */
 
 /* ══ SATIN — the Pay Calculator's own rules ══
- * Straight after paycalc-fields.css, on top of the card pages' shared recipe (the end of shared-cards.css). The pay
+ * Straight after paycalc-fields.css, on top of the card pages' shared recipe (shared-cards.css). The pay
  * estimate on paper is paycalc-paper.css's.
  */
 @media screen {

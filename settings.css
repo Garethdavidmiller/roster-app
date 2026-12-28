@@ -1,5 +1,5 @@
 /* settings.css — what Settings has and the other card pages do not. The masthead, the sheet, the folded headers, the
-   forms and the pop-ups are the card recipe's (the end of shared-cards.css). */
+   forms and the pop-ups are the shared files'. */
 
 body { font-size: var(--type-body); color: var(--text-dark); }
 
@@ -7,7 +7,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
    column of cards, from 1024px the desktop band and two columns. */
 .app { max-width: var(--sub-page-max-width); }
 
-/* ── CARD ── the card's look is the shared card recipe's (the end of shared-cards.css); the page keeps only the clip. */
+/* ── CARD ── the card's look is the shared card recipe's (shared-cards.css); the page keeps only the clip. */
 .card { overflow: hidden; }
 
 /* The page's colour, indigo: the About badge and any chosen control all
@@ -190,7 +190,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 }
 
 /* ══ SATIN — Settings' own rules ══
-   On top of the card recipe (the end of shared-cards.css). Last in the file. Screen only: a printout keeps the page's
+   On top of the card recipe (shared-cards.css). Last in the file. Screen only: a printout keeps the page's
    own print rules. */
 @media screen {
     /* What is Settings' own: THE ANSWER AT THE TOP, a tile in its meaning's tint (orange to finish, green all set,
@@ -344,6 +344,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     /* ON A COMPUTER THE THINGS TO FINISH ARE PILLS TO TAP, in a row after their count: in one line of navy words
        neither the count nor a target stood out. */
     @media (min-width: 1024px) {
+      .settings-summary { align-items: center; }
       .settings-summary[data-tone="todo"] { gap: 8px 16px; padding: 10px 12px 10px 16px; }
       .settings-summary[data-tone="todo"] .settings-summary-items { margin: 0; gap: 8px; }
       .settings-summary-items li + li { border: 0; }

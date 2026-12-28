@@ -94,15 +94,16 @@ that day decides its place.
 
 **One markup, one layer of styling.** Write ordinary app markup with the shared classes below; the stylesheets draw it. A selector is written plainly
 (`.card-header`, never behind a page's class), and a thing is styled in ONE rule: to change how it looks, change that rule, never add a second after
-it. What only one page draws is in that page's own sheet ([PAGES.md](PAGES.md) lists them). What the pages share is in seven:
+it. What only one page draws is in that page's own sheet ([PAGES.md](PAGES.md) lists them). What the pages share is in seven, each thing whole
+in one of them (its look, its states, its larger screens, its paper):
 
 | Sheet | Holds |
 |---|---|
 | `shared.css` | every token: colours, sizes, corners, shadows, times, layers |
-| `shared-cards.css` | **the shared Satin block**: how a card, a section, an act, a note and every pop-up LOOK |
-| `shared-overlays.css` | how a pop-up, a sheet, a dialog, a picker is BUILT and opens |
-| `shared-base.css` | tick boxes, radios, field faults, the keyboard's ring |
-| `shared-header.css` · `shared-nav.css` · `shared-login.css` | the masthead and the kinds of day · the menu · sign-in |
+| `shared-cards.css` | a card, its header, a section, an act, a note, a field, the status strip; the heading on paper |
+| `shared-overlays.css` | every pop-up, sheet, dialog, picker and notice |
+| `shared-base.css` | tick boxes, radios, field faults, the keyboard's ring; a page's tile, the press, the loading sheet |
+| `shared-header.css` · `shared-nav.css` · `shared-login.css` | the masthead and the kinds of day · the menu and its rail · sign-in |
 
 A page's `<body>` says which KIND of page it is, for the few things the two kinds draw differently. Reach for these only
 when a plain class cannot say it; a single page's own exception uses `body[data-app-page="…"]`, which every app page carries.
@@ -161,7 +162,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 
 | Component | Purpose | Use exactly | A good working example |
 |---|---|---|---|
-| **Any pop-up** | a panel over the page | `.lb-overlay` > `.lb-content`, opened with **`createLightbox()`** — focus save and return, Escape, Android Back, the Tab trap, scroll lock. Never a hand-written lifecycle. **Its LOOK is a second step**: a question or a form takes it by wearing `.dialog-lb-content`; anything else joins the shared lists — search `shared-cards.css` for `#travelSheetContent` and put the new panel's id beside it each time | [`calendar-month-jump.js`](../../calendar-month-jump.js) with `#monthJumpOverlay` in [`index.html`](../../index.html) |
+| **Any pop-up** | a panel over the page | `.lb-overlay` > `.lb-content`, opened with **`createLightbox()`** — focus save and return, Escape, Android Back, the Tab trap, scroll lock. Never a hand-written lifecycle. **Its LOOK is a second step**: a question or a form takes it by wearing `.dialog-lb-content`; anything else joins the shared lists — search `shared-overlays.css` for `#travelSheetContent` and put the new panel's id beside it each time | [`calendar-month-jump.js`](../../calendar-month-jump.js) with `#monthJumpOverlay` in [`index.html`](../../index.html) |
 | **A question** | yes / no, one sentence | **`confirmDialog({ title, message, confirmLabel, danger })`** ([`overlay.js`](../../overlay.js)) — builds `.dialog-lb-content`, resolves `true`/`false` | [`settings-email-card.js`](../../settings-email-card.js) → "Remove your work email?" |
 | A question with one option | yes / no and one tick box; `other: { label }` adds a quieter way to do the job, under the buttons | **`confirmWithOption({ …, option: { label, hint } })`** | [`operations-accounts.js`](../../operations-accounts.js) → `giveCode`, words in [`operations-code.js`](../../operations-code.js) |
 | A one-line answer | a name, a label | **`promptDialog({ title, message, defaultValue, maxLength, confirmLabel })`** | no page asks one today; the helper is kept and tested (`overlay.test.mjs`) |
@@ -863,7 +864,7 @@ with the full one, and photograph each** (they join `STATES`, §10). None of the
 
 ### 6.1 Every pop-up is one recipe
 
-It lives in the shared Satin block, and a pop-up has no rules of its own: that is why it cannot drift from its siblings.
+It lives in one list in `shared-overlays.css`, and a pop-up has no rules of its own: that is why it cannot drift from its siblings.
 
 ![A box that answers, then leads on, with each of its parts named](pictures/pop-up.png)
 
@@ -1073,7 +1074,7 @@ finish. The tokens are in `shared.css`; never a literal time or curve.
 - **Move `transform`, `opacity` and colour.** Moving a width, a margin or a `top` makes the phone lay the page out again at every step.
 - **Not in Satin:** figures counting up, rows arriving one after another, a shake for a mistake, anything that loops to be noticed. Today's gold glow runs
   once, and is the only thing allowed to ask for a look.
-- **Reduced motion is already handled** for what shared-cards.css can reach: every movement becomes instant, and `--press-scale` becomes 1. **Two things
+- **Reduced motion is already handled** for what `shared-base.css` can reach: every movement becomes instant, and `--press-scale` becomes 1. **Two things
   are yours**: a scroll from a script (`scrollMotion()` above), and an `animation` that repeats, which needs its own still look in a
   `prefers-reduced-motion` block, or a waiting ring freezes half-turned.
 
@@ -1141,7 +1142,7 @@ Held by `test/welcome-email-parity.test.mjs` → "every colour, size, corner and
   taller than its words need (30px) and gets its reach from an invisible area. A 44px box around 13px words stands a band of white
   above and below them.
 - **A press answers, on everything** (22 Dec 2026): while it is held, a control steps back to 72% — a row, an arrow, a day, a word that is a link —
-  and an act also moves in (`--press-scale`). One rule by what a thing is (`shared-cards.css`, `guide-shell.css` → A PRESS ANSWERS), so a new
+  and an act also moves in (`--press-scale`). One rule by what a thing is (`shared-base.css`, `guide-shell.css` → A PRESS ANSWERS), so a new
   control has it already: never write one a press of its own. The browser's own tap flash is off, so without this a finger is told nothing.
   Held by `e2e/press.spec.js`.
 - **A mouse gets hover**: the thing's own colour a shade deeper (a quiet act 7 → 12%, an arrow 14%: §3.3), never a new one.
@@ -1198,7 +1199,7 @@ FOR is on its first screen.
 | lines that belong together (a heading and its facts, a fact and its act) | 2–12px | — |
 | a note box and the words around it | its own 10px padding on top of the gap above — which is the box, not a gap | `.note-box` |
 | a section's inside | 3px top, 16px sides, 12px foot; one that never folds 4/16/18 | `.card-collapsible-body`; `.card-body` |
-| a pop-up's edge and its content | 20px top, 18px sides and foot | `.dialog-lb-content` (the shared Satin block) |
+| a pop-up's edge and its content | 20px top, 18px sides and foot | `.dialog-lb-content` (`shared-overlays.css`) |
 | a sheet's sides (phone), its handle spanning the same | 20px | `--sheet-pad-x` |
 | the parts of a dialog, and one field and the next | 12px — wrap each label and field in one `<div>` | `.dialog-lb-content { gap: 12px }` (`shared-overlays.css`) |
 | **a label and its field** | **4px** | `label.field-eyebrow` (`shared-cards.css`) |

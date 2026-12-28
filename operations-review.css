@@ -1,5 +1,5 @@
 /* Marylebone Roster — operations-review.css, part 3 of the 6 files operations.css is served as:
-   the roster review's rows and their states (unreadable, set aside, guarded, changed), the form inputs, and the tablet and desktop layouts.
+   the roster review's answers and row states (unreadable, set aside, guarded, changed), then the page's reading measure and its computer columns.
    operations.css's header names all 6 and says why their order is the cascade. */
 
 /* ONE DAY BLOCK FOR EVERY ROW: the choicebox nests the same `.roster-chg-day` the plain rows use, so this rule only
@@ -15,6 +15,7 @@
    roster" onto two lines at ordinary size, so its value sat a line above the label's end. The
    guarded row's "Roster" / "Saved now" share it, so a value starts at the same place on both. */
 .roster-cb-lab, .roster-guard-lab { flex: 0 0 auto; min-width: 7em; white-space: nowrap; }
+.roster-cb-lab { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
 .roster-cv-manual, .roster-cv-pdf { font-size: var(--type-small); font-weight: 600; }
 /* Strikethrough only (the dims note): this is the option the admin may switch TO.
    THE SECOND RULE IS NOT A TIDY-UP: `text-decoration` does not inherit into an atomic inline box,
@@ -45,16 +46,33 @@
 .roster-choice-btn {
     flex: 1 1 auto;
     font-family: inherit;
-    padding: 7px 11px;
+    padding: 4px 11px;
     /* A long choice ("💼 RDW 14:30-22:00") ran into its own border: it wraps instead. */
     cursor: pointer; white-space: normal; text-wrap: balance;
     transition: background var(--dur-med), color var(--dur-med);
+    position: relative;
+    min-height: 32px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--text-mid);
+    font-size: var(--type-label);
+    font-weight: 600;
 }
-/* A chosen answer — Skip included — is Satin's raised paper in its track (the end of operations-reports.css):
-   on a flagged row Skip is the DEFAULT, and a green default reads as "this will be saved" when it means exactly the
-   opposite, so no chosen answer claims an outcome by its colour. A chosen swapped-day answer alone keeps leave's words. */
+.roster-choice-btn::before { content: ''; position: absolute; inset: -7px -1px; }
+/* A chosen answer — Skip included — is the raised paper in its track: on a flagged row Skip is the DEFAULT, and a
+   green default reads as "this will be saved" when it means exactly the opposite, so no chosen answer claims an outcome
+   by its colour. A chosen swapped-day answer alone keeps leave's words. */
+.roster-choice-btn.is-chosen, .roster-choice-btn--skip.is-chosen, .roster-choice-btn[data-swap].is-chosen { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
+.roster-blocked .roster-choice-btn.is-chosen, .roster-blocked .roster-choice-btn--skip.is-chosen, .roster-blocked .roster-choice-btn[data-swap].is-chosen { background: none; box-shadow: none; color: var(--text-mid); font-weight: 600; }
+.roster-choice-btn[data-swap].is-chosen { color: var(--al-text); }
+.roster-choicebox > .roster-choice-btn--enter, .roster-change-unreadable > .roster-choice-btn--enter { justify-self: start; align-self: start; width: fit-content; min-height: 30px; padding: 0 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
 @media (hover: hover) and (pointer: fine) {
     .roster-choice-btn:not(.is-chosen):hover { color: var(--primary-blue); }
+    .roster-choice-btn--enter:not(.is-chosen):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+}
+@media (forced-colors: active) {
+    .roster-choice-btn { border: 1px solid ButtonText; }
 }
 /* The whole member set aside — the same treatment as one row (the dims note, operations-roster.css). axe reports NOTHING
    for a faded row here, so `e2e/axe.spec.js` checks the opacity itself. */
@@ -70,9 +88,8 @@
 }
 /* UNREADABLE — a PDF cell normaliseShift couldn't parse (UNKNOWN|). Surfaced so a garbled real shift isn't
    silently dropped; written only once the admin answers it (roster-entry-control.js). Its row wears the page's one decision
-   colour, as a conflict does, and a skipped, set-aside or refused row recedes onto the sunken surface:
-   both are Satin's rules (the end of operations-reports.css), the set-aside one after the decision one. */
-.review-shift-unreadable { font-size: var(--type-small); font-weight: 600; }
+   colour, as a conflict does, and recedes once skipped, set aside or refused (operations-roster.css). */
+.review-shift-unreadable { font-size: var(--type-small); font-weight: 600; color: var(--orange-text); }
 /* GUARDED — the PDF carried a value the app's rules will not record on that day. NOT amber: this is
    the app working correctly, with no control on it, and a problem colour would send an admin
    hunting for a tick that is deliberately absent. */
@@ -82,7 +99,6 @@
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
-    border-left: 0;
     background: var(--surface-sunken);
 }
 .roster-guard-said { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -126,6 +142,10 @@
 .roster-change-diff .roster-to-val { grid-area: to; }
 .roster-change-diff .roster-remove-note { grid-area: note; }
 .roster-change-diff > .roster-act { grid-area: act; }
+.roster-change-row.roster-change-diff:not(.is-skipped):has(.roster-to-val .shift-badge:not(.badge-rest)) { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+.roster-change-row.roster-change-diff:not(.is-skipped):has(.roster-to-val .badge-rest) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
+.roster-change-diff .roster-day-abbr { color: var(--primary-blue); }
+.roster-change-diff:not(.is-skipped) .roster-act.act-update { background: white; }
 
 /* REMOVE_IMPORT — a stale PDF import whose day now matches base; approving deletes it (no write). */
 .roster-remove-note { font-size: var(--type-badge); color: var(--text-light); }
@@ -143,7 +163,6 @@
     min-height: 44px;
     border: 0;
     border-radius: var(--radius-button);
-    box-shadow: none;
     background: color-mix(in oklab, var(--primary-blue) 7%, white);
     color: var(--primary-blue);
     font-size: var(--type-button);
@@ -152,6 +171,7 @@
 #rosterApplyBtn + .roster-cancel-btn { width: 100%; }
 /* `display: block` above out-ranks `[hidden]`: the Annual Leave sheet's Clear hides until a check shows. */
 .roster-cancel-btn[hidden] { display: none; }
+.roster-cancel-btn--primary { width: 100%; background: var(--primary-blue); color: white; }
 
 /* ── Desktop: 1024px — wrapper columns (as admin.html's col-main/col-side) ──
    Each column is its own flex stack, so a tall card never couples row heights with the other:
@@ -175,14 +195,6 @@
         grid-template-columns: clamp(300px, 36%, 440px) minmax(0, 1fr);
         align-items: start;
     }
-    /* Cap the usage/speed bar charts — a 1fr bar track stretched to ~400px produces long, thin,
-       hard-to-compare pills. ~540px keeps them a scannable length in the wide column. */
-    .usage-bars, .speed-rows { max-width: 540px; }
-    /* …and the App Speed card's OTHER wide pieces share that measure, or the card has two right edges. */
-    .speed-verdict, .speed-legend { max-width: 540px; }
-    .speed-bar--overall { max-width: 512px; }   /* inside its panel, 14px in from each side (operations-reports.css) */
-    /* The Usage card's figure boxes too. */
-    .usage-stats { max-width: 540px; }
 
     /* Wrappers become independent flex stacks placed in the two grid columns. */
     .ops-left-column,

@@ -491,7 +491,7 @@
                e2e/calendar-team-view.spec.js → "the Team View card ends where the month does". */
             @media (min-width: 1024px) {
                 body:not(.sp-rail) .team-table-wrap { max-height: max(calc(100vh - 320px), 50vh); max-height: max(calc(100dvh - 320px), 50dvh); }
-                /* BESIDE THE RAIL the dock stands at the window's foot (shared-cards.css → THE DOCK KEEPS ITS PLACE), not 16px under
+                /* BESIDE THE RAIL the dock stands at the window's foot (index-layouts.css → THE DOCK KEEPS ITS PLACE), not 16px under
                    the card, so the box takes the 13px that went above the dock: 265px, measured, and the card ends the page's own 24px over the dock as the month does. */
                 body.sp-rail .team-table-wrap { max-height: max(calc(100vh - 265px), 50vh); max-height: max(calc(100dvh - 265px), 50dvh); }
             }
@@ -500,4 +500,20 @@
             @media (hover: hover) and (pointer: fine) { .tv-week-nav:hover { background: color-mix(in oklab, var(--primary-blue) 14%, white); color: var(--primary-blue); } }
             body .team-week-center :is(.back-now, .now-line) { min-height: 22px; }   /* a line of its own here, so no taller than its words need */
             .team-week-center .back-now::before { inset: -1px -6px -21px; }
+            @media (min-width: 1024px) {
+                /* Room for every name in full (on a phone a long one ends in "…"). */
+                body.roster-page .team-table tbody th.tv-name-col { font-size: var(--type-body); width: auto; min-width: 72px; white-space: nowrap; }
+            }
+            /* …AND THE WHOLE WEEK FIRST, here too: the rail takes 352px as the letters grow, and at 1280px Saturday ran off the side (27 Dec
+               2026). The days give up their side padding and the names a step of size; under 1260px a name takes what is left, so only the
+               longest end in "…". A tablet does the same (above). */
+            @media (min-width: 1200px) and (max-width: 1319px) {
+                body.sp-rail .team-view-container td.tv-cell:not(.tv-today-col) { padding-inline: 1px; }
+                body.sp-rail.roster-page .team-view-container .team-table tbody th.tv-name-col { font-size: var(--type-small); }
+            }
+            @media (min-width: 1200px) and (max-width: 1259px) {
+                body.sp-rail .team-view-container .team-table:has(tbody th) th.tv-name-col { width: 100%; max-width: 0; }
+            }
+            @media (min-width: 1320px) { body.roster-page .team-table th.tv-name-col { max-width: 200px; } }
+            @media (min-width: 1440px) { body.roster-page .team-table th.tv-name-col { max-width: none; } }
         }

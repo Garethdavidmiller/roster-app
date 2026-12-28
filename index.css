@@ -240,6 +240,9 @@
             body.roster-page .sp-bar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
             body .sp-bar button.travel-btn { --k: var(--indigo); }
             body .sp-bar[hidden] { display: none; }
+            @media (hover: hover) and (pointer: fine) {
+                .sp-bar:not(.sp-selbar--inpage) button:hover { background: var(--on-navy-raised); color: white; }
+            }
         }
 
         /* THE HAND OVER EVERY BUTTON: the bar's five stand outside `.controls`, whose buttons take it there. */
@@ -452,6 +455,9 @@
             .back-now { position: relative; color: var(--primary-blue); cursor: pointer; touch-action: manipulation; }
             .back-now > span { font-size: var(--type-small); }
             .back-now::before { content: ''; position: absolute; inset: -1px -6px -15px; }
+            @media (hover: hover) and (pointer: fine) {
+                .calendar-header button#prevMonth:not([aria-disabled="true"]):hover, .calendar-header button#nextMonth:not([aria-disabled="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
+            }
         }
 
         /* The hand over the month's arrows too. One with nowhere further to go does nothing, and keeps the plain pointer. */
@@ -599,6 +605,12 @@
                drawn line is 11/9 × 1.21 of the mark's size, so 1.5 of it — and the words clear the mark's foot (6px + 2.5 × 9/16
                of the day's em). The shift's own emoji only repeats the word, and goes, as under 360px. */
             @container (max-width: 2.25em) { .calendar-day > .sf-glyph { display: none; } .calendar-day > .sf-corner { top: calc(6px + 1.5em); } .calendar-day:has(> .sf-corner) > .sf-body { margin-top: calc(8px + 1.41em); } }
+            @media (hover: hover) and (pointer: fine) {
+                /* Today answers the pointer as every day does — its edge darkens and it gains a shadow — and keeps its gold ring, the
+                   glow beneath it deepening (owner, 16 Dec 2026; e2e/calendar-desktop.spec.js → CAL9). */
+                .calendar-day.today:not(.other-month):hover { border-color: color-mix(in oklab, var(--k) 80%, var(--primary-blue)); box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 6px 18px var(--gold-glow), 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
+                .calendar-day:not(.other-month):not(.today):not(.selector-blank):hover { border-color: color-mix(in oklab, var(--k) 80%, var(--primary-blue)); box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
+            }
         }
 
         /* PAPER'S CELL: on screen the block above draws the day another way and hides this badge, the time and the markers. */

@@ -283,12 +283,12 @@
             @media (min-width: 1200px) {
                 body.sp-rail:has(> #navPanel) .cal-boot-days span { margin-bottom: 8px; }
             }
-            /* …and a day is the real one's height where the month grows with a tall screen (shared-cards.css, a tablet upright)… */
+            /* …and a day is the real one's height where the month grows with a tall screen (index-layouts.css, a tablet upright)… */
             @media (min-width: 600px) and (max-width: 1023px) and (min-height: 900px) {
                 body:not(.sp-rail) .cal-boot-grid { grid-auto-rows: auto; }
                 body:not(.sp-rail) .cal-boot-cell { min-height: max(70px, calc((100dvh - 440px) / 6)); }
             }
-            /* …and on a computer the real one's shape, 16:10 over an 84px floor (shared-cards.css), not a phone's 70px row. */
+            /* …and on a computer the real one's shape, 16:10 over an 84px floor (index-layouts.css), not a phone's 70px row. */
             @media (min-width: 1024px) {
                 .cal-boot-grid { grid-auto-rows: auto; }
                 .cal-boot-cell { aspect-ratio: 16 / 10; min-height: 84px; min-width: 0; justify-self: stretch; }
@@ -337,6 +337,7 @@
         @media print {
             .cal-lock { display: none !important; }
         }
+        body.roster-page.calendar-locked .sp-bar { display: none; }
 
         /* ── The workspace gate has to BEAT the author display rules ─────────────────────────────
            `hidden` is a UA `display: none` that any author `display` beats (`nav.controls[hidden]` rendered).

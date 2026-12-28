@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * nav-rail.js — the drawer standing as a RAIL: always shown down the left of the page instead of sliding over it, on
- * a wide screen (page-shell.js `railWhenWide`, from RAIL_MIN_WIDTH; the end of shared-cards.css draws it).
+ * a wide screen (page-shell.js `railWhenWide`, from RAIL_MIN_WIDTH; shared-nav.css draws it).
  *
  * Owns: whether the drawer is a rail, and the ROLE that follows. What it looks like is the stylesheet's.
  *

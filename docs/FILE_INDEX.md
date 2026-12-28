@@ -722,7 +722,7 @@ roster-app/
 │   ├── satin-day-kind.test.mjs ← the day sheet's tint is the tapped cell's kind
 │   ├── windows-emoji.test.mjs ← only Windows takes the emoji, and all of it offline
 │   ├── satin-badge-kinds.test.mjs ← every shift kind is dressed by every Satin badge family
-│   ├── satin-admin-rules.test.mjs ← the shared card recipe styles nothing only Admin has
+│   ├── one-layer-parity.test.mjs ← the shared styles and Operations' are drawn once, and hold nothing only Admin has
 │   ├── warm-connections.test.mjs ← connections re-opened while typing
 │   ├── satin-join-fresh.test.mjs ← every stylesheet parses: no prose escaped from a comment
 │   ├── admin-week-head.test.mjs ← the heading on its real markup

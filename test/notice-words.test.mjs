@@ -69,7 +69,7 @@ describe('every notice', () => {
         }
     });
     test('files under a section App Notices has a colour for', () => {
-        const css = read('shared-cards.css');
+        const css = read('shared-nav.css');
         for (const { section } of EVERY.map(n => n.record)) {
             if (section === 'General') continue;   // deliberately neutral
             const mod = SECTION_MODS[section];

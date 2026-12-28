@@ -30,11 +30,11 @@
          recipe's `margin: auto` centres it, as the sign-in card is centred. */
       #unsupportedGradeBanner  { grid-column: 1 / -1; grid-row: 1; }
 
-      /* Both wrappers share row 1; the shorter column simply ends, so the gap falls at its BOTTOM, never
+      /* Both wrappers share row 2, under the page's head; the shorter column simply ends, so the gap falls at its BOTTOM, never
          mid-page. The notes heading the page are the work column's first children (paycalc.html says why):
          they span the work columns, a hidden one takes no gap, and the take-home heads column 3 level. */
       .pc-work {
-        grid-column: 1 / 3; align-self: start;
+        grid-column: 1 / 3; grid-row: 2; align-self: start;
         display: flex; flex-direction: column;
       }
       /* The period band heads the work stack, then Hours (Fill from calendar at its top is the obvious
@@ -48,14 +48,14 @@
          work column) and the occasional cards. NOT sticky — the fixed #stickyTotal bar keeps the £ in
          view. */
       .pc-side {
-        grid-column: 3; align-self: start;
+        grid-column: 3; grid-row: 2; align-self: start;
         display: flex; flex-direction: column;
       }
 
       /* The footer rows sit on the work columns too, so the page has the SAME two edges at the
          bottom as at the top. */
-      .guide-footer-link    { grid-column: 1 / 3; }
-      .disclaimer           { grid-column: 1 / 3; }
+      .guide-footer-link    { grid-column: 1 / 3; grid-row: 3; }
+      .disclaimer           { grid-column: 1 / 3; grid-row: 4; }
     }
     @media (min-width: 1024px) {
       /* Fill from calendar — the obvious first action, top left — takes a little more room. */

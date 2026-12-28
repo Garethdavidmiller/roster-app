@@ -117,10 +117,10 @@ test('shared.css\'s About badge reads the page\'s tokens, and the picker\'s curr
     assert.equal(declared(shared, '.lightbox-badge', 'color'), 'var(--page-accent-text)');
     assert.match(declared(shared, '.lightbox-badge', 'background') ?? '', /var\(--page-accent\)/);
     // A picker sheet's current row. Today's design drew it a pale tint of the page's colour, its tick that colour as text
-    // (v25.16); only Satin's is left, in the
-    // block that closes shared-cards.css, on every page: RAISED PAPER marked by a navy line, the tick navy — Satin says a
+    // (v25.16); Satin's is
+    // RAISED PAPER marked by a navy line, the tick navy — Satin says a
     // choice that way, gold being only where you are (MEANING's Satin entries, below, and satin-pages.spec.js).
-    const satin = (read('shared-overlays.css') + read('shared-cards.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+    const satin = read('shared-overlays.css').replace(/\/\*[\s\S]*?\*\//g, '');
     const rule = (/** @type {string} */ sel) => [...satin.matchAll(/([^{}]*)\{([^{}]*)\}/g)]
         .find(m => m[1].split(',').map(x => x.trim()).includes(sel))?.[2] ?? '';
     assert.match(rule('.picker-opt.is-current'), /background:\s*white;[^}]*inset 0 0 0 1\.5px color-mix\(in oklab, var\(--primary-blue\)/,
@@ -240,9 +240,6 @@ const MEANING = {
         'an answer about ANNUAL LEAVE (was this day swapped?), in leave\'s own colour, as on Admin': [
             '.roster-entry-swap-btn.is-on',
         ],
-        // The legacy fills of an Other flavour, an answer and a blocked answer went on 16 Dec 2026 (the Operations
-        // drawing audit): Satin's rules below restated every one of them, so none had painted anything since 2.5.
-        // Satin's own since 2.5, at the end of operations-reports.css: the same meanings, said Satin's way.
         'Satin: a reading or a period you picked is RAISED PAPER in a sunken track, as the grade tabs — a leave answer\'s words in leave\'s colour': [
             '.speed-toggle-btn--on', '.roster-choice-btn.is-chosen',
             '.roster-choice-btn--skip.is-chosen', '.roster-choice-btn[data-swap].is-chosen',
@@ -267,7 +264,6 @@ const MEANING = {
         'Satin: the month on screen, in the month chooser — RAISED PAPER with a navy line, as a picked date': ['.month-jump-month.is-chosen'],
     },
     'shared.css': {
-        // The new design's pop-ups and card pages (the Satin block that closes shared-cards.css since 2.10), on every page.
         'Satin: the row, week, date or filter you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts); today inside a picked week a GOLD ring, since gold is now': [
             '.picker-opt.is-current', '.dp-week .dp-day.dp-inweek:not(.dp-off)', '.dp-day.dp-sel', '.dp-week .dp-day.dp-inweek.dp-sel', '.dp-week .dp-day.dp-inweek.dp-today',
         ],

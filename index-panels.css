@@ -354,7 +354,7 @@
         }
 
         /* ---- YOUR PERIOD IN NUMBERS (calendar-period-sheet.js) ---- its shell, ✕ and edge are the shared pop-up lists'
-           (shared-cards.css), its kinds' colours shared-header.css's. Its bar and tiles: SATIN_DESIGN_LANGUAGE.md §6.16. */
+           (shared-overlays.css), its kinds' colours shared-header.css's. Its bar and tiles: SATIN_DESIGN_LANGUAGE.md §6.16. */
         #periodSheetContent { --sheet-pad-x: 18px; box-sizing: border-box; width: min(var(--modal-wide), var(--modal-cap)); max-height: var(--modal-max-h); padding: 20px var(--sheet-pad-x) 18px; }
         @media (max-width: 600px) { #periodSheetContent { --sheet-pad-x: 20px; } }
         .pn-head { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; margin: 0 44px 14px 0; }

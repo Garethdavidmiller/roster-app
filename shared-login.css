@@ -3,8 +3,8 @@
    shared.css's header names all seven and says why their order is the cascade. */
 
 /* ═══════════════════════════════════════════════════════════════
-   LOGIN OVERLAY — the shared sign-in card, on every page that asks for one
-   Its look, and the refusal card's, is Satin's (the pop-ups' block that closes shared-cards.css).
+   LOGIN OVERLAY — the shared sign-in card, on every page that asks for one,
+   and the refusal card's look with it.
    ═══════════════════════════════════════════════════════════════ */
 #loginOverlay, #pwForceOverlay {
     display: none;
@@ -34,9 +34,26 @@
     overflow: visible;
     width: 100%;
 }
+@media screen {
+    #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { top: calc(max(3px, env(safe-area-inset-top)) + max(56px, var(--masthead, 56px))); background: var(--primary-blue); padding: 0 max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); align-items: flex-start; justify-content: stretch; overflow-y: auto; scroll-padding-top: 12px; }
+    html:has(:is(#loginOverlay, #pwForceOverlay).visible:not(.login-overlay--inline)) { scrollbar-gutter: auto; }   /* the card's own scroll bar stands at the window's edge */
+    #loginOverlay.login-overlay--inline { padding: 0; }
+    @media (min-width: 600px) and (min-height: 500px) {
+        #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { justify-content: center; top: calc(16px + max(56px, var(--masthead, 56px))); padding-top: 0; }   /* 16px of page above the masthead here, not a phone's 3: the scroller starts at its foot, so a box the keyboard reaches never stops under it */
+    }
+    body:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { display: flex; }
+    /* …and no menu button where no menu is wired: signed out on the Links Selector, and after a session has ended. */
+    body.card-page:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) #navMenuBtn,
+    body:has(#loginOverlay.visible:not(.login-overlay--inline)) #navMenuBtn:not([data-nav-panel-init]) { display: none; }
+    body.card-page:has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { position: relative; z-index: calc(var(--z-login) + 1); }
+    /* THE PAGE BEHIND A FULL-PAGE DOOR IS HIDDEN, not only covered (audit, 22 Dec 2026). Admin and Operations
+       show nothing until `auth-ready`; Pay, New CEA Link and the Links Selector were drawn already, and a screen reader could walk
+       out of the sign-in into Pay's hours boxes. `visibility`, so what was typed and where the page stood both keep. The Calendar's
+       card is in the page, not over it. Held by e2e/auth.spec.js → "nothing behind the sign-in card can be reached". */
+    body:is(.card-page, .roster-page):has(:is(#loginOverlay:not(.login-overlay--inline), #pwForceOverlay).visible) :is(main, nav:not(#navPanel), #stickyTotal, .sp-page-head, #calendarLegend) { visibility: hidden; }
+}
 
-/* The sign-in card's shell (corner, padding, ground) is the Satin block's, at `--radius-panel`
-   (shared-cards.css → THE POP-UPS), and these join it there:
+/* The sign-in card's shell (corner, padding, ground), at `--radius-panel`, and what joins it:
    `.cal-lock-card` (the Calendar's lock-slot cards) JOINS this recipe rather than carrying a
    parallel one: it is the same moment — "not available to you yet; do this one thing" — and written
    separately it drifted on every axis at once (as `#pwForceContent` joined before it).
@@ -44,39 +61,6 @@
    same reason: it sits on the same page as the sign-in card, and two doors that look nothing alike read
    as two different apps. NOT the full-screen `#loginOverlay`: the lock card stays in the page flow, so the
    drawer, guides and documents stay reachable while the Calendar is locked. */
-/* THE REFUSAL CARD's own parts: shown INSTEAD of a page to a login it is not for, in the sign-in card's
-   do-this-first panel, so "sign in" and "not for your login" read as one door. A masthead (the page's emoji
-   over what happened), then the REASON — prose past two lines, so left-aligned (css-tokens.md). */
-.role-card-icon { font-size: 40px; line-height: 1; margin-bottom: 12px; }
-.role-card-title {
-    font-size: var(--type-large); font-weight: 700; line-height: 1.3;
-    color: var(--primary-blue); letter-spacing: -0.01em; text-wrap: balance;
-    margin-bottom: 12px;
-}
-/* The way out is the sign-in card's link, given the touch target a bare line of text lacks. */
-.role-card-back { padding: 10px 8px; }
-.role-card-back:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-sm); }
-
-/* The sign-in <form> exists for password managers only; it must not become a layout box between
-   #loginCard and its fields (login-overlay.js). */
-.login-form { display: contents; }
-/* THE CARD HAS TWO FACES, ONE AT A TIME (login-code.js): a password, or a one-time code and a new password. The pickers stay,
-   and what each face leaves out is hidden here, never by `hidden`, which other parts of the card set for their own reasons. */
-#loginCard:not([data-mode="code"]) :is(#loginCodeForm, #loginUsePassword),
-#loginCard[data-mode="code"] :is(.login-pw-field, #loginError, #loginSubmit, .sp-door-lead, .login-about, .login-notice, .login-lead, #loginUseCode, .login-back, .login-help) { display: none !important; }
-#loginCard[data-mode="code"]:not([data-ask]) :is(.login-reset-request, .login-receipt) { display: none !important; }   /* `data-ask`: that code is no use, so the way to another is here */
-#loginCodeForm > .login-field:first-of-type { margin-top: 0 !important; }   /* it follows the pickers' own field, not a paragraph */
-#loginCard .sp-door-head { scroll-margin-top: 16px; }   /* brought back into view as the code's face opens */
-#loginCode { letter-spacing: 1px; font-variant-numeric: tabular-nums; }
-/* …EXCEPT on a short wide window (a laptop at 150%, a phone on its side): Grade and Your name share a line, which puts Sign in
-   back on the screen. The card is wider there for it (shared-cards.css, `--sign-in-w`; e2e/large-screens.spec.js). */
-@media (min-width: 600px) and (max-height: 499px) {
-    #loginForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: end; margin-top: -16px; }   /* a grid's margins do not collapse: the first field's own 16px is the gap */
-    #loginForm > * { grid-column: 1 / -1; }
-    #loginForm > .login-field:first-of-type { grid-column: 1; }
-    #loginForm > .login-field:nth-of-type(2) { grid-column: 2; }
-}
-
 #loginCard, #pwForceContent, .cal-lock-card, .role-card {
     /* State the type base rather than inherit it: two of these cards sit on a sub-page `body` (14px), the
        Calendar's in index.html (16px, PURE BLACK). Every element sets its own size, so only the Calendar's
@@ -90,6 +74,31 @@
     margin-bottom: 16px;
     box-shadow: var(--shadow-2);
 }
+@media screen {
+    #loginCard, #pwForceContent, .cal-lock-card, .role-card { width: 100%; max-width: none; margin: 0; box-sizing: border-box; display: block; background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); padding: 16px 16px 18px; text-align: left; color: var(--text-dark); }
+    @media (min-width: 600px) {
+        #loginCard, #pwForceContent, .cal-lock-card, .role-card { max-width: var(--sign-in-w, 440px); margin-inline: auto; }   /* at any height: a laptop at 150% zoom is 853 × 480 */
+        @media (min-width: 1200px) and (min-height: 500px) and (max-height: 639px) { body { --sign-in-w: 560px; } }   /* a computer's bigger words take a line fewer, so "Sign in" is on the screen (e2e/auth.spec.js) */
+        @media (max-height: 499px) { body { --sign-in-w: 600px; } }   /* room for Grade and Your name on one line (below) */
+    }
+    /* A refusal is its page's only card: like the sign-in card it stands on the canvas, so the sheet it would stand on is not
+       drawn (on a computer New CEA Link's was a page-wide sheet with the words in its middle). No shadow: it drew a grey rim. */
+    main > .role-card { box-shadow: none; }
+    body main:has(> .role-card:not(.hidden)) { background: none; box-shadow: none; }
+    #loginCard > img, #pwForceContent > img, .cal-lock-card > img, #loginCard > .login-app-name, .cal-lock-card > .login-app-name, #loginCard > .login-subtitle, .role-card-icon { display: none; }
+}
+
+@media screen {
+    .sp-door-head { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; }
+    .sp-door-head > .sp-ptile { grid-row: 1 / span 2; width: max(48px, 1.3em); height: max(48px, 1.3em); border-radius: 10px; font-size: var(--type-xl); }
+    .sp-door-head > .sp-door-title, .sp-door-head > .login-app-name, .sp-door-head > .role-card-title { grid-column: 2; align-self: end; margin: 0; color: var(--primary-blue); text-align: left; font-size: var(--type-title); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+    .sp-door-head > .sp-door-line, .sp-door-head > .login-subtitle { grid-column: 2; align-self: start; margin: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; text-align: left; }
+    .sp-door-head.sp-door-head--lone > * { grid-row: 1 / span 2; align-self: center; }
+    .sp-door-lead { margin: 14px 0 20px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
+}
+/* The page head (page-shell.js → `.sp-door-head`, and the sign-in card's lead line) is screen furniture: printed,
+   it pushed a filled pay estimate onto a third sheet. Paper keeps each page's own printed heading (10 Dec 2026). */
+@media print { .sp-door-head, .sp-door-lead { display: none !important; } }
 .login-app-name {
     font-size: 22px;
     font-weight: 700;
@@ -101,6 +110,49 @@
     font-size: var(--type-label);
     color: var(--text-light);
     margin-bottom: 24px;
+}
+/* This overlay's subtitle is four lines of PROSE, not the sign-in card's one line, so it is left-aligned. */
+#pwForceContent .login-subtitle { text-wrap: var(--wrap-prose); }
+@media print { #pwForceContent .login-subtitle { text-align: left; margin-top: 10px; line-height: 1.45; } }   /* a paragraph under a two-line title, not a caption tight beneath it */
+@media screen {
+    #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about-line, .role-card .login-about-line { margin: 0; color: var(--text-dark); font-size: var(--type-body); font-weight: 400; line-height: 1.4; text-align: left; }
+    #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about { margin-top: 14px; }
+}
+
+/* THE REFUSAL CARD's own parts: shown INSTEAD of a page to a login it is not for, in the sign-in card's
+   do-this-first panel, so "sign in" and "not for your login" read as one door. A masthead (the page's emoji
+   over what happened), then the REASON — prose past two lines, so left-aligned (css-tokens.md). */
+.role-card-icon { font-size: 40px; line-height: 1; margin-bottom: 12px; }
+.role-card-title {
+    font-size: var(--type-large); font-weight: 700; line-height: 1.3;
+    color: var(--primary-blue); letter-spacing: -0.01em; text-wrap: balance;
+    margin-bottom: 12px;
+}
+/* The way out is the sign-in card's link, given the touch target a bare line of text lacks. */
+.role-card-back { padding: 10px 8px; color: var(--primary-blue); font-weight: 600; font-size: var(--type-body); text-decoration: underline; text-underline-offset: 2px; /* the card's ONLY way out: its strongest link (owner, 26 Nov 2026) */ }
+.role-card-back:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-sm); }
+@media screen {
+    .role-card .field-eyebrow { margin: 0 0 2px; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
+}
+
+/* The sign-in <form> exists for password managers only; it must not become a layout box between
+   #loginCard and its fields (login-overlay.js). */
+.login-form { display: contents; }
+/* THE CARD HAS TWO FACES, ONE AT A TIME (login-code.js): a password, or a one-time code and a new password. The pickers stay,
+   and what each face leaves out is hidden here, never by `hidden`, which other parts of the card set for their own reasons. */
+#loginCard:not([data-mode="code"]) :is(#loginCodeForm, #loginUsePassword),
+#loginCard[data-mode="code"] :is(.login-pw-field, #loginError, #loginSubmit, .sp-door-lead, .login-about, .login-notice, .login-lead, #loginUseCode, .login-back, .login-help) { display: none !important; }
+#loginCard[data-mode="code"]:not([data-ask]) :is(.login-reset-request, .login-receipt) { display: none !important; }   /* `data-ask`: that code is no use, so the way to another is here */
+#loginCodeForm > .login-field:first-of-type { margin-top: 0 !important; }   /* it follows the pickers' own field, not a paragraph */
+#loginCard .sp-door-head { scroll-margin-top: 16px; }   /* brought back into view as the code's face opens */
+#loginCode { letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+/* …EXCEPT on a short wide window (a laptop at 150%, a phone on its side): Grade and Your name share a line, which puts Sign in
+   back on the screen. The card is wider there for it (`--sign-in-w`, above; e2e/large-screens.spec.js). */
+@media (min-width: 600px) and (max-height: 499px) {
+    #loginForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: end; margin-top: -16px; }   /* a grid's margins do not collapse: the first field's own 16px is the gap */
+    #loginForm > * { grid-column: 1 / -1; }
+    #loginForm > .login-field:first-of-type { grid-column: 1; }
+    #loginForm > .login-field:nth-of-type(2) { grid-column: 2; }
 }
 .login-field {
     text-align: left;
@@ -187,6 +239,16 @@
     .login-reset-request,
     .pwf-escape { min-height: 44px; }
 }
+@media screen {
+    #loginCard .login-form > .login-field:first-of-type, #pwForceContent .login-field:first-of-type { margin-top: 16px; }
+    #loginCard .login-field, #pwForceContent .login-field { margin-bottom: 12px; }
+    #loginCard .login-field select:disabled, #loginCard .login-field .fieldpick:disabled { background-color: transparent; border-style: dashed; border-color: var(--border-mid); color: var(--text-light); opacity: 1; }
+    #loginCard .login-field label, #pwForceContent .login-field label { margin-bottom: 4px; font-size: var(--type-label); }
+    #loginCard .login-pw-toggle, #pwForceContent .login-pw-toggle { min-height: 0; height: 26px; padding: 0 9px; border-radius: 7px; top: calc(50% - 13px); right: 9px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
+    #loginCard .login-pw-toggle::before, #pwForceContent .login-pw-toggle::before { content: ''; position: absolute; inset: -9px -9px; }
+    .login-field .fieldpick { height: auto; }
+    .login-field .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
+}
 .login-error {
     font-size: var(--type-label);
     color: var(--error-text);
@@ -199,6 +261,28 @@
     line-height: 1.4;
 }
 .login-error.visible { display: block; }
+@media screen {
+    #loginCard .login-error.visible, #pwForceContent .login-error.visible, #loginCard .login-receipt:not(:empty) { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.4; }
+    #loginCard .login-error.visible, #pwForceContent .login-error.visible { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
+    #loginCard .login-error.visible::before, #pwForceContent .login-error.visible::before { content: '⚠ '; content: '⚠ ' / ''; font-weight: 700; }
+}
+/* The outcome of tapping it: a receipt for a message sent to a real person, so it looks like one (as
+   small grey `.login-hint` text, a completed action read as a footnote). Geometry is `.login-error`'s,
+   the card's one message-box shape in the same slot, so success and failure differ only in tint. */
+.login-receipt {
+    font-size: var(--type-label);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    margin-top: 12px;
+    text-align: left;
+    line-height: 1.4;
+}
+.login-receipt:empty { display: none; }
+@media screen {
+    #loginCard .login-receipt:not(:empty) { margin: 12px 0 0; }
+    #loginCard .login-receipt--ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
+    #loginCard .login-receipt--fail { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
+}
 #loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #calNoConnRetry {
     background: var(--primary-blue);
     color: white;
@@ -216,20 +300,67 @@
 /* Windows High Contrast drops the fill, which left the card's one act a loose word. */
 @media (forced-colors: active) { #loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #calNoConnRetry { border: 1px solid ButtonText; } }
 #loginSubmit:active, #loginCodeSubmit:active, #pwfSave:active, #calLockSubmit:active, #calNoConnRetry:active { transform: scale(var(--press-scale)); }
-/* Disabled mid-sign-in or under the lock, a press does not scale it. Its look is every act's (shared-cards.css). */
+/* Disabled mid-sign-in or under the lock, a press does not scale it. Its look is every act's (shared-cards.css → buttons). */
 #loginSubmit:disabled, #loginCodeSubmit:disabled, #pwfSave:disabled, #calLockSubmit:disabled { transform: none; }
 /* The no-connection card's Try again while its attempt is out: it looks busy, but stays enabled (calendar-lock-cards.js),
    so a keyboard user keeps the focus they pressed it with. A lighter navy, NOT a fade — "Trying…" is still read, and
    white over a 60% fade measured 4.4:1; this ground keeps it above 7:1. */
 #calNoConnRetry[aria-busy="true"] { background: color-mix(in oklab, var(--primary-blue) 78%, white); cursor: progress; transform: none; }
-/* The "— Select grade first —" state. On screen its look, a dashed edge and quiet words, is the Satin block's
-   (shared-cards.css). The `background-color` LONGHAND, never `background`, which wipes the select's arrow. */
+/* The "— Select grade first —" state. On screen its look, a dashed edge and quiet words, is the fields'
+   (above). The `background-color` LONGHAND, never `background`, which wipes the select's arrow. */
 #loginNameTrigger:disabled,
 #loginName:disabled {
     cursor: default;
 }
 @media print { #loginNameTrigger:disabled,
 #loginName:disabled { background-color: var(--field-bg-disabled); color: var(--text-light); border-color: var(--border-light); opacity: 1; } }
+@media screen {
+    #loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #calNoConnRetry { min-height: 44px; padding: 0 16px; margin: 4px 0 0; font-weight: 600; width: 100%; }
+    .cal-lock-card > #calLockSubmit, .cal-lock-card > #calNoConnRetry { margin-top: 16px; }
+}
+
+/* Login overlay's "ask the admin to reset your password" route (AUTH_AND_SESSIONS.md → "The reset-request queue").
+   ALWAYS PRESENT, BELOW the Sign in button, where a reader looks for a forgotten-password link; quiet by
+   default, `--prompted` raises it once the member is plainly stuck. [hidden] out-specifies the display rule
+   (as .pwf-escape's does), because a SENT request hides the control rather than leaving it re-tappable. */
+.login-reset-request {
+    display: block;
+    width: 100%;
+    margin: 14px 0 0;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: var(--type-small);
+    color: var(--text-light);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    padding: 6px;
+    /* The label runs to two lines in the 340px card, and centred+underlined it left a single orphaned
+       word on line 2. Balance evens the two lines instead of shortening the wording — the
+       sentence has to stay explicit about what tapping it does, because it messages a real person. */
+    text-wrap: balance;
+}
+/* WHERE the balanced line breaks: balance chose "Can’t get in? Ask the admin" over "to reset your password" —
+   a request cut in half. The question and the request are each one atomic inline, so the only break is between
+   them. `inline-block`, not `nowrap`, so at 320px it still wraps INSIDE itself rather than overflowing.
+   `text-decoration: inherit` is load-bearing: a decoration does not PROPAGATE into an atomic inline. */
+.login-reset-clause { display: inline-block; text-decoration: inherit; }
+.login-reset-request[hidden] { display: none; }
+/* Two credential failures in a row: the member is not mistyping, they are locked out. The link does
+   not MOVE or change wording — only its weight — because a control that relocates at the moment of
+   frustration is harder to use, not easier. Colour only would be too weak at this size on white. */
+.login-reset-request--prompted {
+    color: var(--primary-blue);
+    font-weight: 600;
+}
+@media screen {
+    #loginCard .login-reset-request:not([hidden]) { display: grid; gap: 8px; width: calc(100% + 32px); margin: 18px -16px 0; padding: 16px 16px 0; box-sizing: border-box; border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none; text-decoration: none; text-align: left; min-height: 0; }
+    #loginCard .login-reset-clause:first-child { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
+    #loginCard .login-reset-clause + .login-reset-clause { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; padding: 8px 12px; text-align: center; text-wrap: balance; box-sizing: border-box; }
+    #loginCard .login-reset-request--prompted .login-reset-clause + .login-reset-clause { background: color-mix(in oklab, var(--primary-blue) 12%, white); box-shadow: inset 0 0 0 1.5px var(--primary-blue); }
+}
+
 /* The act the card's notice asks for ("press Try again", page-session.js): straight under it, in the primary's
    face, and Sign in steps back to the secondary's — one primary on a card. */
 .login-lead {
@@ -260,7 +391,6 @@
     transition: color var(--dur-fast) var(--ease-standard);
 }
 @media (hover: hover) and (pointer: fine) { .login-back:hover { color: var(--text-dark); } .role-card-back:hover { text-decoration-thickness: 2px; } }
-.role-card-back { color: var(--primary-blue); font-weight: 600; font-size: var(--type-body); text-decoration: underline; text-underline-offset: 2px; }   /* the card's ONLY way out: its strongest link (owner, 26 Nov 2026) */
 /* "← Back to calendar" is a signed-out visitor's way out (an installed iPhone has no Back) and drew 17px tall; on touch
    it takes the 44px its button form has. */
 @media (pointer: coarse) { a.login-back { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; } }
@@ -282,10 +412,20 @@ button.login-back {
     cursor: pointer;
 }
 button.login-back:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-sm); }
+@media screen {
+    #loginCard .login-back:not([hidden]), .cal-lock-card .login-back:not([hidden]), .role-card .role-card-back:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; margin: 8px 0 0; padding: 0; width: 100%; border-radius: var(--radius-button); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+    @media (hover: hover) and (pointer: fine) {
+        :is(#loginCard, .cal-lock-card) .login-back:not([hidden]):hover { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
+    }
+}
 /* Why the card is up (login-overlay.js): EMPTY until filled, taking no room, so a late notice is announced. Left: it wraps. */
 .login-notice { text-align: left; }
 @media print { .login-notice { margin: 0 0 18px; } }
 .login-notice:empty { margin: 0; }
+@media screen {
+    #loginCard .login-hint.login-notice:not(:empty) { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.4; color: var(--primary-blue); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); }
+    .cal-lock-card > .login-hint { margin: 14px 0 0; color: var(--text-dark); font-size: var(--type-body) !important; line-height: 1.4; text-align: left; }
+}
 /* A page's own explanation on its sign-in card (login-overlay.js → `about`): on the SUNKEN rung, so it reads as
    context for the form, not one of its fields; prose past two lines is left-aligned (css-tokens.md). */
 .login-about {
@@ -307,6 +447,13 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
 .login-about-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-sm); }
 /* Inert while a sign-in is in flight, like the Back link (login-overlay.js) — an inactive control. */
 .login-about-link[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
+@media screen {
+    #loginCard .login-about, .role-card .login-about { padding: 0; background: none; border-radius: 0; }
+    #loginCard .login-about-line + .login-about-line, .role-card .login-about-line + .login-about-line { margin-top: 6px; }
+    #loginCard .login-about-link, .role-card .login-about-link { display: inline-flex; gap: 4px; min-height: 32px; align-items: center; color: var(--primary-blue); font-weight: 600; font-size: var(--type-label); position: relative; }
+    .role-card .login-about { margin: 16px -16px 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); }
+    #loginCard .login-about-link::before, .role-card .login-about-link::before { content: ''; position: absolute; inset: -6px 0; }
+}
 /* Staged "still working" reassurance under the Sign in button (display:none until it has text). */
 .login-status {
     display: none;
@@ -316,6 +463,42 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
     line-height: 1.35;
 }
 .login-status.visible { display: block; }
+@media screen {
+    #loginCard .login-status.visible { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); }
+}
+
+/* The escape hatch. Deliberately QUIET and hidden until a failure the member cannot type their way
+   out of reveals it (rate-limit / offline / three failures) — it must never read as an equal choice
+   to setting a password, but it must exist, or a mandatory overlay becomes a lockout. */
+.pwf-escape {
+    display: block;
+    width: 100%;
+    margin-top: 14px;   /* == .login-reset-request; same role, same offset */
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: var(--type-small);
+    color: var(--text-light);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    padding: 6px;
+}
+/* MUST out-specify the `display: block` above. The HTML `hidden` attribute works through a
+   UA `display: none`, which any author display rule silently beats — so without this the escape hatch
+   shows from the moment the overlay opens, and the "mandatory" overlay can be dismissed on sight. */
+.pwf-escape[hidden] { display: none; }
+@media screen {
+    .pwf-escape:not([hidden]) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+    @media (hover: hover) and (pointer: fine) {
+        #loginCard .login-reset-request:hover:not(:disabled) .login-reset-clause + .login-reset-clause, .pwf-escape:not([hidden]):hover:not(:disabled), :is(#loginCard, #pwForceContent) .login-pw-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+    }
+    @media (forced-colors: active) {
+        /* The card's other acts in Windows High Contrast: the one its notice asks for, "I have a code", the request for one. */
+        #loginCard .login-lead, .pwf-escape:not([hidden]), #loginCard .login-reset-clause + .login-reset-clause { border: 1px solid ButtonText; }
+    }
+}
+
 /* Persistent "can't get in?" signpost so a forgotten-surname / not-in-list / rate-limited user
    is never a dead-end — account matters route to "the admin" per the wording conventions. */
 .login-help {
@@ -323,6 +506,10 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
     line-height: 1.35;
 }
 @media print { .login-help { font-size: var(--type-small); color: var(--text-light); margin-top: 16px; } }
+@media screen {
+    #loginCard .login-help, .role-card .login-help { color: var(--text-mid); font-size: var(--type-small); text-align: left; margin-top: 6px; }
+    .role-card > .login-help { margin-top: 12px; }
+}
 
 /* A SHORT DESKTOP WINDOW: a laptop's is ~600–650px tall. */
 @media (min-width: 1024px) and (max-height: 820px) {
@@ -331,6 +518,12 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
        scrolled inside itself at every laptop size, with "Report a bug" below its fold. */
     #iconLightboxContent { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
 }
+@media screen and (min-width: 1024px) and (max-height: 820px) {
+    #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about, .role-card .login-about { margin-top: 10px; }
+    #loginCard .login-form > .login-field:first-of-type, #pwForceContent .login-field:first-of-type { margin-top: 12px; }
+    #loginCard .login-field, #pwForceContent .login-field { margin-bottom: 8px; }
+}
+
 /* ── Boot placeholder ────────────────────────────────────────────────────────────────────────────
    Admin and Operations hide `.container` until `body.auth-ready`, so before
    their JS runs the page is blank navy. Pure CSS both ways — removed the instant the class lands — so a
@@ -347,6 +540,9 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
     font-size: var(--type-label);
 }
 body.auth-ready .boot-placeholder { display: none; }
+@media screen {
+    body:has(#loginOverlay.visible) #bootPlaceholder { display: none; }
+}
 .boot-spinner {
     width: 18px;
     height: 18px;

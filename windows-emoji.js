@@ -5,7 +5,7 @@
  * own module because the guides need this and nothing else page-shell.js does.
  *
  * Owns: whether this is a Windows computer, the `html.sp-win` class that puts Noto Color Emoji in front of the system's
- * (the end of shared-cards.css; guide-shell.css for the guides), and fetching the whole set for offline.
+ * (shared-base.css; guide-shell.css for the guides), and fetching the whole set for offline.
  */
 
 /**
@@ -31,7 +31,7 @@ export function emojiOnWindows(doc = document, nav = globalThis.navigator, warm 
     warm(nav);
 }
 
-/** How many pieces the Noto set is cut into: one per @font-face in shared-cards.css (windows-emoji.test.mjs). */
+/** How many pieces the Noto set is cut into: one per @font-face in shared-base.css (windows-emoji.test.mjs). */
 export const NOTO_EMOJI_SUBSETS = 10;
 
 /**

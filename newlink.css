@@ -420,7 +420,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 }
 
 /* ══ SATIN — New CEA Link's own rules ══
- * On top of the card pages' shared recipe (the end of shared-cards.css). Screen first; then paper, which changes how a
+ * On top of the card pages' shared recipe (shared-cards.css). Screen first; then paper, which changes how a
  * sheet looks, never what prints (the print rules above decide that).
  */
 @media screen {
@@ -561,6 +561,7 @@ body[data-app-page="newlink"] .nl-count--cover { background: color-mix(in oklab,
 #nlWeeksPanel .nl-weeks-one:focus { outline: none; }
 #nlSheetNote .nl-note { margin-top: 10px; }
 @media (max-width: 1023px) { #nlWeeksKey .nl-key { margin-top: 4px; } #nlWeeksKey .nl-note { margin: 8px 0 0; } }
+@media screen and (min-width: 600px) and (min-height: 500px) { #nlWeeksKey .nl-key { margin-top: 0; } }
 .nl-side--same { --ink: var(--primary-blue); background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 12%, white); }
 @media (min-width: 700px) {
     .nl-side--same { grid-column: 1 / -1; }

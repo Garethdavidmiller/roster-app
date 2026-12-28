@@ -176,8 +176,8 @@ solid, the calendar's and kept double, the calendar's not saved dashed.
 
 ## Operations
 
-Admin's recipe (§6.2), and nothing invented: every part of Operations takes a part another page already has (owner, 9 and 11 Dec 2026). Its own rules
-close `operations-reports.css`.
+Admin's recipe (§6.2), and nothing invented: every part of Operations takes a part another page already has (owner, 9 and 11 Dec 2026). Each part is
+drawn whole in the file named for it (`operations.css` names the six).
 
 | Operations' part | Is |
 |---|---|

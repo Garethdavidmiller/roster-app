@@ -514,7 +514,7 @@ input, textarea, select { caret-color: var(--navy); }
     .chip[aria-current], .chip:active { background: color-mix(in oklab, var(--navy) 9%, white); box-shadow: inset 0 0 0 1.5px var(--navy); color: var(--navy); }
     .chip[aria-current] { font-weight: 700; }
     @media (min-width: 1024px) { .chip { font-size: var(--type-small); } }   /* 14px: at 15 the FIP guide's eight need a second row */
-    /* A press answers, as on the app's pages (shared-cards.css → A PRESS ANSWERS): the tap flash is off here too. */
+    /* A press answers, as on the app's pages (shared-base.css → A PRESS ANSWERS): the tap flash is off here too. */
     :where(button, a[href], summary):not(:disabled):active { opacity: 0.72; }
     /* A MOUSE GETS A HOVER ON THE CHIPS AND THE ⤓: the recipe of the FIP guide's finder chips (below) and of its Print
        button. Never on the chosen chip, which keeps its own look (css-tokens.md → "Hover never
@@ -630,11 +630,11 @@ input, textarea, select { caret-color: var(--navy); }
     .check-item > .check-num { width: 22px; height: 22px; min-width: 22px; margin-top: 0; border-radius: 7px; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); }
     strong, b { font-weight: 700; }
     @media (prefers-reduced-motion: reduce) {
-        :where(body) * { transition-property: none; }   /* starts none of its own: shared-cards.css has why */
+        :where(body) * { transition-property: none; }   /* starts none of its own: shared-base.css has why */
         body *, body *::before, body *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
     }
     .sp-gname .sp-w1, .sp-gname .sp-w2 { display: inline-block; white-space: nowrap; }
-    /* ── the emoji on Windows: the guides' own copy of the shared layer's (the end of shared-cards.css) ── */
+    /* ── the emoji on Windows: the guides' own copy of shared-base.css's ── */
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-0.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F1E6, U+1F1E7, U+1F1E8, U+1F1E9, U+1F1EA, U+1F1EB, U+1F1EC, U+1F1ED, U+1F1EE, U+1F1F0, U+1F1F1, U+1F1F2, U+1F1F3, U+1F1F4, U+1F1F5, U+1F1F7, U+1F1F8, U+1F1F9, U+1F1FA, U+1F1FB, U+1F1FD, U+1F1FF; }
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-1.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F6A9; }
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-2.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+2139, U+23ED, U+23F8, U+262A, U+26A0, U+26D4, U+2705, U+274C, U+2753, U+2795, U+2796, U+2B1C, U+1F195, U+1F310, U+1F441, U+1F4AC, U+1F4F2, U+1F4F5, U+1F500, U+1F501, U+1F502, U+1F504, U+1F515, U+1F522, U+1F534, U+1F535, U+1F6AB, U+1F7E2, U+1F7E3, U+1F7E9; }
@@ -681,7 +681,7 @@ input, textarea, select { caret-color: var(--navy); }
    every box-shadow and repaints every fill as Canvas. So under it the chips were bare words, the ‹, the ⤓ and the FIP
    guide's chips and Print buttons had no outline, and every card, box, pill and tag lost its edge, the cards running
    into each other (measured on all five, with every one of those borderless). The app pages have the same answer in
-   shared-cards.css, which no guide loads: a thin border in the theme's own colours — ButtonText round a control,
+   each part's own file, which no guide loads: a thin border in the theme's own colours — ButtonText round a control,
    CanvasText round a card, a box or a badge. System colours only, never a var(): a brand colour here is the failure
    this exists to prevent (native-surface-parity.test.mjs contract 14). Inside border-box sizing, so nothing moves.
    The chosen chip keeps its Highlight ring above, inside this edge. e2e/forced-colors.spec.js reads the pixels. */

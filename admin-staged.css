@@ -200,8 +200,8 @@
 /* ══ SATIN'S LAST WORD ON ADMIN ══ after every resting rule of the page, at Satin's weight. */
 @media screen {
     /* A MOUSE GETS HOVER (audit, 22 Dec 2026): the older `:hover` rules lost to Satin's faces, so these did nothing. The thing's
-       own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1); a chosen or disabled control is never repainted. Save, the ?
-       and the pop-ups' buttons are shared-cards.css's. Held by e2e/hover.spec.js. */
+       own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1); a chosen or disabled control is never repainted. Save and
+       the ? are shared-cards.css's, a pop-up's buttons shared-overlays.css's. Held by e2e/hover.spec.js. */
     @media (hover: hover) and (pointer: fine) {
         :is(#prevWeekBtn, #nextWeekBtn):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
         :is(.btn-edit, .btn-delete, .btn-period-delete):not(.confirming):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
