@@ -83,6 +83,18 @@ test('Calendar: "leave" opens the leave panel here, and from another page; "team
     await expect.poll(() => page.evaluate(() => location.hash), 'a reload would open the panel again').toBe('');
 });
 
+test('Pay: a card low on the page comes to the top of the screen, though the page is short until it opens', async ({ page }) => {
+    await seedMemberSession(page);
+    await page.setViewportSize({ width: 360, height: 780 });
+    for (const [q, card] of [['back pay', 'backPayCard'], ['year to date', 'payslipCard']]) {
+        await page.goto('/paycalc.html');
+        await expect(page.locator(`#${card} [aria-expanded]`).first()).toBeVisible();
+        await search(page, q);
+        await link(page, card).click();
+        await expect.poll(() => page.locator(`#${card}`).evaluate(el => Math.round(el.getBoundingClientRect().top)), { message: `${card} stopped short of the top` }).toBeLessThanOrEqual(8);
+    }
+});
+
 test('Pay: "check my payslip" goes to the latest payslip that has come, whatever payslip was showing', async ({ page }) => {
     await page.clock.setFixedTime(new Date(2026, 9, 14, 9, 0));   // between paydays: the page opens on a payslip still to come
     await seedMemberSession(page);
@@ -181,6 +193,25 @@ test('"Show all" draws the rest and hands the keyboard to the first of them', as
     await expect(rows).toHaveCount(all);
     await expect(rows.nth(drawn), 'the keyboard fell off the page with the button').toBeFocused();
     await expect(more).toHaveCount(0);
+    // More of the places AND of the guides: the first row added is the sixth place, not the row after the last one drawn.
+    await search(page, 'pay');
+    const had = await rows.evaluateAll(all => all.map(a => a.outerHTML));
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await expect(more).toHaveCount(0);
+    const at = await rows.evaluateAll((all, was) => [all.findIndex(a => !was.includes(a.outerHTML)), all.indexOf(/** @type {HTMLElement} */ (document.activeElement))], had);
+    expect(at[0], 'premise: a place was held back too').toBeLessThan(had.length);
+    expect(at[1], 'the keyboard went past rows it had just added').toBe(at[0]);
+});
+
+test('a card of the page being looked at can be opened in a new tab, as every other result can', async ({ page, context }) => {
+    await seedMemberSession(page);
+    await page.goto('/settings.html');
+    await search(page, 'pay calculator data');
+    const opened = context.waitForEvent('page');
+    await link(page, 'payDataCard').click({ modifiers: ['ControlOrMeta'] });
+    await (await opened).waitForURL(/settings\.html#payDataCard/, { waitUntil: 'commit' });
+    await expect(page.locator('#payDataCard [aria-expanded]').first(), 'and this page is left as it was').toHaveAttribute('aria-expanded', 'false');
 });
 
 test('an Other Staff login is led to nothing it may not open, and to no payday that is not theirs', async ({ page }) => {

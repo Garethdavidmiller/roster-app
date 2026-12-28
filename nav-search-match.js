@@ -6,7 +6,8 @@
  *
  * ── THE RULES ──
  * 1. **THE LITTLE WORDS ARE NOT ASKED FOR.** "How do I change my password" is about "change" and "password". They are
- *    dropped (`FILLER`), for the guides too, unless nothing else was typed.
+ *    dropped (`FILLER`), for the guides too. While they are all there is ("how do i…") the question is not asked yet: only
+ *    a guide's heading that says them ("What do I need?") or a word one of them starts ("can", cancel) is offered.
  * 2. **A SCREEN BY ITS NAME BEATS ONE BY AN EVERYDAY WORD**, and one named in full beats both. A tie keeps the menu's order.
  * 3. **A CARD BEATS ITS PAGE**, as a guide's card beats its section (guide-search.js, rule 3): the page is offered
  *    beside its own card only when the page was asked for by name.
@@ -38,7 +39,7 @@ const MEANING_WORDS = new Set(['mean', 'means', 'meaning', 'define', 'definition
  * The words a query is about.
  * @param {string} query
  * @returns {{ words: string[], asksMeaning: boolean, onlyFiller: boolean }}
- *   `onlyFiller`: nothing but little words so far, so finding nothing is not yet worth saying
+ *   `onlyFiller`: nothing but little words so far (rule 1)
  */
 export function readQuery(query) {
     const text = String(query ?? '');
@@ -48,8 +49,7 @@ export function readQuery(query) {
     const all = [...new Set(foldWords(joined).filter(w => w.length > 1))];
     const asksMeaning = ASKS_MEANING.test(text);
     const about = all.filter(w => !FILLER.has(w) && !(asksMeaning && MEANING_WORDS.has(w)));
-    // The last word may be the start of another ("can" of "cancel"), so alone it is still looked for.
-    return about.length ? { words: about, asksMeaning, onlyFiller: false } : { words: all.slice(-1), asksMeaning, onlyFiller: true };
+    return about.length ? { words: about, asksMeaning, onlyFiller: false } : { words: all, asksMeaning, onlyFiller: true };
 }
 
 /** Words whose ending is part of them: "training" is not a train. */
@@ -181,6 +181,12 @@ export function searchApp({ query, places, index, glossary, today, paid = true }
     const none = { answer: null, places: [], guides: [], said: '', active: false };
     if (!words.length) return none;
 
+    if (onlyFiller) {   // rule 1
+        const says = (/** @type {string} */ tt) => words.every((w, i) => tt.split(' ').some(t => (i === words.length - 1 ? t.startsWith(w) : t === w)));
+        const started = words.length === 1 ? matchPlaces(places, words) : [], headed = searchGuideIndex(index.filter(u => says(u.tt)), words.join(' '), { limit: Infinity });
+        return { ...none, places: started, guides: headed, active: started.length + headed.length > 0 };
+    }
+
     const typing = !/\s$/.test(query);
     const run = (/** @type {string[]} */ ws) => {
         const entry = matchGlossary(glossary, ws, asksMeaning);
@@ -196,8 +202,6 @@ export function searchApp({ query, places, index, glossary, today, paid = true }
     };
     const first = run(words);
     if (first.answer || first.full || first.guides.length) return { ...first, places: first.full ? first.places : [], said: '', active: true };
-    if (onlyFiller) return none;
-
     // Rule 4. Every word the app itself uses: the places' first, so a slip lands on a screen before a guide.
     const known = [...new Set([...places.flatMap(p => foldWords(`${p.title} ${p.words}`)), ...glossary.flatMap(e => foldWords(`${e.term} ${e.full ?? ''}`)), ...index.flatMap(u => u.tt.split(' '))])];
     const bodies = new Set(index.flatMap(u => u.k.split(' ')));

@@ -25,7 +25,11 @@ const frames = /** @type {Array<() => void>} */ ([]);
 g.requestAnimationFrame = (/** @type {() => void} */ fn) => { frames.push(fn); return 1; };
 const settle = () => { while (frames.length) frames.shift()?.(); };
 const location = { hash: '', pathname: '/x.html', search: '' };
-g.window = { location, matchMedia: () => ({ matches: true }), addEventListener() {}, removeEventListener() {} };
+/** @type {Map<string, () => void>} */ const heard = new Map();
+g.window = { location, matchMedia: () => ({ matches: true }), addEventListener: (/** @type {string} */ e, /** @type {() => void} */ fn) => heard.set(e, fn), removeEventListener: (/** @type {string} */ e) => heard.delete(e) };
+/** The page growing, said here: every observer still watching is told. @type {Set<() => void>} */ const watching = new Set();
+g.ResizeObserver = class { constructor(/** @type {() => void} */ fn) { this.fn = fn; } observe() { watching.add(this.fn); } disconnect() { watching.delete(this.fn); } };
+const grow = () => watching.forEach(fn => fn());
 g.history = { state: null, replaceState: (/** @type {any} */ _s, /** @type {string} */ _t, /** @type {string} */ url) => { seen.push(`address ${url}`); location.hash = ''; } };
 const folded = /** @type {any} */ (document.querySelector('#folded button'));
 folded.addEventListener('click', () => { folded.setAttribute('aria-expanded', folded.getAttribute('aria-expanded') === 'true' ? 'false' : 'true'); });
@@ -33,13 +37,23 @@ document.getElementById('alBtn')?.addEventListener('click', () => seen.push('pre
 
 const { openPlaceHere, placeOnPage, hasPlace, bringsPlace, landOnPlace } = await import('../card-collapse.js');
 
-beforeEach(() => { seen = []; location.hash = ''; folded.setAttribute('aria-expanded', 'false'); document.getElementById('unseen')?.setAttribute('data-hidden', ''); });
+beforeEach(() => { heard.get('wheel')?.(); seen = []; location.hash = ''; folded.setAttribute('aria-expanded', 'false'); document.getElementById('unseen')?.setAttribute('data-hidden', ''); });
 
 test('a folded card is opened and gone to; one already open is only gone to', () => {
     openPlaceHere('folded'); settle();
     assert.deepEqual([folded.getAttribute('aria-expanded'), seen], ['true', ['scroll folded']]);
     openPlaceHere('folded'); settle();
     assert.equal(folded.getAttribute('aria-expanded'), 'true', 'asking for an open card shut it');
+});
+
+test('a card near the foot is followed while it opens, for the page has not grown yet; the reader\'s first touch ends it', () => {
+    openPlaceHere('folded'); settle();
+    grow(); grow();
+    assert.deepEqual(seen, ['scroll folded', 'scroll folded', 'scroll folded']);
+    heard.get('touchstart')?.();
+    grow();
+    assert.equal(seen.length, 3, 'the page was moved under a reader');
+    assert.deepEqual([watching.size, heard.size], [0, 0], 'something is still listening');
 });
 
 test('a button is pressed, once, and its fragment leaves the address, or a reload would press it again', () => {
@@ -69,4 +83,6 @@ test('an address naming nothing on the page, or nothing at all, does nothing', (
     assert.deepEqual(seen, []);
     location.hash = '#plain'; landOnPlace();
     assert.deepEqual(seen, ['scroll plain']);
+    landOnPlace();   // asked again when a late card arrives (Settings' install offer)
+    assert.deepEqual(seen, ['scroll plain'], 'somebody already there was moved a second time');
 });

@@ -4,7 +4,7 @@
  * written, what the page then says, and the times it must not happen. The rules alone: test/admin-undo.test.mjs.
  */
 import { test, expect } from './fixtures.js';
-import { seedMemberSession, seedMember, waitForReadsToLand, atRest } from './helpers.js';
+import { seedMemberSession, seedMember, waitForReadsToLand } from './helpers.js';
 
 const NAME = 'G. Miller', DAY = '2027-01-12', ID = `m_${DAY}_G.%20Miller`;
 const LEAVE = ['2027-02-09', '2027-02-10', '2027-02-11'];
@@ -150,8 +150,16 @@ test('the Undo waits for a reader: past its ten seconds it goes at the next pres
     await expect(page.getByRole('button', { name: /^Undo/ }), 'out of the keyboard\'s way').toHaveCount(0);
 });
 
-/** Edges, once nothing is moving. @param {import('@playwright/test').Page} page @param {string} sel */
-const edges = async (page, sel) => { await atRest(page); return page.locator(sel).evaluate(el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }); };
+/** Edges, once ten frames running agree. By FRAMES, not by the clock: a busy Safari draws so few that 400ms on, the message had
+ *  not begun to rise (28 Dec 2026). @param {import('@playwright/test').Page} page @param {string} sel */
+const edges = (page, sel) => page.locator(sel).evaluate(async (el) => {
+    for (let same = 0, was = ''; ;) {
+        await new Promise(done => requestAnimationFrame(done));
+        const { left, right, top, bottom } = el.getBoundingClientRect(), now = [left, right, top, bottom].join();
+        same = now === was ? same + 1 : 0; was = now;
+        if (same >= 10) return { left, right, top, bottom };
+    }
+});
 
 test('the waiting Undo covers nothing at the end of the page, and stands under the middle of the page beside the menu', async ({ page }) => {
     await open(page);

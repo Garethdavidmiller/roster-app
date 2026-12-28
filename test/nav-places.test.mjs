@@ -69,10 +69,10 @@ test('a place is offered only where its page is: every gate, shut, takes its pag
     assert.ok(placesFor(ALL, 'calendar').some(p => p.href.startsWith('./operations.html#')), 'an admin is not led to Operations');
 });
 
-test('pay figures only for somebody with the Pay Calculator; installing only until it is installed', () => {
+test('pay figures only for somebody with the Pay Calculator; installing only where there is an install to offer', () => {
     const has = (/** @type {any} */ gates, /** @type {string} */ card, device = {}) => placesFor(gates, 'calendar', device).some(p => p.card === card);
     assert.deepEqual([has(ALL, 'payDataCard'), has({ ...ALL, isNotOtherStaff: false }, 'payDataCard')], [true, false]);
-    assert.deepEqual([has(ALL, 'deviceCard'), has(ALL, 'deviceCard', { installed: true })], [true, false]);
+    assert.deepEqual([has(ALL, 'deviceCard'), has(ALL, 'deviceCard', { canInstall: false })], [true, false]);
 });
 
 test('the page being looked at is said to be, and its cards are known to be on it', () => {

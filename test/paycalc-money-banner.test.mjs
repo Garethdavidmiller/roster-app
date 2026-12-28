@@ -197,6 +197,7 @@ describe('the ticks set what the take-home reads, and the links open the card th
         globalThis.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] ?? null });
         // The header click a tap makes, as card-collapse.js → openCard dispatches it.
         /** @type {any} */ (globalThis).MouseEvent ??= class { constructor(/** @type {string} */ type, /** @type {any} */ init) { this.type = type; this.bubbles = !!init?.bubbles; } };
+        /** @type {any} */ (globalThis).window = { location: {}, addEventListener() {}, removeEventListener() {} };   // a card gone to is followed until a gesture
         let priced = 0;
         wireBannerTicks({ calculate: () => { priced++; } });
         return { els, store, priced: () => priced };
@@ -256,7 +257,7 @@ describe('the ticks set what the take-home reads, and the links open the card th
 
     // The cards' links to another payslip are page loads, and the browser makes none for an address it is
     // already at — the address never follows the picker — so it scrolled to the card of the payslip on screen.
-    test('a link to a payslip the address already names switches to it in the page, and opens its Year to Date card', (t) => {
+    test('a link to a payslip the address already names switches to it in the page, and opens its Year to Date card', () => {
         const { els } = wiredPage();
         /** @type {any} */ (globalThis).Element ??= class {};
         const options = [{ value: '49', selected: false }, { value: '59', selected: true }];   // 13 Mar 2026; 18 Dec 2026 on screen
@@ -265,8 +266,7 @@ describe('the ticks set what the take-home reads, and the links open the card th
         const link = Object.assign(new /** @type {any} */ (globalThis).Element(),
             { href: 'https://x.test/paycalc.html?payday=2026-03-13#payslipCard', closest(/** @type {string} */ sel) { return sel.startsWith('a[') ? this : null; } });
         const at = { pathname: '/paycalc.html', search: '' };
-        /** @type {any} */ (globalThis).window = { location: at };
-        t.after(() => { delete /** @type {any} */ (globalThis).window; });
+        /** @type {any} */ (globalThis).window.location = at;
         /** Click the link in `card`; true when the page took the click from the browser. @param {string} card */
         const click = (card) => { let taken = false; els[card].fire('click', { target: link, preventDefault: () => { taken = true; } }); return taken; };
 

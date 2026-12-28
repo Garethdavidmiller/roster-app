@@ -22,7 +22,7 @@ import { NAV_PAGES, visiblePills } from './nav-destinations.js';
  * @property {string} page   the `NAV_PAGES` id it is on: its colour, its name and who may see it
  * @property {string} [card] the card's element id, which is also the link's fragment
  * @property {boolean} [pay]  only for somebody with the Pay Calculator (not an Other Staff login)
- * @property {boolean} [toInstall] only until the app is installed here
+ * @property {boolean} [toInstall] only where the app can be installed from here (display-mode.js → `canInstall`)
  * @property {string} icon
  * @property {string} title
  * @property {string} [sub]  what the second line says, where the page's name would not explain the title
@@ -138,19 +138,19 @@ export const MENU_BUTTONS = Object.freeze([
  * The pages and places this reader may go to, each with its page's name, colour and address.
  * @param {import('./nav-destinations.js').NavGates} gates  the ones the menu's own pills were drawn with
  * @param {string} currentPage
- * @param {{ installed?: boolean }} [device]
+ * @param {{ canInstall?: boolean }} [device]
  * @returns {Array<{ icon: string, title: string, sub: string, words: string, href: string, colorClass: string, card: string|null, current: boolean, here: boolean, last?: boolean }>}
  *   `current`: it is the page being looked at; `here`: it is a card on that page; `last`: a card of
  *   the admin's own page, which stands after what everybody has
  */
-export function placesFor(gates, currentPage, { installed = false } = {}) {
+export function placesFor(gates, currentPage, { canInstall = true } = {}) {
     return visiblePills(NAV_PAGES, gates, currentPage).flatMap(p => {
         const at = p.label.indexOf(' ');
         const name = p.label.slice(at + 1);
         const base = { colorClass: p.colorClass };
         return [
             { ...base, icon: p.label.slice(0, at), title: name, sub: p.name && p.name !== name ? p.name : '', words: PAGE_WORDS[p.id] ?? '', href: p.url, card: null, current: p.current, here: false },
-            ...NAV_PLACES.filter(x => x.page === p.id && !(x.pay && gates.isNotOtherStaff === false) && !(x.toInstall && installed)).map(x => ({
+            ...NAV_PLACES.filter(x => x.page === p.id && !(x.pay && gates.isNotOtherStaff === false) && !(x.toInstall && !canInstall)).map(x => ({
                 ...base, icon: x.icon, title: x.title, sub: x.sub ?? (p.name ?? name), words: x.words,
                 href: `${p.url}#${x.card}`, card: x.card ?? null, current: false, here: p.current, last: !!p.adminOnly,
             })),

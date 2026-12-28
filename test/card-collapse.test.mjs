@@ -61,7 +61,8 @@ describe('openCardNamedByHash — the deep link that opens a collapsed card', ()
         g.window.location.hash = '#payCard';
         mock.timers.enable({ apis: ['setTimeout'] });
     });
-    afterEach(() => { mock.timers.reset(); });
+    // Each ends its own watch: cleared after the reset, a leftover one takes the next test's timer out of the pretend clock.
+    afterEach(() => { gesture('wheel'); mock.timers.reset(); });
 
     test('a fragment naming another card does nothing at all', () => {
         const { card, toggle } = mountCard();
@@ -96,7 +97,7 @@ describe('openCardNamedByHash — the deep link that opens a collapsed card', ()
         openCardNamedByHash('payCard', 'payBody', 'payToggle');
         const [ro] = observers;
         assert.ok(ro, 'the page body is watched for growth');
-        assert.deepEqual(ro.options, [{ box: 'border-box' }], 'by its BORDER box: space reserved as padding (Pay’s take-home bar) is growth too');
+        assert.deepEqual(ro.options, [{ box: 'border-box' }, undefined], 'the page by its BORDER box: space reserved as padding (Pay’s take-home bar) is growth too; and the card, in a column that scrolls by itself');
         ro.cb();
         ro.cb();
         assert.equal(card.scrolls.length, 3, 'one scroll at once, one per growth');

@@ -114,6 +114,17 @@ test('the little words are not asked for, unless they are all there is', () => {
     assert.deepEqual([readQuery('can').words, readQuery('can').onlyFiller], [['can'], true]);
 });
 
+test('a question only half typed brings up nothing it is not about', () => {
+    for (const q of ['how do i', 'how do i ', 'when am i', 'what are the', 'how do i get']) assert.deepEqual([ask(q).active, ask(q).places.length, ask(q).guides.length], [false, 0, 0], `"${q}"`);
+    assert.equal(where(ask('can').places[0]), 'admin#overridesCard', 'the start of "cancel"');
+    for (const [q, heading] of [['what do i', 'What do I need?'], ['what is', 'What is a Railcard?'], ['what you get', 'What you get']]) {
+        const { active, places, guides } = ask(q);
+        assert.deepEqual([active, places.length], [true, 0], `"${q}"`);
+        assert.ok(guides.some(g => g.title === heading), `"${q}" does not find the heading "${heading}"`);
+        assert.ok(guides.every(g => /^(what|how) /i.test(g.title)), `"${q}" brought up ${guides.map(g => g.title).join(' · ')}`);
+    }
+});
+
 test('one word in its several endings is one word — and "training" is not a train', () => {
     for (const [a, b] of [['swapped', 'swap'], ['swaps', 'swap'], ['changed', 'change'], ['delays', 'delay'], ['cancelling', 'cancel'], ['holidays', 'holiday']]) assert.equal(stem(a), stem(b), `${a} / ${b}`);
     assert.notEqual(stem('training'), stem('train'));

@@ -146,14 +146,74 @@ export function markFoldedRows(root = document) {
  */
 const DEEP_LINK_WATCH_MS = 4000;
 
+/** …and how long one opened on a page already at rest is followed: only its own opening is still to come. */
+const OPENING_WATCH_MS = 1000;
+
+/** Ends the following of the last card: a reader is taken to one place at a time. */
+let stopFollowing = () => {};
+
+/**
+ * Do `again` whenever the page grows, until the reader moves it, is taken elsewhere, or the time is up.
+ *
+ * A SCROLL STOPS AT THE END THE PAGE HAS NOW. A card opened a moment before has not grown yet, so near the foot of the page
+ * the scroll to it ended up to 476px short, with the room to finish it arriving behind it (Pay, 28 Dec 2026).
+ * What cancels it is a real GESTURE, never a scrollY change: growth above the card makes the browser's scroll anchoring
+ * move scrollY, which would read as the member scrolling. The first gesture stops it for good, because yanking the page
+ * under a reader is worse than landing low.
+ * @param {HTMLElement} card @param {() => void} again @param {number} forMs
+ */
+function followGrowth(card, again, forMs) {
+    stopFollowing();
+    let over = false;
+    /** @type {ResizeObserver | null} */ let observer = null;
+    /** @type {any} */ let watch = null;
+    // `pointerdown` too: a desktop scrollbar drag fires none of the other three.
+    const gestures = ['pointerdown', 'wheel', 'touchstart', 'keydown'];
+    const stop = () => {
+        over = true;
+        gestures.forEach(e => window.removeEventListener(e, stop));
+        observer?.disconnect();
+        clearTimeout(watch);
+    };
+    stopFollowing = stop;
+    gestures.forEach(e => window.addEventListener(e, stop, { passive: true, once: true }));
+    watch = setTimeout(stop, forMs);
+    if (typeof ResizeObserver === 'function') {
+        observer = new ResizeObserver(() => { if (!over) again(); });
+        // The BORDER box: Pay's take-home bar reserves its space as PADDING on <body>, which the default content box never
+        // reports, so a bar that arrived after the last card left the landing 67px low (a slow WebKit run, 25 Dec 2026).
+        observer.observe(document.body, { box: 'border-box' });
+        observer.observe(card);   // a column that scrolls by itself grows and leaves the body as it was
+    } else {
+        // No observer: a single retry, better than never correcting.
+        setTimeout(() => { if (!over) again(); }, 400);
+    }
+}
+
+/** Bring a card to the top of the screen, and keep it there while it opens. @param {HTMLElement} card @param {ScrollBehavior} [motion] */
+function bringToTop(card, motion = 'auto') {
+    const go = () => card.scrollIntoView({ block: 'start', behavior: motion });
+    go();
+    followGrowth(card, go, OPENING_WATCH_MS);
+}
+
 /**
  * Take the reader to a card somebody else has opened (a to-do, a notification's link): into view, with the keyboard and
  * a screen reader on its own open-and-close button.
  * @param {HTMLElement|null} card
  */
 export function goToCard(card) {
-    card?.scrollIntoView({ block: 'start', behavior: scrollMotion() });
+    if (card) bringToTop(card, scrollMotion());
     /** @type {HTMLElement|null|undefined} */ (card?.querySelector('[aria-expanded]'))?.focus({ preventScroll: true });
+}
+
+/** The card, open: pressed open if it is folded. Null when the page has none. @param {string} cardId @param {string} bodyId @param {string} toggleId */
+function unfold(cardId, bodyId, toggleId) {
+    const card = document.getElementById(cardId);
+    if (card && !document.getElementById(bodyId)?.classList.contains('open')) {
+        document.getElementById(toggleId)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
+    return card;
 }
 
 /**
@@ -165,12 +225,9 @@ export function goToCard(card) {
  * @returns {HTMLElement|null} the card, or null when the page has none
  */
 export function openCard(cardId, bodyId, toggleId, { smooth = false, focusId } = {}) {
-    const card = document.getElementById(cardId);
+    const card = unfold(cardId, bodyId, toggleId);
     if (!card) return null;
-    if (!document.getElementById(bodyId)?.classList.contains('open')) {
-        document.getElementById(toggleId)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    }
-    card.scrollIntoView(smooth ? { behavior: scrollMotion(), block: 'start' } : { block: 'start' });
+    bringToTop(card, smooth ? scrollMotion() : 'auto');
     if (focusId) /** @type {HTMLElement|null} */ (document.getElementById(focusId))?.focus({ preventScroll: true });
     return card;
 }
@@ -204,7 +261,7 @@ export function openPlaceHere(id) {
     requestAnimationFrame(() => requestAnimationFrame(() => goToCard(at)));
 }
 
-/** The card a fragment has already opened on this load, so `landOnPlace` never opens it twice. @type {string|null} */
+/** The card a fragment has already opened on this load, so a second `landOnPlace` never moves anybody again. @type {string|null} */
 let landed = null;
 
 /**
@@ -215,6 +272,7 @@ export function landOnPlace() {
     const id = window.location.hash.slice(1);
     const at = id && id !== landed ? reach(id) : null;
     if (!at) return;
+    landed = id;
     if (at.dataset.place) { history.replaceState(history.state, '', window.location.pathname + window.location.search); at.click(); return; }
     const head = at.querySelector('.card-header-toggle'), body = head?.querySelector('[aria-controls]')?.getAttribute('aria-controls') ?? head?.getAttribute('aria-controls');
     if (head?.id && body) openCardNamedByHash(id, body, head.id);
@@ -228,10 +286,7 @@ export function landOnPlace() {
  *
  * THE PAGE IS NOT FINISHED WHEN THIS RUNS: it can double in height a second later as bands and cards arrive, so the
  * first scroll leaves the card well down the screen. A fixed delay races that growth and loses, so the correction
- * FOLLOWS it: a ResizeObserver on <body>, free once settled.
- * What cancels it is a real GESTURE, never a scrollY change: growth above the card makes the browser's scroll anchoring
- * move scrollY, which would read as the member scrolling. The first gesture stops the corrections for good, because
- * yanking the page under a reader is worse than landing low.
+ * FOLLOWS it (`followGrowth`), free once settled.
  * @param {string} cardId    the card's element id, and the fragment that names it
  * @param {string} bodyId    its collapsible body
  * @param {string} toggleId  the header `initCardCollapse` wired
@@ -240,38 +295,11 @@ export function landOnPlace() {
  */
 export function openCardNamedByHash(cardId, bodyId, toggleId, landOn = () => null) {
     if (window.location.hash !== `#${cardId}`) return false;
-    const card = openCard(cardId, bodyId, toggleId);
+    const card = unfold(cardId, bodyId, toggleId);
     if (!card) return false;
     landed = cardId;
-
-    let userMoved = false;
-    /** @type {ResizeObserver | null} */ let observer = null;
-    /** @type {any} */ let watch = null;
-    // `pointerdown` too: a desktop scrollbar drag fires none of the other three.
-    const gestures = ['pointerdown', 'wheel', 'touchstart', 'keydown'];
-    const stop = () => {
-        gestures.forEach(e => window.removeEventListener(e, mark));
-        observer?.disconnect();
-        observer = null;
-        clearTimeout(watch);
-    };
-    function mark() { userMoved = true; stop(); }
-    const correct = () => {
-        if (userMoved) return;
-        const spot = landOn();
-        if (spot) spot.scrollIntoView({ block: 'center' }); else card.scrollIntoView({ block: 'start' });
-    };
-
-    gestures.forEach(e => window.addEventListener(e, mark, { passive: true, once: true }));
-    watch = setTimeout(stop, DEEP_LINK_WATCH_MS);
-    if (typeof ResizeObserver === 'function') {
-        observer = new ResizeObserver(correct);
-        // The BORDER box: Pay's take-home bar reserves its space as PADDING on <body>, which the default content box never
-        // reports, so a bar that arrived after the last card left the landing 67px low (a slow WebKit run, 25 Dec 2026).
-        observer.observe(document.body, { box: 'border-box' });
-    } else {
-        // No observer: a single retry, better than never correcting.
-        setTimeout(correct, 400);
-    }
+    const land = () => { const spot = landOn(); if (spot) spot.scrollIntoView({ block: 'center' }); else card.scrollIntoView({ block: 'start' }); };
+    card.scrollIntoView({ block: 'start' });
+    followGrowth(card, land, DEEP_LINK_WATCH_MS);
     return true;
 }

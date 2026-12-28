@@ -11,6 +11,7 @@
 import { getSession } from './session.js';
 import { isIOS, isStandalone } from './display-mode.js';
 import { installNeed } from './settings-status.js';
+import { landOnPlace } from './card-collapse.js';
 
 /**
  * Hold the browser's install offer until the Device card can use it.
@@ -85,7 +86,7 @@ export function initDeviceCard(report, offer, payFigures) {
         offer.event = null;          // single-use, like the prompt it holds
         row.hidden = false;          // …but still 'n/a': an offer, not a to-do
     };
-    offer.onChange = adopt;
+    offer.onChange = () => { adopt(); landOnPlace(); };   // somebody sent here by the menu's search is waiting for it
     adopt();
     window.addEventListener('appinstalled', () => { deferred = null; leave(); });
     btn.addEventListener('click', () => {

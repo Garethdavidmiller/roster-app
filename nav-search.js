@@ -27,8 +27,8 @@ import { GUIDE_INDEX } from './guide-index.js';
 import { GLOSSARY } from './glossary.js';
 import { placesFor, inOrder, MENU_ROWS, MENU_BUTTONS } from './nav-places.js';
 import { searchApp, searchStatusText } from './nav-search-match.js';
-import { hasPlace } from './overlay.js';
-import { isStandalone } from './display-mode.js';
+import { hasPlace, isPlainClick } from './overlay.js';
+import { canInstall } from './display-mode.js';
 
 /** How the three provisional states read on a result row. Wording follows the guides' own pills. */
 const EVIDENCE_LABELS = {
@@ -116,7 +116,7 @@ export function initNavSearch({ guides, gates, currentPage, openHere }) {
         for (const b of MENU_BUTTONS) if (document.querySelector(b.press)) own.push(b);
         // A card the page being looked at is not showing (no newsletter link to rotate yet) is not offered there.
         // Team View while it is on the screen is where the reader IS (`data-place-shown`, calendar-team-chrome.js).
-        const all = placesFor(gates, currentPage, { installed: isStandalone() }).map(p => (p.here && document.querySelector(`[data-place-shown="${p.card}"]`) ? { ...p, current: true } : p));
+        const all = placesFor(gates, currentPage, { canInstall: canInstall() }).map(p => (p.here && document.querySelector(`[data-place-shown="${p.card}"]`) ? { ...p, current: true } : p));
         return inOrder(all.filter(p => !p.here || p.current || hasPlace(p.card ?? '')), own);
     }
 
@@ -140,7 +140,7 @@ export function initNavSearch({ guides, gates, currentPage, openHere }) {
         } else {
             // A card of THIS page is a bare fragment: nothing is left, so nothing unsaved is asked about (page-session.js).
             /** @type {HTMLAnchorElement} */ (row).href = p.here ? `#${card}` : href;
-            if (p.here) row.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openHere(card ?? ''); });
+            if (p.here) row.addEventListener('click', e => { if (!isPlainClick(e)) return; e.preventDefault(); e.stopPropagation(); openHere(card ?? ''); });
         }
         li.append(row);
         return li;
@@ -223,10 +223,11 @@ export function initNavSearch({ guides, gates, currentPage, openHere }) {
             /** @type {HTMLButtonElement} */ (more).type = 'button';
             more.addEventListener('click', e => {
                 e.stopPropagation();
+                const rows = () => /** @type {HTMLElement[]} */ ([...results.querySelectorAll('.nav-panel-link')]), had = new Set(rows().map(r => r.outerHTML));
                 showAll = true;
                 render();
-                // The button has gone: the keyboard goes on from the first row it added.
-                /** @type {HTMLElement|undefined} */ (results.querySelectorAll('.nav-panel-link')[drawn])?.focus({ preventScroll: true });
+                // The button has gone: the keyboard goes on from the first row it added, wherever in the groups that is.
+                rows().find(r => !had.has(r.outerHTML) && r.matches('a, button'))?.focus({ preventScroll: true });
             });
             results.append(more);
         }
