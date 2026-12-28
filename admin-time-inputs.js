@@ -35,9 +35,8 @@ const REVEAL_AFTER_MS = 300;
 /**
  * Bring "That isn’t a time" into view. It opens BELOW the box, so low on a phone it opened under the Unsaved bar: a red
  * box, and the reason hidden until Save. `nearest` moves the page no further than it must, and the root's scroll padding
- * (admin-staged.css) clears the bar. TWO FRAMES after the wait, as `revealPicked` (admin-week-editor.js): the bar's
- * height is only measured at a frame's layout, and on a slow phone the timer can fire before any frame has been drawn
- * since the bar rose. The padding was then 12px, and the page did not move.
+ * (admin-staged.css) clears the bar. TWO FRAMES after the wait, as `revealPicked` (admin-week-editor.js): on a slow
+ * phone the timer can fire before any frame has been drawn since the message opened.
  * @param {HTMLInputElement} box  the one just left, still wrong
  */
 function revealTimeError(box) {

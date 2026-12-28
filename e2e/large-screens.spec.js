@@ -148,6 +148,8 @@ const boxOf = (page, sel) => page.locator(sel).first().evaluate(el => { const r 
 test('admin: a day ticked on a short laptop stays on the screen when the panel opens above it, and so does what its type asks for', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a desktop window');
     await page.setViewportSize(LAPTOP);
+    // Every measurement comes late, as on a slow Safari: what is brought into view may not wait for one.
+    await page.addInitScript(() => { const Real = window.ResizeObserver; window.ResizeObserver = class extends Real { constructor(/** @type {ResizeObserverCallback} */ cb) { super((es, o) => { setTimeout(() => cb(es, o), 400); }); } }; });
     await STATES['admin-week'](page);
     const row = '.day-row[data-date="2026-12-10"]';
     await page.locator(row).evaluate(el => el.scrollIntoView({ block: 'nearest' }));

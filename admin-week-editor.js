@@ -89,7 +89,7 @@ export function _hasStagedEdits() {
  * Bring what a type asks for into view once its pill is picked: the time boxes, or Other's choices, open BELOW the
  * pills, so low on the screen they open under the Unsaved bar with nothing to say they are there. `nearest` moves the
  * page no further than it must, and the root's scroll padding (admin.css → `#stagedBar`) clears the bar. Two frames
- * late, because the pick may raise the bar, whose height (`--staged-bar-h`) is only measured at the next frame's layout.
+ * late: the pick may raise the bar and open the row, and both are laid out by then.
  * Instant under reduced motion. Only on the pill's own click: bulk apply and a restored draft never move the page.
  * @param {HTMLElement} row
  */
@@ -531,14 +531,19 @@ function syncStagedBar(total, words) {
     if (!stagedBar) return;
     // THE BAR GOING DOES NOT TAKE THE KEYBOARD WITH IT: focus goes to the receipt, else the week's date button.
     const leaving = total === 0 && !stagedBar.hidden && !!stagedBar.contains?.(globalThis.document?.activeElement ?? null);
+    const rises = stagedBar.hidden && total > 0;
     // A new change takes the foot: the last one's Undo goes, rather than ride up over the bar and the days (admin-undo.js).
-    if (stagedBar.hidden && total) document.querySelector?.('#saveToast.has-act')?.classList.remove('visible');
+    if (rises) document.querySelector?.('#saveToast.has-act')?.classList.remove('visible');
     stagedBar.hidden = total === 0;
     if (leaving) {
         const receipt = document.getElementById('formFeedback');
         (receipt?.textContent?.trim() ? receipt : document.getElementById('weekNavLabel'))?.focus({ preventScroll: true });
     }
     if (stagedCount) stagedCount.textContent = words;
+    // MEASURED AS IT RISES, not when the observer (admin-app.js) gets to it: a slow Safari had the bar at 0px when the picked day
+    // was brought into view, and left its time boxes 36px under it (28 Dec 2026).
+    const height = rises ? stagedBar.getBoundingClientRect?.().height : 0;
+    if (height) document.documentElement.style.setProperty('--staged-bar-h', `${height}px`);
 }
 
 /** The change preview: what you are about to do, and what each day becomes (admin-day-change.js). A live region asked
