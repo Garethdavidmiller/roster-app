@@ -64,6 +64,9 @@ Copy `admin-notice.js`. It gives way to anything the page must ask first (the se
 - **A revised or repeated notice needs a NEW `doneKey`**, in the same release, even on its first day (owner, 23 Dec 2026).
   Whoever closed the old one never meets the new one otherwise, and re-dating reaches nobody: past its end every device was
   flagged unseen. A repeat is also a new `record.date`; the same record id then replaces the old one in App Notices.
+  **A repeat set ahead goes in the same row, as `again`** (its flag, first day, last day and posting day; the history series has one
+  each): the row turns to it on that day, so reading the notice again before then cannot answer it. Its flag joins
+  `e2e/notice-flags.js` too, and the clean-up line counts from the repeat.
 - **`lastDay` is offered through the whole of it.** After that nobody sees it, a first visit included.
 - **App Notices keeps the record for 180 days**, longer than most runs: "runs from 13 December", never "starts on Sunday". Words
   that did go out of date are corrected through `REVISED_RECORDS`. `until` takes one off early.

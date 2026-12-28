@@ -14,7 +14,7 @@ import '../test-fixtures/firebase-in-node.mjs';
 import { CALENDAR_NOTICES, REVISED_RECORDS } from '../calendar-notice-list.js';
 import { NOTICE_HPP_KEY } from '../paycalc-migrations.js';
 import { HPP_FRACTION } from '../paycalc-calc.js';
-import { noticeCardHtml } from '../notice-card.js';
+import { noticeCardHtml, runsOf } from '../notice-card.js';
 import { installNoticeFor } from '../install-notice.js';
 import { READ_AGAIN_IDS } from '../notice-archive.js';
 import { SECTION_MODS, NAV_PAGES } from '../nav-destinations.js';
@@ -35,6 +35,8 @@ const INSTALL = CALENDAR_NOTICES.find(n => n.record.id === 'install-app-2026');
 /** Every notice, on every page, as it can be shown. */
 const LISTS = { 'calendar-notice-list.js': CALENDAR_NOTICES, 'admin-notice.js': [LEAVE_NOTICE], 'paycalc-notice.js': [PREMIUM_NOTICE] };
 const EVERY = Object.values(LISTS).flat();
+/** …and each time it runs: a second run is the same notice on its own dates and flag. */
+const RUNS = EVERY.flatMap(runsOf);
 const SHOWN = [...EVERY.filter(n => n !== INSTALL), ...INSTALLS.map(m => ({ ...INSTALL, ...installNoticeFor(INSTALL, m) }))];
 const card = id => noticeCardHtml(CALENDAR_NOTICES.find(n => n.record.id === id));
 const DAY = /^\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}$/;
@@ -42,11 +44,11 @@ const pill = id => NAV_PAGES.find(p => p.id === id);
 
 describe('every notice', () => {
     test('has an id, a flag and a record of its own, a posting day that is its first, and an end it can read', () => {
-        for (const key of [n => n.id, n => n.doneKey, n => `${n.record.id}, ${n.badge}`]) {
-            const all = EVERY.map(key).filter(k => k !== 'hpp_2526_2, 💷');   // the premium ask is one record on two pages
+        for (const [of, key] of [[EVERY, n => n.id], [RUNS, n => n.doneKey], [EVERY, n => `${n.record.id}, ${n.badge}`]]) {
+            const all = of.map(key).filter(k => k !== 'hpp_2526_2, 💷');   // the premium ask is one record on two pages
             assert.equal(new Set(all).size, all.length, all.join(' '));
         }
-        for (const n of EVERY) {
+        for (const n of RUNS) {
             assert.match(n.record.date, DAY, n.id); assert.match(n.lastDay, DAY, n.id);
             assert.equal(new Date(n.starts).setHours(0, 0), new Date(n.record.date).getTime(), `${n.id}: posted the day it starts`);
             assert.ok(new Date(n.lastDay) >= new Date(n.record.date), n.id);
@@ -99,7 +101,7 @@ describe('every notice', () => {
                 const above = src.slice(0, src.indexOf(`id: '${n.id}'`));
                 const tag = /@removeAfter (\d{4}-\d\d-\d\d)/.exec(above.slice(above.lastIndexOf('@removeAfter')))?.[1];
                 // The history series goes together, so its one tag counts from the last of the twelve.
-                const posted = n.series ? list.filter(x => x.series).at(-1) : n;
+                const posted = runsOf(n.series ? list.filter(x => x.series).at(-1) : n).at(-1);
                 const days = Math.round((new Date(tag) - new Date(posted.record.date)) / 86_400_000);
                 assert.equal(days, 180, `${n.id}: ${tag}`);
             }
@@ -107,9 +109,9 @@ describe('every notice', () => {
     });
     // A notice opens over the page 1.5 seconds in, so a browser test that does not mark it done is racing it.
     test('is marked done by the browser suites, and no notice that has gone is', () => {
-        assert.deepEqual(EVERY.map(n => n.doneKey).filter(k => !NOTICE_FLAGS.includes(k)), []);
+        assert.deepEqual(RUNS.map(n => n.doneKey).filter(k => !NOTICE_FLAGS.includes(k)), []);
         // …bar the Links Selector's ? panel, which opens itself on a first visit and is no notice.
-        assert.deepEqual(NOTICE_FLAGS.filter(k => !EVERY.some(n => n.doneKey === k)), ['myb_links_selector_welcome_seen']);
+        assert.deepEqual(NOTICE_FLAGS.filter(k => !RUNS.some(n => n.doneKey === k)), ['myb_links_selector_welcome_seen']);
         const helpers = read('e2e/helpers.js');
         const seeders = ['seedSession', 'seedSessionOnce', 'seedMember', 'seedMemberSession', 'seedCalendarMember'];
         for (const [fn, hands] of [['seedDevice', '[...NOTICE_FLAGS]'], ['suppressCalendarNotices', '[...CALENDAR_NOTICE_FLAGS]'], ...seeders.map(fn => [fn, 'return seedDevice(page, {'])]) {

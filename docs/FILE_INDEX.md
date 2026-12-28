@@ -1362,8 +1362,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `newlink-tips.js` — `CARD_TIPS`
 - `newsletter-recency.js` — `NEWSLETTER_RECENT_DAYS` · `NEWSLETTER_LATEST_KEY` · `isoDayNumber` · `isRecentIssue` · `latestNewsletterDate` · `newsletterInMenu` · `recordLatestNewsletter` · `DOC_DATES_CHANGED` · `announceDocDates`
 - `notice-archive.js` — `noticeDateInFull` · `dayHasPassed` · `archiveNotice` · `reviseArchivedNotice` · `readArchivedNotices` · `READ_AGAIN_IDS` · `noticeReadsAgain` · `READ_AGAIN_PARAM` · `readAgainHref`
-- `notice-card.js` — `noticeCardHtml` · `mountNoticeCard`
-- `notice-engine.js` — `noticeIsDue` · `noticeCard` · `afterTheClose`
+- `notice-card.js` — `runsOf` · `noticeCardHtml` · `mountNoticeCard`
+- `notice-engine.js` — `currentRun` · `noticeIsDue` · `noticeCard` · `afterTheClose`
 - `notice-photo-viewer.js` — `initNoticePhotoViewer`
 - `notif-card-core.js` — `homeScreenLabel` · `punctuateKinds` · `STILL_ASKING_LINE` · `ENABLE_FAILED_LINE` · `DISABLE_FAILED_LINE` · `MIRROR_OFF_LINE` · `notifCardWords`
 - `notif-card.js` — `initNotificationsCard`
