@@ -811,7 +811,7 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 | **Destroys** | error red **fill** for the act; beside a navy act, the quiet tint in the error's colour (`.btn-destroys`), never a grey button; a two-tap **"Delete?" pill** in the error tint | navy |
 | **Waiting · empty · couldn't be read · working · an ACT not usable yet** | §6.14: a quiet line, never a colour or a box | a spinner alone; an empty card |
 | **Under the pointer** (a mouse) | the thing's own colour a shade deeper | a new colour |
-| **Saved** | the green receipt under the act that saved it. Where the save redraws what you were looking at (Admin's week), a **navy pill at the foot** says it too, for 4 seconds | a toast alone: it is gone before a slow reader finds it |
+| **Saved** | the green receipt under the act that saved it. Where the save redraws what you were looking at (Admin's week), a **navy bar at the foot** says it too: its ✓ in a tile, the words, and after a save or a delete **Undo** in the bottom corner, white as the Unsaved bar's Save. One box and one place whatever it says (owner, 28 Dec 2026) | a toast alone: it is gone before a slow reader finds it |
 | **An estimate** | "≈" before the figure, a space between | "approx.", "~" |
 | **An absence** | the 🪑 and the word "Absent", in its grey | a reason, anywhere (CLAUDE.md) |
 

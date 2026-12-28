@@ -1173,6 +1173,14 @@ test('Pay: an update waits for figures the device refused, as a notification tap
     assert.match(props?.isBusy ?? '', /\b_payBusy\(\)/, 'a notification tap would leave the page under "Not saved"');
 });
 
+// Admin's Undo (owner, 28 Dec 2026) waits at the foot until the page is next pressed. An update reload would take it away unseen;
+// a tap on a notification is the reader's own act, and "You have unsaved changes" would be untrue of work already saved.
+test('Admin: an update waits for an Undo still on offer, and a notification tap does not ask about it', () => {
+    const props = swRegistrationProps(codeOf('admin-app.js'));
+    assert.match(props?.beforeReload ?? '', /\breloadWhenNotBusy\(\s*\(\)\s*=>[^,]*\b_undoWaiting\(\)/, 'an update would reload the page under the Undo');
+    assert.doesNotMatch(props?.isBusy ?? '', /_undoWaiting/);
+});
+
 // Settings' own hold — a password save, at each of its two stages, keeps an update and a notification tap
 // waiting and makes signing out ask — is a BEHAVIOUR test now (e2e/settings.spec.js → "settings: while a
 // password CHANGE is on its way"), not a read of `const _busy = …` (settings review, Nov 2026): that regex

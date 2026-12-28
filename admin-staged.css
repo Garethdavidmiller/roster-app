@@ -25,12 +25,19 @@
         body:has(#stagedBar:not([hidden])) { padding-bottom: calc(var(--staged-bar-h) + 12px); }
         /* …and the save toast rises clear of it: the two share the foot of the screen. */
         body:has(#stagedBar:not([hidden])) #saveToast { bottom: calc(var(--staged-bar-h) + 12px); }
+        /* THE TOAST KEEPS IT TOO, now that it waits with its Undo: at the page's end it covered the last row, and no scroll could clear
+           it. `toast-room` goes only where that moves nothing (admin-feedback.js → `makeRoom`). `--toast-h` is measured with the others. "Still sending" (slow-save.js) stands above whichever is there. */
+        html.toast-room { scroll-padding-bottom: calc(max(24px, var(--staged-bar-h) + 12px) + var(--toast-h) + 12px); }
+        .toast-room body { padding-bottom: calc(max(24px, var(--staged-bar-h) + 12px) + var(--toast-h) + 12px); }
+        body:has(#stagedBar:not([hidden])) #slowSaveNotice { bottom: calc(var(--staged-bar-h) + 12px); }
+        body:has(#saveToast.visible) #slowSaveNotice { bottom: calc(max(24px, env(safe-area-inset-bottom), var(--staged-bar-h) + 12px) + var(--toast-h) + 8px); }
         /* THE OVER-ALLOWANCE QUESTION KEEPS THE SAME RULE: a fixed sheet at the foot too, taller than the Unsaved bar and
            drawn over it. The page gains the taller of the two, and so does the toast. After the Unsaved bar's rules on
            purpose: with both up, these win on order. `--al-confirm-h` is measured (admin-app.js). */
         html:has(#alConfirmBar.visible) { scroll-padding-bottom: calc(max(var(--staged-bar-h), var(--al-confirm-h)) + 12px); }
         body:has(#alConfirmBar.visible) { padding-bottom: calc(max(var(--staged-bar-h), var(--al-confirm-h)) + 12px); }
         body:has(#alConfirmBar.visible) #saveToast { bottom: calc(max(var(--staged-bar-h), var(--al-confirm-h)) + 12px); }
+        body:has(#alConfirmBar.visible) #saveToast.has-act { visibility: hidden; }   /* the last change's Undo is no answer to this one's question */
         /* It WRAPS beside the buttons: 6em, not the 8em that sent it to a band of its own on every 360px phone. With large text the
            buttons wrap their own words too, and `--staged-bar-h` follows the taller bar. */
         .staged-bar-label {
@@ -218,8 +225,8 @@
        1px, so a chosen pill's 2px Highlight ring (shared-base.css) still reads as the choice. Theme colours only
        (native-surface-parity contract 14); e2e/forced-colors.spec.js → "Admin: …" and "Settings: …". */
     @media (forced-colors: active) {
-        :is(.btn-bulk-select, .btn-bulk-apply, .btn-bulk-delete, .type-pill-btn, .btn-edit, .btn-delete, .btn-period-delete, .btn-show-all-overrides, .staged-save-btn, .staged-discard-btn, .rp-chip, .rp-nav-btn, .other-flavour-btn, .al-swap-btn, .al-year-chip, .leaveyear-opt, #prevWeekBtn, #nextWeekBtn, #fieldMemberTrigger) { border: 1px solid ButtonText; }
+        :is(.btn-bulk-select, .btn-bulk-apply, .btn-bulk-delete, .type-pill-btn, .btn-edit, .btn-delete, .btn-period-delete, .btn-show-all-overrides, .staged-save-btn, .staged-discard-btn, .toast-act, .rp-chip, .rp-nav-btn, .other-flavour-btn, .al-swap-btn, .al-year-chip, .leaveyear-opt, #prevWeekBtn, #nextWeekBtn, #fieldMemberTrigger) { border: 1px solid ButtonText; }
         .rp-day.rp-today:not(.rp-from, .rp-to, .rp-in-range, .rp-preview) { border: 2px solid CanvasText; border-radius: 50%; }   /* today's navy disc, which this mode does not draw */
-        :is(.day-row, .day-row.has-override.prefilled-existing, .override-card) { border: 1px solid CanvasText; }   /* the middle one is for its weight */
+        :is(.day-row, .day-row.has-override.prefilled-existing, .override-card, #saveToast, #saveToast > [aria-hidden]) { border: 1px solid CanvasText; }   /* the middle one is for its weight */
     }
 }

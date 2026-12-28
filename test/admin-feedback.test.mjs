@@ -21,7 +21,7 @@ function el(/** @type {any} */ doc, tag = 'div') {
         setAttribute() {},
         scrollIntoView() { node.scrolled++; }, addEventListener() {},
         classList: { add: (/** @type {string} */ c) => classes.add(c), remove: (/** @type {string} */ c) => classes.delete(c),
-            contains: (/** @type {string} */ c) => classes.has(c) },
+            toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => (on ? classes.add(c) : classes.delete(c)), contains: (/** @type {string} */ c) => classes.has(c) },
     };
     return node;
 }
@@ -67,7 +67,7 @@ test('a save that had nothing to write is said without the tick or the green, wh
     fb.showSuccess('Nothing to record for A. Member', ['25 December 2026: nothing to record'], { nothing: true });
     assert.equal(line.className, 'feedback note');
     assert.match(line.textContent, /^Nothing to record for A\. Member/);
-    assert.equal(toast.textContent, 'Nothing to record for A. Member', 'nor in the toast');
+    assert.equal(toast.textContent, 'Nothing to record for A.\u00a0Member', 'nor in the toast, where a name stays on one line');
 });
 
 // Shell audit, 16 Dec 2026: clearing the line changed only its class, and the words and any receipt stayed — while the

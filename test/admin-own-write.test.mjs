@@ -68,7 +68,7 @@ describe('ownWriteRowAction — what one row of a day the write touched does', (
 describe('clearedDaysLine / withClearedDays — what the card that made the write says', () => {
     test('nothing cleared: nothing said, and the line it would join is untouched', () => {
         assert.equal(clearedDaysLine([]), '');
-        assert.equal(withClearedDays('✓ Deleted: A. Example — 24 Aug 2026 (Annual Leave)', []), '✓ Deleted: A. Example — 24 Aug 2026 (Annual Leave)');
+        assert.equal(withClearedDays('✓ Deleted 24 August 2026 (Annual Leave) for A. Example', []), '✓ Deleted 24 August 2026 (Annual Leave) for A. Example');
     });
 
     // Pinned word for word, so calm and in the house terms too: no exclamation mark, never "override".

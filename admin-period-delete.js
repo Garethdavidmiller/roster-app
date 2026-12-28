@@ -54,6 +54,7 @@ import { scrollMotion } from './card-collapse.js';
  *   afterDelete: () => void,
  *   syncWeek: (rows: any[]) => string[],
  *   showToast: (msg: string) => void,
+ *   offerUndo?: (line: HTMLElement|null, landed: import('./admin-undo.js').Landed, said: string) => void,
  * }} deps
  *   `allowance` — what the page knows of the clerks' allowances; `commit` — the checked transaction, sent alone (`sendAlone`),
  *     with its claim retry and slow-save notice; `landDelete` — `landWrite` (admin-override-store.js), given what to draw; `afterDelete` —
@@ -115,6 +116,7 @@ export function createPeriodDelete(deps) {
             }
             // The inline line can be a screen above the deleted row.
             deps.showToast(said);
+            deps.offerUndo?.(feedbackEl, { removed: shown }, said);
         } catch (err) {
             console.error('[Admin] Period delete failed:', err);
             if (feedbackEl) {

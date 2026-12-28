@@ -22,9 +22,8 @@
         /* …and what they hold starts and ends where a card's own words do: 16px inside the page, which stops growing at --sub-page-max-width
            while the bar goes on. The bar is already clear of the rail, so the whole window is the wrong width to halve (admin-staged.css's
            sum did, and stood the words up to 306px too far in). `100%` is the window without its scrollbar. */
-        /* The save's toast stands in the middle of the page, not of the window. */
-        body.sp-rail:has(> #navPanel) #saveToast { left: calc(50% + (var(--rail-w) + 16px) / 2); max-width: calc(100vw - var(--rail-w) - 96px); }
         body.sp-rail:has(> #navPanel) :is(#stagedBar, #alConfirmBar, #unsavedBanner) { padding-inline: max(16px, calc((100% - var(--rail-w) - 64px - var(--sub-page-max-width)) / 2 + 16px)); }
+        body.sp-rail:has(> #navPanel) #saveToast { left: calc(50% + (var(--rail-w) + 16px) / 2); }   /* the middle of the page, as #stickyTotal */
     }
     #change-shift { border-top: 0; }
     #prevWeekBtn { grid-column: 1; grid-row: 1 / span 2; }

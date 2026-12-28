@@ -361,6 +361,7 @@ roster-app/
 ├── admin-rangepicker.js ← the inline date-range calendar
 ├── admin-deep-link.js ← where a hash on admin.html LANDS
 ├── admin-feedback.js ← Change a Shift's feedback line and toast
+├── admin-undo.js ← UNDO: put back what this page's LAST save or delete changed.
 ├── roster-alignment.js ← is a roster read trustworthy, or a day out
 ├── roster-cell-rules.js ← what a parsed roster cell MEANS as an override
 ├── roster-entry-control.js ← answering an unreadable roster cell in place
@@ -651,6 +652,7 @@ roster-app/
 │   ├── admin-feedback.test.mjs ← a success fades, a receipt and an error never do
 │   ├── admin-saved-changes-render.test.mjs ← never "no changes" when unread
 │   ├── admin-period-delete.test.mjs ← a delete through the real function
+│   ├── admin-undo.test.mjs ← what an Undo puts back, and when there is none
 │   ├── admin-range-booking.test.mjs ← the save path behind both booking cards
 │   ├── admin-card-config.test.mjs ← what each booking card hands the shared factory
 │   ├── paycalc-roster-hint.test.mjs ← a payslip switched mid-fetch is written nothing
@@ -987,6 +989,7 @@ roster-app/
 │   ├── admin-rest-day-swap.spec.js ← leave on a rest day: the swap question
 │   ├── admin-leave-records.spec.js ← the Recorded dates list and its deletes
 │   ├── admin-saves.spec.js ← saves: slow, revoked, or against a colleague's change
+│   ├── admin-undo.spec.js ← Undo after a save or a delete, pressed on the page
 │   ├── admin-week-grid.spec.js ← the week grid, Sunday and Christmas rules, bulk bar
 │   ├── admin-layout.spec.js ← how Admin is drawn
 │   ├── admin-helpers.js ← shared by the admin specs
@@ -1207,6 +1210,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-sick.js` — `initSickSection`
 - `admin-time-inputs.js` — `initTimeInputs`
 - `admin-tips.js` — `CARD_TIPS`
+- `admin-undo.js` — `undoPlan` · `undoneWords` · `undoFailure` · `createUndo`
 - `admin-week-collect.js` — `USE_A_LEAVE_DAY` · `restDayWarning` · `REST_DAY_WAITING` · `restDayRefusal` · `collectWeekRows`
 - `admin-week-editor.js` — `initWeekEditor` · `_hasStagedEdits` · `openAskedDay` · `shortWeekLabel` · `updateWeekNavLabel` · `buildWeekGridInto` · `renderWeekGrid` · `setSaveInFlight` · `keepSending` · `isSaveInFlight` · `sendAlone` · `sendingDays` · `updateSaveBtn`
 - `admin-week-head.js` — `initWeekHead` · `foldBulkBar`

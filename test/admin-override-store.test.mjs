@@ -421,6 +421,15 @@ describe('2a · a write that lands while a read is running (landWrite)', () => {
         assert.deepEqual(store.getAllOverrides().map(o => o.id), ['a3', 'a2', 'b1']);
     });
 
+    test('every landed write takes the last one\'s Undo away, before anything is drawn (admin-undo.js)', async () => {
+        const { store } = await freshStore();
+        /** @type {string[]} */ const order = [];
+        store.initOverrideStore({ renderTable: () => {}, renderWeekGrid: () => {}, holdsWork: () => false, onAfterLoad: () => {}, onLanded: () => { order.push('undo gone'); } });
+        await store.landWrite([row('a3', 'A. One', '2026-09-03')], [], () => { order.push('drawn'); });
+        await store.landWrite([], ['a3'], () => { order.push('drawn'); });
+        assert.deepEqual(order, ['undo gone', 'drawn', 'undo gone', 'drawn']);
+    });
+
     test('with no read running it is drawn once; a read that FAILS, or a redraw that throws after it, does not fail the write', async () => {
         const { store } = await freshStore();
         await store.loadOverrides({ member: 'A. One' });
