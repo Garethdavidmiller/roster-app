@@ -380,8 +380,7 @@ h2.section { margin: 0 0 10px; }
 }
 
 /* ── Print ──────────────────────────────────────────────────────────────────
-   The sticky header prints as the title banner (guide-shell.css). The chip bar is navigation and
-   goes. The source banner STAYS — a printed sheet is the copy most likely to be read months later,
+   The heading, and what is the screen's alone: guide-shell.css. The source banner STAYS — a printed sheet is the copy most likely to be read months later,
    detached from the app, by someone who never saw the page; it is the one place the caveat matters
    most. */
 @media print {
@@ -393,7 +392,6 @@ h2.section { margin: 0 0 10px; }
     @page { size: A4 portrait; margin: 13mm 12mm; }
     body { background: #fff; font-size: 10.5pt; line-height: 1.38; }
     main { max-width: none; padding: 0; }
-    .source-banner { border-bottom: 2pt solid var(--amber); }
     .rr-card, .rr-no-item, .check-item, .gotcha, .quick, .rr-notes { break-inside: avoid; }
     /* On paper a card's state is its pill, which is text. */
     .rr-card--draft, .rr-card--conflict { background: #fff; }

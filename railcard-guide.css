@@ -314,7 +314,7 @@ div.check {
     .foot { padding-right: max(0px, calc(100% - 64ch)); }
 }
 
-/* ── Print (shell handles .page-header + button hiding) ───────── */
+/* ── Print (the heading, and what is the screen's alone: guide-shell.css) ───────── */
 @media print {
     /* A4 PORTRAIT, stated. Without an `@page size` the browser uses its own default,
        which on a Chromium build configured for US locales is LETTER (216×279mm) — measured, by
@@ -474,7 +474,6 @@ div.check {
    A printed copy is the one most likely to be read at a barrier, and every status on this page is
    carried by a word as well as a colour — so print keeps the words and drops the status fills (the rest print, `exact` above). */
 @media print {
-    .source-banner { background: transparent; border-bottom: 1.5pt solid #333; }
     .myb-row { background: transparent; border-bottom: 0.25pt solid #ccc; }
     .split-half, .photo-note { border: 0.5pt solid #999; break-inside: avoid; }
     .rc-correction, .rc-transition, .rc-unsourced { background: transparent; border-left: 2pt solid #333; }

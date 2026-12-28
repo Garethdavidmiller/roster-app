@@ -128,7 +128,6 @@ test('admin — the week grid a manager edits', async ({ page }) => {
 test('a guide — the shared shell, one representative of five', async ({ page }) => {
     await prep(page, { width: IPHONE_PRO_VIEWPORT.width, height: 1400 });
     await page.goto('/railcard-guide.html');
-    // The door's title, not the first h1: that is the guide's paper banner, kept in the header and hidden on screen (2.7).
     await settle(page, '#spGuideTitle');   // fonts included
     await waitForPageAtRest(page);
     // The guides load NONE of the app's stylesheets — `guide-shell.css` restates the scrollbar,

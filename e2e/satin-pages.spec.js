@@ -588,22 +588,8 @@ test('satin pages: Pay\'s guide link keeps a gap after its 📖 and before its �
     expect(g.after, 'the → touches the words').toBeGreaterThanOrEqual(6);
 });
 
-test('satin pages: paper keeps the page\'s own heading — Satin\'s page head and the guide\'s door do not print', async ({ page }, info) => {
+test('satin pages: the page head on screen does not print (a guide\'s door: print.spec.js)', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'paper is one width');
-    // The guides that print their header as the title banner (guide-shell.css → Print) print the guide's title, not the
-    // app's name over a full-size icon (the Satin check, 11 Dec 2026): the door moved the title out, so a copy stays.
-    await page.goto('/railcard-guide.html');
-    await expect(page.locator('.sp-gdoor')).toBeVisible();
-    await page.emulateMedia({ media: 'print' });
-    await expect(page.locator('.sp-gdoor'), 'the door printed').toBeHidden();
-    const banner = await page.evaluate(() => {
-        const h = /** @type {HTMLElement|null} */ (document.querySelector('.page-header'));
-        return { text: h?.innerText ?? '', icons: [...(h?.querySelectorAll('img') ?? [])].filter(i => i.checkVisibility()).length };
-    });
-    expect(banner.text, 'the printed banner names the guide').toMatch(/Railcard/);
-    expect(banner.text, 'the printed banner is not the app\'s name').not.toMatch(/Marylebone Roster/);
-    expect(banner.icons, 'no app icon on the printed banner').toBe(0);
-    await page.emulateMedia({ media: 'screen' });
     await seedSession(page, 'G. Miller');
     await page.goto('/paycalc.html');
     await expect(page.locator('.sp-door-head').first()).toBeVisible();

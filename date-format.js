@@ -84,6 +84,9 @@ export const formatClock = d => (usable(d)
     ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
     : NO_DATE);
 
+/** The same stamp for this moment, by this device's own clock: what a page prints when it keeps no print time itself. */
+export const printedNow = (now = new Date()) => printedStamp(now, formatClock(now));
+
 /**
  * An instant's LONDON calendar date, as a local-calendar Date at noon, for the composers above. Noon, not midnight: a
  * local Date built at midnight lands on the previous day under a negative DST shim on some engines. Read no time off

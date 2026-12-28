@@ -1,16 +1,25 @@
 // @ts-check
-// guide-print.js — the ⤓ PDF button on every guide, and the FIP guide's per-country print buttons.
+// guide-print.js — the ⤓ PDF button on every guide, the FIP guide's per-country print buttons, and the time a guide was printed.
 //
 // A MODULE, so that it can import the print guard: in a home-screen app on iOS 27 `window.print()` does nothing
 // (print-guard.js), so the tap must explain itself instead.
 //
 // ONE DELEGATED LISTENER, on the document, in the bubble phase, so the FIP guide's own handlers (fip-guide.js) have
-// already prepared the page. Nothing here prepares anything; it only decides between printing and explaining.
+// already prepared the page. Nothing here prepares the page; it dates the sheet, and decides between printing and explaining.
 import { printOrExplain, openInSafari, PRINT_UNAVAILABLE_TEXT, OPEN_IN_SAFARI_LABEL } from './print-guard.js';
 import { emojiOnWindows } from './windows-emoji.js';
+import { printedNow } from './date-format.js';
 
 // THE APP'S EMOJI ON A WINDOWS PC (`html.sp-win`, the end of guide-shell.css): here because every guide loads it.
 try { emojiOnWindows(); } catch (err) { console.error('[guide] emoji:', err); }
+
+// WHEN IT WAS PRINTED, in the heading each guide's markup carries (`.pr-mast`). Kept current, never only at `beforeprint`:
+// Safari sends none for AirPrint. A guide is left open for days, so the reader coming back to it, or touching it, dates it again.
+const dateTheSheet = () => { for (const e of document.querySelectorAll('.pr-mast .pr-printed')) e.textContent = printedNow(); };
+dateTheSheet();
+window.addEventListener('beforeprint', dateTheSheet);
+document.addEventListener('visibilitychange', dateTheSheet);
+document.addEventListener('pointerdown', dateTheSheet, { passive: true });
 
 const NOTICE_ID = 'printUnavailable';
 
@@ -52,5 +61,6 @@ function explain() {
 document.addEventListener('click', (e) => {
     const target = /** @type {Element|null} */ (e.target instanceof Element ? e.target : null);
     if (!target?.closest('.btn-print, .btn-print-country')) return;
+    dateTheSheet();
     printOrExplain({ explain });
 });

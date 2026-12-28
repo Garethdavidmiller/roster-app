@@ -570,9 +570,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
     * { orphans: 2; widows: 2; }
     .two-up .card h3 { font-size: 14px; font-weight: 700; }   /* paper keeps its card titles; screen: guide-shell.css */
 
-    /* The shell prints .page-header as the title banner and hides its
-       buttons; here we just drop the remaining screen-only chrome. */
-    /* .chip-bar print-hide is in guide-shell.css (shared) */
+    /* The heading, and what is the screen's alone on every guide: guide-shell.css. This page's own screen-only parts: */
     .country-finder,
     .country-jump,
     .cf-nomatch,
@@ -600,9 +598,9 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
        country — which is the exact failure the expand/restore machinery in that file exists
        to prevent, and it is not worth re-creating a second way in.
 
-       The HEADER stays. A sheet naming one country and nothing else could be from any
-       railway's staff handbook; the banner is what says which guide it came out of, and it
-       is the same identity line the full print carries. Everything between the header and
+       The HEADING stays. A sheet naming one country and nothing else could be from any
+       railway's staff handbook; the masthead says which guide it came out of and when, as
+       on the full print. Everything between it and
        the countries goes: the general chapters are the book this button exists to skip.
 
        ONE RULE OVER EVERY CHILD, not a list of the things to hide. `.content` is a flat run of
