@@ -46,7 +46,9 @@ test('a spec runs when it changes, or a helper it imports does, and the browser 
     }
 });
 
-test('"--first", for a script, gives the specs a change edits or its helper reaches, and nothing only when there is nothing to run', () => {
+/** The command itself reads code with acorn; everything else here loads with nothing installed. */
+const skip = await import('acorn').then(() => false, () => 'acorn is not installed (npm ci)');
+test('"--first", for a script, gives the specs a change edits or its helper reaches, and nothing only when there is nothing to run', { skip }, () => {
     const said = (/** @type {string[]} */ ...files) => execFileSync(process.execPath, ['scripts/tests-for.mjs', ...files, '--first'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
     assert.deepEqual(said('e2e/press.spec.js'), ['npx playwright test e2e/press.spec.js']);
     const [own, next, ...more] = said('e2e/press.spec.js', 'e2e/satin-states.js');
