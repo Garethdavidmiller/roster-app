@@ -564,7 +564,7 @@ test('a day panel open when access is lost closes with it — it does not stay o
 
 test('the month picker open when access is lost closes with it, and cannot move the month behind the lock card (17 Nov 2026)', async ({ page }) => {
     // The day and leave panels closed on a lost grant; the month picker stayed open over the lock card,
-    // and "Go to month" moved and PERSISTED the month behind it, so the member signed back in to a month
+    // and a month chosen there moved and PERSISTED the one behind it, so the member signed back in to a month
     // they had not chosen. The keyboard already refused there; the picker now does too.
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/index.html');
@@ -581,12 +581,8 @@ test('the month picker open when access is lost closes with it, and cannot move 
     await expect(page.locator('#calendarLock')).toBeVisible();
     await expect(page.locator('#monthJumpOverlay'), 'the picker stayed open over the lock card').not.toHaveClass(/visible/);
 
-    // A confirm that arrives anyway — a tap already on its way — moves nothing.
-    await page.evaluate(() => {
-        const sel = /** @type {HTMLSelectElement} */ (document.getElementById('monthJumpMonth'));
-        sel.value = String((Number(sel.value) + 3) % 12);
-        document.getElementById('monthJumpConfirm')?.click();
-    });
+    // A tap already on its way moves nothing.
+    await page.evaluate(() => /** @type {HTMLElement|null} */ (document.querySelector('#monthJumpGrid [aria-pressed="false"]'))?.click());
     expect(await stored(), 'a month was moved and kept behind the lock card').toBe(before);
 });
 

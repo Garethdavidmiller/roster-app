@@ -92,11 +92,13 @@ function el(id) {
  * @param {Record<string, any>} cfg  overrides for the card's config — `uploadFn` at least
  */
 function card(cfg) {
-    const els = { date: el('date'), file: el('file'), label: el('label'), btn: el('btn'),
-        feedback: /** @type {HTMLElement} */ (domFrom('<p id="fb"></p>').document.getElementById('fb')) };
+    const { document: page } = domFrom('<span id="l"></span><p id="fb"></p>');   // the two lines the card writes words into
+    const els = { date: el('date'), file: el('file'), label: /** @type {HTMLElement} */ (page.getElementById('l')), btn: el('btn'),
+        feedback: /** @type {HTMLElement} */ (page.getElementById('fb')) };
     /** @type {Record<string, any>} */ const byId = { d: els.date, f: els.file, l: els.label, b: els.btn, fb: els.feedback };
     /** @type {any} */ (globalThis).document = {
         getElementById: (/** @type {string} */ id) => byId[id] ?? null,
+        createElement: (/** @type {string} */ tag) => page.createElement(tag),
     };
     initDocUploadCard({
         dateId: 'd', fileId: 'f', fileLabelId: 'l', uploadBtnId: 'b', feedbackId: 'fb',
@@ -104,6 +106,15 @@ function card(cfg) {
         successMsg: (/** @type {string} */ date) => `Huddle uploaded for ${date} — staff can open it from ☰ → Daily Huddle`,
         ...cfg,
     });
+    return els;
+}
+
+/** The Huddle card's own elements, on a fresh fake page; `load` answers a script put in its head. @param {(sc: any) => void} [load] */
+function huddlePage(load) {
+    const { document: page } = domFrom('<span id="huddleFileName"></span>');
+    const els = { date: el('huddleDate'), file: el('huddleFileInput'), label: /** @type {HTMLElement} */ (page.getElementById('huddleFileName')), btn: el('huddleUploadBtn'), feedback: el('huddleFeedback') };
+    /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => Object.values(els).find(e => e.id === id) ?? null, querySelector: () => null,
+        createElement: (/** @type {string} */ tag) => tag === 'script' ? {} : page.createElement(tag), head: { appendChild: load } };
     return els;
 }
 
@@ -259,6 +270,15 @@ describe('a pick the card refuses leaves nothing to upload, and says why', () =>
             await pick(els, file);
             assert.deepEqual(state(els), { says: '', err: false, upload: true, named: file.name, held: 1 }, file.name);
         }
+    });
+
+    // On a phone a long name broke inside a word ("revised.p", then "df"): it may break after its own `_` or `-` (27 Dec 2026).
+    test('a long name may break after its own joins, and reads as the file is called', async () => {
+        const els = shutCard();
+        await pick(els, pdf('Retail_Circular-revised.pdf'));
+        assert.deepEqual([els.label.textContent, els.label.innerHTML], ['Retail_Circular-revised.pdf', 'Retail_<wbr>Circular-<wbr>revised.pdf<wbr>']);
+        await pick(els, pdf('<b>.pdf'));
+        assert.equal(els.label.textContent, '<b>.pdf', 'a name is words, never markup');
     });
 
     for (const [what, file, cfg, words] of /** @type {Array<[string, any, Record<string, any>, string]>} */ ([
@@ -623,9 +643,7 @@ describe('the Huddle card asks before it replaces a Huddle already filed for the
     function huddleCard(/** @type {{ filed?: any, answer?: boolean }} */ { filed = null, answer = false } = {}) {
         _huddleEngine = engine();
         if (filed) _huddleEngine.store.set(`huddles/${filed.date}`, filed);
-        const els = { date: el('huddleDate'), file: el('huddleFileInput'), label: el('huddleFileName'), btn: el('huddleUploadBtn'), feedback: el('huddleFeedback') };
-        /** @type {Record<string, any>} */ const byId = Object.fromEntries(Object.values(els).map(e => [e.id, e]));
-        /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => byId[id] ?? null, querySelector: () => null };
+        const els = huddlePage();
         /** @type {any[]} */ const asked = [];
         initHuddleUpload({ currentUser: 'G. Miller', askToConfirm: async (/** @type {any} */ q) => { asked.push(q); return answer; } });
         return { els, asked, engine: _huddleEngine };
@@ -692,9 +710,7 @@ describe('a back-dated Huddle’s receipt names the newest by the day it plans',
         _huddleEngine = engine();
         _huddleEngine.store.set('huddles/2026-11-10', { date: '2026-11-10', storageUrl: 'https://example.invalid/f.pdf', fileType: 'pdf',
             uploadedBy: 'power-automate', uploadedAt: { toMillis: () => Date.parse('2026-11-10T19:42:00Z') } });
-        const els = { date: el('huddleDate'), file: el('huddleFileInput'), label: el('huddleFileName'), btn: el('huddleUploadBtn'), feedback: el('huddleFeedback') };
-        /** @type {Record<string, any>} */ const byId = Object.fromEntries(Object.values(els).map(e => [e.id, e]));
-        /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => byId[id] ?? null, querySelector: () => null };
+        const els = huddlePage();
         initHuddleUpload({ currentUser: 'G. Miller', askToConfirm: async () => true });
         await pick(els, pdf('old.pdf'));
         els.date.value = '2026-11-09';
@@ -754,10 +770,7 @@ describe('a Word Huddle: converted, uploaded as a file, or refused', () => {
     /** The real Huddle card with `mammoth` as given (absent: its script fails to load). */
     function wordCard(/** @type {any} */ mammoth, /** @type {(sc: any) => void} */ load = sc => setTimeout(() => sc.onerror())) {
         _huddleEngine = engine();
-        const els = { date: el('huddleDate'), file: el('huddleFileInput'), label: el('huddleFileName'), btn: el('huddleUploadBtn'), feedback: el('huddleFeedback') };
-        /** @type {Record<string, any>} */ const byId = Object.fromEntries(Object.values(els).map(e => [e.id, e]));
-        /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => byId[id] ?? null, querySelector: () => null,
-            createElement: () => ({}), head: { appendChild: load } };
+        const els = huddlePage(load);
         /** @type {any} */ (globalThis).window = mammoth ? { mammoth } : {};
         /** @type {any} */ (globalThis).mammoth = mammoth;
         initHuddleUpload({ currentUser: 'G. Miller', askToConfirm: async () => true });

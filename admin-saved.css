@@ -90,7 +90,7 @@
            stand in for — replaces the bare "Loading…" text. Reduced-motion: static tint. */
         .skeleton-row {
             height: 60px;
-            border-radius: var(--radius-sm);
+            border-radius: 10px;
             background: linear-gradient(90deg,
                 var(--surface-sunken) 30%,
                 color-mix(in oklch, var(--surface-sunken) 55%, white) 45%,
@@ -115,7 +115,7 @@
             font-weight: 600;
             display: inline-block;
             padding: 1px 5px;
-            border-radius: var(--radius-sm);
+            border-radius: 7px;
             background: var(--blue-light);
             color: var(--blue-sky);
             margin-left: 5px;

@@ -361,14 +361,14 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     font-family: inherit;
     cursor: pointer;
     touch-action: manipulation;
-    min-height: 36px;
-    padding: 0 14px;
+    min-height: 30px;
+    padding: 0 10px;
     margin-top: 8px;
     border: 0;
-    border-radius: var(--radius-button);
+    border-radius: 10px;
     position: relative;
-    background: var(--primary-blue);
-    color: white;
+    background: color-mix(in oklab, var(--primary-blue) 7%, white);
+    color: var(--primary-blue);
     font-size: var(--type-label);
     font-weight: 600;
 }

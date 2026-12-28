@@ -1123,9 +1123,13 @@ test('on a short laptop window the sign-in button is on screen, on the Calendar\
         // Pay's door is Satin's since 2.8, and the longest: on a touch screen at 1280×600 its
         // phone-sized gaps put "Sign in →" 4px under the fold until v29.35 tightened them on a short, wide window
         // (shared-cards.css, Satin's block; was design/satin/shared/overlays.css → "A SHORT, WIDE WINDOW"). Held on both pointers again.
+        // ONE CARD, ONE SIZE OF WORDS: a page builds its menu after sign-in, and a computer's sizes waited for the menu (27 Dec 2026).
+        const words = () => page.locator('#loginCard').evaluate(card => ['#loginSubmit', 'label[for="loginPassword"]'].map(s => getComputedStyle(/** @type {Element} */ (card.querySelector(s))).fontSize).join());
+        /** @type {string[]} */ const sizes = [];
         for (const url of ['/admin.html', '/paycalc.html']) {
             await page.goto(url);
             await page.locator('#loginOverlay.visible').waitFor();
+            sizes.push(await words());
             await expect(page.locator('#loginSubmit'), `${url} at ${width}×${height}: "Sign in →" is under the fold`).toBeInViewport({ ratio: 1 });
         }
         // On the Pay card the explanation still leads, in the page and on screen: it is read before
@@ -1139,6 +1143,8 @@ test('on a short laptop window the sign-in button is on screen, on the Calendar\
 
         await page.goto('/');
         await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
+        const calendars = await words();
+        expect(sizes, `${width}×${height}: a page's sign-in card is sized as the Calendar's`).toEqual([calendars, calendars]);
         await expect(page.locator('#loginSubmit'), `the Calendar's front door at ${width}×${height}: "Sign in →" is under the fold`)
             .toBeInViewport({ ratio: 1 });
     }

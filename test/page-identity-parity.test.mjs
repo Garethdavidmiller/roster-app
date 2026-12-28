@@ -216,9 +216,6 @@ const FILL = /(?:^|[;\s])background(?:-color)?\s*:\s*([^;]+)/;
  */
 const MEANING = {
     'admin.css': {
-        'an answer about ANNUAL LEAVE (use a leave day on this rest day? which year\'s allowance?), in leave\'s own colour': [
-            '.leaveyear-opt[aria-pressed="true"]',
-        ],
         // Satin's own since 2.9, opening admin.css: the same meanings, said Satin's way.
         'Satin: the filter or row you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts)': [
             '.day-row.active .overwrite-badge',
@@ -236,7 +233,7 @@ const MEANING = {
             '.al-swap-btn[aria-pressed="true"]', '.other-flavour-btn[aria-pressed="true"]', '.other-flavour-btn.active',
         ],
         'Satin: the leave year you picked is RAISED PAPER in a sunken track, as the grade tabs': [
-            '.al-year-chip.is-active',
+            '.al-year-chip.is-active', '.leaveyear-opt[aria-pressed="true"]',
         ],
     },
     'operations.css': {
@@ -267,6 +264,7 @@ const MEANING = {
             '.grade-tab.active', '.grade-tab[aria-pressed="true"]', '.grade-tab[aria-selected="true"]',
         ],
         'Satin: the payslip you picked in "Your Period in Numbers" rises out of the same sunken track': ['.pn-tab[aria-pressed="true"]'],
+        'Satin: the month on screen, in the month chooser — RAISED PAPER with a navy line, as a picked date': ['.month-jump-month.is-chosen'],
     },
     'shared.css': {
         // The new design's pop-ups and card pages (the Satin block that closes shared-cards.css since 2.10), on every page.

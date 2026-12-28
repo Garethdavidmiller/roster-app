@@ -8,7 +8,7 @@
  * which line a date falls on, Christmas, a choice that names nothing — are links-selector-core.test.mjs.
  */
 import { test, expect, appTab, withOtherStaff, withRosterRows } from './fixtures.js';
-import { agreeStartDay, collectFatalErrors, isTouchProject, pageTimePasses, seedSession, scaleText } from './helpers.js';
+import { agreeStartDay, collectFatalErrors, isTouchProject, jumpToMonth, pageTimePasses, seedSession, scaleText } from './helpers.js';
 import { CONFIG, teamMembers, getBaseShift } from '../roster-data.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
@@ -559,13 +559,12 @@ test.describe('links selector', () => {
         await expect(page.locator('.month-year')).toHaveText('January 2027');
         await expect(page.locator('.month-year')).toHaveAttribute('role', 'button');
         await page.locator('.month-year').click();
-        await expect(page.locator('#monthJumpOverlay')).toBeVisible();
-        await expect(page.locator('#monthJumpYear option')).toHaveText(['2027', '2028']);
-        await expect(page.locator('#monthJumpMonth')).toHaveValue('0');
-        await page.locator('#monthJumpMonth').selectOption('6');
-        await page.locator('#monthJumpYear').selectOption('2028');
-        await page.locator('#monthJumpConfirm').click();
+        await expect(page.locator('#monthJumpYear')).toHaveText('2027');
+        await expect(page.locator('#monthJumpGrid [aria-pressed="true"]')).toHaveText('January');
+        await expect(page.locator('#monthJumpPrev')).toHaveAttribute('aria-disabled', 'true');
+        await page.keyboard.press('Escape');
         await expect(page.locator('#monthJumpOverlay')).toBeHidden();
+        await jumpToMonth(page, 'July', 2028);
         await expect(page.locator('.month-year')).toHaveText('July 2028');
         await expect(page).toHaveTitle(/^July 2028 — Links Selector/);
         await expect(page, 'the month picker did not move the address\'s month').toHaveURL(/[?&]month=2028-07$/);
@@ -575,11 +574,10 @@ test.describe('links selector', () => {
         await page.locator('.month-year').focus();
         await page.keyboard.press('Enter');
         await expect(page.locator('#monthJumpOverlay')).toBeVisible();
-        await expect(page.locator('#monthJumpMonth')).toHaveValue('6');
-        // "November" read "Novem" at 200% text: each select is as wide as its longest name, so there they stand one above the other
-        await page.setViewportSize({ width: 360, height: 780 }); await scaleText(page, 2);
-        expect(await page.evaluate(() => { const [m, y] = ['monthJumpMonth', 'monthJumpYear'].map(id => /** @type {HTMLElement} */ (document.getElementById(id)).getBoundingClientRect()); return y.top - m.bottom; })).toBeGreaterThan(0);
-        await page.locator('#monthJumpCancel').click();
+        await expect(page.locator('#monthJumpGrid [aria-pressed="true"]')).toBeFocused();
+        await expect(page.locator('#monthJumpGrid [aria-pressed="true"]')).toHaveText('July');
+        await expect(page.locator('#monthJumpNext')).toHaveAttribute('aria-disabled', 'true');
+        await page.locator('#monthJumpClose').click();
         await expect(page.locator('.month-year')).toHaveText('July 2028');
     });
 
@@ -758,9 +756,7 @@ test.describe('links selector', () => {
     test('Christmas 2027 beside your roster: each side by its own rule — your Christmas leave from your pattern, the proposal\'s from its own', async ({ page }) => {
         await seedSession(page, ADMIN);
         await page.goto(`/links-selector.html?proposal=${CODE}&line=1&view=mine`);
-        await page.locator('.month-year').click();
-        await page.locator('#monthJumpMonth').selectOption('11');
-        await page.locator('#monthJumpConfirm').click();
+        await jumpToMonth(page, 'December', 2027);
         await expect(page.locator('.month-year')).toHaveText('December 2027');
         const me = todaysLine(teamMembers.find(m => m.name === ADMIN));
         const v6 = WON;

@@ -263,7 +263,7 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
         .sp-selbar--inpage .selector-view-btn::before { content: ''; position: absolute; inset: -5px 0; }
         body .sp-selbar--inpage .selector-view-btn[hidden] { display: none; }   /* `hidden` still hides (page-visibility-parity) */
         .sp-selbar--inpage .selector-view-btn .btn-ico { display: none; }
-        body .sp-selbar--inpage .selector-view-btn[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
+        body .sp-selbar--inpage .selector-view-btn[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
     }
     /* A MOUSE GETS HOVER (22 Dec 2026), as on the other pages (SATIN_DESIGN_LANGUAGE.md §7.1); a pressed view keeps its look, and
        the bar at the foot of a phone is shared-cards.css's. The line picker's tile answers for the words inside it. */

@@ -120,8 +120,8 @@ test.describe('the Calendar', () => {
 
         await page.locator('.month-year').click();
         await expect(page.locator('#monthJumpOverlay.open')).toBeVisible();
-        await expectHovers(page, ['#monthJumpMonth', '#monthJumpYear', '#monthJumpConfirm', '#monthJumpCancel']);
-        await page.locator('#monthJumpCancel').click();
+        await expectHovers(page, ['#monthJumpPrev', '#monthJumpNext', '#monthJumpNow', '#monthJumpClose', '#monthJumpGrid [aria-pressed="false"]']);
+        await page.locator('#monthJumpClose').click();
         await expect(page.locator('#monthJumpOverlay')).toBeHidden();
 
         await page.locator('#navPanelBrand').click();

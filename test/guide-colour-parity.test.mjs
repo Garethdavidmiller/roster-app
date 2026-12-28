@@ -113,3 +113,25 @@ test('the Staff Guide\'s badge key wears the app\'s shift colours, type by type'
     }
     assert.match(shell, /\.sb-rest \{[^}]*background: white/, 'a rest day is an outline, as in the app');
 });
+
+// THE SAME ADVICE WEARS ONE COLOUR ON EVERY FIP CARD (fip-guide.css → the boxes; 27 Dec 2026): "buy before you board" was amber
+// for Switzerland and red for Romania, and the Hook of Holland metro red on one card and amber on the next. Red: FIP does not
+// work here. Amber: it works, if you do something first or pay something extra. Read from a box's title and first sentence.
+test('the FIP guide says the same advice in the same colour, in a box and in a tag', () => {
+    const page = readFileSync(new URL('./fip-guide.html', REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const words = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    const NO = /FIP not valid|FIP is not valid|— not FIP|does not accept FIP|cannot be replaced|not available on any/;
+    const FIRST = /\bbuy before\b|before you board|cannot buy a ticket on the train|cannot be bought online|\bno on-board purchase|(?<!no )\bsupplements? (?:applies|on )/i;
+    /** @type {string[]} */ const wrong = [];
+    let no = 0, first = 0;
+    for (const [, colour, html] of page.matchAll(/<div class="box box-(\w+)[^"]*"[^>]*>([\s\S]*?)<\/div>/g)) {
+        const end = html.indexOf('</strong>'), title = words(html.slice(0, end)), said = `${title}. ${words(html.slice(end)).split('. ')[0]}`;
+        if (NO.test(said)) { no++; if (colour !== 'red') wrong.push(`${colour}, not red: ${title}`); }
+        else if (FIRST.test(title)) { first++; if (colour !== 'yellow') wrong.push(`${colour}, not amber: ${title}`); }
+    }
+    for (const [, colour, html] of page.matchAll(/<span class="tag tag-(\w+)"[^>]*>([\s\S]*?)<\/span>/g)) {
+        if (FIRST.test(words(html))) { first++; if (colour !== 'warn') wrong.push(`tag ${colour}, not amber: ${words(html)}`); }
+    }
+    assert.ok(no >= 15 && first >= 10, `premise: both kinds are found (${no} and ${first})`);
+    assert.deepEqual(wrong, []);
+});

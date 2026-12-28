@@ -6,7 +6,7 @@
  * Invented members only, and one clock: Tuesday 24 November 2026, four days after a payday whose cut-off was the 14th.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, clippedText, isTouchProject, panelAtRest, scaleText, seedCalendarMember, seedMemberSession, tooWide, waitForReadsToLand } from './helpers.js';
+import { collectFatalErrors, clippedText, isTouchProject, jumpToMonth, panelAtRest, scaleText, seedCalendarMember, seedMemberSession, tooWide, waitForReadsToLand } from './helpers.js';
 
 const NAME = 'Q. Example';
 const DAY = { payday: '2026-11-20', cutoff: '2026-11-14', plain: '2026-11-19' };
@@ -32,10 +32,7 @@ async function calendar(page, { docs = DOCS, row = {}, first = '' } = {}) {
 const cell = (/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ iso) => page.locator(`#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-day:not(.other-month)[data-detail-iso="${iso}"]`);
 /** Straight to February 2027, so its payday's January has never been read. @param {import('@playwright/test').Page} page */
 async function toFebruary(page) {
-    await page.locator('.month-year').first().click();
-    await page.locator('#monthJumpMonth').selectOption('1');
-    await page.locator('#monthJumpYear').selectOption('2027');
-    await page.locator('#monthJumpConfirm').click();
+    await jumpToMonth(page, 'February', 2027);
     await expect(cell(page, '2027-02-12')).toBeVisible();
     await waitForReadsToLand(page);
 }

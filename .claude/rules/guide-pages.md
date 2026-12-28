@@ -55,7 +55,7 @@ paths:
   shell). Paper keeps the circle. **A step or box with several things to say says them in short labelled parts**
   (FIP's `.step-part` and `.box-more`), never across a `<br><br>` gap: one step ran to seventeen lines on a phone.
   **A list of sentences is a LIST on screen, not a stack of boxes** (owner, 25 Dec 2026: "a lot of white padding on
-  guides"): the Staff Guide's menu parts, Travel links (`.nav-rows`) and five buttons are lines on the page's ground. A
+  guides"): the Staff Guide's menu parts (`.nav-rows`) and five buttons are lines on the page's ground. A
   box is for what is set apart (a note, a card). Paper keeps its tiles.
 - Guide pages do **not** import the app's `shared.css` (nav panel / lightbox / login chrome they don't
   use). All five share `guide-shell.css`; the two **document-style** guides (`staff-guide.html`,
@@ -532,6 +532,9 @@ behind an emoji".
 **A box's colour is its answer, and a tag above it takes the same one** (27 Dec 2026; `fip-guide.css` → the boxes). **Red**:
 no, FIP does not work here, or what you lose cannot be got back. **Amber**: it works, but only if you do something first or
 pay something extra. **Navy**: worth knowing. **Green**, a tag only: yes, at no extra cost. Its title is in the box's colour.
+
+**Links together are a list, never buttons nor loose lines, on every guide** (`.act-list`, guide-shell.css; owner's picture of FIP's
+last section, 27 Dec 2026: "Have you done that for all the guides?"). FIP's last section is two; the Staff Guide's Travel is one.
 
 **It opens with the coupon, and the coupon is DRAWN** (the education pass's "a FIP coupon", 25 Dec 2026). "What you
 get" is two cards of labelled rows (What it is / How you get one / Where it works / Where it does not), the coupon

@@ -45,10 +45,8 @@
   .hpp-ledger .hpp-ledger-diff .val { color: var(--primary-blue) !important; font-weight: 700; }
   .hpp-ledger .field-hint { margin-top: 8px; }
   .hpp-explainer { margin: 18px 0 0; }
-  /* The year after the lead: a quiet row with a hairline above it, the › turning down when open. */
+  /* The year after the lead: a quiet row with a hairline above it. */
   .hpp-next-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; margin: 16px 0 0; padding: 0; border: 0; border-top: 1px solid var(--border-light); background: none; color: var(--primary-blue); font: inherit; font-size: var(--type-body); font-weight: 600; text-align: left; cursor: pointer; }
-  .hpp-next-arrow { font-size: var(--type-large); line-height: 1; transition: transform var(--dur-med) var(--ease-standard); }
-  .hpp-next-toggle[aria-expanded="true"] .hpp-next-arrow { transform: rotate(90deg); }
   .hpp-next-body { padding: 4px 0 0; }
   @media (hover: hover) and (pointer: fine) {
     .hpp-next-toggle:hover { color: var(--text-dark); }
@@ -71,10 +69,10 @@
   #backPayNotice { margin-top: 16px; }
   /* Inline in the sentence, its 44px reach an invisible ::before (§7.1), so its focus ring hugs the words. One piece
      (inline-block) that wraps inside only when the line is too short: at 2× text on a 320px phone it ran 6px off (Release 10). */
-  .bp-ytd-link { position: relative; display: inline-block; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-decoration: none; cursor: pointer; }
+  .bp-ytd-link { position: relative; display: inline-block; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
   .bp-ytd-link::before { content: ''; position: absolute; inset: -14px -4px; }
   @media (hover: hover) and (pointer: fine) {
-    .bp-ytd-link:hover { color: var(--text-dark); }
+    .bp-ytd-link:hover { text-decoration-thickness: 2px; }
   }
 }
 

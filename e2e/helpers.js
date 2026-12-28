@@ -1093,3 +1093,16 @@ export const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(res
 export const perfKeys = (page) => page.evaluate(() => (/** @type {any} */ (window).__E2E?.setWrites || [])
     .filter((/** @type {any} */ w) => String(w.path || '').includes('perf_'))
     .flatMap((/** @type {any} */ w) => Object.keys(w.data?.samples || {})));
+
+/**
+ * Go to a month through the month chooser, as a thumb does: the heading, the year's arrows, the month.
+ * @param {import('@playwright/test').Page} page @param {string} month e.g. 'March' @param {number} year
+ */
+export async function jumpToMonth(page, month, year) {
+    await page.locator('.month-year').first().click();
+    const on = page.locator('#monthJumpYear');
+    await expect(on).not.toHaveText('');
+    for (let y = Number(await on.textContent()); y !== year; y += Math.sign(year - y)) await page.locator(y < year ? '#monthJumpNext' : '#monthJumpPrev').click();
+    await page.locator('#monthJumpGrid').getByRole('button', { name: `${month} ${year}` }).click();
+    await expect(page.locator('#monthJumpOverlay')).toBeHidden();
+}
