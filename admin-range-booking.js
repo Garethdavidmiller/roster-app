@@ -119,7 +119,7 @@ function writtenLines(receipt, planned, { sundayCount, cleared = [] }) {
  * @param {() => (string|null)} cfg.getCurrentUser A live getter.
  * @param {Function} [cfg.showInChangeAShift]
  * @param {Function} [cfg.showSuccess] The bottom toast.
- * @param {(line: string, landed: import('./admin-undo.js').Landed|undefined, said: string) => void} [cfg.offerUndo] Undo, beside this card's line and in the toast (admin-undo.js).
+ * @param {(line: string, landed: import('./admin-undo.js').Landed|undefined, said: string) => void} [cfg.offerUndo] Says it again with its Undo (admin-undo.js).
  * @param {Function} [cfg.beforePreview] Before updatePreview on a date change (AL: hideALConfirm).
  * @param {Function} [cfg.afterDateChange] After updatePreview on a date change.
  * @param {(year:number)=>void} [cfg.onViewYearChange] The YEAR, when the picker's month crosses into a new one.

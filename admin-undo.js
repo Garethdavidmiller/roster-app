@@ -2,8 +2,8 @@
 /**
  * admin-undo.js — UNDO: put back what this page's LAST save or delete changed.
  *
- * Owns: what a landed write would take to put back (`undoPlan`), the one checked commit that does it, the two buttons
- * that offer it and what is said afterwards.
+ * Owns: what a landed write would take to put back (`undoPlan`), the one checked commit that does it, the
+ * button that offers it and what is said afterwards.
  * Does NOT own: the writes it undoes (each writer hands over what it wrote and what was there), the check itself
  * (`commitChecked`, admin-override-store.js) or the week on screen (admin-own-write.js).
  *
@@ -20,6 +20,11 @@
  * ── WHOLE OR NOT OFFERED ──
  * A record the server would refuse from this person (a roster PDF's entry, for anybody but the admin; a retired type)
  * could only be put back as something else, so there is no Undo at all rather than one that restores most of it.
+ *
+ * ── ONE PLACE, ONE LOOK (owner, 28 Dec 2026: "You need to be consistent in how this looks and works") ──
+ * Every save and every delete is said at the foot of the page with its Undo at the end, and nowhere else is there one: it
+ * stood in the card's line after some and at the foot after others, and was looked for in the wrong one. The card's line is
+ * the record: it says what was saved, then that it was undone, and an Undo refused is refused there as a save is.
  *
  * ── WHAT IT KEEPS THAT A PERSON CANNOT ──
  * `replacedType` and `leaveYear` go back with the day: that it was a swapped-in working day, or leave from last year's
@@ -128,7 +133,7 @@ export function undoFailure(err) {
  * @returns {{ offer: (line: HTMLElement|null, landed: Landed|undefined, said: string) => void, withdraw: () => void }}
  */
 export function createUndo({ doc: page, members, getOverrides, by, send, afterWrite, syncWeek, mayImport, toast }) {
-    /** What is on offer now. @type {{ line: HTMLElement, plan: UndoPlan, said: string, buttons: HTMLButtonElement[] }|null} */
+    /** The change on offer now. @type {{ line: HTMLElement|null, plan: UndoPlan }|null} */
     let offered = null;
 
     const idleClass = (/** @type {HTMLElement} */ line) => (line.classList.contains('list-feedback') ? 'list-feedback' : 'feedback');
@@ -139,55 +144,33 @@ export function createUndo({ doc: page, members, getOverrides, by, send, afterWr
         return member ? shownValue(dayShown(member, parseISODate(date), winnersByDate(getOverrides(), memberName).get(date) ?? null)) : '';
     };
 
-    const inSight = (/** @type {HTMLElement} */ el) => { const r = el.getBoundingClientRect?.(), h = page.defaultView?.innerHeight ?? 0; return !!r && r.top >= 0 && r.bottom <= h; };
-
-    /** Take the offer down. A line that was only waiting for it fades as it would have. */
     function withdraw() {
-        const was = offered;
+        if (offered) toast('');
         offered = null;
-        if (!was) return;
-        was.buttons.forEach(b => b.remove());
-        was.line.classList.remove('has-undo');
-        if (!was.line.querySelector('.save-receipt')) fadeFeedback(was.line, idleClass(was.line), 6000);
     }
 
-    /** @param {UndoPlan} plan @param {string} className */
-    function button(plan, className) {
-        const b = page.createElement('button');
+    /** Say it at the foot, with the Undo of what is on offer. @param {string} said */
+    function atFoot(said) {
+        if (!offered) return toast(said);
+        const { plan } = offered, b = page.createElement('button'), from = performance.now();
         b.type = 'button';
-        b.className = className;
+        b.className = 'toast-act';
         b.textContent = 'Undo';
         b.setAttribute('aria-label', plan.days.length === 1 ? 'Undo this change' : `Undo these ${plan.days.length} changes`);
-        const from = performance.now();
         b.addEventListener('click', () => { if (performance.now() - from >= SETTLE_MS) press(b); });
-        return b;
+        toast(said, b);
     }
 
-    /** @param {HTMLElement|null} line the line that has just said what was saved @param {Landed|undefined} landed
-     *  @param {string} said its headline, for the foot of the page */
+    /** @param {HTMLElement|null} line the card's own line @param {Landed|undefined} landed @param {string} said what was saved, in a line */
     function offer(line, landed, said) {
-        withdraw();
         const plan = landed ? undoPlan(landed, mayImport()) : null;
-        if (!line || !plan) return;
-        holdFeedback(line);   // a button never fades from under a finger
-        const words = page.createElement('div');
-        words.append(...[...line.childNodes].filter(n => !(/** @type {Element} */ (n).classList?.contains('save-receipt'))));
-        const inLine = button(plan, 'btn-action btn-secondary btn-small');
-        line.prepend(words, inLine);
-        line.classList.add('has-undo');
-        offered = { line, plan, said, buttons: [inLine] };
-        if (inSight(line)) return;
-        // Saved from the bar at the foot, the line is below the screen: the same button beside the passing message, for a
-        // thumb. A keyboard or a screen reader has the line's, which does not pass.
-        const atFoot = button(plan, 'toast-act');
-        atFoot.tabIndex = -1;
-        atFoot.setAttribute('aria-hidden', 'true');
-        offered.buttons.push(atFoot);
-        toast(said, atFoot);
+        offered = plan && { line, plan };
+        atFoot(said);
     }
 
-    /** @param {HTMLElement} line @param {'success'|'error'} kind @param {string} text @param {string[]} [lines] */
+    /** @param {HTMLElement|null} line @param {'success'|'error'} kind @param {string} text @param {string[]} [lines] */
     function say(line, kind, text, lines = []) {
+        if (!line) return;
         holdFeedback(line);
         line.className = `${idleClass(line)} ${kind}`;
         setStatus(line, text);
@@ -221,40 +204,35 @@ export function createUndo({ doc: page, members, getOverrides, by, send, afterWr
         return { docs, gone: removed };
     }
 
-    /** @param {HTMLButtonElement} pressed */
-    async function press(pressed) {
+    /** @param {HTMLButtonElement} b */
+    async function press(b) {
         const now = offered;
-        if (!now || pressed.disabled) return;
-        const { line, plan, said, buttons } = now;
-        const hadFocus = page.activeElement === pressed;
-        buttons.forEach(b => { b.disabled = true; b.textContent = 'Undoing…'; });
+        if (!now || b.disabled) return;
+        const { line, plan } = now, hadFocus = page.activeElement === b;
+        b.disabled = true;
+        b.textContent = 'Undoing…';
         try {
             const before = new Map(plan.days.map(d => [d, shows(d.memberName, d.date)]));
             const { docs, gone } = await putBack(plan);
             /** @type {string[]} */ const cleared = [];
             const drawn = landWrite(docs, gone.map(r => r.id), () => { cleared.push(...syncWeek([...docs, ...gone])); afterWrite(); });
             const done = undoneWords(plan, d => before.get(d) ?? '', d => shows(d.memberName, d.date));
-            const text = withClearedDays(done.said, [...new Set(cleared)].sort());
-            say(line, 'success', text, done.lines);
-            if (!done.lines.length && !cleared.length) fadeFeedback(line, idleClass(line), 7000);
+            say(line, 'success', withClearedDays(done.said, [...new Set(cleared)].sort()), done.lines);
+            if (line && !done.lines.length && !cleared.length) fadeFeedback(line, idleClass(line), 7000);
             toast(done.said);
+            if (hadFocus) line?.focus({ preventScroll: true });
             await drawn;
         } catch (err) {
             console.error('[Admin] Undo failed:', err);
             const { line: why, again } = undoFailure(err);
-            withdraw();
-            say(line, 'error', why);
-            toast('');
-            if (again) {   // the days are as they were left, so the same Undo still stands
-                const b = button(plan, 'btn-action btn-secondary btn-small'), words = page.createElement('div');
-                words.append(...line.childNodes);
-                line.append(words, b);
-                line.classList.add('has-undo');
-                offered = { line, plan, said, buttons: [b] };
+            if (again) atFoot(why);   // the days are as they were left, so the same Undo still stands
+            else {
+                withdraw();
+                say(line, 'error', why);
+                line?.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });
             }
-            line.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });
+            if (hadFocus) /** @type {HTMLElement|null} */ (again ? page.querySelector('.toast-act') : line)?.focus({ preventScroll: true });
         }
-        if (hadFocus) (line.querySelector('button') ?? line).focus({ preventScroll: true });
     }
 
     return { offer, withdraw };

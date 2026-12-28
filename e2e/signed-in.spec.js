@@ -505,7 +505,7 @@ test('back online: a delete waits for the save this device has not sent yet, and
 
     holding = false;
     for (const route of held.splice(0)) await route.continue().catch(() => { /* the SDK gave up on it */ });
-    await expect(page.locator('#listFeedback')).toContainText(`Deleted: ${MEMBER}`, { timeout: 30_000 });
+    await expect(page.locator('#listFeedback')).toContainText(new RegExp(`Deleted .* for ${MEMBER.replace('.', '\\.')}`), { timeout: 30_000 });
     // Nothing of this device's is left to land on top of the delete…
     expect(await page.evaluate(() => import('/firebase-client.js').then((m) => m.whenOwnWritesSent(20_000))),
         'this device still had saves waiting').toBe(true);
@@ -617,7 +617,7 @@ test('another account\'s leftover write: a checked save and delete go straight t
     await expect(del).toHaveText('Delete?');
     await pastDoubleTap(page);
     await del.click();
-    await expect(page.locator('#listFeedback')).toContainText(`Deleted: ${signedIn}`, { timeout: 30_000 });
+    await expect(page.locator('#listFeedback')).toContainText(new RegExp(`Deleted .* for ${String(signedIn).replace('.', '\\.')}`), { timeout: 30_000 });
     expect(await overridesFor(signedIn, day), 'the delete was refused, or did not reach the database').toHaveLength(0);
 
     const waits = await page.evaluate(() => /** @type {any} */ (window).__ownWaits);

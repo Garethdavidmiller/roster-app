@@ -75,7 +75,7 @@ export function buildMemberDateMap(memberName) {
  * @param {() => void} opts.markChanged marks the week grid as having unsaved changes
  * @param {() => void} [opts.clearRefusal] takes down the line that said why a save was refused
  * @param {(e: MouseEvent) => void} opts.onEditRow admin-app.js's handleEdit
- * @param {(line: string, landed: import('./admin-undo.js').Landed, said: string) => void} [opts.offerUndo] beside the line with this id
+ * @param {(line: string, landed: import('./admin-undo.js').Landed, said: string) => void} [opts.offerUndo] says it at the foot, with its Undo (admin-undo.js); `line`: the id of the card's own line
  * @param {() => void} [opts.withdrawUndo]
  * @param {(q: { msg: string, sub: string, yes?: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void}
  *   [opts.showALConfirm] the over-allowance bar, which a Saved Changes delete raises when it lowers an allowance

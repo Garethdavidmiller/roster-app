@@ -1142,7 +1142,7 @@ describe('16. the week grid follows the page\'s own delete, and a cleared change
         _rows = [change('G. Miller', '2026-09-01')];
         _clears = () => ['2026-09-01'];
         await rowDelete('G. Miller-2026-09-01');
-        assert.equal(el('listFeedback').textContent, `✓ Deleted: G. Miller — 2026-09-01 (Annual Leave). ${LINE}`);
+        assert.equal(el('listFeedback').textContent, `✓ Deleted 2026-09-01 (Annual Leave) for G. Miller. ${LINE}`);
         t.mock.timers.tick(10_000);
         assert.equal(el('listFeedback').className, 'list-feedback success', 'the line faded before it could be read');
     });
@@ -1198,7 +1198,7 @@ describe('17. a delete that would leave somebody over their allowance raises the
         await _bars[0].resume();   // "Delete anyway"
         assert.deepEqual(_deleted, ['bx'], 'the answer deletes it, without asking again');
         assert.equal(_bars.length, 1);
-        assert.match(el('listFeedback').textContent, /^✓ Deleted: Q\. Example — 2026-12-26/);
+        assert.match(el('listFeedback').textContent, /^✓ Deleted 2026-12-26 .*for Q\. Example/);
     });
 
     test('Delete selected asks the same, about every ticked row, before deleting any', async () => {

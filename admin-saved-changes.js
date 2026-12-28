@@ -86,7 +86,7 @@ let _wired = false;
  * @param {(iso: string) => string} deps.formatDate
  * @param {typeof _sendAlone} deps.sendAlone the page's one write at a time (admin-week-editor.js)
  * @param {typeof _showALConfirm} [deps.showALConfirm]
- * @param {typeof _offerUndo} [deps.offerUndo] beside this list's own line (admin-undo.js)
+ * @param {typeof _offerUndo} [deps.offerUndo] says it at the foot, with its Undo (admin-undo.js)
  * @returns {void}
  */
 export function initSavedChanges(deps) {
@@ -308,7 +308,7 @@ async function _deleteRow(btn, confirmed, atPress) {
     try {
         // Compared and deleted in ONE transaction, so a colleague's edit cannot land between.
         await _sendAlone(() => withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false }));
-        const what = deleted ? `: ${deleted.memberName} — ${formatDisplay(deleted.date)} (${TYPES[deleted.type]?.label ?? deleted.type})` : '';
+        const what = deleted ? ` ${formatDisplay(deleted.date)} (${TYPES[deleted.type]?.label ?? deleted.type}) for ${deleted.memberName}` : '';
         _landDelete(ids, shown, `✓ Deleted${what}${_olderCopies(ids.length - 1)}`);
         if (hadFocus && focusStillWith(btn)) _refocusAfterDelete(pos);
     } catch (err) {

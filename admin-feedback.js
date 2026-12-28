@@ -5,8 +5,8 @@
  * when it fades is decided here:
  *   - a success with NO receipt fades after 7 seconds; a receipt never times out, because its fold is a control and a
  *     timer would drop focus on <body> mid-check;
- *   - the toast fades after 4 seconds, or 10 when it holds an Undo (admin-undo.js), the longest a passing message
- *     should stay: the line above keeps its own Undo for as long as it stands;
+ *   - the toast fades after 4 seconds. Holding an Undo (admin-undo.js), it stays 10, and then until the page is next
+ *     pressed or typed on: the only Undo there is may not go while somebody is still reading it;
  *   - `holdLine` stops a pending fade, so an earlier success line's timer cannot take the over-allowance question
  *     down (admin-confirm-bar.js → `beforeShow`).
  */
@@ -25,6 +25,7 @@ import { holdFeedback } from './feedback-line.js';
 export function createFeedback({ doc, line, onHide }) {
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let _toastTimer;
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let _feedbackTimer;
+    /** @type {AbortController|undefined} */ let _untilTouched;
     const holdLine = () => { clearTimeout(_feedbackTimer); holdFeedback(line); };   // an Undo's fade too
     /**
      * @param {string} msg
@@ -62,16 +63,26 @@ export function createFeedback({ doc, line, onHide }) {
         const toast = doc.getElementById('saveToast');
         if (!toast) return;
         clearTimeout(_toastTimer);
+        _untilTouched?.abort();
         toast.classList.toggle('visible', !!msg);
         toast.classList.toggle('has-act', !!act);
         if (!msg) return;   // its words stay while it fades
-        setStatus(toast, msg);
-        if (act) {
-            const words = doc.createElement('span');
-            words.append(...toast.childNodes);
-            toast.append(words, act);
+        toast.classList.toggle('warns', msg.startsWith('⚠'));
+        setStatus(toast, msg.replace(/([A-Z]\.) (?=[A-Z])/g, '$1\u00a0'));   // a name stays on one line
+        if (act) toast.appendChild(act);
+        const hide = () => toast.classList.remove('visible');
+        _toastTimer = setTimeout(act ? untilTouched : hide, act ? 10000 : 4000);
+
+        function untilTouched() {
+            _untilTouched = new AbortController();
+            /** @param {Event} e */
+            const touched = (e) => {
+                if (/** @type {Element} */ (toast).contains(/** @type {Node} */ (e.target)) || /** @type {KeyboardEvent} */ (e).key === 'Tab') return;   // on its way to the Undo
+                _untilTouched?.abort();
+                hide();
+            };
+            for (const kind of ['pointerdown', 'keydown']) doc.addEventListener(kind, touched, { capture: true, signal: _untilTouched.signal });
         }
-        _toastTimer = setTimeout(() => toast.classList.remove('visible'), act ? 10000 : 4000);
     }
 
     /** Shows an error message in the week editor feedback area.  @param {string} msg */
