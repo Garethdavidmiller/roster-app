@@ -775,8 +775,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     @media (min-width: 600px) {
         .app-header, main.container, body.card-page main.app, .app { margin-inline: auto; }
         #loginCard, #pwForceContent, .cal-lock-card, .role-card { max-width: var(--sign-in-w, 440px); margin-inline: auto; }   /* at any height: a laptop at 150% zoom is 853 × 480 */
-        @media (min-width: 1200px) and (min-height: 500px) { body { --sign-in-w: 500px; } }   /* a computer's bigger words (shared.css), the same characters to a line */
-        @media (min-width: 1200px) and (min-height: 500px) and (max-height: 639px) { body { --sign-in-w: 560px; } }   /* a line fewer in Pay's opening words, so "Sign in" is on the screen (e2e/auth.spec.js) */
+        @media (min-width: 1200px) and (min-height: 500px) and (max-height: 639px) { body { --sign-in-w: 560px; } }   /* a computer's bigger words take a line fewer, so "Sign in" is on the screen (e2e/auth.spec.js) */
         @media (max-height: 499px) { body { --sign-in-w: 600px; } }   /* room for Grade and Your name on one line (shared-login.css) */
     }
     @media (min-width: 600px) and (min-height: 500px) {

@@ -1273,7 +1273,7 @@ kinds of day, then the marks (today and the corner's emoji), which on a phone ta
 - **The short laptop is the test, not the big monitor.** On a 14-inch laptop's 1280 × 650, what a page is FOR (the month, the week to change, the
   pay result) is on the first screen, and a pop-up's title and acts both in it.
 - **Centred from 600px wide, at any height.** Too short for the room: the phone's layout, centred.
-- **A sign-in is a form's width** — 440px, centred; under 500px tall 600px, with Grade and Your name on one line, so Sign in is on screen. A password box never runs the width of the room.
+- **A sign-in is a form's width** — 440px, centred; on a computer under 640px tall 560px, and under 500px tall 600px with Grade and Your name on one line, so Sign in is on screen. A password box never runs the width of the room.
 - **Beside the rail the page is 352px narrower than its window**, so 1200px is the TIGHTEST page, 848px, not 1024. Columns and Team View's week must fit that,
   and a part inside one asks its CARD's width (`@container`), never the window's. Held by
   `e2e/large-screens.spec.js`.

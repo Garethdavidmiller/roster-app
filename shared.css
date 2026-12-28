@@ -221,7 +221,6 @@
     /* Success (online/ok states) */
     --success-green:        var(--green);
     --success-green-bg:     var(--green-light);
-    --success-green-border: oklch(82.9% 0.0827 145.8deg);
     --roster-success-bg:    color-mix(in oklch, var(--green) 8%, white);
 
     /* Override grid — rest-day hint strip */
