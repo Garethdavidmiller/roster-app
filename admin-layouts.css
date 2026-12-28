@@ -1,5 +1,5 @@
 /* Marylebone Roster — admin-layouts.css, part 6 of the 7 files admin.css is served as:
-   touch sizes, the unsaved-changes banner, the tablet, desktop and laptop layouts, paper, and the page's colour.
+   touch sizes, the tablet, desktop and laptop layouts, paper, and the page's colour.
    admin.css's header names all seven and says why their order is the cascade. */
 
         /* ---- Touch device enhancements ---- */
@@ -81,30 +81,6 @@
         @container bulkbar (max-width: 13em) {
             .bulk-select-group { grid-template-columns: 1fr; }
         }
-
-        /* ---- Unsaved changes confirmation banner ---- */
-        #unsavedBanner {
-            position: fixed;
-            top: 0; left: 0; right: 0;
-            padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            z-index: var(--z-lightbox);
-            font-size: var(--type-body);
-        }
-        #unsavedBannerMsg, #unsavedBannerWait { font-size: var(--type-body); font-weight: 600; line-height: 1.4; flex: 1; min-width: 160px; }
-        .unsaved-banner-btns { width: 100%; display: flex; gap: 8px; }
-        .unsaved-discard-btn { background: var(--on-navy-raised); color: white; padding: 10px 16px; font-family: inherit; cursor: pointer; }
-        .unsaved-keep-btn { background: white; color: var(--primary-blue); order: 2; padding: 10px 16px; font-family: inherit; cursor: pointer; }
-        /* THE BANNER COVERS THE HEADER WHOLE, OR NOT AT ALL. It is shorter than the chrome it lies over, and a sliced
-           control reads as a rendering fault at the moment the page asks about losing work. So while it is up, what it
-           would slice steps back: `visibility` moves nothing, and takes the covered controls out of the Tab order.
-           `[style*="flex"]` is the shown state admin-app.js sets and reads. Answered, the banner hides first and focus
-           returns after, so a control is back before it is focused again. */
-        body:has(#unsavedBanner[style*="flex"]) .app-header { visibility: hidden; }
-        .unsaved-discard-btn:focus-visible,
-        .unsaved-keep-btn:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
 
         /* ---- Save hint (shown when button is disabled) ---- */
         .save-hint {
@@ -204,7 +180,6 @@
                print over the note. */
             .container,
             .app-header,
-            #unsavedBanner,
             #stagedBar,
             #saveToast,
             #alConfirmBar,

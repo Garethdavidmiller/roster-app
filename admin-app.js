@@ -38,6 +38,7 @@ import { lsGet, lsSet, lsDel } from './ls.js';
 import { SELECTED_MEMBER } from './storage-keys.js';
 import { initNavPanel } from './nav-panel.js';
 import { initCardCollapse, createLightbox, confirmDialog, watchScrollFade } from './overlay.js';
+import { createDiscardQuestion } from './admin-discard-question.js';
 import { refusePrintKey } from './print-notice.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
@@ -240,75 +241,24 @@ export function init() {
     warnOnUnload(hasUnsavedChanges);
     askBeforeLeavingByLink(hasUnsavedChanges);
 
-    // The move waiting on the banner's answer.
-    /** @type {Function|null} */
-    let _pendingNavigate = null;
-    // Where focus returns when the banner is dismissed.
-    /** @type {Element|null} */
-    let _bannerReturnFocus = null;
-    /** The ONE reader of the banner's open state (the bar's Escape asks it too). */
-    const bannerOpen = () => document.getElementById('unsavedBanner')?.style.display === 'flex';
-    /** Close the banner and make the move it was asked about: Discard's answer, and a save's that landed under it. */
-    let _moveOn = () => {};
-
-    (function initUnsavedBanner() {
-        const banner      = document.getElementById('unsavedBanner');
-        const discardBtn  = document.getElementById('unsavedDiscardBtn');
-        const keepBtn     = document.getElementById('unsavedKeepBtn');
-        if (!banner || !discardBtn || !keepBtn) return;
-        // Every banner question is a move WITHIN the page, so it is `DISCARD_QUESTION`; leaving asks
-        // `LEAVE_QUESTION`.
-        banner.setAttribute('aria-label', DISCARD_QUESTION.title);
-        const bannerMsg = document.getElementById('unsavedBannerMsg');
-        if (bannerMsg) bannerMsg.textContent = `${DISCARD_QUESTION.title} ${DISCARD_QUESTION.message}`;
-        discardBtn.textContent = DISCARD_QUESTION.confirmLabel;
-        keepBtn.textContent = DISCARD_QUESTION.cancelLabel;
-
-        _moveOn = () => {
-            banner.style.display = 'none';
-            // Focus goes back to the control that asked, unless the new view took it.
-            const asker = /** @type {HTMLElement|null} */ (_bannerReturnFocus);
-            _bannerReturnFocus = null;
-            // A hidden button can stay the active element until the next style pass, so inside the banner is lost
-            // too.
-            const lost = () => !document.activeElement || document.activeElement === document.body || banner.contains(document.activeElement);
-            const refocus = () => { if (asker?.isConnected && lost()) asker.focus({ preventScroll: true }); };
+    /** Asked before a move WITHIN the page throws unsaved work away; leaving the page asks `LEAVE_QUESTION`. */
+    const _discardQuestion = createDiscardQuestion({
+        words: DISCARD_QUESTION,
+        onDiscard: () => {
             userMadeChanges = false;
-            // Or "Save anyway" writes the batch just discarded.
-            hideALConfirm('week');
+            hideALConfirm('week');   // or "Save anyway" writes the batch just discarded
             dropRefusals('formFeedback');
-            if (_pendingNavigate) { const fn = _pendingNavigate; _pendingNavigate = null; Promise.resolve(fn()).finally(refocus); }
-            else refocus();
-        };
-        discardBtn.addEventListener('click', () => _moveOn());
-        keepBtn.addEventListener('click', () => {
-            banner.style.display = 'none';
-            _pendingNavigate = null;
-            /** @type {HTMLElement|null} */ (_bannerReturnFocus)?.focus?.();
-            _bannerReturnFocus = null;
-        });
-        // Escape is "Keep editing", unless a dialog over the banner owns it.
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && bannerOpen() && !document.body.classList.contains('lb-open')) keepBtn.click();
-        });
-    })();
+        },
+    });
 
     /**
-     * With unsaved changes, show the banner and keep `onConfirm` for a discard; otherwise proceed now.
-     * @param {Function} onConfirm
-     * @returns {boolean} true = proceed now, false = wait for banner response
+     * With unsaved changes, ask, and keep `onConfirm` for a discard; otherwise proceed now.
+     * @param {() => void} onConfirm
+     * @returns {boolean} true = proceed now, false = wait for the answer
      */
     function confirmNavigate(onConfirm) {
         if (!hasUnsavedChanges()) return true;
-        const banner = document.getElementById('unsavedBanner');
-        if (banner) {
-            _pendingNavigate = onConfirm || null;
-            // Focus moves into it so keyboard and screen-reader users land on the decision. Remember the FIRST asker,
-            // not the banner's own button.
-            if (!bannerOpen()) _bannerReturnFocus = document.activeElement;
-            banner.style.display = 'flex';
-            document.getElementById('unsavedKeepBtn')?.focus();
-        }
+        _discardQuestion.ask(onConfirm);
         return false;
     }
 
@@ -485,7 +435,7 @@ export function init() {
         const chosen   = fieldMember.value;
         const previous = lastFieldMember;
         const go = () => {
-            // The select was reverted to `previous` below while the banner waited.
+            // The select was reverted to `previous` below while the question waited.
             _setSelectValue(fieldMember, chosen);
             _followMember(chosen);
             resetTableMemberFilter(); // also calls renderTable internally
@@ -495,7 +445,7 @@ export function init() {
             ensureMemberLoaded(chosen).catch(() => { /* the load path renders its own retry */ });
         };
         if (confirmNavigate(go)) { go(); return; }
-        // The dropdown shows the confirmed member while the banner waits.
+        // The dropdown shows the confirmed member while the question waits.
         _setSelectValue(fieldMember, previous);
     });
     let lastFieldDate = fieldDate.value;
@@ -509,7 +459,7 @@ export function init() {
             refreshLeaveViews();
         };
         if (confirmNavigate(go)) { go(); return; }
-        // The date too, while the banner waits.
+        // The date too, while the question waits.
         fieldDate.value = lastFieldDate;
     });
 
@@ -562,10 +512,9 @@ export function init() {
             ensureMemberLoaded(memberName).catch(() => { /* the load path renders its own retry */ });
             userMadeChanges = false;
         };
-        // Asks about UNSAVED edits as every navigation does: the booking is saved, and this governs only the jump. NOT OVER A
-        // QUESTION ALREADY UP, or Discard goes to this booking's week and not to the one asked for.
-        if (bannerOpen()) return;
-        if (confirmNavigate(go)) go();
+        // WITH UNSAVED EDITS IT STAYS WHERE IT IS, AND ASKS NOTHING. Nobody asked to move: the booking is saved and its receipt
+        // says so, and a question here covered that receipt's Undo, over work the member never offered to give up.
+        if (!hasUnsavedChanges()) go();
     }
 
 
@@ -582,10 +531,9 @@ export function init() {
         saveBatch:     executeSave,
         // Staged rows govern Save: the bar is the AL card's too.
         afterCancel:   () => { saveBtn.textContent = 'Save changes'; updateSaveBtn(); },
-        // Escape is Cancel, unless a dialog, drawer or sheet above the bar owns it, or the unsaved banner does.
+        // Escape is Cancel, unless a dialog, drawer or sheet above the bar owns it.
         keyTarget:     document,
-        escapeTakenElsewhere: () => document.body.classList.contains('lb-open')
-            || bannerOpen(),
+        escapeTakenElsewhere: () => document.body.classList.contains('lb-open') || _discardQuestion.isUp(),
         // Where the keyboard goes after the week's save when its Save is disabled.
         receipt:       () => document.getElementById('formFeedback'),
     });
@@ -820,6 +768,7 @@ export function init() {
             currentIsManager,
             showSuccess,
             showError,
+            onSending: _discardQuestion.sync,
             onAfterSave: () => {   // does NOT touch userMadeChanges: loads call this too
                 // The previews too: a range already picked was drawn while this member's records were loading.
                 refreshLeaveViews();
@@ -827,7 +776,7 @@ export function init() {
                 if (hasUnsavedChanges()) return;
                 _draft.forget();   // saved: the kept copy is not work any more
                 // A move asked for while it was saving: there is nothing left to lose, so there is no question left.
-                if (bannerOpen()) _moveOn();
+                _discardQuestion.moveOn();
             },
             markChanged, clearRefusal: hideFeedback,
             onEditRow: handleEdit,
@@ -851,8 +800,8 @@ export function init() {
             await _draft.offer({ ask: confirmDialog, unsaved: (kept) => unsavedWeekDraft(kept.data, (d) => onDay.get(d), (id) => getAllOverrides().some(o => o.id === id)), apply: async (kept) => {
                 showInChangeAShift(member, date);
                 await ensureMemberLoaded(member).catch((e) => console.warn('[Admin] Draft restore: the member did not load:', e));
-                // ONLY ON ITS OWN MEMBER AND WEEK. With changes staged here the jump stops at the banner, and the
-                // rows would go onto the member on screen. Not put back, the slot keeps it.
+                // ONLY ON ITS OWN MEMBER AND WEEK. With changes staged here there is no jump, and the rows would go onto
+                // the member on screen. Not put back, the slot keeps it.
                 if (fieldMember.value !== member || fieldDate.value !== date) {
                     showError(hasUnsavedChanges()
                         ? 'Your unsaved changes weren’t put back, because this week has changes of its own. Save or discard them, and yours will be offered again the next time you open Admin.'

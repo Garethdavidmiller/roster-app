@@ -1434,7 +1434,7 @@ async function askOverAllowanceFromKeyboard(page) {
     return bar;
 }
 
-// ESCAPE DECLINES THIS QUESTION TOO (4 Dec 2026). The unsaved banner tells a keyboard user that Escape
+// ESCAPE DECLINES THIS QUESTION TOO (4 Dec 2026). The discard question tells a keyboard user that Escape
 // declines every question; the over-allowance bar ignored it, so the question looked stuck until Tab reached Cancel.
 test('admin: Escape answers the over-allowance question as Cancel does, and hands focus back to Record', async ({ page }) => {
     test.setTimeout(40_000);

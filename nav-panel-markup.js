@@ -59,7 +59,7 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
     const infoLinks = `
         <ul class="nav-panel-links" role="list" aria-labelledby="navLatestHeading">
             ${NAV_INFORMATION.map(({ id, icon, label, url, body }) => {
-                const inside = `class="nav-panel-link nav-panel-link--${id}" data-info-title="${label}" data-info-icon="${icon}" data-info-body="${body}"><span aria-hidden="true">${icon}</span> ${docRowLabel(label, id)}`;
+                const inside = `class="nav-panel-link nav-panel-link--${id}" data-info-title="${label}" data-info-icon="${icon}" data-info-page="doc" data-info-body="${body}"><span aria-hidden="true">${icon}</span> ${docRowLabel(label, id)}`;
                 return `<li${id === 'newsletter' && !newsletterInMenu() ? ' hidden' : ''}>${url ? `<a href="${url}" ${inside}</a>` : `<button type="button" ${inside}</button>`}</li>`;
             }).join('')}
         </ul>`;
@@ -150,7 +150,7 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
             </div>
             ${footerHtml}
         </div>
-        <div id="navInfoLightbox" class="lb-overlay" role="dialog"
+        <div id="navInfoLightbox" class="lb-overlay lb-foot" role="dialog"
              aria-label="Menu" aria-describedby="navInfoBody" aria-modal="true">
             <div class="lb-content" id="navInfoContent">
                 <button type="button" id="navInfoClose" class="lb-close" aria-label="Close">✕</button>

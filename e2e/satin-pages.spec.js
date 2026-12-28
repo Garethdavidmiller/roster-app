@@ -3372,7 +3372,7 @@ for (const url of ['/', '/admin.html', '/settings.html', '/operations.html', '/p
 // and then padded for the whole window, so their words stood 137px too far in at 1366 and 290px at 1920; the over-allowance bar
 // followed neither. Pay's take-home bar: paycalc-layout.spec.js.
 for (const [width, height] of [[1366, 768], [1920, 1080]]) {
-    test(`satin pages: beside the rail, Admin's three bars start and end where the page does (${width}px)`, async ({ page }, info) => {
+    test(`satin pages: beside the rail, Admin's bars start and end where the page does (${width}px)`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'a computer\'s rail');
         await page.setViewportSize({ width, height });
         await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
@@ -3382,8 +3382,6 @@ for (const [width, height] of [[1366, 768], [1920, 1080]]) {
         await page.locator(`#day-cb-${await day.getAttribute('data-date')}`).check({ force: true });
         await day.locator('.pill-annual_leave').click();
         await expect(page.locator('#stagedBar')).toBeVisible();
-        await page.locator('#prevWeekBtn').click();
-        await expect(page.locator('#unsavedBanner')).toBeVisible();
         const edges = await page.evaluate(() => {
             /** @param {string} s */
             const inner = s => {
@@ -3391,7 +3389,7 @@ for (const [width, height] of [[1366, 768], [1920, 1080]]) {
                 return [r.left + parseFloat(c.paddingLeft), r.right - parseFloat(c.paddingRight)].map(Math.round);
             };
             const main = /** @type {HTMLElement} */ (document.querySelector('main.container')).getBoundingClientRect();
-            return { page: [Math.round(main.left) + 16, Math.round(main.right) - 16], bars: ['#stagedBar', '#unsavedBanner', '#alConfirmBar'].map(s => [s, inner(s)]) };
+            return { page: [Math.round(main.left) + 16, Math.round(main.right) - 16], bars: ['#stagedBar', '#alConfirmBar'].map(s => [s, inner(s)]) };
         });
         expect(edges.page[0], 'premise: a card\'s words start here').toBe(Math.round((await page.locator('#change-shift .card-body').evaluate(el => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft)))));
         for (const [bar, [left, right]] of /** @type {[string, number[]][]} */ (edges.bars)) {

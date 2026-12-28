@@ -27,7 +27,7 @@ const DOC_FETCH_BUDGET_MS = 8000;
  * Build the drawer's document opener, over nav-panel.js's collaborators. `isPanelOpen` reads the drawer's open flag,
  * which stays nav-panel.js's.
  * @param {{ panel: HTMLElement, isPanelOpen: () => boolean, closePanel: () => void, _closePanelVisualOnly: () => void,
- *   _openInfo: (triggerEl?: HTMLElement, overrideBody?: string) => void,
+ *   _openInfo: (triggerEl?: HTMLElement, overrideBody?: string, failed?: boolean) => void,
  *   canReadDocuments: () => boolean, authReady: Promise<any>, _usageId: string|null }} drawer
  */
 export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePanelVisualOnly, _openInfo, canReadDocuments, authReady, _usageId }) {
@@ -39,13 +39,14 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
     /**
      * Failure/no-doc fallback, GUARDED on the drawer still being the open surface: the fetch can settle up to 8s later,
      * and over App Notices or About it would unlock THAT lightbox's scroll and stack on its history entry.
-     * @param {HTMLElement} triggerEl @param {string} [msg]
+     * @param {HTMLElement} triggerEl @param {string} [msg]  none = the row's own "nothing uploaded yet"
+     * @param {boolean} [failed] false for an answer that is no fault: nothing uploaded, or a sign-in wanted
      */
-    function _docFailureFallback(triggerEl, msg) {
+    function _docFailureFallback(triggerEl, msg, failed = !!msg) {
         // …and only THIS drawer: a slow answer after a rebuild would close the new drawer's state under it.
         if (!menuStands(isPanelOpen) || panel.isConnected === false) return;
         _closePanelVisualOnly();
-        _openInfo(triggerEl, msg);
+        _openInfo(triggerEl, msg, failed);
     }
 
     /**
@@ -61,7 +62,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         // THE DOCUMENT GATE (calendar-doc-access.js), before the blank tab: one closing a second later looks broken.
         if (!canReadDocuments()) {
             // The viewers' own words (calendar-doc-viewer.js).
-            _docFailureFallback(triggerEl, `Sign in to read the ${triggerEl.dataset.infoTitle}.`);
+            _docFailureFallback(triggerEl, `Sign in to read the ${triggerEl.dataset.infoTitle}.`, false);
             return;
         }
         _fetching.add(docId);

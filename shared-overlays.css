@@ -222,6 +222,19 @@ body.lb-open #stickyTotal { display: none !important; }
     .lb-overlay.lb-sheet .lb-content { transition: none; }
 }
 
+/* A SHORT ANSWER ABOUT A DOCUMENT (`.lb-foot`: the Circular and Newsletter viewer, the menu's info panel) rises from a phone's
+   foot too, so all three documents answer in one place: the Huddle's viewer always has. No handle, as the Huddle has none. */
+@media screen and (max-width: 600px) {
+    .lb-overlay.lb-foot { align-items: flex-end; }
+    .lb-foot > .lb-content:not(#lb-foot) {
+        width: 100%; margin: 0; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+        border-bottom: none; border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    }
+    .lb-overlay.lb-foot .lb-content { transform: translateY(100%); transition: transform var(--dur-slow) var(--ease-emphasized); }
+    .lb-overlay.lb-foot.open .lb-content { transform: translateY(0); }
+}
+@media screen and (max-width: 600px) and (prefers-reduced-motion: reduce) { .lb-overlay.lb-foot .lb-content { transition: none; } }
+
 /* ============================================================
    CONFIRM / PROMPT DIALOG (overlay.js confirmDialog/promptDialog)
    In-app replacement for the browser-native confirm()/prompt() so

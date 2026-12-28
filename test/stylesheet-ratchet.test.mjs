@@ -55,7 +55,7 @@ const CAPS = {
     'admin-grid.css':     500,   // the week grid, the change preview, feedback, the over-allowance question, the toast
     'admin-saved.css':    250,   // Saved Changes
     'admin-leave.css':    450,   // the leave and absence cards: range picker, year chips, recorded dates, leave year
-    'admin-layouts.css':  300,   // touch sizes, the unsaved banner, the widths, paper, the page colour
+    'admin-layouts.css':  300,   // touch sizes, the widths, paper, the page colour
     'admin-staged.css':   250,   // the header leave chip, the Unsaved bar, All staff, Other day controls, the receipt
     // Operations: split in six (4 Dec 2026); its Satin rules close operations-reports.css (2.5).
     'operations.css':          200,   // the frame, the needs-attention strip, the Huddle upload card

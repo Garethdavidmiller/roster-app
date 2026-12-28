@@ -1,0 +1,30 @@
+/* not-found.css — "That page isn’t here" (404.html), for an address the site has no page at.
+   Loaded after the shared sheets, whose tokens and self-hosted Inter it uses.
+
+   The launch's design, arrived at (SATIN_DESIGN_LANGUAGE.md §6.8): the navy ground the splash stands on and one white sheet with a
+   pop-up's corner and shadow. ITS COLOUR: navy alone, for the name of the thing and the one way on; nothing here is a kind of
+   day, a warning or now, so nothing else is coloured. The act is as wide as its words (§0.1, Acts). `moved.html` looks alike and has a sheet of its
+   own, which goes when the old address does. */
+
+body.not-found-page {
+  margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; box-sizing: border-box;
+  padding: 32px 16px; background: var(--primary-blue); color: var(--text-dark);
+  font-family: var(--font-sans); -webkit-font-smoothing: antialiased;
+}
+.nf-card {
+  box-sizing: border-box; width: 100%; max-width: 26rem; padding: 24px 28px; border-radius: var(--radius-panel);
+  background: white; box-shadow: var(--shadow-3);
+}
+.nf-icon { display: block; width: 56px; height: 56px; border-radius: 14px; box-shadow: 0 0 0 1px var(--border-light), 0 4px 12px color-mix(in srgb, var(--primary-blue) 18%, transparent); }
+.nf-eyebrow { margin: 18px 0 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+.nf-title { margin: 2px 0 0; color: var(--primary-blue); font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.nf-lead { margin: 10px 0 0; font-size: var(--type-body); line-height: 1.5; text-wrap: pretty; }
+.nf-go {
+  margin: 16px 0 0; min-height: 44px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px;
+  border-radius: var(--radius-button); background: var(--primary-blue); color: white; text-decoration: none;
+  font-size: var(--type-button); font-weight: 600; box-shadow: var(--shadow-1);
+}
+.nf-go:focus-visible { outline: var(--focus-outline); outline-offset: 3px; }
+.nf-go-arrow { font-size: 18px; line-height: 1; }
+@media (hover: hover) and (pointer: fine) { .nf-go:hover { background: var(--primary-blue-dark); } }
+@media print { body.not-found-page { background: white; } .nf-card { box-shadow: none; } }

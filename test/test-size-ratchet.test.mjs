@@ -35,7 +35,7 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 172_000,   // 27 Dec 2026: the rule's room again: raised to the exact size 21 times in five days
+    'test/': 174_000,   // 28 Dec 2026: the discard question became its own module (admin-discard-question.js), and what it says and does while a save is out had no test of its own
     'e2e/':   73_000,   // 27 Dec 2026: the rule's room again: raised to the exact size 20 times in five days
 };
 

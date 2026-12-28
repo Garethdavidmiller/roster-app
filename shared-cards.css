@@ -607,9 +607,13 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
         #loginCard .login-field, #pwForceContent .login-field { margin-bottom: 8px; }
     }
     #huddleViewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); justify-content: flex-end; padding-top: max(24px, calc(env(safe-area-inset-top) + 12px)); }
-    body #huddleViewerHeader { display: grid; grid-template-columns: auto minmax(0, 1fr) 36px; column-gap: 12px; row-gap: 2px; align-items: center; background: var(--surface); color: var(--primary-blue); border-bottom: 1px solid var(--border-light); border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-top: 16px; padding-bottom: 12px; }
+    body #huddleViewerHeader { display: grid; grid-template-columns: auto minmax(0, 1fr) 36px; column-gap: 12px; row-gap: 2px; align-items: center; background: var(--surface); color: var(--primary-blue); border-bottom: 1px solid var(--border-light); border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding: 16px max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); }
     body #huddleViewerBody { flex: 0 1 auto; padding-top: 6px; padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right)); background: var(--surface); color: var(--text-dark); }
-    #huddleViewerBody:has(.huddle-open-prompt) { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+    /* A line, or a line and a button, is ONE answer: no hairline between its name and its words (there is no plan to scroll
+       under it), and from 601px the card the Circular's answer has (`.lb-foot`). */
+    #huddleViewer:has(.huddle-open-prompt) #huddleViewerHeader { border-bottom: 0; padding-block: 20px 0; }
+    #huddleViewer:has(.huddle-open-prompt) #huddleViewerClose { align-self: start; margin: -6px 0 0 4px; }   /* where `.lb-close` stands on a card */
+    #huddleViewerBody:has(.huddle-open-prompt) { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
     #huddleViewerHeader > .sp-ptile { grid-row: 1 / span 2; }
     #huddleViewerTitle { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
     #huddleViewerClose, #docViewerClose { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
@@ -629,12 +633,17 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     #huddleViewerBody th, #huddleViewerBody th.huddle-shift-col { background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
     #huddleViewerBody td.huddle-shift-col { background: var(--surface); color: var(--primary-blue); font-weight: 600; }
     #huddleViewerLoading { color: var(--text-mid); font-size: var(--type-body); text-align: left; padding: 18px 0; }
-    #huddleViewerBody .huddle-open-prompt { display: grid; gap: 14px; text-align: left; padding: 18px 0; }
-    #huddleViewerBody .huddle-open-prompt p { margin: 0; font-size: var(--type-button); color: var(--text-dark); }
-    #huddleViewerBody .huddle-open-prompt .huddle-error { padding: 10px 12px; border-radius: 10px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; }
-    #huddleViewerBody .huddle-open-prompt .huddle-error::before { content: '⚠ '; content: '⚠ ' / ''; }
+    #huddleViewerBody .huddle-open-prompt { display: grid; gap: 14px; text-align: left; padding: 4px 0 0; }
+    #huddleViewerBody .huddle-open-prompt p { margin: 0; font-size: var(--type-body); line-height: 1.4; color: var(--text-dark); }
+    #huddleViewerBody .huddle-open-prompt .huddle-error, .doc-viewer-body .doc-viewer-error, .nav-info-body.doc-viewer-error { padding: 10px 12px; border-radius: 10px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; }
+    #huddleViewerBody .huddle-open-prompt .huddle-error::before, .doc-viewer-error::before { content: '⚠ '; content: '⚠ ' / ''; }
     .huddle-open-btn, .doc-open-btn { display: flex; width: 100%; justify-content: center; min-height: 44px; padding: 0 16px; box-sizing: border-box; background: var(--primary-blue); color: white; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; box-shadow: none; }
     #huddleViewerBody .calendar-snapshot-note, #huddleViewerBody .calendar-stale-note { margin: 12px 0 4px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
+    @media (min-width: 601px) {
+        #huddleViewer:has(.huddle-open-prompt) { align-items: center; justify-content: center; padding-bottom: 24px; }
+        #huddleViewer:has(.huddle-open-prompt) > :is(#huddleViewerHeader, #huddleViewerBody) { width: min(var(--modal-standard), var(--modal-cap)); box-sizing: border-box; padding-inline: 18px; }
+        #huddleViewer:has(.huddle-open-prompt) > #huddleViewerBody { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
+    }
     @media (min-width: 1024px) {
         #huddleViewer { align-items: center; justify-content: center; padding-bottom: 24px; }
         body #huddleViewerHeader, body #huddleViewerBody { width: min(760px, calc(100% - 48px)); box-sizing: border-box; padding-inline: 28px; }
@@ -643,9 +652,11 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     #docViewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     #docViewerContent { background: var(--surface); border-radius: var(--radius-panel); padding: 20px 18px 18px; text-align: left; width: min(var(--modal-standard), var(--modal-cap)); box-shadow: var(--shadow-3); }
     #docViewerTitle { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; margin: 0; padding: 0 44px 0 0; text-align: left; font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.25; }
-    #docViewerTitle > .sp-ptile { grid-row: 1 / span 2; }
-    .doc-viewer-body { text-align: left; padding: 16px 0 0; }
-    .doc-viewer-loading, .doc-viewer-empty { margin: 0 0 12px; color: var(--text-mid); font-size: var(--type-body); line-height: 1.4; text-align: left; }
+    .doc-viewer-body { display: grid; gap: 14px; text-align: left; padding: 10px 0 0; }
+    .doc-viewer-loading, .doc-viewer-empty, .doc-viewer-error { margin: 0; font-size: var(--type-body); line-height: 1.4; text-align: left; }
+    .doc-viewer-loading { color: var(--text-mid); }
+    .doc-viewer-empty { color: var(--text-dark); }
+    .nav-info-body.doc-viewer-error { margin-top: 10px; }   /* the room `.doc-viewer-body` leaves above it */
     .doc-viewer-loading:empty { display: none; }
     .sp-ptile[data-page="doc"] { --k: var(--primary-blue); }
     .lb-overlay.photo-viewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }

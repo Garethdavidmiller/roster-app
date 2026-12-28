@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!-- Marylebone Roster — what the main address answers with where there is no such page: a mistyped address, or an old link.
+     Firebase Hosting serves a root `404.html` for every one, at ANY depth (/a/b/c), so `<base href="/">` makes the "./" paths
+     below the site's own root. A device that has the app already is mostly shown the Calendar instead (service-worker.js →
+     `finishNetworkDoc`). Its button is the whole address, so it works wherever this page is served from. The words are this
+     file's; the look is not-found.css. -->
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+    <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://myb-roster.firebaseapp.com; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <!-- FIRST in the head, and before the base address: at the GitHub Pages mirror this leaves for moved.html (mirror-gate.js). -->
+  <script src="./mirror-gate.js"></script>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="only light">
+    <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
+         firebase.json. Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
+    <meta name="robots" content="noindex, nofollow">
+  <title>That page isn’t here — Marylebone Roster</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-v2-192.png">
+  <link rel="stylesheet" href="./shared.css">
+  <link rel="stylesheet" href="./shared-base.css">
+  <link rel="stylesheet" href="./shared-overlays.css">
+  <link rel="stylesheet" href="./shared-header.css">
+  <link rel="stylesheet" href="./shared-nav.css">
+  <link rel="stylesheet" href="./shared-login.css">
+  <link rel="stylesheet" href="./shared-cards.css">
+  <link rel="stylesheet" href="./not-found.css">
+</head>
+<body class="not-found-page" spellcheck="false">
+  <main class="nf-card" aria-labelledby="nfTitle">
+    <img class="nf-icon" src="./icon-v2-192.png" alt="" width="56" height="56">
+    <p class="nf-eyebrow">Marylebone Roster</p>
+    <h1 class="nf-title" id="nfTitle">That page isn’t here</h1>
+    <p class="nf-lead">The address may be mistyped, or the page may have moved. Everything in the app opens from the calendar’s ☰ menu.</p>
+    <a class="nf-go" href="https://myb-roster.web.app/">Open the calendar<span class="nf-go-arrow" aria-hidden="true">→</span></a>
+  </main>
+</body>
+</html>

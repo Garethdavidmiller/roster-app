@@ -434,7 +434,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         'Team View': [STATES['calendar-team'], [['#tipsLightbox', press('#teamHelpBtn')]]],
         'Admin': [STATES['admin-week'], [['#tipsLightbox', help('change-shift')], ['#datePickerLightbox', press('#weekNavLabel')], ['.picker-sheet-overlay', press('#fieldMemberTrigger')],
             ['#navInfoLightbox', inMenu('.nav-panel-link--circular')]]],
-        'Admin, with a change not saved': [STATES['admin-editing'], [['.dialog-overlay', inMenu('#navSignOutBtn')], ['#unsavedBanner', press('#nextWeekBtn')]]],
+        'Admin, with a change not saved': [STATES['admin-editing'], [['.dialog-overlay', inMenu('#navSignOutBtn')], ['#unsavedQuestion', press('#nextWeekBtn')]]],
         'Operations': [STATES['ops'], [['#datePickerLightbox', STATES['ops-huddle-date']], ['#tipsLightbox', help('error-log')],
             ['.picker-sheet-overlay', async p => { await press('#accountStatusChevron')(p); await press('#acctGradeFilterTrigger')(p); }]]],
         'Settings': [STATES['settings'], [['#tipsLightbox', help('notifications')]]],

@@ -7,7 +7,7 @@
  */
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { seedMember, seedCalendarMember, seedMemberSession, chooseType, trackEndpointUse, endpointUse, pageTimePasses, perfKeys } from './helpers.js';
+import { seedMember, seedCalendarMember, seedMemberSession, chooseType, trackEndpointUse, endpointUse, pageTimePasses, perfKeys, waitForPageAtRest } from './helpers.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
 
 // Calendar access
@@ -93,6 +93,47 @@ test('huddle: a tap with no Huddle uploaded says so', async ({ page }) => {
     await page.locator('#huddleViewerClose').click();
     await expect(page.locator('#huddleViewer')).not.toHaveClass(/visible/);
 });
+
+// ONE ANSWER, ONE LOOK (Satin check, 28 Dec 2026): "nothing uploaded yet" was a sheet from the foot for the Huddle and a card in
+// the middle of the screen for the other two and the menu's panel, each with its head in a different place.
+for (const [width, height] of [[360, 780], [1366, 768]]) {
+    test(`documents: "nothing uploaded yet" is one card, whichever document and wherever it is asked for (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, huddleEmpty: true }; });
+        await seedMemberSession(page, 'G. Miller');
+        /** What the card is made of, to the pixel, from its own top left corner: its box, its tile, its name, its ✕ and its words.
+         *  @param {string} overlay @param {string} card @param {string} name @param {string} close @param {string} words */
+        const look = async (overlay, card, name, close, words) => {
+            await expect(page.locator(words)).toContainText('has been uploaded yet');
+            await waitForPageAtRest(page);
+            return page.evaluate(([o, c, n, x, w]) => {
+                const q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s));
+                const top = q(c).getBoundingClientRect(), r = (/** @type {number} */ v) => Math.round(v);
+                const at = (/** @type {DOMRect} */ b) => [r(b.left - top.left), r(b.top - top.top)];
+                const tile = q(`${o} .sp-ptile`), text = document.createRange(); text.selectNodeContents(q(n));
+                const said = getComputedStyle(q(w)), t = tile.getBoundingClientRect(), named = text.getBoundingClientRect();
+                return { left: r(top.left), width: r(top.width), tile: [...at(t), r(t.width), getComputedStyle(tile).backgroundColor],
+                    nameBesideTile: r(named.top + named.height / 2 - t.top - t.height / 2), close: at(q(x).getBoundingClientRect()),
+                    words: [...at(q(w).getBoundingClientRect()), said.fontSize, said.color], foot: innerWidth < 601 ? r(innerHeight - q(w).getBoundingClientRect().bottom) : 0 };
+            }, [overlay, card, name, close, words]);
+        };
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await page.evaluate(() => { location.hash = '#huddle'; });
+        const huddle = await look('#huddleViewer', '#huddleViewerHeader', '#huddleViewerTitle', '#huddleViewerClose', '.huddle-open-prompt p');
+        await page.locator('#huddleViewerClose').click();
+        await expect(page.locator('#huddleViewer')).not.toHaveClass(/visible/);
+        await page.evaluate(() => { location.hash = '#circular'; });
+        const circular = await look('#docViewer', '#docViewerContent', '#docViewerTitle > span:last-child', '#docViewerClose', '.doc-viewer-empty');
+        expect(circular, 'the Circular\'s against the Huddle\'s').toEqual(huddle);
+        await page.goto('/settings.html');
+        if (width < 1200) await page.locator('#navMenuBtn').click();
+        await page.locator('.nav-panel-link--circular').click();
+        const menu = await look('#navInfoLightbox', '#navInfoContent', '#navInfoTitle', '#navInfoClose', '#navInfoBody');
+        expect(menu, 'the menu\'s against the Circular\'s').toEqual(circular);
+        expect(Math.abs(menu.nameBesideTile), 'the name is level with its tile').toBeLessThanOrEqual(1);
+    });
+}
 
 // The day plan is a Tab stop, so a keyboard can scroll it, and it is the box that clips, so its ring is drawn
 // inside it. One home for that: index.css (#huddleViewerBody:focus-visible) — the markup carried the same value as
@@ -400,12 +441,17 @@ test('circular: offline with nothing cached, the viewer and the drawer say they 
     const body = page.locator('#docViewerBody');
     await expect(body).toContainText('Couldn’t load the Weekly Retail Circular.', { timeout: 10_000 });
     await expect(body).not.toContainText('has been uploaded yet');
+    /** How a fault is said: its box, its colour and its size. @param {string} line */
+    const fault = (line) => page.locator(line).evaluate(el => { const s = getComputedStyle(el), before = getComputedStyle(el, '::before').content; return [s.backgroundColor, s.boxShadow, s.color, s.padding, s.borderRadius, s.fontSize, s.fontWeight, before]; });
+    const viewer = await fault('#docViewerStatus');
+    expect(viewer.at(-1), 'premise: it wears the warning').toContain('⚠');
     await page.keyboard.press('Escape');
     await expect(page.locator('#docViewer')).not.toHaveClass(/visible/);
     await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('#navPanel .nav-panel-link--newsletter').click();
     await expect(page.locator('#navInfoLightbox')).toContainText('Couldn’t connect', { timeout: 10_000 });
     await expect(page.locator('#navInfoLightbox')).not.toContainText('has been uploaded yet');
+    expect(await fault('#navInfoBody'), 'the menu says a fault in the viewer\'s own red box').toEqual(viewer);
 });
 
 // THE NEWSLETTER'S ☰ BUTTON FOLLOWS ITS LATEST ISSUE (owner, 14 Nov 2026)

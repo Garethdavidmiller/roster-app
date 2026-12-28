@@ -83,14 +83,14 @@
         }
         /* Both are disabled while a save is held: live-looking buttons that do nothing read as the freeze the
            "waiting for signal" line exists to explain. */
-        .staged-save-btn:disabled, .staged-discard-btn:disabled, .unsaved-discard-btn:disabled { opacity: 0.55; cursor: default; }
+        .staged-save-btn:disabled, .staged-discard-btn:disabled { opacity: 0.55; cursor: default; }
         /* Both gold: the ring sits 2px out, on the NAVY bar. */
         .staged-discard-btn:focus-visible, .staged-save-btn:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; }
 
         /* The bars span the window; their content keeps to the page. HERE, after their base rules: at equal specificity a block
            placed earlier loses, and silently. */
         @media (min-width: 1024px) {
-            #stagedBar, #unsavedBanner {
+            #stagedBar {
                 padding-inline: max(20px, calc((100% - var(--content-max-width)) / 2 + 20px));   /* 100%, never 100vw: that counts the scroll bar */
             }
         }
@@ -212,8 +212,6 @@
         .btn-show-all-overrides:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         .btn-bulk-delete:hover:not(:disabled) { background: var(--error-banner); }
         .other-flavour-btn:not([aria-pressed="true"], .active):hover:not(:disabled) { background: color-mix(in oklab, var(--other) 18%, white); }
-        .unsaved-discard-btn:hover:not(:disabled) { background: var(--on-navy-raised-strong); }
-        .unsaved-keep-btn:hover { background: color-mix(in oklab, var(--primary-blue) 8%, white); }
         /* The pickers that are only words take a quiet tint, its 5px of air at each side a shadow so nothing moves. `background-color`: the chevron is an image. */
         :is(#weekNavLabel, #bulkBarToggle, .overrides-month-filter):hover:not(:disabled) { --tint: color-mix(in oklab, var(--primary-blue) 6%, transparent); border-radius: var(--radius-sm); background-color: var(--tint); box-shadow: -5px 0 var(--tint), 5px 0 var(--tint); }
         /* A day in the leave and absence pickers: its kind's own tint deeper, a plain one the quiet tint; today keeps its disc. */

@@ -77,11 +77,12 @@ export function buildMemberDateMap(memberName) {
  * @param {(e: MouseEvent) => void} opts.onEditRow admin-app.js's handleEdit
  * @param {(line: string, landed: import('./admin-undo.js').Landed, said: string) => void} [opts.offerUndo] says it at the foot, with its Undo (admin-undo.js); `line`: the id of the card's own line
  * @param {() => void} [opts.withdrawUndo]
+ * @param {(sending: import('./admin-discard-question.js').Sending) => void} [opts.onSending] a save has gone out or come back
  * @param {(q: { msg: string, sub: string, yes?: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void}
  *   [opts.showALConfirm] the over-allowance bar, which a Saved Changes delete raises when it lowers an allowance
  */
 export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = false, showSuccess, showError,
-                                 onAfterSave, markChanged, clearRefusal, onEditRow, showALConfirm, offerUndo, withdrawUndo }) {
+                                 onAfterSave, markChanged, clearRefusal, onEditRow, showALConfirm, offerUndo, withdrawUndo, onSending }) {
     _currentUser    = currentUser;
     _whose          = currentIsAdmin || currentIsManager ? 'their' : 'your';
     _showSuccess    = showSuccess;
@@ -89,7 +90,7 @@ export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = 
     // Injected, not imported back, or the graph has a cycle (import-graph.test.mjs).
     initWeekEditor({
         canPickMember: currentIsAdmin || currentIsManager,
-        markChanged: () => _markChanged(), clearRefusal,
+        markChanged: () => _markChanged(), clearRefusal, onSending,
         memberDateMap: buildMemberDateMap,
     });
     // Any work on the week keeps a background redraw off it: staged rows, or the bulk bar's ticks and type.

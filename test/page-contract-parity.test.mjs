@@ -48,7 +48,7 @@ test('the shared readers of an import (test/lib/source-scan.mjs) see through a l
 // files on disk (it must not read the list it is checking), and every check of an APP-side list
 // (service worker, auth policy, nav, rules, reports, guide back-arrow), which cannot read the list
 // because the app has no build step.
-import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES, REDIRECT_PAGES, RETIRED_REDIRECTS, servedFiles, cardPageFiles, appPage, STYLESHEET_PARTS } from '../scripts/app-pages.mjs';
+import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES, REDIRECT_PAGES, RETIRED_REDIRECTS, SERVER_ONLY, servedFiles, cardPageFiles, appPage, STYLESHEET_PARTS } from '../scripts/app-pages.mjs';
 import { PAGE_POLICIES } from '../auth-policy.js';
 import { NAV_PAGES, PILL_GATES } from '../nav-destinations.js';
 
@@ -1236,7 +1236,7 @@ test('every served page has an offline fallback in the service worker, itself, a
     assert.ok(rows.length >= 10, `only ${rows.length} rows of the worker's offline table were read — its shape changed`);
     const fallbacks = Object.fromEntries(rows.map(m => [m[1], m[2]]));
     const old = new Set([...REDIRECT_PAGES, ...RETIRED_REDIRECTS].map(p => p.file));
-    for (const file of servedFiles().filter(f => f !== 'index.html' && !old.has(f))) {
+    for (const file of servedFiles().filter(f => f !== 'index.html' && !old.has(f) && !SERVER_ONLY.includes(f))) {
         const seg = file.replace(/\.html$/, '');
         assert.ok(seg in fallbacks, `service-worker.js: ${file} has no row in the offline table, so offline it is answered with the Calendar`);
         assert.equal(fallbacks[seg], `./${file}`, `service-worker.js: ${file} falls back to ${fallbacks[seg]}`);

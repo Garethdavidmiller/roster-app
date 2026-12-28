@@ -1902,12 +1902,11 @@ test('admin: a week asked for mid-save says it is waiting, and is shown once the
     await expect(page.locator('#saveBtn')).toHaveText('Saving 1 change…');
     const week = await page.locator('#weekNavLabel').textContent();
     await page.locator('#nextWeekBtn').click();
-    await expect(page.locator('#unsavedBanner')).toBeVisible();
+    await expect(page.getByRole('alertdialog', { name: 'Still saving' }), 'not a question with no answer to give').toBeVisible();
     await expect(page.locator('#unsavedDiscardBtn')).toBeDisabled();
-    await expect(page.locator('#unsavedBannerWait')).toHaveText('Still saving. You’ll move on as soon as it’s done.');
-    await expect(page.locator('#unsavedBannerMsg'), 'a question with no answer to give').toBeHidden();
+    await expect(page.locator('#unsavedQuestionMsg')).toHaveText('You’ll move on as soon as it’s done.');
     await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.holdCommits = false; e.releaseCommits?.(); });
-    await expect(page.locator('#unsavedBanner')).toBeHidden();
+    await expect(page.locator('#unsavedQuestion')).toBeHidden();
     await expect(page.locator('#weekNavLabel')).not.toHaveText(String(week));
     await expect(page.locator('#formFeedback'), 'the receipt for the week just left').toContainText('1 change saved');
 });
