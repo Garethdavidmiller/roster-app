@@ -657,13 +657,23 @@ test('signing out: Back loads the page again with nobody signed in, in the app o
 
 test('an admin reset: the member\'s next load does not sign itself back in with the surname, and a typed sign-in still works', async ({ page, browser }, testInfo) => {
     // The member's phone: signed in, a password of their own chosen, then put away with the sign-in
-    // kept — the lost phone a reset is for.
+    // kept — the lost phone a reset is for. ITS NOTE THAT THEY CHOSE ONE IS NEVER HEARD TO LAND (the write stream
+    // is held, as a weak signal holds it), so it stays in this device's queue and goes again at the next sign-in,
+    // dated then: after the reset, the record says "own password" of an account on its surname.
+    let holding = true;
+    /** @type {import('@playwright/test').Route[]} */ const held = [];
+    await page.route((url) => url.host === EMULATOR.firestore && url.pathname.endsWith('/Write/channel'),
+        (route) => (holding ? void held.push(route) : route.continue()));
+    page.on('dialog', (d) => d.accept());   // "Leave the page?" — the note is queued, not lost
     await page.goto('/');
     await signInFirstTime(page, MEMBER);
     await expect(liveGrid(page)).toBeVisible();
-    await ownPasswordRecorded(MEMBER);
+    await expect.poll(() => page.evaluate((name) => import('/firebase-client.js')
+        .then((m) => m.getPasswordStatus(name)).then((st) => !!st && 'passwordSetAt' in st), MEMBER),
+        { message: 'the note never joined this device’s queue' }).toBe(true);
     const before = await localSession(page);
     await page.goto('about:blank');
+    holding = false;
 
     const { ops, adminPhone } = await openAccountStatus(browser, testInfo);   // → Reset, through the real endpoint
     // The endpoint's own answer is what is read here, not the page's report of it: what Operations says
@@ -691,11 +701,22 @@ test('an admin reset: the member\'s next load does not sign itself back in with 
     expect(await sdkHolds(page)).toBeNull();
     expect(traffic, 'the last reset was asked about, and the SDK never signed in').toEqual(['check', 'read']);
 
-    // A TYPED sign-in is never refused by it: the surname works, and the member must choose again.
+    // A TYPED sign-in is never refused by it: the surname works, and the member must choose again. The queued note goes
+    // with this sign-in, so from then on the record says "own password" of an account on its surname…
+    // Not in the reset's own second, which the rules refuse on purpose (firestore.rules → `signedInSince`).
+    await expect.poll(() => Date.now()).toBeGreaterThan(Date.parse(status?.resetAt) + 1000);
     await page.locator('#calLockSubmit').click();
-    await signInFirstTime(page, MEMBER);
-    await expect(liveGrid(page)).toBeVisible();
+    await signInThroughOverlay(page, MEMBER);
+    await expect(page.locator('#pwForceOverlay'), 'the phone the note came from is asked').toBeVisible();
     expect(await sdkHolds(page)).toBe(nameToEmail(MEMBER));
+    await ownPasswordRecorded(MEMBER);
+
+    // …and the member is asked all the same, on any phone (password-force.js → "THE SURNAME, TYPED, IS THE PROOF").
+    const newPhone = await anotherPhone(browser, testInfo);
+    await newPhone.page.goto('/');
+    await signInFirstTime(newPhone.page, MEMBER);
+    await expect(liveGrid(newPhone.page)).toBeVisible();
+    await newPhone.context.close();
 });
 
 test('a refused token renewal mid-save: the save is reported unconfirmed, never failed, and the page asks for a sign-in', async ({ page }) => {

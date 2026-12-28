@@ -104,6 +104,12 @@ export function isPasswordMigrated(status) {
     return setAt > 0 && setAt >= resetAt;
 }
 
+/**
+ * What the "a sign-in just happened" marker says of one the SURNAME opened (login-core.js writes it, password-force.js
+ * reads it): ask for a password of their own, whatever `passwordStatus` says.
+ */
+export const PW_FORCE_ASK = 'ask';
+
 /** The minimum length of a chosen password (AUTH_AND_SESSIONS.md → "Chosen passwords" — Firebase's own floor is 6). */
 export const MIN_PASSWORD_LENGTH = 8;
 

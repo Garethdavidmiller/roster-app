@@ -250,10 +250,9 @@ with a short cap, the pattern `password-force.js` follows.
 
 ### The forced password overlay
 
-`password-force.js` compels a member still on the surname default to choose a password at their **next sign-in, or their next
-open of the app** — on every page where a member signs in, the Calendar included, behind the `CONFIG.FORCE_PASSWORD_SET` kill
-switch. The owner's condition for the installed app staying signed in (invariant 2) was "you should still be made to reset
-the surname password" (26 Nov 2026).
+`password-force.js` compels a member still on the surname default to choose a password at their **next sign-in or open of the
+app**, on every page with a sign-in, behind the `CONFIG.FORCE_PASSWORD_SET` kill switch: the owner's condition for the installed
+app staying signed in (invariant 2; 26 Nov 2026).
 
 - **On an ordinary open the current password is asked for from the start**, since Firebase changes a password only after a
   recent sign-in. A member this device has seen the server confirm on their own password is not asked again; a sign-in
@@ -262,11 +261,11 @@ the surname password" (26 Nov 2026).
   on a failure no typing can fix — a rate limit, a network failure, a timeout, a save whose outcome is unknown, or another
   account signed in (`passwordChangeFailure`'s `escape`) — and otherwise after three failed saves (`ESCAPE_AFTER_FAILURES`);
   it stamps nothing. **Nobody is signed out to hurry it** (owner, 25 Jul 2026).
-- It shows only for a `named` identity whose status is not migrated (`!isPasswordMigrated`), and **fails open before and after
-  showing** (invariant 11).
-- **A reset does not compel.** For an un-migrated member migrated status is false before and after: the overlay is the whole
-  mechanism, and gates on `isPasswordMigrated`, never on `resetAt` being present.
-- The e2e suite defaults the flag OFF (`forcePasswordSet(page)` opts in); the browser tests assert VISIBILITY, not text.
+- It shows only for a `named` identity whose status is not migrated (`isPasswordMigrated`, never `resetAt` alone: a reset does
+  not compel by itself), and **fails open before and after showing** (invariant 11).
+- **A sign-in on the surname is asked whatever the record says** (28 Dec 2026; `PW_FORCE_ASK`): a phone that never heard its
+  "I chose my own" note land sends it again at its next sign-in, dated then, so after a reset the record can say "own" of an
+  account on its surname. Choosing one puts the record right.
 - Accepted: the compel marker is consumed before the identity is known, so a member whose session does not settle in time
   loses that sign-in's cycle; their next open asks again.
 

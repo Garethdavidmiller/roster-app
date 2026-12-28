@@ -286,6 +286,21 @@ test('a sign-in whose status read fails forgets the old "own password", so the n
     await done;
 });
 
+// THE SURNAME, TYPED, IS THE PROOF (28 Dec 2026). A phone re-sends an unanswered "I chose my own" note at its next
+// sign-in, dated then: after an admin reset the record read "own" of an account on its surname, so nobody was asked.
+test('a sign-in the surname opened is asked for a password of its own, whatever the record says', async () => {
+    stored.set(MARKER, 'ask');                                 // login-core.js: the surname was typed
+    statusImpl = async () => ({ resetAt: { toMillis: () => 1 }, passwordSetAt: { toMillis: () => 2 } });
+    const done = initPasswordForce('G. Sample');
+    for (let i = 0; i < 40 && doc.activeElement !== ids.pwfNew; i++) await new Promise(r => setTimeout(r, 5));
+    assert.equal(doc.activeElement, ids.pwfNew, 'the record was believed over the password just typed');
+    assert.equal(ids.pwfCurrentWrap.hidden, true, 'it is a sign-in still: no current password');
+    assert.equal(stored.has(MARKER), false, 'one-shot, like the other');
+    assert.equal(stored.has(KNOWN), false, 'and the device does not note a password of their own that they do not have');
+    ids.pwfEscape.click();
+    await done;
+});
+
 test('passwordStepMayBeDue: a sign-in marker, or no note of the member\'s own password, makes the step due', () => {
     stored.clear();
     assert.equal(passwordStepMayBeDue('G. Sample'), true, 'nothing known: due');
