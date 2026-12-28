@@ -30,7 +30,7 @@ import { restrictDayPills } from './admin-day-pills.js';
 import { hasOverrideAuthorityFor, loadFailedFor, loadOverrides } from './admin-override-store.js';
 // Appearance rules, in admin-week-row-state.js.
 import { _syncOtherRdwWarn, _syncOtherSpareMode, _activateRow, _syncOverwriteBadge, _deactivateRow, isStagedRow, prefillRow,
-         rosteredWords } from './admin-week-row-state.js';
+         rosteredWords, askRow } from './admin-week-row-state.js';
 import { initBulkBar, updateBulkSelCount, resetBulkPills } from './admin-bulk-bar.js';
 import { initTimeInputs } from './admin-time-inputs.js';
 import { previewChanges, gridPreviewHtml, stagedCountWords, nowShows } from './admin-day-change.js';
@@ -99,6 +99,16 @@ function revealOtherChoices(row) {
     requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!opts.hidden && opts.isConnected) opts.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
     }));
+}
+
+/**
+ * Open the day a link asked for, and bring it to the middle of the screen, the week's other days round it.
+ * @param {HTMLElement} row
+ */
+export function openAskedDay(row) {
+    askRow(row);
+    updateSaveBtn();
+    requestAnimationFrame(() => requestAnimationFrame(() => row.scrollIntoView({ block: 'center', behavior: scrollMotion() })));
 }
 
 /** The Sunday of dateStr's week, by `weekSunday`, the grid's ONE week start; null for anything that is not a real day.
@@ -242,6 +252,7 @@ function rowHtml(day, isToday, badgeHTML) {
             <div class="col-pills">
                 ${PILL_TYPES.map(t => typePillHtml(t)).join('\n                ')}
                 ${day.sunday ? '' : '<span class="pill-key" aria-hidden="true"><span class="keep-whole">AL is Annual Leave ·</span> <span class="keep-whole">RDW is Rest Day Working</span></span>'}
+                ${existing ? `<span class="undo-key">To undo this change, select ${TYPES[existing.type === 'spare_shift' ? 'other' : existing.type]?.pill ?? 'its type'} again, then save</span>` : ''}
                 ${rowNotesHtml(day)}
             </div>
             <div class="col-time">
@@ -573,5 +584,6 @@ export function updateSaveBtn() {
     // this says why a tap on it does nothing.
     const hint = document.getElementById('saveBtnHint');
     if (hint) hint.textContent = _weekHeld ? 'You can change this week again once the save has finished.'
-        : previewShown || !_weekDrawn ? '' : 'Tick a day and choose its type, then save';   // no days, nothing to tick
+        : previewShown || !_weekDrawn ? ''   // no days, nothing to tick
+        : `${rows.some(r => r.classList.contains('selected')) ? 'Choose a type for the ticked day' : 'Tick a day and choose its type'}, then save`;
 }

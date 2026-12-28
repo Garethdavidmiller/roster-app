@@ -20,7 +20,8 @@ import { getCurrentMember, isFirstRun } from './calendar-member.js';
 import { getDisplayYear } from './calendar-state.js';
 import { SAVED_COPY_WORDS } from './calendar-data-state.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
-import { paydayForCutoff, getPaydaysAndCutoffs, shiftBadgeParts, CONFIG } from './roster-data.js';
+import { paydayForCutoff, getPaydaysAndCutoffs, shiftBadgeParts, linkableDate, CONFIG } from './roster-data.js';
+import { isBeforeMemberStart } from './override-utils.js';
 import { countedAlDates, alPosition, entitlementNote, balanceFace, boxingDayLieuYear, boxingDayLieuIn } from './al-entitlement.js';
 import { christmasLeaveDates, christmasLeaveLine, christmasDueLine, boxingDayWorkedLine, boxingDayForAllowance, CHRISTMAS_LEAVE_FROM_YEAR } from './christmas-leave.js';
 import { carryLine } from './leave-year.js';
@@ -549,6 +550,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod, warmPeriod }
   const periodBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('dayDetailPeriodBtn'));
   const teamBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('dayDetailTeamBtn'));
   const teamLabel = document.getElementById('dayDetailTeamLabel');
+  const editBtn  = /** @type {HTMLAnchorElement|null} */ (document.getElementById('dayDetailEditBtn'));
 
   /**
    * One of the day panel's routes to a list on Admin — "Leave dates" or "Absence dates" — on THE YEAR OF THE DAY
@@ -560,6 +562,18 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod, warmPeriod }
     if (!btn) return;
     btn.hidden = !offered;
     btn.href = /^\d{4}$/.test(year || '') ? `admin.html?${param}=${year}#${box}` : `admin.html#${box}`;
+  }
+
+  /**
+   * "Change this day": Admin with THIS day open to change (`?change=`, admin-deep-link.js). Any day of the reader's own
+   * that Admin takes a change on, so not before their start date.
+   * @param {boolean} personal @param {string|undefined} iso
+   */
+  function changeLink(personal, iso) {
+    if (!editBtn) return;
+    const member = getCurrentMember();
+    editBtn.hidden = !(personal && iso && linkableDate(iso) && member && !isBeforeMemberStart(member, parseISODate(iso)));
+    editBtn.href = editBtn.hidden ? 'admin.html' : `admin.html?change=${iso}`;
   }
 
   /** One shift badge, built as elements. @param {string} shift @returns {HTMLElement} */
@@ -740,7 +754,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod, warmPeriod }
    * @param {DOMStringMap} d @param {string|null} payTarget  the payday a pay-marked day leads to
    */
   function offerActions(d, payTarget) {
-    // FOUR ACTIONS ARE ADDRESSED TO A PERSON, AND THE PANEL MUST NOT OFFER THEM TO SOMEBODY ELSE (owner): each opens
+    // FIVE ACTIONS ARE ADDRESSED TO A PERSON, AND THE PANEL MUST NOT OFFER THEM TO SOMEBODY ELSE (owner): each opens
     // YOUR records or calculator, so on a colleague's calendar it would silently change subject. Asked per open, never
     // cached: the selected member and the access can both change without a reload.
     const personal = personalActionsAllowed({
@@ -765,6 +779,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod, warmPeriod }
     const name = d.detailWho, iso = d.detailIso;
     const onWith = openWhoIsOn && name && iso && d.detailWorkedTimes && onWithOffered(iso, new Date()) && getAccessType() === 'named';
     actionButton(teamBtn, onWith ? () => openWhoIsOn({ name, iso }) : null);
+    changeLink(personal, d.detailIso);
     if (onWith && teamLabel) teamLabel.textContent = name === getSession()?.name ? 'Who’s on with me' : `Who’s on with ${name}`;
   }
 

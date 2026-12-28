@@ -55,7 +55,8 @@ import { markPageReady } from './perf-reporter.js';
 
 import { createFeedback } from './admin-feedback.js';
 import { initAdminWeekSwipe } from './admin-week-swipe.js';
-import { resolveDeepLink, createDeepLinkLanding } from './admin-deep-link.js';
+import { resolveDeepLink, createDeepLinkLanding, createDayArrival } from './admin-deep-link.js';
+import { openAskedDay } from './admin-week-editor.js';
 import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
 import { initWeekHead } from './admin-week-head.js';
 import { showLeaveNotice } from './admin-notice.js';
@@ -98,6 +99,7 @@ export function init() {
 
     /** Where an `admin.html#…` arrival scrolls to. In here because at module scope it would touch `window` on import. */
     const _landing = createDeepLinkLanding(window);
+    const _dayAsked = createDayArrival(window, openAskedDay);
     // ?logout clears the session, for when the sign-out button cannot be reached.
     if (new URLSearchParams(location.search).has('logout')) {
         clearSession();
@@ -200,6 +202,7 @@ export function init() {
 
     // Restore the last-used member if still SELECTABLE, or the field would be blank. With nothing to restore the
     // first member is chosen HERE: WebKit does not skip the disabled placeholder.
+    if (_dayAsked.date) lsDel(SELECTED_MEMBER);   // the reader's own day, whoever was last looked at (`applyPermissions`)
     const _savedMember = lsGet(SELECTED_MEMBER);
     const lastMember = (_savedMember && teamMembers.find(m => m.name === _savedMember && !m.hidden))
         ? _savedMember : null;
@@ -211,8 +214,8 @@ export function init() {
     }
     if (!fieldMember.value) _setSelectValue(fieldMember, Array.from(fieldMember.options).find(o => !o.disabled && o.value)?.value);
 
-    // Today, or the Calendar's ?date=, which keeps the month the reader was viewing.
-    const _urlDate = new URLSearchParams(location.search).get('date');
+    // Today, or the Calendar's ?date=, which keeps the month the reader was viewing, or the one day it asks to change.
+    const _urlDate = _dayAsked.date ?? new URLSearchParams(location.search).get('date');
     fieldDate.value = linkableDate(_urlDate) ? /** @type {string} */ (_urlDate) : formatISO(new Date());
     fieldDate.min = `${CONFIG.MIN_YEAR}-01-01`; fieldDate.max = `${CONFIG.MAX_YEAR}-12-31`;
     updateWeekNavLabel(fieldDate.value);
@@ -812,6 +815,7 @@ export function init() {
             onAfterSave: () => {   // does NOT touch userMadeChanges: loads call this too
                 // The previews too: a range already picked was drawn while this member's records were loading.
                 refreshLeaveViews();
+                _dayAsked.settle(weekGrid, { date: fieldDate.value, own: fieldMember.value === currentUser });
                 if (hasUnsavedChanges()) return;
                 _draft.forget();   // saved: the kept copy is not work any more
                 // A move asked for while it was saving: there is nothing left to lose, so there is no question left.
@@ -857,7 +861,7 @@ export function init() {
         // Loads the SELECTED MEMBER only. Drawn FIRST, so the week says "Loading…" while it reads.
         renderWeekGrid();
         loadOverrides().then(_offerDraft).catch((err) => console.error('[Admin] The unsaved-changes offer failed:', err))
-            .finally(() => { showLeaveNotice({ member: currentUser, openLeaveCard: () => {
+            .finally(() => { showLeaveNotice({ member: currentUser, dayAsked: _dayAsked.date, openLeaveCard: () => {
                 // It asks about the reader's OWN leave; an admin's card opens on whoever they last chose.
                 if (currentUser && fieldMember.value !== currentUser) showInChangeAShift(currentUser, fieldDate.value);
                 _landOn('#book-annual-leave');

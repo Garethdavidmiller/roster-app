@@ -16,8 +16,8 @@
  *    see.
  *  · IT GIVES WAY to anything the page must ask first: it is called after the records are read and the
  *    unsaved-changes offer answered, and a set-password step that may be coming holds it to a later load.
- *  · A link to a list INSIDE a card is not covered by it. A link to the leave card is: closing the notice leaves the
- *    reader there.
+ *  · A link to a list INSIDE a card is not covered by it, nor is one day the reader came to change (`dayAsked`). A link
+ *    to the leave card is: closing the notice leaves the reader there.
  */
 import { openNoticeIfClear } from './overlay.js';
 import { noticeCard, noticeIsDue, afterTheClose } from './notice-engine.js';
@@ -50,11 +50,11 @@ export const LEAVE_NOTICE = {
 
 /**
  * Open the notice if it is this member's and nothing else has the screen.
- * @param {{ member: string|null|undefined, openLeaveCard: () => void }} deps
+ * @param {{ member: string|null|undefined, dayAsked?: string|null, openLeaveCard: () => void }} deps
  * @returns {boolean} whether it opened
  */
-export function showLeaveNotice({ member, openLeaveCard }) {
-    if (!member || !noticeIsDue(LEAVE_NOTICE)) return false;
+export function showLeaveNotice({ member, dayAsked = null, openLeaveCard }) {
+    if (!member || dayAsked || !noticeIsDue(LEAVE_NOTICE)) return false;
     if (location.hash.slice(1) in NESTED_DEEP_LINKS || passwordStepMayBeDue(member)) return false;
     const row = teamMembers.find(m => m.name === member && !m.hidden);
     if (!row || entitlementFor(row, 2027) === null) return false;

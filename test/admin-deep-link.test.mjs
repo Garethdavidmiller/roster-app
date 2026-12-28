@@ -26,7 +26,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { resolveDeepLink, NESTED_DEEP_LINKS, createDeepLinkLanding, CARD_SCROLL_IN_FLIGHT_MS } from '../admin-deep-link.js';
+import { resolveDeepLink, NESTED_DEEP_LINKS, createDeepLinkLanding, createDayArrival, CARD_SCROLL_IN_FLIGHT_MS } from '../admin-deep-link.js';
+import { domFrom } from './fake-dom.mjs';
 
 /**
  * The smallest document that can answer the two questions this module asks of one: find an element
@@ -301,5 +302,57 @@ describe('landing on the box — the scroll, and the one that has to be cancelle
         landing.arrive({ scrollTo: /** @type {any} */ (f.els.alBookedBox), settleOn: 'gone' });
         f.flush();
         assert.doesNotThrow(() => { landing.settle('gone'); f.flush(); });
+    });
+});
+
+// ONE DAY TO CHANGE — the Calendar's "Change this day" (`?change=`). Opened too early, on the wrong week, twice or on a
+// colleague's roster, it puts the reader's next press on a day they did not ask for.
+describe('a day to change (`?change=`)', () => {
+    const DAY = '2027-01-21';
+    /** Admin's window at an address, with the days its week has drawn. @param {string} search */
+    function arrive(search) {
+        /** @type {string[]} */ const opened = [], /** @type {string[]} */ addresses = [];
+        const win = { location: { search, pathname: '/admin.html' }, history: { state: { n: 1 }, replaceState: (/** @type {any} */ st, /** @type {string} */ _t, /** @type {string} */ url) => addresses.push(`${st.n} ${url}`) } };
+        const arrival = createDayArrival(/** @type {any} */ (win), (row) => opened.push(/** @type {string} */ (row.dataset.date)));
+        const grid = (/** @type {string[]} */ ...days) => /** @type {any} */ (domFrom(days.map(d => `<div class="day-row" data-date="${d}"></div>`).join('')).document);
+        return { arrival, opened, addresses, grid };
+    }
+
+    test('the day is opened once its week is drawn, once only, and the address becomes that week\'s own', () => {
+        const { arrival, opened, addresses, grid } = arrive(`?change=${DAY}`);
+        assert.equal(arrival.date, DAY, 'Admin opens on the day asked for');
+        arrival.settle(grid(), { date: DAY, own: true });
+        assert.deepEqual([opened, addresses], [[], []], 'the week was still loading: there was no day to open');
+        arrival.settle(grid('2027-01-20', DAY), { date: DAY, own: true });
+        assert.deepEqual(opened, [DAY]);
+        assert.deepEqual(addresses, [`1 /admin.html?date=${DAY}`], 'a reload after the save would open the day again');
+        arrival.settle(grid(DAY), { date: DAY, own: true });
+        assert.deepEqual(opened, [DAY], 'the next load, or the save landing, opened it again');
+    });
+
+    test('never on a colleague\'s week, nor on a week the reader has moved on to — and not later either', () => {
+        for (const on of [{ date: DAY, own: false }, { date: '2027-01-28', own: true }]) {
+            const { arrival, opened, grid } = arrive(`?change=${DAY}`);
+            arrival.settle(grid(DAY), on);
+            arrival.settle(grid(DAY), { date: DAY, own: true });
+            assert.deepEqual(opened, [], JSON.stringify(on));
+        }
+    });
+
+    test('no day, or one that is not a real date the roster covers, asks for nothing and leaves the address alone', () => {
+        for (const search of ['', '?date=2027-01-21', '?change=', '?change=2027-02-30', '?change=2027-1-5', '?change=1999-01-01', '?change=2999-01-01', '?change=today"]']) {
+            const { arrival, opened, addresses, grid } = arrive(search);
+            assert.equal(arrival.date, null, search);
+            arrival.settle(grid(DAY), { date: DAY, own: true });
+            assert.deepEqual([opened, addresses], [[], []], search);
+        }
+    });
+
+    test('an address the browser will not rewrite still opens the day', () => {
+        const { arrival, opened, grid } = arrive(`?change=${DAY}`);
+        const blocked = createDayArrival(/** @type {any} */ ({ location: { search: `?change=${DAY}`, pathname: '/' }, history: { state: null, replaceState() { throw new Error('SecurityError'); } } }), (row) => opened.push(/** @type {string} */ (row.dataset.date)));
+        blocked.settle(grid(DAY), { date: DAY, own: true });
+        assert.deepEqual(opened, [DAY]);
+        assert.equal(arrival.date, DAY);
     });
 });
