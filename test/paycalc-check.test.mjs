@@ -10,7 +10,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeGross, pricePayslip, getThresholds } from '../paycalc-calc.js';
-import { LINES, checkFigures, checkView, answerFor, newCheck, checkFrom, dropStale, asShown, calendarWeeks, hoursAsSlip, askText, readAsk, matchText, readMatch, toAsk } from '../paycalc-check.js';
+import { LINES, checkFigures, checkView, answerFor, newCheck, checkFrom, dropStale, asShown, calendarWeeks, hoursAsSlip, askText, readAsk, matchText, readMatch } from '../paycalc-check.js';
+import { toAsk } from '../paycalc-check-owed.js';
 import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, noteText, moveBy, minsOf } from '../paycalc-check-html.js';
 import { appStylesheetFiles } from '../scripts/app-pages.mjs';
 import { read } from './lib/source-scan.mjs';
@@ -40,9 +41,11 @@ function sayOn(days, check, f, ...said) {
     }
     return view(f, check, NOTHING, days);
 }
+/** `dropStale` against this page's own figures, at a take-home. @param {import('../paycalc-check.js').Check} check @param {{ mine: CheckFigures, net: number, premiumKnown?: boolean, byHand?: boolean }} now */
+const drop = (check, { mine, net, ...now }) => dropStale(check, { priced: () => ({ ...mine, money: { ...mine.money, net } }), ...now });
 const words = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 /** @param {Partial<import('../paycalc-check-html.js').CheckFacts>} [o] @returns {import('../paycalc-check-html.js').CheckFacts} */
-const facts = (o = {}) => ({ payslip: '18 December', kind: 'hours', mine: figures(), code: { shown: '1257L', recognised: true }, ytd: { copy: '', from: '', next: false },
+const facts = (o = {}) => ({ payslip: '18 December', kind: 'hours', mine: figures(), own: o.mine ?? figures(), late: {}, looked: 0, since: {}, owedWeeks: () => [], code: { shown: '1257L', recognised: true }, ytd: { copy: '', from: '', next: false },
     lumps: [], premium: null, inScheme: true, loanOff: false, weeks: () => [], ...o });
 
 describe('the lines are the payslip’s, and they add up to it', () => {
@@ -151,7 +154,7 @@ describe('an answer belongs to the figure it was given for', () => {
 
 describe('hours the member keeps against the payslip', () => {
     test('the form’s hours are read as the payslip’s for that line alone, a figure of none included', () => {
-        const read = hoursAsSlip((h, m) => (h === 'satH' && m === 'satM' ? 7.5 : 3), { rdw: 0, ot: 330 });
+        const read = hoursAsSlip(cat => (cat === 'sat' ? 7.5 : 3), { rdw: 0, ot: 330 });
         assert.deepEqual([read('satH', 'satM'), read('rdwH', 'rdwM'), read('otH', 'otM'), read('sunH', 'sunM')], [7.5, 0, 5.5, 3]);
     });
     test('the disputed line stays on the list at none, and the end asks the manager: the hours, the £ and the dates, never a £ in the note', () => {
@@ -180,7 +183,7 @@ describe('the page changed by hand', () => {
     test('a dispute the page now agrees with is dropped; one it does not stands', () => {
         const check = newCheck();
         Object.assign(check.slip, { rdw: 0, ot: 300 });
-        dropStale(check, { mine: figures({ rdw: 0 }), net: 1 });
+        drop(check, { mine: figures({ rdw: 0 }), net: 1 });
         assert.deepEqual(check.slip, { ot: 300 });
     });
     test('money moved onto a line shows there, and goes once the adjustment box no longer carries it', () => {
@@ -188,29 +191,29 @@ describe('the page changed by hand', () => {
         check.moved.basic = -100; check.carried = -100;
         const shown = asShown(f, check.moved).money;
         assert.deepEqual([Math.round((f.money.basic - shown.basic) * 100), shown.other, shown.total], [10000, 0, f.money.total]);
-        dropStale(check, { mine: f, net: 1 });
+        drop(check, { mine: f, net: 1 });
         assert.deepEqual(check.moved, { basic: -100 }, 'still carried');
-        dropStale(check, { mine: figures(), net: 1 });
+        drop(check, { mine: figures(), net: 1 });
         assert.deepEqual(check.moved, {});
     });
     test('words about a take-home that has moved on go with their undo', () => {
         const check = newCheck();
         Object.assign(check, { note: 'Overtime is now 8h.', at: 2700, undo: () => {}, changes: [{ name: 'Overtime', from: 390, now: 'It’s now 8h.' }] });
-        dropStale(check, { mine: figures(), net: 2700 });
+        drop(check, { mine: figures(), net: 2700 });
         assert.ok(check.note && check.undo);
-        dropStale(check, { mine: figures(), net: 2701 });
+        drop(check, { mine: figures(), net: 2701 });
         assert.deepEqual([check.note, check.undo, check.changes], ['', null, []]);
         // "Different" at the bank takes the words down first; the change was then named for good, put back or not.
         Object.assign(check, { at: 2700, changes: [{ name: 'Overtime', from: 390, now: 'It’s now 8h.' }] });
-        dropStale(check, { mine: figures(), net: 2700 });
+        drop(check, { mine: figures(), net: 2700 });
         assert.equal(check.changes.length, 1);
-        dropStale(check, { mine: figures(), net: 2701 });
+        drop(check, { mine: figures(), net: 2701 });
         assert.deepEqual(check.changes, []);
     });
     test('…and with a box the check wrote in, changed since at the very same take-home', () => {
         const check = newCheck();
         Object.assign(check, { note: 'The tax code is now 1190L.', at: 2700, undo: () => {}, wrote: { taxCode: '1190L' }, changes: [{ name: 'The tax code', from: '1257L', now: 'It’s now 1190L.' }] });
-        dropStale(check, { mine: figures(), net: 2700, byHand: true });
+        drop(check, { mine: figures(), net: 2700, byHand: true });
         assert.deepEqual([check.note, check.undo, check.changes, check.wrote], ['', null, [], {}]);
     });
 });
@@ -282,22 +285,22 @@ describe('what the check says', () => {
         assert.match(words(walk(['diff', 'same', 'same', 'same'])), /Yours takes off something that isn’t here .* Student Loans Something else/);
     });
     test('the folded card says how the check stands: to do only for the payslip to check now, then whether it matches, or what to ask about', () => {
-        const f = figures(), at = (/** @type {('same'|'diff')[]} */ said, due = true) => headOf(say(newCheck(), f, ...said), newCheck(), due);
+        const f = figures(), at = (/** @type {('same'|'diff')[]} */ said, due = true) => headOf(say(newCheck(), f, ...said), newCheck(), due, {});
         assert.deepEqual(at([]), { state: 'todo', hint: 'Got this payslip? See if it matches' });
         assert.equal(at(['diff']).state, 'todo', 'part way through is still to do');
         assert.deepEqual(at([], false), { state: '', hint: 'Got this payslip? See if it matches' }, 'an older one asks for nothing');
         assert.deepEqual(at(['same'], false), { state: 'ok', hint: '✓ It matches' });
         const check = newCheck(), slip = figures({ rdw: 0 });
         check.slip.rdw = 0; check.said.bank = { said: 'same', fig: slip.money.net };
-        assert.deepEqual(headOf(view(slip, check), check, true), { state: 'ask', hint: 'Ask Resources or your manager about Rest Day Working' });
+        assert.deepEqual(headOf(view(slip, check), check, true, {}), { state: 'ask', hint: 'Ask Resources or your manager about Rest Day Working' });
     });
     test('…and every pay line the same is an end too, whatever the deductions say', () => {
         const f = figures(), check = Object.assign(newCheck(), { skip: { tax: true } });
         const v = say(check, f, 'diff', 'same', 'diff', 'same');
-        assert.deepEqual(headOf(v, check, true), { state: 'ok', hint: '✓ Your pay before tax matches' });
+        assert.deepEqual(headOf(v, check, true, {}), { state: 'ok', hint: '✓ Your pay before tax matches' });
         const walked = newCheck(), all = say(walked, f, 'diff', 'same', 'same', 'same');
-        assert.equal(headOf(all, walked, true).state, 'todo', 'something is still to be found');
-        assert.equal(headOf(all, Object.assign(walked, { extra: 'else' }), true).state, 'ok');
+        assert.equal(headOf(all, walked, true, {}).state, 'todo', 'something is still to be found');
+        assert.equal(headOf(all, Object.assign(walked, { extra: 'else' }), true, {}).state, 'ok');
     });
     test('a lump the estimate leaves out is offered before the first question: added here, by its amount', () => {
         assert.match(words(walk([], { lumps: [{ k: 'hpp', amount: 232.13 }] })), /should have your Holiday Pay Premium on it, and this estimate leaves it out\. Add it first, so the two can match\. Add £232\.13 Is this/);
@@ -379,7 +382,7 @@ describe('a deduction that differs never hides what the pay half found', () => {
         assert.match(html, /Copy this note The only other difference is the tax\. Copy this payslip’s Year to Date figures, .* Open Year to Date Figures/);
         assert.match(html, /Your pay before tax matches, so it’s one of these/);
         assert.doesNotMatch(html, /the only difference/);
-        assert.deepEqual(headOf(v, check, true), { state: 'ask', hint: 'Ask Resources or your manager about Overtime' });
+        assert.deepEqual(headOf(v, check, true, {}), { state: 'ask', hint: 'Ask Resources or your manager about Overtime' });
         const more = Object.assign(newCheck(), { slip: { ot: 180 }, extra: 'else' });
         assert.match(words(checkHtml(say(more, f, 'diff', 'same', 'same', 'same'), facts({ mine }), more)), /Ask Resources or your manager about Overtime .* Your payslip takes off something more/);
     });
@@ -396,7 +399,7 @@ describe('a deduction that differs never hides what the pay half found', () => {
             /about Overtime .* Copy this note Your calendar still has different hours for Rostered Saturday\. Put them right with Change a Shift, so the two agree\. Open your calendar/);
     });
     test('a line still out by pounds is said; one out by pence is not', () => {
-        const at = (/** @type {number} */ by) => { const { check, v } = ended({ moved: { basic: by } }); return { html: words(checkHtml(v, facts({ mine: f }), check)), head: headOf(v, check, true).hint }; };
+        const at = (/** @type {number} */ by) => { const { check, v } = ended({ moved: { basic: by } }); return { html: words(checkHtml(v, facts({ mine: f }), check)), head: headOf(v, check, true, {}).hint }; };
         assert.match(at(-100).html, /Your pay before tax matches Basic Pay is £100\.00 less .* ask Resources or your manager\. The only other difference is the tax/);
         assert.equal(at(-100).head, '✓ Your pay before tax matches');
         assert.match(at(0.01).html, /Your pay before tax matches The only difference is the tax/);
@@ -506,7 +509,7 @@ describe('a January payslip asks for its premium first', () => {
         assert.match(html, /^Ask Resources or your manager about your Holiday Pay Premium Your Holiday Pay Premium isn’t on your payslip, and it’s paid each January\. This page’s estimate of it is £232\.13 , before tax\. Hello\./);
         assert.doesNotMatch(html, /You worked/);
         assert.equal(noteText(v, all, check), 'Hello. I’ve checked my 18 December payslip: my Holiday Pay Premium isn’t on it. Could you look into it, please?');
-        assert.deepEqual(headOf(v, check, true), { state: 'ask', hint: 'Ask Resources or your manager about your Holiday Pay Premium' });
+        assert.deepEqual(headOf(v, check, true, {}), { state: 'ask', hint: 'Ask Resources or your manager about your Holiday Pay Premium' });
     });
     test('…with no estimate it may be right, so the check still ends well: when it is due is said', () => {
         const none = { premium: { estimate: 0, actual: null } }, check = Object.assign(newCheck(), { slip: { hpp: 0 } }), v = sayOn(none, check, f, 'same');
@@ -518,9 +521,9 @@ describe('a January payslip asks for its premium first', () => {
     });
     test('the premium recorded later is on the payslip after all', () => {
         const check = Object.assign(newCheck(), { slip: { hpp: 0, rdw: 0 } });
-        dropStale(check, { mine: f, net: 1 });
+        drop(check, { mine: f, net: 1 });
         assert.deepEqual(check.slip, { hpp: 0, rdw: 0 });
-        dropStale(check, { mine: f, net: 1, premiumKnown: true });
+        drop(check, { mine: f, net: 1, premiumKnown: true });
         assert.deepEqual(check.slip, { rdw: 0 });
     });
 });
@@ -536,7 +539,7 @@ describe('with no Year to Date figures in use, the pay before tax comes first', 
         assert.deepEqual(at('same', 'diff'), ['lines', 'tax', false]);
         assert.deepEqual(at('diff'), ['lines', 'basic', false]);
         const check = newCheck();
-        assert.deepEqual(headOf(sayOn(rough, check, f, 'same'), check, true), { state: 'ok', hint: '✓ Your pay before tax matches' });
+        assert.deepEqual(headOf(sayOn(rough, check, f, 'same'), check, true, {}), { state: 'ok', hint: '✓ Your pay before tax matches' });
         assert.equal(view(f, newCheck(), { ...NOTHING, bank: f.money.net }, rough).step, 'done', 'a take-home already kept still answers it all');
     });
     test('why is said: before the first question, and again over the bank, which may not match', () => {
@@ -548,7 +551,7 @@ describe('with no Year to Date figures in use, the pay before tax comes first', 
     test('everyone else is asked the bank first, as before', () => {
         assert.match(words(checkHtml(view(f), facts(), newCheck())), /^Is this the same on yours\? Up to £2 out is normal rounding, so count it as the same\. Credited to Bank/);
         const v = view(f, newCheck(), { ...NOTHING, total: f.money.total });
-        assert.deepEqual([v.step, v.halfway, headOf(v, newCheck(), true).state], ['bank', false, 'todo'], 'their tax is no guess, so the pay before tax alone is no end');
+        assert.deepEqual([v.step, v.halfway, headOf(v, newCheck(), true, {}).state], ['bank', false, 'todo'], 'their tax is no guess, so the pay before tax alone is no end');
     });
 });
 
@@ -587,10 +590,10 @@ describe('what is to be asked about is kept', () => {
     test('as the kind of payslip and the minutes it shows, read back the same; anything else is not there', () => {
         for (const [slip, kind, text] of /** @type {[Record<string, number>, ''|'hours'|'plain', string][]} */ ([[{}, 'hours', ''], [{ rdw: 0, ot: 300 }, 'hours', 'hours rdw:0 ot:300'], [{ bhOt: 90 }, '', 'bhOt:90'], [{ hpp: 0 }, 'plain', 'plain hpp:0']])) {
             assert.equal(askText(slip, kind), text);
-            if (text) assert.deepEqual(readAsk(text), { slip, kind });
+            if (text) assert.deepEqual(readAsk(text), { slip, kind, late: {} });
         }
-        assert.deepEqual(readAsk('plain nonsense:4 ot:-3 ot:1.5 rdw: __proto__:1 sat:60'), { slip: { sat: 60 }, kind: 'plain' });
-        for (const v of [null, undefined, 7, {}, '']) assert.deepEqual(readAsk(v), { slip: {}, kind: '' });
+        assert.deepEqual(readAsk('plain nonsense:4 ot:-3 ot:1.5 rdw: __proto__:1 sat:60'), { slip: { sat: 60 }, kind: 'plain', late: {} });
+        for (const v of [null, undefined, 7, {}, '']) assert.deepEqual(readAsk(v), { slip: {}, kind: '', late: {} });
     });
     test('no longer something to ask: the page’s own hours agree, or the premium is on record', () => {
         const slip = { rdw: 0, ot: 300, hpp: 0 }, own = (/** @type {string} */ k) => (k === 'ot' ? 300 : 480);
@@ -600,13 +603,13 @@ describe('what is to be asked about is kept', () => {
     test('opened again it is said first, over the first question, and its line is asked no more; the next payslip’s folded card says it too', () => {
         const slip = figures({ rdw: 0 }), check = checkFrom({ rdw: 0 }), v = view(slip, check);
         assert.match(words(checkHtml(v, facts({ weeks: () => null }), check)), /^Ask Resources or your manager about Rest Day Working .* Copy this note Is this the same on yours\?/);
-        assert.equal(headOf(v, check, false).state, 'ask');
+        assert.equal(headOf(v, check, false, {}).state, 'ask');
         const on = say(check, slip, 'diff', 'diff');
         assert.deepEqual([on.rows.find(r => r.line.k === 'rdw')?.answer, on.now], ['diff', 'basic']);
         const all = checkFrom({ rdw: 0 });
         assert.equal(say(all, slip, 'diff', 'diff', ...on.rows.filter(r => r.line.k !== 'rdw').map(() => /** @type {const} */ ('same'))).now, null, 'the walk passes it by');
-        assert.deepEqual(headOfLast(['rdw', 'hpp']), { state: 'ask', hint: 'Ask Resources or your manager about Rest Day Working and your Holiday Pay Premium' });
-        assert.equal(headOfLast([]).state, 'todo');
+        assert.deepEqual(headOfLast({ ask: ['rdw', 'hpp'], owed: [] }), { state: 'ask', hint: 'Ask Resources or your manager about Rest Day Working and your Holiday Pay Premium' });
+        assert.equal(headOfLast({ ask: [], owed: [] }).state, 'todo');
     });
 });
 

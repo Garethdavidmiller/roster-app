@@ -434,6 +434,10 @@ roster-app/
 ├── paycalc-check-card.js ← "Check Your Payslip" on the page: its taps and drawing
 ├── paycalc-check-html.js ← "Check Your Payslip": its words and markup
 ├── paycalc-check-names.js ← "Check Your Payslip", the two payslips staff can download: what each calls a line, where it prints it, and what the line is.
+├── paycalc-check-owed-html.js ← "Check Your Payslip", the words for what an EARLIER payslip got wrong: the question on the next one, how it was answered, and the earlier payslip's own end once it is put right.
+├── paycalc-check-owed.js ← "Check Your Payslip", what it REMEMBERS: hours an earlier payslip was said to be short of, asked about on the next one, or January's missing hours paid in February look like a mistake in February's.
+├── paycalc-check-parts.js ← "Check Your Payslip", the pieces its two files of words are built from (paycalc-check-html.js, paycalc-check-owed-html.js): a button, a box, a question's tile, hours said one way, and one hours line put to the payroll…
+├── paycalc-check-saved.js ← "Check Your Payslip", the STORED payslips' checks: what earlier ones are still owed, what later ones put right, and the last one still to be checked.
 ├── paycalc-check.js ← "Check Your Payslip": its rules
 ├── paycalc-hours-inputs.js ← what typing in the Hours card's boxes does
 ├── paycalc-settings-inputs.js ← what changing a Settings box re-runs
@@ -1427,7 +1431,11 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-check-card.js` — `createPayslipCheck`
 - `paycalc-check-html.js` — `askName` · `noteText` · `EXTRA_LINE` · `lumpAdded` · `headOf` · `headOfLast` · `checkHtml` · `moveBy` · `minsOf` · `unreadHtml` · `missingWhich` · `whichHtml`
 - `paycalc-check-names.js` — `nameOf` · `fullNameOf` · `PLACE` · `codePlace` · `isWeekly` · `whatOf`
-- `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `MATCH_FIELD` · `matchText` · `readMatch` · `ASK_FIELD` · `askText` · `readAsk` · `toAsk` · `PENCE` · `checkFigures` · `newCheck` · `checkFrom` · `answerFor` · `minsOn` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
+- `paycalc-check-owed-html.js` — `lookLine` · `owedHtml` · `owedLinks` · `rightedWords` · `whyMore` · `owingHtml` · `owingNotes` · `sinceWords` · `settledHtml` · `settledLine`
+- `paycalc-check-owed.js` — `toAsk` · `lateBy` · `stillOwed` · `putRight` · `dropLate` · `allOf` · `shareOut` · `owedView`
+- `paycalc-check-parts.js` — `nb` · `said` · `dec` · `act` · `acts` · `pair` · `link` · `lead` · `had` · `hads` · `box` · `face` · `row` · `minsIn` · `agrees` · `WHO` · `LUMP` · `claimWords`
+- `paycalc-check-saved.js` — `payslipName` · `owedBefore` · `putRightSince` · `lastToCheck` · `agreeWithPayslip`
+- `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `MATCH_FIELD` · `matchText` · `readMatch` · `ASK_FIELD` · `askText` · `readAsk` · `PENCE` · `checkFigures` · `newCheck` · `checkFrom` · `answerFor` · `minsOn` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
 - `paycalc-clear-confirm.js` — `createClearConfirm`
 - `paycalc-disclosures.js` — `setDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleDisclaimer`
 - `paycalc-fill-year.js` — `FETCH_TIMEOUT_MS` · `answerWithin` · `fillablePeriods` · `fillYearFromCalendar` · `fillYearReceipt`

@@ -26,7 +26,7 @@ const RDW = { date: new Date(2026, 11, 3, 12), type: 'rdw', mins: 480, guessed: 
 /** What "Any other payslip adjustment" holds. */ let other = 0;
 /** @param {Record<string, any>} [o] */
 const pass = (o = {}) => card.paint(/** @type {any} */ ({ key: '2026-12-18', inHand: true, day: '18 Dec', due: true, last: null, payslip: '18 December', hasBh: false, hasBox: false, premium: null, hasBp: false, rough: false, code: '1257L', recognised: true,
-    ytd: { copy: '', from: '', next: false }, lumps: [], days: null, figuresOn: () => ({ money: MONEY, hours: HOURS }), ...o }));
+    ytd: { copy: '', from: '', next: false }, lumps: [], days: null, owed: [], since: {}, daysOf: () => null, figuresOn: () => ({ money: MONEY, hours: HOURS }), ...o }));
 const el = (/** @type {string} */ sel) => /** @type {any} */ (doc.querySelector(`#payCheck ${sel}`));
 const press = (/** @type {string} */ sel) => { const b = el(sel); assert.ok(b, `${sel} is on the page`); b.dispatchEvent(new win.Event('click', { bubbles: true })); };
 const type = (/** @type {string} */ text) => { const box = el('#payCheckIn'); box.value = text; box.dispatchEvent(new win.Event('input', { bubbles: true })); return box; };
@@ -38,7 +38,7 @@ beforeEach(() => {
     /** @type {any} */ (globalThis).window = win;
     went = [];
     other = 0;
-    card = createPayslipCheck({ setOther: v => { other = v; live(); }, goTo: num => { went.push(num); pass(); } });
+    card = createPayslipCheck({ setOther: v => { other = v; live(); }, goTo: num => { went.push(num); pass(); }, agree: () => null });
 });
 afterEach(() => { delete (/** @type {any} */ (globalThis)).window; restore(); });
 
@@ -99,16 +99,16 @@ describe('a pass lands while somebody is using the check', () => {
         const root = /** @type {any} */ (doc.getElementById('payCheck')), next = { key: '2027-01-15', inHand: false, day: '15 Jan', due: false, figuresOn: () => { throw new Error('priced'); } };
         pass(next);
         assert.equal(root.hidden, true);
-        pass({ ...next, last: { num: 59, day: '18 Dec', ask: [] } });
+        pass({ ...next, last: { num: 59, day: '18 Dec', ask: [], owed: [] } });
         assert.deepEqual([root.hidden, root.dataset.state, el('#payCheckChip').textContent, el('#payCheckBody').innerHTML], [false, 'todo', '18 Dec', '']);
         press('#payCheckChevron');
         assert.deepEqual(went, [59]);
         assert.equal(el('.pck-line--now').dataset.line, 'bank', 'and it is there, open');
         assert.equal(el('#payCheckFold').classList.contains('open'), true);
-        pass({ ...next, last: { num: 59, day: '18 Dec', ask: [] } });
+        pass({ ...next, last: { num: 59, day: '18 Dec', ask: [], owed: [] } });
         assert.equal(el('#payCheckFold').classList.contains('open'), false, 'back on the next one, folded: open, it would show an empty card');
         assert.deepEqual(went, [59], 'and folding goes nowhere');
-        pass({ ...next, last: { num: 59, day: '18 Dec', ask: ['rdw'] } });
+        pass({ ...next, last: { num: 59, day: '18 Dec', ask: ['rdw'], owed: [] } });
         assert.deepEqual([root.dataset.state, el('#payCheckHint').textContent], ['ask', 'Ask Resources or your manager about Rest Day Working'], 'and what is still to be asked about it is said');
     });
 });

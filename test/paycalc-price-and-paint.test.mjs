@@ -170,7 +170,7 @@ describe('what the payslip check is handed', () => {
         const show = (/** @type {number} */ num) => { /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = `<option value="${num}" selected>x</option>`; };
         show(60);
         assert.equal(calculate(), true);
-        assert.deepEqual([check.inHand, check.due, check.last], [false, false, { num: 59, day: '18 Dec', ask: [] }]);
+        assert.deepEqual([check.inHand, check.due, check.last], [false, false, { num: 59, day: '18 Dec', ask: [], owed: [] }]);
         show(59); calculate();
         assert.deepEqual([check.inHand, check.due, check.last], [true, true, null], 'on its own page it is the one to check');
         show(58); calculate();
@@ -203,7 +203,7 @@ describe('what the payslip check is handed', () => {
             assert.equal(check.last, null, 'sent to a payslip this page cannot price');
             delete joined.roleHistory;
             assert.equal(calculate(), true);
-            assert.deepEqual(check.last, { num: 59, day: '18 Dec', ask: [] }, 'premise: a payslip with rates is offered');
+            assert.deepEqual(check.last, { num: 59, day: '18 Dec', ask: [], owed: [] }, 'premise: a payslip with rates is offered');
         } finally { takeOut(); who.signOut(); }
     });
     test('the January payslip asks for the premium it has no figure for, until the member records what it paid — £0 included', () => {

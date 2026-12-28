@@ -106,6 +106,14 @@ const january = taps => async (/** @type {Page} */ p) => {
         docs: [{ id: 'o1', memberName: 'C. Checkexample', date: '2026-12-29', type: 'rdw', value: '07:00-15:00', source: 'manual' }] });
     await walkCheck(p, taps);
 };
+/** …on 15 January, its premium on record, after a December payslip said to be short of `ask` (paycalc-check-owed.js); or that December payslip, once January's says it `late`.
+ *  @param {string|null} taps @param {{ ask?: string, own?: Record<string, unknown>, ytd?: Record<string, string>, late?: string }} [o] */
+const owed = (taps, { ask = 'hours rdw:0', own = {}, ytd = YTD_15_JAN, late } = {}) => async (/** @type {Page} */ p) => {
+    await openInvented(p, { name: 'C. Checkexample', clock: '2027-01-16T09:00:00Z', payday: late ? '2026-12-18' : '2027-01-15',
+        seed: { p59: savedHours({ satH: 0, otH: 2, otM: 30, rdwH: 8, askAbout: ask, ...own }), p60: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, askAbout: late ?? null }), hpp_actual_2025_26: '240.00', hpp_inc_2025_26: '1', ...ytd },
+        docs: [{ id: 'o1', memberName: 'C. Checkexample', date: '2026-12-03', type: 'rdw', value: '07:00-15:00', source: 'manual' }] });
+    if (taps !== null) await walkCheck(p, taps);
+};
 /** The longest names a roster could hold, a Boxing Day and a busy week, for the harder half of each page. */
 const LONG = 'W. Featherstonehaugh-Marchbanks';
 const big = { satH: 24, sunH: 36, sunM: 45, bhH: 16, otH: 42, otM: 15, rdwH: 48, rdwM: 30, peer: 6, otherAdj: -1234.56, actualNet: 5432.1 };
@@ -211,6 +219,13 @@ export const STATES = {
     'pay-check-premium': january('=240'),
     'pay-check-premium-in': january('=240 premium'),
     'pay-check-premium-ask': january('nohpp S'),
+    'pay-check-owed-shut': owed(null),
+    'pay-check-owed': owed(''),
+    'pay-check-owed-two': owed('', { ask: 'hours rdw:0 ot:0' }),
+    'pay-check-owed-look': owed('neither'),
+    'pay-check-owed-right': owed('owed-all'),
+    'pay-check-owed-not-yet': owed('owed-none'),
+    'pay-check-owed-later': owed('', { late: 'hours 2026-12-18/rdw:480' }),
     'pay-replace-question': async p => {
         await pay(p); await openCard(p, 'payTransferCard'); await tap(p, '#ptPasteFold summary');
         await p.locator('#ptPaste').fill(JSON.stringify({ format: 'myb-paycalc-backup', version: 1, member: ME, slug: ME.toLowerCase().replace(/[^a-z]/g, ''), data: { [`myb_pc_${ME.toLowerCase().replace(/[^a-z]/g, '')}_p20`]: '{"satH":1,"satM":0}' } }));

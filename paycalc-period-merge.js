@@ -33,6 +33,7 @@
  * because a tab can miss the event (asleep, discarded, or still loading).
  */
 
+import { MONTH_NAMES } from './date-format.js';
 import { HM_PAIRS, HOURS_LABELS, fmt, listWords } from './paycalc-format.js';
 import { readAsk, readMatch } from './paycalc-check.js';
 import { askName } from './paycalc-check-html.js';
@@ -198,9 +199,9 @@ export function unitValueText(u, v) {
     if (u.kind === 'days') return +x ? _count(+x, 'day', 'days') : 'none';
     if (u.kind === 'pension' && x === null) return 'the usual amount';
     if (u.kind === 'ask') {   // with the hours the payslip shows, or two tabs that keep different ones read alike
-        const { slip } = readAsk(x);
-        return listWords([...HM_PAIRS.map(p => p.cat), 'hpp'].filter(k => k in slip)
-            .map(k => askName(k) + (k === 'hpp' ? '' : ` (it shows ${_hoursText(Math.floor(slip[k] / 60), slip[k] % 60) || '0 hrs'})`))) || 'nothing';
+        const { slip, late } = readAsk(x), time = (/** @type {number} */ mins) => _hoursText(Math.floor(mins / 60), mins % 60) || '0 hrs';
+        const earlier = Object.entries(late).map(([id, n]) => { const [day, k] = id.split('/'); return `${askName(k)} from the ${+day.slice(8)} ${MONTH_NAMES[+day.slice(5, 7) - 1]} payslip (${k === 'hpp' ? fmt(n / 100) : time(Math.abs(n))} on this one)`; });
+        return listWords([...[...HM_PAIRS.map(p => p.cat), 'hpp'].filter(k => k in slip).map(k => askName(k) + (k === 'hpp' ? '' : ` (it shows ${time(slip[k])})`)), ...earlier]) || 'nothing';
     }
     if (u.kind === 'match') { const m = readMatch(x); return listWords(Object.keys(MATCHED).filter(k => k in m).map(k => `${MATCHED[k]} at ${fmt(m[k])}`)) || 'nothing'; }
     if (x === null) return 'blank';

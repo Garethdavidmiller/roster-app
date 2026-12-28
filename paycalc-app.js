@@ -17,7 +17,7 @@
 import { initSelectSheets } from './select-sheet.js';
 import { formatISO } from './date-format.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
-import { resetOverrides, getOverridesFetchState, getRosterSuggestion } from './paycalc-roster-suggestions.js';
+import { resetOverrides, fetchOverridesForPeriod, getOverridesFetchState, getRosterSuggestion } from './paycalc-roster-suggestions.js';
 import { lsGet, lsKeys, lsAvailable, requestPersistentStorage } from './ls.js';
 import { unreadNow } from './paycalc-store.js';
 import { getSession, ensureNamedSession, reconcileExpiredIdentity, getFirebaseAuthError } from './session.js';
@@ -68,6 +68,7 @@ import { classifyPayKey } from './paycalc-inventory.js';
 
 import { wireYtdLine } from './paycalc-result-headline.js';
 import { createPayslipCheck } from './paycalc-check-card.js';
+import { agreeWithPayslip } from './paycalc-check-saved.js';
 import { createPayslipSaving } from './paycalc-payslip-saving.js';
 import { ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { wireBannerTicks, premiumBoxWaiting } from './paycalc-money-banner.js';
@@ -167,8 +168,9 @@ export function init() {
     const _adj = createAdjSign();   // the adjustment's intended sign, kept apart from its value
     /** The hours rows typed in, or cleared, since the override fetch began: a late answer leaves those alone. @type {Set<string>} */
     const _touchedSinceFetch = new Set();
-    /** The latest background read of the recorded changes (`_readRecordedChanges`). */
+    /** The latest background read of the recorded changes (`_readRecordedChanges`), and the earlier payslips asked for besides (`_daysOf`). */
     let _calendarAsked = Promise.resolve();
+    /** @type {Set<number>} */ const _earlierAsked = new Set();
     /** Read a payslip's recorded shift changes in the background. Display-only: it re-fills the gold fields and the
      *  £, and saves nothing. @param {import('./paycalc-periods.js').Period} p @param {string} name */
     const _readRecordedChanges = (p, name) => {
@@ -221,7 +223,7 @@ export function init() {
       const session2 = getSession();
 
       // Before the hint renders.
-      resetOverrides(session2?.name ? 'checking' : 'base-only');
+      resetOverrides(session2?.name ? 'checking' : 'base-only'); _earlierAsked.clear();
 
       // Collapse the day list before updateRosterHint, so the later refresh doesn't re-close it.
       const _dayListEl    = document.getElementById('rosterDayList');
@@ -271,14 +273,22 @@ export function init() {
       _adj.paint();
       if (v) setDisclosure('hoursShowMore', 'hoursExtra', true);   // never money added in a closed fold
       autosave();
-    }, goTo: goToPayslip });
+    }, goTo: goToPayslip, agree: (num, cat) => { const back = agreeWithPayslip(num, cat); calculate(); return back && (() => { back(); calculate(); }); } });
+    /** An earlier payslip's days, for the note about what it is still owed: its recorded changes are read once the page's own have been. @param {number} num */
+    const _daysOf = (num) => {
+      const p = periodByNum(num), member = getLoggedMember();
+      if (!p || !member) return null;
+      if (getOverridesFetchState(p) === 'loaded') return getRosterSuggestion(p, member)?.days ?? [];
+      if (!_earlierAsked.has(num)) { _earlierAsked.add(num); _calendarAsked.then(() => fetchOverridesForPeriod(p, member.name)).then(state => { if (state === 'loaded') calculate(); }); }
+      return null;
+    };
     const _priceAndPaint = createCalculate({
       adjNegative: () => _adj.negative,
       ytdRead: _saving.ytdRead,
       becomeUnread: _saving.becomeUnread,
       // The calendar's days only once its recorded changes are in hand: the usual pattern alone would send somebody
       // looking for a line their payslip never had.
-      paintCheck: (pass, p) => _check.paint({ ...pass, days: getOverridesFetchState(p) === 'loaded' ? getRosterSuggestion(p, getLoggedMember())?.days ?? [] : null }),
+      paintCheck: (pass, p) => _check.paint({ ...pass, daysOf: _daysOf, days: getOverridesFetchState(p) === 'loaded' ? getRosterSuggestion(p, getLoggedMember())?.days ?? [] : null }),
     });
     // Each hours box's "needs a number" line on EVERY price, so a payslip loaded over an unreadable box takes it down;
     // the money boxes' after the pass, which repaints the premium card's. LAST, the calendar figures not saved (owner

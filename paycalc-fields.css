@@ -250,6 +250,7 @@ button.pck-row { cursor: pointer; }
 .pck-tile h3 { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
 .pay-check .pck-tile > p:last-child { margin: 0; }
 .pay-check .pck-tile > button + p { margin-top: 14px; }
+.pay-check .pck-tile > :is(.pck-pair, button) + .pck-hint:last-child { margin-top: 10px; }
 .pck-tile:is(.pck-tile--ok, [data-line]) { --k: var(--green); --fill: 9%; --edge: 34%; }
 .pck-tile--ok h3 { color: var(--success-text); }
 /* What a match counted: each kind of work in its own colour, white on the green tile. Bigger than a row's own chip: read, not glanced at. */

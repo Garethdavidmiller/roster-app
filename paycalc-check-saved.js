@@ -1,0 +1,77 @@
+// @ts-check
+/**
+ * paycalc-check-saved.js — "Check Your Payslip", the STORED payslips' checks: what earlier ones are still owed, what later ones put right, and the
+ * last one still to be checked. The rules are paycalc-check-owed.js's.
+ *
+ * READS ONLY, but for `agreeWithPayslip`: the one place the check writes a payslip that is not on screen, and only when the member says that payslip was right.
+ * A read storage refuses is never "nothing owed" (null).
+ */
+
+import { formatISO, MONTH_NAMES } from './date-format.js';
+import { lsGetChecked } from './ls.js';
+import { paySetVerified } from './paycalc-store.js';
+import { fdShort } from './paycalc-format.js';
+import { getPeriods, payslipCanBeChecked, payslipMayBeInHand, payslipToCheck, todaysVisiblePeriodNum } from './paycalc-periods.js';
+import { isPeriodPriced } from './paycalc-grade-setting.js';
+import { readPayslipHpp, savedRowHours } from './paycalc-hpp-reads.js';
+import { parseSavedPeriod, periodKey, readSavedPeriod } from './paycalc-migrations.js';
+import { askText, hoursFields, readAsk, readMatch, ASK_FIELD, MATCH_FIELD } from './paycalc-check.js';
+import { lateBy, putRight, stillOwed, toAsk } from './paycalc-check-owed.js';
+
+/** @typedef {import('./paycalc-periods.js').Period} Period */
+/** @typedef {import('./paycalc-check-owed.js').SavedCheck} SavedCheck */
+
+/** How far back a payslip is remembered, and how far on it is looked for: a year of them, but for the last, or a January's premium would be asked about beside its own. */
+const A_YEAR = 12;
+
+/** A payslip as a sentence names it: "18 December". @param {Period} p */
+export const payslipName = p => `${p.payday.getDate()} ${MONTH_NAMES[p.payday.getMonth()]}`;
+
+/** One stored payslip's check, or null where storage refused it. @param {Period} p @returns {SavedCheck|null} */
+function savedCheck(p) {
+  const { data, unread } = readSavedPeriod(p.num);
+  if (unread) return null;
+  const saved = data ?? {}, hours = savedRowHours(saved), ask = readAsk(saved[ASK_FIELD]), hpp = 'hpp' in ask.slip ? readPayslipHpp(p) : null;
+  if (hpp && !hpp.ok) return null;
+  const { bank = saved.actualNet, total = saved.actualGross } = readMatch(saved[MATCH_FIELD]);
+  return { num: p.num, key: formatISO(p.payday), payslip: payslipName(p), ask, own: cat => { const { hId, mId } = hoursFields(cat); return Math.round(hours(hId, mId) * 60); },
+    premiumDue: !!hpp && hpp.amount > 0 && !hpp.hasActual, matched: bank != null || total != null };
+}
+/** The checks of every payslip this member can check from `from` to `to`, oldest first; null where one could not be read. @param {number} from @param {number} to @returns {SavedCheck[]|null} */
+function savedChecks(from, to) {
+  const all = getPeriods().filter((/** @type {Period} */ x) => x.num >= from && x.num <= to && payslipCanBeChecked(x) && isPeriodPriced(x)).map(savedCheck);
+  return all.includes(null) ? null : /** @type {SavedCheck[]} */ (all);
+}
+
+/** What the payslips before `p` are still owed, or null: not known. @param {Period} p */
+export const owedBefore = p => { const saved = savedChecks(p.num - A_YEAR, p.num - 1); return saved && stillOwed(saved); };
+/** What later payslips put right of `p`'s own. @param {Period} p */
+export const putRightSince = p => putRight(formatISO(p.payday), savedChecks(p.num + 1, p.num + A_YEAR) ?? []);
+
+/** The last payslip, still to be checked or asked about, when `p` is today's and not yet in hand (`payslipToCheck` says why).
+ *  @param {Period} p @returns {{ num: number, day: string, ask: string[], owed: string[] }|null}
+ *    ask — the lines to ask about; owed — an earlier payslip's, to be looked for on it */
+export function lastToCheck(p) {
+  const due = payslipMayBeInHand(p) || p.num !== todaysVisiblePeriodNum() ? null : payslipToCheck();
+  if (!due || !isPeriodPriced(due)) return null;   // one worked in a role with no rates has no check to go to
+  // Unreadable: still to check.
+  const saved = savedCheck(due), late = lateBy(saved?.ask.late ?? {}), owed = owedBefore(due) ?? [];
+  const own = saved ? toAsk(saved.ask.slip, cat => saved.own(cat) + (late[cat] ?? 0), saved.premiumDue) : [];
+  const still = owed.filter(o => { const here = saved?.ask.late[o.id]; return here !== undefined && (o.cat === 'hpp' ? !here : here !== o.mins); });
+  const ask = [...new Set([...own, ...still.map(o => o.cat)])];
+  // Its take-home kept is a match; its pay before tax alone, an end too. Something to ask about is said until the week is out.
+  return ask.length || !saved?.matched ? { num: due.num, day: fdShort(due.payday), ask, owed: owed.filter(o => !(o.id in (saved?.ask.late ?? {}))).map(o => o.cat) } : null;
+}
+
+/**
+ * That payslip was right after all: its hours for one line become what it printed, and there is nothing to ask about. What "Payslip: 4h" does on the
+ * payslip on screen (paycalc-check.js rule 5), for one that is not.
+ * @param {number} num @param {string} cat @returns {(() => void)|null} the way back, which never undoes a later change; null where the device did not keep it
+ */
+export function agreeWithPayslip(num, cat) {
+  const key = periodKey(num), read = lsGetChecked(key), data = read.ok ? parseSavedPeriod(read.value).data : null, ask = readAsk(data?.[ASK_FIELD]);
+  if (!data || !(cat in ask.slip)) return null;
+  const { [cat]: shown, ...slip } = ask.slip, mins = Math.max(0, shown - (lateBy(ask.late)[cat] ?? 0)), { hId, mId } = hoursFields(cat);
+  const now = JSON.stringify({ ...data, [hId]: Math.floor(mins / 60), [mId]: mins % 60, [ASK_FIELD]: askText(slip, ask.kind, ask.late) || null });
+  return paySetVerified(key, now) ? () => { const at = lsGetChecked(key); if (at.ok && at.value === now) paySetVerified(key, /** @type {string} */ (read.value)); } : null;
+}

@@ -358,10 +358,10 @@ describe('the CALLER passes the added sum, not the available one', () => {
         return keysAt(CODE, at[0]);
     };
 
-    /** The one function that asks takeHomeInputs: its name, the gross, and the premium's tick with what it is unless told otherwise. */
+    /** The one function that asks takeHomeInputs: its name, the gross, and the premium with what it is unless told otherwise. */
     const ASKS = /\bconst\s+([\w$]+)\s*=\s*\(\s*([\w$]+)\s*,\s*([\w$]+)\s*=\s*([\w$.]+)\s*\)\s*=>\s*takeHomeInputs\(/;
     /** What gates `sum` where calculate() asks, with the gross alone. @param {string} sum */
-    const gate = (sum) => { const by = keysAt(handed('takeHomeInputs')[sum], 0).included, [, , , param, given] = ASKS.exec(CODE) ?? []; return by === param ? given : by; };
+    const gate = (sum) => { const by = keysAt(handed('takeHomeInputs')[sum], 0).included, [, , , param, given] = ASKS.exec(CODE) ?? []; return by.startsWith(`${param}.`) ? by.replace(param, given) : by; };
     /** The names `calculate()` gives what takeHomeInputs returns, by the key each came from. It asks through ONE function of the
      *  gross, which the payslip check asks again on the payslip's own hours. */
     const kept = () => {

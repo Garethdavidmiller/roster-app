@@ -20,10 +20,12 @@
  *    kinds of payslip, so once the bank differs it asks which, and says that one's names (paycalc-check-names.js).
  * 7. A DIFFERENCE IS INFORMATION: nothing is red (owner).
  * 8. A MATCH IS NOT AN ALL-CLEAR: a shift missing from both agrees with itself. Every good end lists what was counted and asks what is not.
+ * 9. IT REMEMBERS: what an earlier payslip was short of is asked about on this one, before its own lines (paycalc-check-owed.js).
  */
 
 import { HM_PAIRS } from './paycalc-format.js';
 import { shownPennies as pennies } from './paycalc-calc.js';
+import { owedView, dropLate, lateBy, toAsk } from './paycalc-check-owed.js';
 
 /** @typedef {'pay'|'ded'} Half */
 /** @typedef {{ k: string, half: Half, name: string, hours?: true }} CheckLine  `hours`: its figure is an Hours row's */
@@ -65,25 +67,29 @@ export const readMatch = text => Object.fromEntries((typeof text === 'string' ? 
 /** The saved field of what is to be asked about, and its box (rule 4). */
 export const ASK_FIELD = 'askAbout';
 /** What is to be asked about, as it is saved: which of the two payslips it is, then the minutes the payslip shows for each line the member keeps their
- *  own of ("hours rdw:0 ot:300"; `hpp:0`, no premium on it). '' for nothing to ask. @param {Record<string, number>} slip @param {string} kind */
-export const askText = (slip, kind) => { const lines = Object.entries(slip).map(([k, mins]) => `${k}:${mins}`); return lines.length ? [kind, ...lines].filter(Boolean).join(' ') : ''; };
+ *  own of ("hours rdw:0 ot:300"; `hpp:0`, no premium on it), then what it has of an EARLIER payslip's (`late`: paycalc-check-owed.js rule 3). '' for nothing to
+ *  keep. @param {Record<string, number>} slip @param {string} kind @param {Record<string, number>} [late] */
+export const askText = (slip, kind, late = {}) => { const lines = Object.entries({ ...slip, ...late }).map(([k, mins]) => `${k}:${mins}`); return lines.length ? [kind, ...lines].filter(Boolean).join(' ') : ''; };
 /** …and read back: only a line this page has, with minutes that are a number. @param {unknown} text
- *  @returns {{ slip: Record<string, number>, kind: import('./paycalc-check-names.js').PayslipKind }} */
+ *  @returns {{ slip: Record<string, number>, kind: import('./paycalc-check-names.js').PayslipKind, late: Record<string, number> }} */
 export function readAsk(text) {
   const words = typeof text === 'string' ? text.split(' ') : [];
-  const lines = words.map(w => /^([a-zA-Z]+):(\d{1,5})$/.exec(w)).filter(m => m && (m[1] === 'hpp' || HM_PAIRS.some(p => p.cat === m[1])));
-  return { slip: Object.fromEntries(lines.map(m => [/** @type {RegExpExecArray} */ (m)[1], Number(/** @type {RegExpExecArray} */ (m)[2])])),
-    kind: words[0] === 'hours' || words[0] === 'plain' ? words[0] : '' };
+  /** @type {Record<string, number>} */ const slip = {};
+  /** @type {Record<string, number>} */ const late = {};
+  for (const w of words) {
+    const [, day = '', k = '', n = ''] = /^(\d{4}-\d\d-\d\d\/)?([a-zA-Z]+):(-?\d{1,7})$/.exec(w) ?? [];
+    if (k !== 'hpp' && !HM_PAIRS.some(p => p.cat === k)) continue;
+    if (day) late[day + k] = Number(n); else if (/^\d{1,5}$/.test(n)) slip[k] = Number(n);
+  }
+  return { slip, kind: words[0] === 'hours' || words[0] === 'plain' ? words[0] : '', late };
 }
-/** The lines still to be asked about: hours only while the member's own differ from the payslip's, and a premium only where one is due.
- *  @param {Record<string, number>} slip @param {(cat: string) => number} own their minutes @param {boolean} premiumDue */
-export const toAsk = (slip, own, premiumDue) => Object.keys(slip).filter(k => (k === 'hpp' ? premiumDue : own(k) !== slip[k]));
-
 /** How far a kept figure may sit and still be "the same", in £: payroll's own rounding on the tax, and so the bank; to the penny on
  *  the pension, a setting to be proved right (owner). */
 const ROOM = Object.freeze({ bank: 2, tax: 2, pension: 0.005 });
 /** What a payslip's own rounding comes to: it rounds each week's line, this page each total. */
 export const PENCE = 0.05;
+/** The room one question has. @param {string} k */
+const roomOf = k => /** @type {Record<string, number>} */ (ROOM)[k] ?? PENCE;
 
 /**
  * Every line's figure for one pricing: `money` by line, with `total` ("Pay And Allowance Totals") and `net` ("Credited to
@@ -127,15 +133,16 @@ export function checkFigures({ parts, inputs, priced, peerDays, other }) {
  *  - `changes`: what this check has changed on the page, one a thing, with what it was before the first (`from`; `cat` and `mins`: an Hours row, and what it is now). `note` says the last one over the question it asks again, at the
  *    take-home it was said of (`at`); `undo` puts it back. `wrote`: every box they put something in, and what: one that holds something
  *    else since was changed by hand. `first`: that question has not been asked yet, so it is asked in full.
- * @typedef {{ said: Record<string, { said: 'same'|'diff', fig: number }>, skip: Record<string, boolean>, slip: Record<string, number>,
+ *  - `late`: what this payslip has of an earlier one's (paycalc-check-owed.js rule 3). `look`: neither of the two figures was theirs, so each line is looked for; `refused`: those two.
+ * @typedef {{ late: Record<string, number>, look: boolean, refused: number[], said: Record<string, { said: 'same'|'diff', fig: number }>, skip: Record<string, boolean>, slip: Record<string, number>,
  *   moved: Record<string, number>, carried: number, apart: Record<string, boolean>, open: string|null, extra: string|null, missing: string|null, codeOk: string,
  *   changes: { name: string, from: string|number|boolean, now: string, cat?: string, mins?: number }[], wrote: Record<string, string|number|boolean>, note: string, first: boolean, at: number, undo: (() => void)|null }} Check
  */
 /** @returns {Check} */
-export const newCheck = () => ({ said: {}, skip: {}, slip: {}, moved: {}, carried: 0, apart: {}, open: null, extra: null, missing: null, codeOk: '',
+export const newCheck = () => ({ late: {}, look: false, refused: [], said: {}, skip: {}, slip: {}, moved: {}, carried: 0, apart: {}, open: null, extra: null, missing: null, codeOk: '',
   changes: [], wrote: {}, note: '', first: false, at: 0, undo: null });
-/** A payslip's check as it was left, from what is kept: the lines to be asked about are asked no more. @param {Record<string, number>} slip @returns {Check} */
-export const checkFrom = slip => ({ ...newCheck(), slip, skip: Object.fromEntries(Object.keys(slip).map(k => [k, true])) });
+/** A payslip's check as it was left, from what is kept: the lines to be asked about are asked no more. @param {Record<string, number>} slip @param {Record<string, number>} [late] @returns {Check} */
+export const checkFrom = (slip, late = {}) => ({ ...newCheck(), slip, late, skip: Object.fromEntries(Object.keys(slip).map(k => [k, true])) });
 
 /**
  * The answer standing for one question, or null: what was said about this very figure, else what is kept for the payslip
@@ -149,7 +156,7 @@ export function answerFor(k, fig, check, kept, matched = {}) {
   if (said && Math.abs(said.fig - fig) < 0.005) return said.said;
   const theirs = kept[k], held = theirs ?? matched[k];
   if (held == null) return null;
-  const room = /** @type {Record<string, number>} */ (ROOM)[k] ?? PENCE, out = Math.abs(held - Math.abs(fig)) - 1e-9;
+  const room = roomOf(k), out = Math.abs(held - Math.abs(fig)) - 1e-9;
   return out <= room ? 'same' : theirs == null && out <= 2 * room ? null : 'diff';
 }
 
@@ -161,10 +168,12 @@ export const minsOn = (f, cat) => Math.round((f.hours[cat] ?? 0) * 60);
  * adjustment box no longer carries, and words about a take-home that has moved on: a change put back by hand was not
  * "the difference", and saying so sent the member to alter their calendar. A BOX CHANGED SINCE, at the same take-home (1190L to 1190T), is
  * by hand too: Undo would take what they typed away.
- * @param {Check} check @param {{ mine: CheckFigures, net: number, premiumKnown?: boolean, byHand?: boolean }} now  `net`: the figure the check shows; `premiumKnown`: the
- *   premium this payslip paid is on record; `byHand`: a box in `wrote` holds something else
+ * @param {Check} check @param {{ priced: (slip: Record<string, number>, late: Record<string, number>) => CheckFigures, owed?: readonly import('./paycalc-check-owed.js').Owed[]|null, premiumKnown?: boolean, byHand?: boolean }} now
+ *   `priced`: this payslip on these hours; `owed`: what earlier ones still are, null where that cannot be read; `premiumKnown`: the premium this one paid is on record; `byHand`: a box in `wrote` holds something else
  */
-export function dropStale(check, { mine, net, premiumKnown = false, byHand = false }) {
+export function dropStale(check, { priced, owed = null, premiumKnown = false, byHand = false }) {
+  dropLate(check.late, owed);
+  const late = lateBy(check.late), mine = priced({}, late), { net } = priced(check.slip, late).money;
   for (const [cat, mins] of Object.entries(check.slip)) if (cat === 'hpp' ? premiumKnown : minsOn(mine, cat) === mins) delete check.slip[cat];
   if (Math.abs(mine.money.other - check.carried) >= 0.005) check.moved = {};
   if ((check.note || check.changes.length) && (byHand || Math.abs(net - check.at) >= 0.005)) Object.assign(check, { note: '', undo: null, changes: [], wrote: {} });
@@ -180,46 +189,55 @@ export function asShown(f, moved) {
 
 /**
  * @typedef {{ line: CheckLine, money: number, hours: number|null, answer: 'same'|'diff'|null, now: boolean }} CheckRow
- * @typedef {{ step: 'hpp'|'bank'|'kind'|'total'|'lines'|'done', half: Half, net: number, total: number, keptNet: number|null, matchedNet: number|null,
+ * @typedef {{ step: 'hpp'|'owed'|'bank'|'kind'|'total'|'lines'|'done', half: Half, net: number, total: number, keptNet: number|null, matchedNet: number|null,
  *   answers: { bank: 'same'|'diff'|null, total: 'same'|'diff'|null }, rows: CheckRow[], now: string|null, absent: CheckLine[],
- *   disputes: string[], halfway: boolean, rough: boolean, kinds: string[] }} CheckView
+ *   disputes: string[], settled: string[], owed: import('./paycalc-check-owed.js').OwedView, halfway: boolean, rough: boolean, kinds: string[] }} CheckView
  *   `rows` — the half being walked, each with a figure; `now` — the line asked about, null when none is left; `absent` — lines this
- *   payslip could carry that the estimate has none of; `disputes` — the lines kept against the payslip; `halfway` — the pay before tax is the same and
+ *   payslip could carry that the estimate has none of; `disputes` — the lines kept against the payslip, but for those a later one has put right (`settled`); `halfway` — the pay before tax is the same and
  *   the bank still to ask, which is an end for anyone who stops there; `rough` — the tax is; `kinds` — the hours lines this payslip could have;
  *   `keptNet`, `matchedNet` — the take-home on record: what was typed, else what it matched at (rule 4)
  */
 
+/** Which question comes next (rules 2, 9). @param {{ premiumAsked: boolean, answers: CheckView['answers'], rough: boolean, kind: string, settled: boolean, owed: boolean }} a
+ *  settled — all there was to ask about has been put right since; owed — an earlier payslip's hours are still to be asked about @returns {CheckView['step']} */
+function stepOf({ premiumAsked, answers, rough, kind, settled, owed }) {
+  if (premiumAsked) return 'hpp';
+  if (answers.bank === 'same' || settled) return 'done';
+  if (owed && answers.total !== 'same') return 'owed';
+  if (rough && answers.total === null) return 'total';
+  if (answers.bank === null && !(rough && answers.total === 'diff')) return 'bank';
+  return !kind ? 'kind' : answers.total === null ? 'total' : 'lines';
+}
+
 /**
  * Where the check stands: a function of the figures and the answers alone, so the page can be drawn again at any time.
  * @param {{ figures: CheckFigures, check: Check, kept: Record<string, number|null>, matched?: Record<string, number>, hasBh: boolean, hasBox: boolean, premium: CheckPremium, hasBp: boolean, rough: boolean,
- *   kind: import('./paycalc-check-names.js').PayslipKind }} a
+ *   kind: import('./paycalc-check-names.js').PayslipKind, all?: CheckFigures, owed?: readonly import('./paycalc-check-owed.js').Owed[]|null, settled?: string[] }} a
  *   premium, hasBp — null, or false, on any payslip but the one that carries it: their cards fill in that payslip's alone
  *   rough — no Year to Date figures behind the tax (rule 2)
- *   figures — on the payslip's own hours where the two disagree (`slip`), before `moved`
+ *   figures — on the payslip's own hours where the two disagree (`slip`), before `moved`; all — the same with everything undecided of an earlier payslip's on it; owed, settled — paycalc-check-owed.js
  * @typedef {{ estimate: number, actual: number|null }|null} CheckPremium  this page's estimate of it, 0 for none, and what the payslip paid once that is on record
  * @returns {CheckView}
  */
-export function checkView({ figures, check, kept, matched = {}, hasBh, hasBox, premium, hasBp, rough, kind }) {
+export function checkView({ figures, all = figures, owed: owes = null, settled: right = [], check, kept, matched = {}, hasBh, hasBox, premium, hasBp, rough, kind }) {
   const f = asShown(figures, check.moved);
   const { net, total } = f.money;
   const answers = { bank: answerFor('bank', net, check, kept, matched), total: answerFor('total', total, check, kept, matched) };
-  const disputes = toAsk(check.slip, () => -1, !!premium?.estimate);   // hours that agree now have left `slip` already (dropStale)
+  const against = toAsk(check.slip, () => -1, !!premium?.estimate);   // hours that agree now have left `slip` already (dropStale)
+  const settled = against.filter(k => right.includes(k)), disputes = against.filter(k => !right.includes(k));
+  const owed = owedView({ owed: owes, late: check.late, look: check.look, asked: answers, rough, none: f, all, room: roomOf(rough ? 'total' : 'bank') });
   const half = /** @type {Half} */ (answers.total === 'same' ? 'ded' : 'pay');
-  const step = premium && premium.actual === null && !('hpp' in check.slip) ? 'hpp'
-    : answers.bank === 'same' ? 'done'
-    : rough && answers.total === null ? 'total'
-    : answers.bank === null && !(rough && answers.total === 'diff') ? 'bank'
-    : !kind ? 'kind' : answers.total === null ? 'total' : 'lines';
+  const step = stepOf({ premiumAsked: !!premium && premium.actual === null && !('hpp' in check.slip), answers, rough, kind, settled: settled.length > 0 && !disputes.length, owed: owed.undecided.length > 0 });
   const ofHalf = LINES.filter(l => l.half === half);
-  const shows = (/** @type {CheckLine} */ l) => ['basic', 'tax', 'ni'].includes(l.k) || f.money[l.k] !== 0 || (f.hours[l.k] ?? 0) > 0 || check.extra === l.k || disputes.includes(l.k);
+  const shows = (/** @type {CheckLine} */ l) => ['basic', 'tax', 'ni'].includes(l.k) || f.money[l.k] !== 0 || (f.hours[l.k] ?? 0) > 0 || check.extra === l.k || against.includes(l.k);
   const rows = ofHalf.filter(shows).map(line => ({ line, money: f.money[line.k], hours: line.k in f.hours ? f.hours[line.k] : null,
-    answer: answerFor(line.k, f.money[line.k], check, kept, matched) ?? (disputes.includes(line.k) ? 'diff' : null), now: false }));
+    answer: answerFor(line.k, f.money[line.k], check, kept, matched) ?? (against.includes(line.k) ? 'diff' : null), now: false }));
   const open = rows.find(r => r.line.k === check.open) ?? rows.find(r => r.answer === null || (r.answer === 'diff' && !check.skip[r.line.k]));
   if (open && step === 'lines') open.now = true;
   /** @type {Record<string, boolean>} */ const only = { other: false, box: hasBox, bh: hasBh, bhOt: hasBh, hpp: !!premium, bp: hasBp };
   const possible = (/** @type {CheckLine} */ l) => only[l.k] ?? true;
-  return { step, half, net, total, keptNet: kept.bank, matchedNet: matched.bank ?? null, answers, rows, now: step === 'hpp' ? 'hpp' : open && step === 'lines' ? open.line.k : null,
-    absent: ofHalf.filter(l => !shows(l) && possible(l)), disputes, halfway: step === 'bank' && answers.total === 'same' && (rough || disputes.length > 0), rough,
+  return { step, half, net, total, keptNet: kept.bank, matchedNet: matched.bank ?? null, answers, rows, now: step === 'hpp' || (step === 'owed' && owed.look?.cat === 'hpp') ? 'hpp' : open && step === 'lines' ? open.line.k : null,
+    absent: ofHalf.filter(l => !shows(l) && possible(l)), disputes, settled, owed, halfway: step === 'bank' && answers.total === 'same' && (rough || disputes.length + owed.owing.length > 0), rough,
     kinds: LINES.filter(l => l.hours && possible(l)).map(l => l.k) };
 }
 
@@ -247,9 +265,9 @@ export function calendarWeeks(days, cat) {
 /** The two field ids of an Hours category. @param {string} cat */
 export const hoursFields = cat => /** @type {{ hId: string, mId: string }} */ (HM_PAIRS.find(p => p.cat === cat));
 
-/** An hours row's reader with the payslip's own figures in place of the form's, for the lines the member keeps (rule 5).
- *  @param {(hId: string, mId: string) => number} form @param {Record<string, number>} slip minutes by category */
-export const hoursAsSlip = (form, slip) => (/** @type {string} */ hId, /** @type {string} */ mId) => {
+/** An hours row's reader with the payslip's own figures in place of this page's, for the lines the member keeps (rule 5), and an earlier payslip's hours on top of the
+ *  rest (rule 9). @param {(cat: string) => number} own this page's hours, by category @param {Record<string, number>} slip minutes by category @param {Record<string, number>} [late] the same */
+export const hoursAsSlip = (own, slip, late = {}) => (/** @type {string} */ hId) => {
   const cat = HM_PAIRS.find(p => p.hId === hId)?.cat ?? '';
-  return cat in slip ? slip[cat] / 60 : form(hId, mId);
+  return cat in slip ? slip[cat] / 60 : own(cat) + (late[cat] ?? 0) / 60;
 };
