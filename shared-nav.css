@@ -162,6 +162,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .nav-panel-body {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior: contain;   /* beside the page, a wheel at the list's end must not move the page */
     padding: 10px 16px 14px;
     display: flex;
     flex-direction: column;

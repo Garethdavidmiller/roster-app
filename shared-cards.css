@@ -533,7 +533,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     }
     #iconLightboxContent > .lightbox-print-wrap > .lightbox-print-hint { grid-column: 2; grid-row: 2; padding: 1px 0 6px; margin: 0; line-height: 1.4; pointer-events: none; }
     .notice-photo-expand:not(.notice-lb-content--season *) { width: 32px; height: 32px; border-radius: 10px; color: white; border: 0; background: color-mix(in srgb, var(--primary-blue) 72%, transparent); }
-    #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { top: calc(max(3px, env(safe-area-inset-top)) + max(56px, var(--masthead, 56px))); background: var(--primary-blue); padding: 0 max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); align-items: flex-start; justify-content: stretch; overflow-y: auto; }
+    #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { top: calc(max(3px, env(safe-area-inset-top)) + max(56px, var(--masthead, 56px))); background: var(--primary-blue); padding: 0 max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); align-items: flex-start; justify-content: stretch; overflow-y: auto; scroll-padding-top: 12px; }
     html:has(:is(#loginOverlay, #pwForceOverlay).visible:not(.login-overlay--inline)) { scrollbar-gutter: auto; }   /* the card's own scroll bar stands at the window's edge */
     #loginOverlay.login-overlay--inline { padding: 0; }
     body:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { display: flex; }
@@ -631,6 +631,8 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
         #huddleViewer { align-items: center; justify-content: center; padding-bottom: 24px; }
         body #huddleViewerHeader, body #huddleViewerBody { width: min(760px, calc(100% - 48px)); box-sizing: border-box; padding-inline: 28px; }
         body #huddleViewerBody { border-radius: 0 0 var(--radius-panel) var(--radius-panel); padding-bottom: 24px; }
+        /* Wide for a document read here; a sentence and its button stand in the box the Circular and the Newsletter use. */
+        body #huddleViewer:has(#huddleViewerBody > .huddle-open-prompt) :is(#huddleViewerHeader, #huddleViewerBody) { width: min(var(--modal-standard), calc(100% - 48px)); padding-inline: 18px; }
     }
     #docViewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     #docViewerContent { background: var(--surface); border-radius: var(--radius-panel); padding: 20px 18px 18px; text-align: left; width: min(var(--modal-standard), var(--modal-cap)); box-shadow: var(--shadow-3); }
@@ -787,7 +789,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
         body.roster-page.roster-page.roster-page { padding-bottom: 104px; }
         body.roster-page.roster-page .sp-bar { left: 50%; right: auto; bottom: 16px; transform: translateX(-50%); width: max-content; min-width: min(480px, calc(100vw - 48px)); max-width: calc(100vw - 24px); padding: 6px 8px 8px; border: 0; border-radius: var(--radius-panel); box-shadow: inset 0 0 0 1px var(--on-navy-hairline), var(--shadow-3); }
         body[data-app-page="newlink"] #nlWeeksKey .nl-key { margin-top: 0; }
-        #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { justify-content: center; padding-top: 13px; }   /* 16px of page above the masthead here, not a phone's 3: the card starts at its foot */
+        #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { justify-content: center; top: calc(16px + max(56px, var(--masthead, 56px))); padding-top: 0; }   /* 16px of page above the masthead here, not a phone's 3: the scroller starts at its foot, so a box the keyboard reaches never stops under it */
     }
     /* A SHORT SCREEN SLIMS THE BAR (device audit, owner 20 Dec 2026: "slim the Links Selector bar"). Wider than tall and
        under 560px high (a laptop at 150%, 853 × 533 or 911 × 512; a phone on its side), the bar's tiles-over-words took 70px,
@@ -844,6 +846,9 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
         body.sp-rail:has(> #navPanel) .app-header, body.sp-rail:has(> #navPanel) .container > .header { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
         body.sp-rail:has(> #navPanel) .app-header :is(button, a, img), body.sp-rail:has(> #navPanel) .container > .header :is(button, a, img, .header-left, .header-right, [tabindex]) { display: none; }
         body.sp-rail:has(> #navPanel):is(.card-page, .roster-page) { padding-top: 16px; }
+        /* A note that floats at the window's foot stands in the middle of the PAGE, not of the window (the save's toast: admin.css).
+           Centred between its two edges, so the left one moves. */
+        body.sp-rail:has(> #navPanel) #slowSaveNotice { left: calc(var(--rail-w) + 32px); }
         body.sp-rail:has(> #navPanel) #stickyTotal { left: calc(50% + (var(--rail-w) + 16px) / 2); width: min(var(--sub-page-max-width), calc(100% - var(--rail-w) - 64px)); }
     }
     /* A SHORT LAPTOP WINDOW, the rail a step denser (laptop polish, 13 Nov 2026, carried to Satin at 2.10): an admin's nine
@@ -943,7 +948,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
         body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; --day-room: 52px; }
     }
     @media (min-width: 1024px) and (max-height: 719px) {
-        body.sp-rail.roster-page.roster-page .sp-bar { margin-top: 12px; }   /* a five-week month and the bar in a 1366 × 768 laptop's 641px, with no scroll bar for half a pixel */
+        body.sp-rail.roster-page.roster-page .sp-bar:not(.sp-selbar--inpage) { margin-top: 12px; }   /* a five-week month and the bar in a 1366 × 768 laptop's 641px, with no scroll bar for half a pixel */
         body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day { aspect-ratio: auto; min-height: 56px; }   /* a height, not a shape: at 9:4 a 1366px laptop's wider days pushed the key under the dock */
         #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body, #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-body { margin-top: 0; --day-room: 54px; }
         body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-start, body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-end, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-start, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-end { font-size: var(--type-body); line-height: 1.1; }
@@ -972,6 +977,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
         /* A fold's arrow deepens with its heading, which is what the click works, and the name pickers in their sunken pill.
            `background-color`: Admin's chevron is an image. */
         .collapse-chevron:hover, body:is(.card-page, .roster-page) .card-header-toggle:hover .collapse-chevron { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        body :is(.login-field, .field, .dialog-lb-content) .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 8%, white); }   /* the app's own dropdown in a form answers as Account status's does */
         body .sp-sub .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
         #loginCard .login-reset-request:hover:not(:disabled) .login-reset-clause + .login-reset-clause, .pwf-escape:not([hidden]):hover:not(:disabled), .dp-quick-btn:hover:not(:disabled), :is(#loginCard, #pwForceContent) .login-pw-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         :is(#loginCard, .cal-lock-card) .login-back:not([hidden]):hover { background: color-mix(in oklab, var(--primary-blue) 7%, white); }

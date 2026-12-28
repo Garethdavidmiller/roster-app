@@ -195,7 +195,7 @@ test('the Links Selector: the line picker, the way to New CEA Link, the start an
 for (const [state, acts, chosen] of /** @type {[string, string[], string[]?][]} */ ([
     ['calendar-next-month', ['.back-now']],
     ['calendar-sync-failed', ['.sync-chip-error']],
-    ['calendar-signin', ['#loginCard .login-pw-toggle', '.pwf-escape:visible']],
+    ['calendar-signin', ['#loginGradeTrigger', '#loginCard .login-pw-toggle', '.pwf-escape:visible']],
     ['pay-signin', ['.login-about-link:visible', '#loginCard .login-pw-toggle', '.login-back:visible']],
     ['admin-other', ['.other-flavour-btn[aria-pressed="false"]:not(:disabled):visible']],
     ['admin-week-picker', ['.dp-quick-btn:not(:disabled)']],
@@ -205,7 +205,9 @@ for (const [state, acts, chosen] of /** @type {[string, string[], string[]?][]} 
     ['newlink', ['.nl-stop']],
     ['selector-year', ['.yr-open']],
     ['ops-review', ['.roster-choice-btn--enter', '.roster-tick:not(.off)']],
-    ['hard-accounts', ['.email-filter-row > .fieldpick']],
+    ['hard-accounts', ['.email-filter-row > .fieldpick', '.acct-fold:has(.email-set-form) .btn-acct-code']],
+    ['ops-account-open', ['.btn-acct-code:visible', '.email-set-btn:visible']],
+    ['pay-all-open', ['#gradeSelectTrigger', '#studentLoanTrigger', '#ytdSrcSelectTrigger']],
     ['moved', ['.mm-go']], ['moved-pay', ['.mm-go', '.mm-pay-go']],
     ['hard-al-sheet', ['.al-sheet-group-head', '.al-sheet-person-head:not(.al-sheet-person-head--plain)']],
 ])) test(`${state}: ${acts.join(', ')} answer the pointer`, async ({ page }) => {

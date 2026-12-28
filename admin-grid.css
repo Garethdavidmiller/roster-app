@@ -58,6 +58,7 @@
            their rows, which exist only while occupied. */
         .day-row {
             --k: var(--primary-blue);
+            scroll-margin-bottom: 8px;   /* a day brought into view stands clear of the window's foot */
             padding: 9px 12px;
             min-height: 52px;
             border: 0;

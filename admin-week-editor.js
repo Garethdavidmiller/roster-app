@@ -86,18 +86,19 @@ export function _hasStagedEdits() {
 }
 
 /**
- * Bring a row's Other choices into view once its Other pill is picked: they open BELOW the time boxes, so on a phone
- * they can open under the Unsaved bar with nothing to say they are there. `nearest` moves the page no further than it
- * must, and the root's scroll padding (admin.css → `#stagedBar`) clears the bar. Two frames late, because the pick
- * may raise the bar, whose height (`--staged-bar-h`) is only measured at the next frame's layout. Instant under
- * reduced motion. Only on the pill's own click: bulk apply and a restored draft never move the page.
+ * Bring what a type asks for into view once its pill is picked: the time boxes, or Other's choices, open BELOW the
+ * pills, so low on the screen they open under the Unsaved bar with nothing to say they are there. `nearest` moves the
+ * page no further than it must, and the root's scroll padding (admin.css → `#stagedBar`) clears the bar. Two frames
+ * late, because the pick may raise the bar, whose height (`--staged-bar-h`) is only measured at the next frame's layout.
+ * Instant under reduced motion. Only on the pill's own click: bulk apply and a restored draft never move the page.
  * @param {HTMLElement} row
  */
-function revealOtherChoices(row) {
-    const opts = /** @type {HTMLElement|null} */ (row.querySelector('.other-opts'));
-    if (!opts || opts.hidden || typeof requestAnimationFrame !== 'function') return;
+function revealPicked(row) {
+    if (typeof requestAnimationFrame !== 'function') return;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (!opts.hidden && opts.isConnected) opts.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
+        const opts = /** @type {HTMLElement|null} */ (row.querySelector('.other-opts'));
+        const part = opts && !opts.hidden ? opts : row;
+        if (part.isConnected) part.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });
     }));
 }
 
@@ -321,7 +322,7 @@ function wireRow(row, { existing, baseShift }) {
     pills.forEach(pill => pill.addEventListener('click', () => {
         const type = pill.dataset.type ?? '', turnsOn = !pill.classList.contains('active');
         edited(() => pick(pill, type));
-        if (type === 'other' && turnsOn) revealOtherChoices(row);
+        if (turnsOn) revealPicked(row);
     }));
 
     checkbox?.addEventListener('change', () => {

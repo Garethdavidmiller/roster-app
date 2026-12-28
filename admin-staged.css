@@ -177,7 +177,7 @@
         .free-leave-note { font-weight: 400; }
         .other-rdw-warn { color: var(--orange-text); font-size: var(--type-small); font-weight: 600; line-height: 1.4; margin-top: 4px; flex-basis: 100%; }
         .other-rdw-warn[hidden] { display: none; }
-        .other-opts-hint { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; flex-basis: 100%; text-wrap: var(--wrap-prose); }
+        .other-opts-hint { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; flex-basis: 100%; padding-inline-end: max(0px, calc(100% - 64ch)); text-wrap: var(--wrap-prose); }
         /* ── SAVE RECEIPT ───────────────────────────────────────────────────────────────────────
            The day-by-day list under a successful save. FOLDED by default: the headline already answers the
            ordinary case, and a list that opens itself would push the week grid down the screen after every

@@ -117,7 +117,7 @@
     .net-amount { margin: 2px 0 0; color: var(--primary-blue); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; text-shadow: none; text-align: left; }
     .net-period { margin: 2px 0 0; color: var(--text-dark); font-size: var(--type-button); font-weight: 600; opacity: 1; text-align: left; }
     .net-hint, .net-ytd, .net-unpriced { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; text-align: left; opacity: 1; }
-    .prov-chip { border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
+    .prov-chip { border: 0; border-radius: calc(.75em + 1px); text-wrap: balance; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
     /* Money added is yours, so green (§6.7); hours the calendar gave are gold, as their boxes are. Each on paper or its own tint, over the green tile. */
     .prov-chip--add { background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); color: var(--success-text); }
     .prov-chip--calendar { background: color-mix(in oklab, var(--accent-gold) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-gold) 46%, white); color: var(--gold-text); }
@@ -139,7 +139,7 @@
     .sum-row.sum-compare { padding: 6px 0; color: var(--text-light); font-size: var(--type-small); }
     .sum-row.sum-compare .val { color: var(--text-light) !important; }
     .bd-row.bd-extra .b-val { color: var(--success-text); }
-    .result-card > .bd-btn { margin: 4px 0 14px; }
+    .result-card > .bd-btn { margin: 7px 0 14px; }   /* 7px: its reach stops at the row above */
     #bdRows .bd-row { padding-inline: 0; }   /* the ledger's one left edge (polish pass 1) */
     .bp-active-banner, .hpp-active-banner { margin: 10px 0 0; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
     .bd-body.open { padding-bottom: 14px; }   /* its last box stood 2px off the next section's line */
@@ -245,7 +245,7 @@
     #payslipCardBody > .field:has(.field-pair) .field-pair { gap: 10px; }
     #payslipCardBody .field-hint { margin-top: 8px; }
     #payslipCardBody > .field:has(.field-pair) input:not([type="checkbox"]):not([type="radio"]), #payslipCardBody > .field:has(.field-pair) .pfx { background-color: white; }
-    #payslipCardBody > #ytdSrcField select, #payslipCardBody > #ytdSrcField .fieldpick { background-color: white; }
+    #payslipCardBody > #ytdSrcField select, :where(#payslipCardBody) > .field:where(#ytdSrcField) .fieldpick { background-color: white; }
     #payslipCard .field-eyebrow, #decimalConverterCard .field-eyebrow { margin: 0 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
 
     /* ── THE DRAWING AUDIT'S FIXES (16 Dec 2026; the owner's calls O1–O3): base rules that mattered and lost to a Satin
@@ -277,7 +277,7 @@
         #prevBtn:hover:not(:disabled), #nextBtn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
         :is(.hpp-mode-opt, .bp-mode-opt):not(:has(input:checked)):not(:has(input:disabled)):hover { background: var(--surface-sunken); }
         :is(.guide-footer-link a, .roster-view-link):hover { background: var(--surface-sunken); }
-        .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved):hover { background: color-mix(in oklab, var(--k) 22%, white); }
+        .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved):hover { background: color-mix(in oklab, var(--k) 18%, white); }
         /* The payslip picker is only words: it takes a quiet tint, its 5px of air at each side a shadow so nothing moves. `background-color`: the chevron is an image. */
         #periodSelectTrigger:hover:not(:disabled) { --tint: color-mix(in oklab, var(--primary-blue) 6%, transparent); border-radius: var(--radius-sm); background-color: var(--tint); box-shadow: -5px 0 var(--tint), 5px 0 var(--tint); }
         :is(.clear-btn:not(.confirming), .net-ytd-btn):hover, #disclaimerToggle:hover #disclaimerToggleLabel { text-decoration-thickness: 2px; }   /* words with an underline: the app's links' own answer */

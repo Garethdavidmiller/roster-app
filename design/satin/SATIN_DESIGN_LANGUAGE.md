@@ -1278,11 +1278,19 @@ kinds of day, then the marks (today and the corner's emoji), which on a phone ta
   and a part inside one asks its CARD's width (`@container`), never the window's. Held by
   `e2e/large-screens.spec.js`.
 - **A page's head spans the sheet**, above any columns. The app's name stands beside ☰ until the rail takes both (1200px): its head carries them.
-- **Words are read at 64 to 72 characters a line** (`max-width: 64ch`, on the paragraph, never its box): a hint across a whole card loses the reader's place.
+- **Words are read at 64 to 72 characters a line** (`max-width: 64ch`, on the paragraph, never its box), **at every width, never from a breakpoint**: a
+  window beside another (960px, one column) is the widest card there is, and ran to 113 while the cap waited for 1024px.
+- **The column a job is done in is the wide one** (Operations: the lists and reviews, not the upload cards), and the narrow one keeps only what its
+  buttons need.
+- **What a press opens never pushes the pressed thing off the screen.** A panel opening ABOVE it moves it down (Admin's many-days panel took the
+  ticked day off a 650px window), and one opening below can open under a bar. Two frames later, `scrollIntoView({ block: 'nearest' })`: it moves the page
+  only when it must.
+- **A Save pressed from the keyboard hands the keyboard to its receipt.** Disabled while it runs, the pressed button drops the focus to the top of the page.
 - **An empty column is a layout fault, not a margin** (owner, 10 Dec 2026): put what is stacked beside it, never widen something to fill it. New CEA
   Link's key is a row across the card; Settings is two equal columns, Your data under Your account (`settings-app.js` →
   `yourDataUnderAccount`).
-- **What is fixed to the window's foot lines up with the page, not the window** (Pay's total bar: beside the rail, and on half a screen).
+- **What is fixed to the window's foot lines up with the page, not the window** (Pay's total bar, the save's toast, the "Waiting for signal" note: beside
+  the rail, and on half a screen).
 - **A scroll bar never moves the page**: Windows' takes 10px, so every page always keeps that room (`shared-base.css`). A page meant to fit fits
   1366 × 641 (a 1366 × 768 laptop) exactly: half a pixel over is a bar that scrolls nothing.
 - **A mouse may drag and a keyboard may walk.** A file held over an upload card lights it, a dashed navy edge on 7% navy (`.is-drop-target`); a list

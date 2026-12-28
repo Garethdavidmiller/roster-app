@@ -541,17 +541,17 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 .country-jump a:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .country-jump a.not-fip { color: var(--mid); font-weight: 400; }
 
-/* ── A reading measure from 1024px ───────────────────────────────────────────────────────────────
+/* ── A reading measure from 600px ───────────────────────────────────────────────────────────────
    The column held this page's 12–14px prose — the introductions, every country's paragraphs,
    the rule lists — at ~110–130 characters a line. The app's own rule for prose on a desktop
-   (css-tokens.md → "Reading measure") is a ~64–72ch cap from 1024px, and the guides keep it too: a
+   (css-tokens.md → "Reading measure") is a ~64–72ch cap at every width, and the guides keep it too: a
    paragraph or a list line stops at 64ch. The coloured boxes, tables and cards keep the column, and
    so does each country's "✓ Checked" line, whose hairline spans its card. The centred disclaimer
    stays centred. Screen only: print is as it was.
    A rule-list row and a step draw their card's dividers, so they keep the column too and the measure
    goes on their WORDS. A row takes it as padding (the same text
    width as the old 64ch box); a step's body is a block. */
-@media screen and (min-width: 1024px) {
+@media screen and (min-width: 600px) {
     /* `.cf-nomatch` is a <p> but a boxed callout, so it keeps the column with the other boxes. */
     main p:not(.country-reviewed):not(.cf-nomatch) { max-width: 64ch; }
     .rule-list li { padding-right: max(14px, calc(100% - 64ch + 14px)); }
