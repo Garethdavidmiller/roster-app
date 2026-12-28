@@ -604,6 +604,26 @@ describe('on a colleague\'s calendar, the panels offer nothing addressed to the 
         openDayDetail(day);
         assert.equal(btn.hidden, true, 'a colleague\'s absent day opened the reader\'s own absence list');
     });
+
+    // "Change this day" (owner, 28 Dec 2026): every kind of day, because each can be changed; never a colleague's, and
+    // never before the reader started, where Admin takes no change.
+    test('"Change this day" is every day of the reader\'s own, and opens Admin on THAT day', () => {
+        const btn = byId('dayDetailEditBtn'), iso = `${THIS_YEAR}-11-16`;
+        for (const v of ['RD', 'SPARE', 'AL', 'SICK', 'RDW', '06:20-14:20']) {
+            openDayDetail(cell({ detailShiftValue: v, detailShift: v, detailIso: iso }));
+            assert.deepEqual([btn.hidden, btn.href], [false, `admin.html?change=${iso}`], v);
+        }
+        openDayDetail(cell({ detailShiftValue: 'RD', detailShift: 'Rest day' }));
+        assert.deepEqual([btn.hidden, btn.href], [true, 'admin.html'], 'a day with no date kept the last day\'s address');
+        shown = Object.freeze({ ...PERSON, startDate: new Date(THIS_YEAR, 10, 17) });
+        openDayDetail(cell({ detailShiftValue: 'RD', detailShift: 'Rest day', detailIso: iso }));
+        assert.equal(btn.hidden, true, 'the day before the reader started');
+        openDayDetail(cell({ detailShiftValue: 'RD', detailShift: 'Rest day', detailIso: `${THIS_YEAR}-11-17` }));
+        assert.equal(btn.hidden, false, 'their first day');
+        shown = EXAMPLE;
+        openDayDetail(cell({ detailShiftValue: 'RD', detailShift: 'Rest day', detailIso: iso }));
+        assert.equal(btn.hidden, true, 'a colleague\'s day opened the reader\'s own roster');
+    });
 });
 
 // WHAT THE READ REACHES, read through the figures

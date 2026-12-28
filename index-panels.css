@@ -256,8 +256,8 @@
         .day-detail-cutoff dt { flex: 1; }
         .day-detail-cutoff dd { margin: 0; color: var(--primary-blue); font-weight: 600; white-space: nowrap; }
         #dayDetailClose, #alLightboxClose { --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); width: 36px; height: 36px; min-width: 0; min-height: 0; z-index: 2; }
-        /* THE WAYS ON — Leave dates, Absence dates, Pay estimate, Your period in numbers, Who’s on with me, and the leave
-           panel's two: ONE WHITE LIST of rows, each a tile, a name and a ›, as the Travel sheet's are. */
+        /* THE WAYS ON — Leave dates, Absence dates, Pay estimate, Your period in numbers, Who’s on with me, Change this
+           day, and the leave panel's two: ONE WHITE LIST of rows, each a tile, a name and a ›, as the Travel sheet's are. */
         .day-detail-actions, .al-lb-actions {
             width: 100%;
             border-radius: 14px;
@@ -301,13 +301,15 @@
         .day-detail-leave-btn { --t: var(--al); }
         .day-detail-absence-btn { --t: var(--absence); }
         .day-detail-team-btn { --t: var(--blue-sky); }
+        .day-detail-edit-btn { --t: var(--primary-blue); }   /* Admin's own tile */
         /* `display: inline-flex` out-specifies the `hidden` attribute — the page-visibility-parity
            trap, and on a BUTTON it is worse than a stray row: an action for a day that has none. */
         .day-detail-pay-btn[hidden],
         .day-detail-period-btn[hidden],
         .day-detail-leave-btn[hidden],
         .day-detail-absence-btn[hidden],
-        .day-detail-team-btn[hidden] { display: none !important; }
+        .day-detail-team-btn[hidden],
+        .day-detail-edit-btn[hidden] { display: none !important; }
         :is(.day-detail-actions, .al-lb-actions) > *:active { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
         @media (hover: hover) and (pointer: fine) {
             :is(.day-detail-actions, .al-lb-actions) > *:hover { background: var(--surface-sunken); }

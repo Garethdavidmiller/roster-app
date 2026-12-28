@@ -1186,7 +1186,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-confirm-bar.js` — `DELETE_ANYWAY` · `createConfirmBar`
 - `admin-day-change.js` — `shownValue` · `nowShows` · `stagedDayChanges` · `previewChanges` · `stagedCountWords` · `gridPreviewHtml`
 - `admin-day-pills.js` — `restrictDayPills`
-- `admin-deep-link.js` — `NESTED_DEEP_LINKS` · `resolveDeepLink` · `CARD_SCROLL_IN_FLIGHT_MS` · `createDeepLinkLanding`
+- `admin-deep-link.js` — `NESTED_DEEP_LINKS` · `resolveDeepLink` · `createDayArrival` · `CARD_SCROLL_IN_FLIGHT_MS` · `createDeepLinkLanding`
 - `admin-feedback.js` — `createFeedback`
 - `admin-leave-year-save.js` — `setLeaveYear`
 - `admin-leave-year.js` — `leftWords` · `leaveYearPanelHtml` · `initLeaveYearPanel`
@@ -1208,9 +1208,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-time-inputs.js` — `initTimeInputs`
 - `admin-tips.js` — `CARD_TIPS`
 - `admin-week-collect.js` — `USE_A_LEAVE_DAY` · `restDayWarning` · `REST_DAY_WAITING` · `restDayRefusal` · `collectWeekRows`
-- `admin-week-editor.js` — `initWeekEditor` · `_hasStagedEdits` · `shortWeekLabel` · `updateWeekNavLabel` · `buildWeekGridInto` · `renderWeekGrid` · `setSaveInFlight` · `keepSending` · `isSaveInFlight` · `sendAlone` · `sendingDays` · `updateSaveBtn`
+- `admin-week-editor.js` — `initWeekEditor` · `_hasStagedEdits` · `openAskedDay` · `shortWeekLabel` · `updateWeekNavLabel` · `buildWeekGridInto` · `renderWeekGrid` · `setSaveInFlight` · `keepSending` · `isSaveInFlight` · `sendAlone` · `sendingDays` · `updateSaveBtn`
 - `admin-week-head.js` — `initWeekHead` · `foldBulkBar`
-- `admin-week-row-state.js` — `drawnRecords` · `drawnDays` · `rosteredWords` · `_syncOtherRdwWarn` · `_syncOtherSpareMode` · `_activateRow` · `_syncAlSwap` · `_syncOverwriteBadge` · `prefillRow` · `_deactivateRow` · `isStagedRow` · `readRowDraft` · `applyRowDraft` · `readWeekDraft` · `sendingEntries` · `keptWeekDraft` · `unsavedWeekDraft` · `applyWeekDraft`
+- `admin-week-row-state.js` — `drawnRecords` · `drawnDays` · `rosteredWords` · `_syncOtherRdwWarn` · `_syncOtherSpareMode` · `_activateRow` · `_syncAlSwap` · `_syncOverwriteBadge` · `prefillRow` · `askRow` · `_deactivateRow` · `isStagedRow` · `readRowDraft` · `applyRowDraft` · `readWeekDraft` · `sendingEntries` · `keptWeekDraft` · `unsavedWeekDraft` · `applyWeekDraft`
 - `admin-week-save-flow.js` — `createWeekSave`
 - `admin-week-swipe.js` — `initAdminWeekSwipe`
 - `al-allowance-figures.js` — `ALLOWANCE_YEARS` · `ALLOWANCE_MAX` · `allowanceDocId` · `LEAVE_SHEET` · `allowanceRow` · `storedAllowance` · `setAllowanceFigures` · `withStoredAllowance` · `allowanceEntry` · `parseAllowanceEntry` · `undoAllowanceStep` · `clearAllowanceFigures`

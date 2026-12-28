@@ -189,6 +189,12 @@
     .pill-key { display: none; flex-basis: 100%; margin-top: -6px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
     .day-row.selected .pill-key { display: block; }
     .day-row.selected:has(.pill-key) ~ .day-row.selected .pill-key { display: none; }
+    /* THE DAY A LINK ASKED FOR (admin-week-row-state.js, `askRow`): the Calendar's own ring, and, on a day already changed,
+       the way back, said where the choice is. Gone once the day is being edited. */
+    .day-row.asked:focus { outline: var(--focus-outline); outline-offset: -2px; }   /* inside: the week clips its sides */
+    .day-row.asked.today:focus { outline-offset: -4px; }   /* within today's gold, never over it */
+    .undo-key { display: none; flex-basis: 100%; margin-top: -4px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+    .day-row.asked.prefilled-existing .undo-key { display: block; }
     /* 8px under the pills, not two lines of pills' 12px. */
     :is(.sunday-note, .christmas-note, .start-note, .free-leave-note) { flex-basis: 100%; margin-top: -4px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; background: none; border: 0; padding: 0; }
     .other-flavour-btn::before { content: ''; position: absolute; inset: -6px 0; }

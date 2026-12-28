@@ -45,14 +45,14 @@ const periodOf = tab => async (/** @type {Page} */ p) => {
 };
 /** 8 December's own type, pressed: it is saved. */
 const SAVED_SHIFT = '.day-row[data-date="2026-12-08"] .type-pill-btn[data-type="shift"][aria-pressed="true"]';
-export const admin = async (/** @type {Page} */ p, docs = true) => {
+export const admin = async (/** @type {Page} */ p, docs = true, query = '') => {
     await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
     if (docs) await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [
         { id: 'a', memberName: 'G. Miller', date: '2026-12-08', type: 'shift', value: '14:00-22:30', note: '' },
         { id: 'b', memberName: 'G. Miller', date: '2026-12-12', type: 'rdw', value: '07:00-15:00', note: '' },
         { id: 'c', memberName: 'G. Miller', date: '2026-12-22', type: 'annual_leave', value: 'AL', note: '' },
         { id: 'd', memberName: 'G. Miller', date: '2026-12-29', type: 'sick', value: 'SICK', note: '' }] }); });
-    await seedMemberSession(p, ME); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500);
+    await seedMemberSession(p, ME); await on(p); await p.goto('/admin.html' + query); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500);
     if (docs) await p.locator(SAVED_SHIFT).waitFor({ state: 'attached' });   // this week's saved days are in
 };
 const settings = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/settings.html'); await p.locator('.sp-page-head, #contactCard').first().waitFor(); };   // the head is Satin's; #contactCard both
@@ -154,6 +154,7 @@ export const STATES = {
     'admin-week-picker': async p => { await admin(p); await tap(p, '#weekNavLabel'); },
     'admin-tips': async p => { await admin(p); await tap(p, '#change-shift .btn-card-tips'); },
     'admin-editing': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-10"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-annual_leave').click(); await p.waitForTimeout(450); },
+    'admin-asked': async p => { await admin(p, true, '?change=2026-12-12'); await p.locator('.day-row.asked').waitFor(); },   // the Calendar's "Change this day", on a changed day
     'admin-other': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-11"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-other').click(); await p.waitForTimeout(450); },
     'admin-row-error': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-10"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-shift').click(); await p.waitForTimeout(200);
         await r.locator('.day-start').fill('25:00'); await r.locator('.day-end').fill(''); await r.locator('.day-end').blur(); await p.waitForTimeout(400); },

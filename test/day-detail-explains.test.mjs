@@ -255,7 +255,8 @@ describe('the panel has somewhere to put each explanation', () => {
         ['dayDetailLeaveBtn',    'the annual-leave route to the recorded dates'],
         ['dayDetailAbsenceBtn',  'the absence route to the recorded dates'],
         ['dayDetailTeamBtn',     'the route to who is on with the member (Team View)'],
-        ['dayDetailActions',     'the row the two routes share'],
+        ['dayDetailEditBtn',     'the route to Admin with this day open to change'],
+        ['dayDetailActions',     'the row the routes share'],
     ]) {
         test(`index.html still has ${what} (#${id})`, () => {
             assert.ok(HTML.includes(`id="${id}"`), `#${id} is gone from index.html`);
@@ -264,7 +265,7 @@ describe('the panel has somewhere to put each explanation', () => {
 
     test('the class each of them needs is defined in index.css', () => {
         for (const cls of ['day-detail-head', 'day-detail-week', 'day-detail-who', 'day-detail-asrostered',
-                           'ddr-tick', 'ddm-chip', 'day-detail-cutoff', 'ddk-name', 'day-detail-leave-btn', 'day-detail-absence-btn', 'day-detail-team-btn', 'day-detail-actions']) {
+                           'ddr-tick', 'ddm-chip', 'day-detail-cutoff', 'ddk-name', 'day-detail-leave-btn', 'day-detail-absence-btn', 'day-detail-team-btn', 'day-detail-edit-btn', 'day-detail-actions']) {
             assert.ok(CSS.includes(`.${cls}`), `.${cls} is used by the panel and not defined`);
         }
     });
