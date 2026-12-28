@@ -93,7 +93,7 @@ export const HELP_CONTENT = {
       { heading: 'Good to know', items: [
         { icon: '✂️', html: 'The <strong>cut-off date</strong> is the last shift date counted on this payslip — shifts <em>on</em> it count. Only shifts <strong>after</strong> it go on the next payslip.' },
         { icon: '⚡', html: 'Each entry updates the estimate and saves as you type. Hours as a decimal are fine: type 7.5 and it becomes 7h 30m.' },
-        { icon: '🧾', html: 'When the payslip arrives, the <strong>Check Your Payslip</strong> card compares it with this page.<ul><li>If they match, it lists the hours it counted and asks if any are missing: a shift that isn’t on either matches too.</li><li>If they’re different, it goes down the lines with you, in your payslip’s own words, until you find the one that differs.</li><li>There are two kinds of payslip, one with an Hours column and one without, and it asks which is yours.</li></ul>' },
+        { icon: '🧾', html: 'When the payslip arrives, the <strong>Check Your Payslip</strong> card compares it with this page.<ul><li>If they match, it lists the hours it counted and asks if any are missing: a shift that isn’t on either matches too.</li><li>If they’re different, it goes down the lines with you, in your payslip’s own words, until you find the one that differs. It’s most often a slip on this page, such as an old tax code or a rest day typed wrongly.</li><li>A mistake on the payslip is put right on your next one, and it asks you about it then.</li><li>There are two kinds of payslip, one with an Hours column and one without, and it asks which is yours.</li></ul>' },
       ]},
     ],
   },

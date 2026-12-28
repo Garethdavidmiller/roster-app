@@ -45,7 +45,7 @@ function sayOn(days, check, f, ...said) {
 const drop = (check, { mine, net, ...now }) => dropStale(check, { priced: () => ({ ...mine, money: { ...mine.money, net } }), ...now });
 const words = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 /** @param {Partial<import('../paycalc-check-html.js').CheckFacts>} [o] @returns {import('../paycalc-check-html.js').CheckFacts} */
-const facts = (o = {}) => ({ payslip: '18 December', kind: 'hours', mine: figures(), own: o.mine ?? figures(), late: {}, looked: 0, since: {}, owedWeeks: () => [], code: { shown: '1257L', recognised: true }, ytd: { copy: '', from: '', next: false },
+const facts = (o = {}) => ({ payslip: '18 December', next: '15 January', kind: 'hours', mine: figures(), own: o.mine ?? figures(), late: {}, looked: 0, since: {}, owedWeeks: () => [], code: { shown: '1257L', recognised: true }, ytd: { copy: '', from: '', next: false },
     lumps: [], premium: null, inScheme: true, loanOff: false, weeks: () => [], ...o });
 
 describe('the lines are the payslip’s, and they add up to it', () => {
@@ -412,8 +412,8 @@ test('a few pence is rounding, said wherever a figure is compared to the penny: 
 describe('whichHtml — what the typed figure can do', () => {
     const f = figures(), row = (/** @type {string} */ k) => /** @type {any} */ ({ line: LINES.find(l => l.k === k), money: f.money[k], hours: f.hours[k] ?? null });
     const at = (/** @type {string} */ k, /** @type {number|null} */ v, text = '', readsCode = true, o = {}) => words(whichHtml(k, v, text, { row: row(k), readsCode, mine: Math.round((f.hours[k] ?? 0) * 60), spare: 0, ...o }));
-    test('hours as the payslip prints them: which is right, as hours and minutes — and never a nudge to either', () => {
-        assert.equal(at('ot', 8.25), 'Which is right? It could be either: something missed in your calendar or on this page, or a mistake on the payslip. Check the days you worked. Payslip: 8h 15m Changes this page Mine: 6h 30m We’ll help you ask');
+    test('hours as the payslip prints them: which is right, as hours and minutes — their own side is looked at first, as the likelier, and the two answers stay equal', () => {
+        assert.equal(at('ot', 8.25), 'Which is right? It’s most often a slip in your calendar or on this page, so check the days you worked first. If they’re right, it’s the payslip. Payslip: 8h 15m Changes this page Mine: 6h 30m We’ll help you ask');
         assert.match(at('ot', 0), /Payslip: none .* Mine: 6h/);
         assert.match(at('ot', 6.5), /That’s the same as this page\. If the money is only pence out, that’s rounding\. If it’s more, it’s the rate: .* Count it as the same Open Your Settings/);
         assert.match(at('sun', 7.25), /the same/);
@@ -546,7 +546,7 @@ describe('with no Year to Date figures in use, the pay before tax comes first', 
         assert.match(html(), /^Start with your pay before tax\. This page isn’t using Year to Date figures, so its tax is only rough\. A few pence out is rounding/);
         assert.match(html('same'), /^✓ Your pay before tax matches .* Now what went into your bank\. It may not match, as this page isn’t using Year to Date figures for the tax\. Credited to Bank/);
         assert.doesNotMatch(html('diff'), /Credited to Bank/, 'a question not asked yet is not listed as answered');
-        assert.match(html('same', 'diff'), /^Pay And Allowance Totals .* Credited to Bank .* Your pay before tax matches, so it’s one of these\. Tax/);
+        assert.match(html('same', 'diff'), /^Pay And Allowance Totals .* Credited to Bank .* Your pay before tax matches, so it’s one of these\. It’s most often the tax code\. Tax/);
     });
     test('everyone else is asked the bank first, as before', () => {
         assert.match(words(checkHtml(view(f), facts(), newCheck())), /^Is this the same on yours\? Up to £2 out is normal rounding, so count it as the same\. Credited to Bank/);
@@ -602,7 +602,7 @@ describe('what is to be asked about is kept', () => {
     });
     test('opened again it is said first, over the first question, and its line is asked no more; the next payslip’s folded card says it too', () => {
         const slip = figures({ rdw: 0 }), check = checkFrom({ rdw: 0 }), v = view(slip, check);
-        assert.match(words(checkHtml(v, facts({ weeks: () => null }), check)), /^Ask Resources or your manager about Rest Day Working .* Copy this note Is this the same on yours\?/);
+        assert.match(words(checkHtml(v, facts({ weeks: () => null }), check)), /^Ask Resources or your manager about Rest Day Working .* Copy this note This payslip can’t be changed now, so it should be put right on your next one, 15 January\. This check will ask you about it then\. Is this the same on yours\?/);
         assert.equal(headOf(v, check, false, {}).state, 'ask');
         const on = say(check, slip, 'diff', 'diff');
         assert.deepEqual([on.rows.find(r => r.line.k === 'rdw')?.answer, on.now], ['diff', 'basic']);

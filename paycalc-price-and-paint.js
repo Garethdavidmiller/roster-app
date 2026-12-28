@@ -23,7 +23,7 @@ import { lsGetChecked } from './ls.js';
 import { unreadNow } from './paycalc-store.js';
 import {
   currentPeriodNum, periodByNum, hasBoxingDay, hasBankHoliday, getPeriods,
-  isTaxYearVisible, payslipMayBeInHand, payslipCanBeChecked, payslipToCheck,
+  isTaxYearVisible, payslipMayBeInHand, payslipCanBeChecked, payslipToCheck, putRightOn,
 } from './paycalc-periods.js';
 import { ytdUpdateFrom, ytdHelpsNextPayslip, taxIsRough } from './paycalc-ytd-source.js';
 import {
@@ -46,7 +46,7 @@ import { backPayBannerCopy, hppBannerCopy, paintBanner, paintComing } from './pa
 import { lumpsComing, comingRowsHtml, ytdNudgeLump } from './paycalc-lumps-coming.js';
 import { unreadNote } from './paycalc-unread.js';
 import { checkFigures, hoursAsSlip } from './paycalc-check.js';
-import { lastToCheck, owedBefore, payslipName, putRightSince } from './paycalc-check-saved.js';
+import { lastToCheck, otherPayslips, payslipName } from './paycalc-check-saved.js';
 import { updateYtdNote } from './paycalc-ytd-card.js';
 import { ytdPayoff } from './paycalc-ytd-payoff.js';
 
@@ -69,6 +69,9 @@ function _comingFacts(p, card, greenNote) {
   }));
 }
 
+/** The payslip a mistake found today is put right on, "15 January". */
+const _nextName = () => { const next = putRightOn(); return next ? payslipName(next) : ''; };
+
 /**
  * What the payslip check is told of this payslip besides its figures (paycalc-check-card.js → CheckPass). `lumps`: money it
  * carries that waits to be ticked into the estimate: a premium already on record, or back pay. `premium`: the one it carries, asked for until it is.
@@ -83,8 +86,8 @@ function _checkFacts({ p, ty, ytdCopy, ytdFrom, usingCumulative, code, recognise
   if (premium?.actual && !premiumIn) lumps.push({ k: 'hpp', amount: premium.actual });
   if (backPayHere && !backPayIn) lumps.push({ k: 'bp', amount: backPay });
   const inHand = payslipCanBeChecked(p);
-  return { key: formatISO(p.payday), inHand, day: fdShort(p.payday), due: p.num === payslipToCheck()?.num, last: lastToCheck(p), payslip: payslipName(p),
-    owed: inHand ? owedBefore(p) : [], since: inHand ? putRightSince(p) : {},
+  return { key: formatISO(p.payday), inHand, day: fdShort(p.payday), due: p.num === payslipToCheck()?.num, last: lastToCheck(p), payslip: payslipName(p), next: _nextName(),
+    ...(inHand ? otherPayslips(p) : { owed: [], since: {} }),
     hasBh: hasBankHoliday(p), hasBox: hasBoxingDay(p), premium, hasBp: awardMayLandOn(p), rough: taxIsRough({ p, ty, taxCode: code, inUse: usingCumulative }), code, recognised, lumps,
     ytd: { copy: ytdCopy ? fdShort(ytdCopy.payday) : '', from: usingCumulative ? ytdFrom : '', next: ytdHelpsNextPayslip(p, ty, code) } };
 }

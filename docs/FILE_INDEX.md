@@ -98,7 +98,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | Fill from calendar | `paycalc-roster-hint.js` · its rows `paycalc-roster-rows.js` · the engine `paycalc-roster-suggestions.js` |
 | Holiday Pay Premium | the figure `paycalc-hpp.js` · arithmetic `paycalc-hpp-reads.js` · from Year to Date pay `paycalc-hpp-rough.js` · what the card says `paycalc-hpp-view.js` · painted by `paycalc-hpp-card.js`, `paycalc-hpp-confirm.js` |
 | Back pay | `paycalc-backpay.js` · drawn by `paycalc-backpay-draw.js` · the accrual `paycalc-backpay-accrual.js` · the payslip's figure `paycalc-backpay-ledger.js` |
-| Check Your Payslip | `paycalc-check.js` · `paycalc-check-html.js` · `paycalc-check-card.js` |
+| Check Your Payslip | rules `paycalc-check.js` · words `paycalc-check-html.js`, `paycalc-check-parts.js` · on the page `paycalc-check-card.js` · what it remembers `paycalc-check-owed.js`, its words `paycalc-check-owed-html.js`, the stored payslips `paycalc-check-saved.js` |
 | The payslip header: Prev / Next, tax-year tabs, print line | `paycalc-payslip-header.js` |
 | The result card's HTML / pay formatters | `paycalc-breakdown.js` / `paycalc-format.js` |
 | Pay's storage keys and migrations / every write | `paycalc-migrations.js` / `paycalc-store.js` |
@@ -617,6 +617,7 @@ roster-app/
 │   ├── paycalc-calc.test.mjs ← the pay maths
 │   ├── paycalc-check-card.test.mjs ← the payslip check on the page
 │   ├── paycalc-check.test.mjs ← the payslip check's rules and words
+│   ├── paycalc-check-owed.test.mjs ← what it remembers, and what later payslips put right
 │   ├── paycalc-payslips-2627.test.mjs ← the calculator against real 2026/27 payslips (gitignored fixture; absent → skip)
 │   ├── paycalc-roster-suggestions.test.mjs ← the pre-fill engine
 │   ├── roster-parse-helpers.test.mjs / admin-rangepicker.test.mjs / client-errors.test.mjs / usage-stats.test.mjs / perf-stats.test.mjs ← the modules of those names
@@ -977,6 +978,7 @@ roster-app/
 │   ├── paycalc-ytd.spec.js ← the payslip check and Year to Date
 │   ├── paycalc-ytd-payoff.spec.js ← what Year to Date changed
 │   ├── paycalc-check.spec.js ← the payslip check, through real taps; the take-home bar
+│   ├── paycalc-check-owed.spec.js ← what it remembers, from one payslip to the next
 │   ├── paycalc-ytd-in-place.spec.js ← Taxable Pay typed in the premium card
 │   ├── paycalc-lumps-coming.spec.js ← the "Coming up" rows and cross-links
 │   ├── paycalc-welcome.spec.js ← the first-visit welcome
@@ -1434,7 +1436,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-check-owed-html.js` — `lookLine` · `owedHtml` · `owedLinks` · `rightedWords` · `whyMore` · `owingHtml` · `owingNotes` · `sinceWords` · `settledHtml` · `settledLine`
 - `paycalc-check-owed.js` — `toAsk` · `lateBy` · `stillOwed` · `putRight` · `dropLate` · `allOf` · `shareOut` · `owedView`
 - `paycalc-check-parts.js` — `nb` · `said` · `dec` · `act` · `acts` · `pair` · `link` · `lead` · `had` · `hads` · `box` · `face` · `row` · `minsIn` · `agrees` · `WHO` · `LUMP` · `claimWords`
-- `paycalc-check-saved.js` — `payslipName` · `owedBefore` · `putRightSince` · `lastToCheck` · `agreeWithPayslip`
+- `paycalc-check-saved.js` — `payslipName` · `otherPayslips` · `lastToCheck` · `agreeWithPayslip`
 - `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `MATCH_FIELD` · `matchText` · `readMatch` · `ASK_FIELD` · `askText` · `readAsk` · `PENCE` · `checkFigures` · `newCheck` · `checkFrom` · `answerFor` · `minsOn` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
 - `paycalc-clear-confirm.js` — `createClearConfirm`
 - `paycalc-disclosures.js` — `setDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleDisclaimer`
@@ -1464,7 +1466,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-pension-setting.js` — `timelineFrom` · `getPensionTimeline` · `savePensionTimeline` · `isPensionOptedOut` · `applyPensionOptOutUI` · `buildPensionFromSelect` · `joinerDefaultPension` · `periodDefaultPension` · `wirePensionControls` · `getPensionDefault`
 - `paycalc-pension.js` — `parsePensionTimeline` · `pensionTimelineReadable` · `serialisePensionTimeline` · `isOptedOutAt` · `withPensionChange` · `withOptOutStartAt` · `optOutStartRefusedBy` · `withRejoinAt` · `optOutStartsAt` · `migrateLegacyOptOut`
 - `paycalc-period-merge.js` — `PERIOD_UNITS` · `planPeriodSave` · `formChangedSince` · `fieldsOfUnits` · `unitValueText` · `periodSaveQuestion`
-- `paycalc-periods.js` — `CONFIG` · `getPeriods` · `periodByNum` · `payslipPeriodNum` · `computeEarliestVisiblePNum` · `payslipsShownTo` · `setEarliestVisiblePeriod` · `_firstEmployed` · `getEarliestVisiblePNum` · `visiblePeriods` · `isTaxYearVisible` · `todaysPeriodNum` · `currentTaxYear` · `taxYearBegun` · `currentPeriodNum` · `viewedPeriod` · `hasBoxingDay` · `bhsForYear` · `hasBankHoliday` · `updateBhRows` · `_setSelectPeriod` · `appendPayslipOptions` · `offerRecordedPayslip` · `_populatePeriodSelect` · `periodLinkMissNote` · `periodPaidInMonth` · `buildPeriodSelect` · `_todayAt` · `payslipMayBeInHand` · `payslipCanBeChecked` · `lastPayslip` · `payslipToCheck` · `buildBackPayPeriodSelect` · `updateTyTabs` · `taxYearTabTarget` · `todaysVisiblePeriodNum` · `jumpToTaxYear` · `prevPeriod` · `nextPeriod`
+- `paycalc-periods.js` — `CONFIG` · `getPeriods` · `periodByNum` · `payslipPeriodNum` · `computeEarliestVisiblePNum` · `payslipsShownTo` · `setEarliestVisiblePeriod` · `_firstEmployed` · `getEarliestVisiblePNum` · `visiblePeriods` · `isTaxYearVisible` · `todaysPeriodNum` · `currentTaxYear` · `taxYearBegun` · `currentPeriodNum` · `viewedPeriod` · `hasBoxingDay` · `bhsForYear` · `hasBankHoliday` · `updateBhRows` · `_setSelectPeriod` · `appendPayslipOptions` · `offerRecordedPayslip` · `_populatePeriodSelect` · `periodLinkMissNote` · `periodPaidInMonth` · `buildPeriodSelect` · `_todayAt` · `payslipMayBeInHand` · `payslipCanBeChecked` · `lastPayslip` · `putRightOn` · `payslipToCheck` · `buildBackPayPeriodSelect` · `updateTyTabs` · `taxYearTabTarget` · `todaysVisiblePeriodNum` · `jumpToTaxYear` · `prevPeriod` · `nextPeriod`
 - `paycalc-price-and-paint.js` — `createCalculate`
 - `paycalc-restore-note.js` — `dropHeld` · `holdBefore` · `noteRestored` · `restoreNoteFor`
 - `paycalc-result-headline.js` — `headlineLabels` · `renderResultHeadline` · `renderUnpricedPayslip` · `renderYtdLine` · `wireYtdLine`

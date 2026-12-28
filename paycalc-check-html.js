@@ -22,7 +22,7 @@ import { nameOf, fullNameOf, PLACE, codePlace, isWeekly, whatOf } from './paycal
 /**
  * What the words need besides the view.
  * @typedef {{
- *   payslip: string, kind: import('./paycalc-check-names.js').PayslipKind,
+ *   payslip: string, next: string, kind: import('./paycalc-check-names.js').PayslipKind,
  *   mine: import('./paycalc-check.js').CheckFigures, own: import('./paycalc-check.js').CheckFigures, late: Record<string, number>, looked: number,
  *   since: ReturnType<typeof import('./paycalc-check-owed.js').putRight>, owedWeeks: (o: import('./paycalc-check-owed.js').Owed) => CalendarWeek[]|null,
  *   code: { shown: string, recognised: boolean },
@@ -31,7 +31,7 @@ import { nameOf, fullNameOf, PLACE, codePlace, isWeekly, whatOf } from './paycal
  *   inScheme: boolean, loanOff: boolean,
  *   weeks: (cat: string) => CalendarWeek[]|null,
  * }} CheckFacts
- *   payslip — its payday, "18 December"; kind — which of the two payslips it is, '' until said; mine — the estimate on this page's own hours (no premium, where the payslip has none), with what this payslip has of an earlier one's; own — without it; late — those minutes, by line;
+ *   payslip — its payday, "18 December"; next — the same for the one a mistake is put right on, '' where it isn't known; kind — which of the two payslips it is, '' until said; mine — the estimate on this page's own hours (no premium, where the payslip has none), with what this payslip has of an earlier one's; own — without it; late — those minutes, by line;
  *   looked — the £ of the earlier hours being looked for; since — what later payslips put right of this one's; owedWeeks — the calendar's days for an earlier payslip's line; ytd — the payslip whose Year to Date
  *   figures would bring this estimate closer (`copy`), and the one those in use came from (`from`), '' for none; `next`:
  *   this payslip's own can bring the NEXT one closer; lumps — money
@@ -230,7 +230,7 @@ function askHtml(view, facts, check, more = '') {
   return `<div class="pck-tile pck-tile--ask" tabindex="-1"><h3 aria-level="4">${askLine(about)}</h3>`
     + (list.length ? `<p>${each.join(' ')} ${Math.abs(gap) < 0.005 ? 'It comes to the same pay' : `That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank`}${only ? ', and it’s the only difference' : ''}.</p>` : '')
     + (view.disputes.includes('hpp') ? `<p>Your ${LUMP.hpp} isn’t on your payslip, and it’s paid each January. This page’s estimate of it is <strong>${fmt(facts.premium?.estimate ?? 0)}</strong>, before tax.</p>` : '') + owingHtml(view, about.length > 1, alone) + off.map(o => `<p>${o}</p>`).join('')
-    + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}${calendarBehind(view, facts, check)}${more}</div>`;
+    + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}${calendarBehind(view, facts, check)}${more}<p class="pck-hint">This payslip can’t be changed now, so it should be put right on your next one${facts.next ? `, ${facts.next}` : ''}. This check will ask you about it then.</p></div>`;
 }
 
 /** Money this payslip should carry and the estimate leaves out: offered before the first question, or the two can never match. */
@@ -328,7 +328,7 @@ function stepHtml(view, facts, check) {
   const top = saidTotals(view, facts);
   if (view.step === 'total') return note + tile + top + totalHtml('total', view, facts, check);
   if (view.step === 'kind') return note + top + KIND_TILE;
-  return note + top + lead(view.half === 'pay' ? `So it’s one of these. Select the line that’s different. ${ROUNDING.total}` : `${PAY_MATCHES}, so it’s one of these.`)
+  return note + top + lead(view.half === 'pay' ? `So it’s one of these. Select the line that’s different. ${ROUNDING.total}` : `${PAY_MATCHES}, so it’s one of these. It’s most often the tax code.`)
     + `<ul class="pck-list" role="list">${view.rows.map(r => lineHtml(r, facts, check)).join('')}</ul>${view.now ? '' : endHtml(view, facts, check)}`;
 }
 
@@ -358,7 +358,7 @@ function hoursWhich(row, theirs, mine, late, plain) {
   if (late && part / late >= 0 && part / late < 1) return `<p>${part ? `That has only <strong>${said(Math.abs(part))}</strong> of the ${said(Math.abs(late))} from an earlier payslip.` : `That’s this payslip’s own hours, so the ${said(Math.abs(late))} from an earlier payslip isn’t in them.`}</p>${acts(act('some', part ? 'Count it like that' : 'Leave it out'))}`;
   if (theirs === mine && plain) return `<p>That comes to the same hours as this page. What’s left is pence, which is rounding.</p>${acts(act('count', 'Count it as the same'))}`;
   if (theirs === mine) return `<p>That’s the same as this page. If the money is only pence out, that’s rounding. If it’s more, it’s the rate: check your grade in Your Settings.</p>${acts(act('count', 'Count it as the same'), settings)}`;
-  return `<p><strong>Which is right?</strong> It could be either: something missed in your calendar or on this page, or a mistake on the payslip. Check the days you worked.</p>${pair(act('theirs', `Payslip: ${said(theirs)}`, 'Changes this page'), act('mine', `Mine: ${said(mine)}`, 'We’ll help you ask'))}`;
+  return `<p><strong>Which is right?</strong> It’s most often a slip in your calendar or on this page, so check the days you worked first. If they’re right, it’s the payslip.</p>${pair(act('theirs', `Payslip: ${said(theirs)}`, 'Changes this page'), act('mine', `Mine: ${said(mine)}`, 'We’ll help you ask'))}`;
 }
 
 /**

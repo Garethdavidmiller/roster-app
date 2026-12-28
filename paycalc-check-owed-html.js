@@ -7,7 +7,7 @@
 import { fmt, listWords, HOURS_LABELS } from './paycalc-format.js';
 import { fmtHrsMins } from './paycalc-breakdown.js';
 import { nameOf, fullNameOf, PLACE } from './paycalc-check-names.js';
-import { act, box, claimWords, face, had, hads, lead, link, LUMP, pair, row, said } from './paycalc-check-parts.js';
+import { act, box, claimWords, face, had, hads, lead, link, LUMP, nb, pair, row, said } from './paycalc-check-parts.js';
 
 /** @typedef {import('./paycalc-check.js').CheckView} CheckView */
 /** @typedef {import('./paycalc-check-html.js').CheckFacts} CheckFacts */
@@ -36,7 +36,7 @@ function wasOut(items) {
 export function owedHtml({ owed }, { kind, looked: money, premium }, looked) {
   const { pick, look, undecided } = owed;
   if (pick) {
-    const at = PLACE[pick.k][kind], where = kind ? `It’s ${at[0].toLowerCase()}${at.slice(1)}` : at.replace(/^Or /, 'It could be called ');
+    const at = PLACE[pick.k][kind], where = kind ? `It’s ${at[0].toLowerCase()}${at.slice(1)}` : at.replace(/^Or /, 'It could be called ').replace('NET PAY', nb('NET PAY'));
     return `<div class="pck-tile" tabindex="-1"><h3 aria-level="4">${premium ? 'Was' : 'First, was'} this put right?</h3>${wasOut(undecided)}<p>Which of these is ${strong(nameOf(pick.k, kind))} on this one? ${where}.</p>`
       + `${pair(act('owed-all', fmt(pick.all), undecided.length > 1 ? 'All put right' : 'Put right'), act('owed-none', fmt(pick.none), 'Not yet'))}<p class="pck-hint">${pick.k === 'bank' ? 'Up to £2' : 'A few pence'} out is normal rounding.</p></div>`;
   }

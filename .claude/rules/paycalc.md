@@ -160,9 +160,9 @@ expense refund does not belong in it, and the row and the guide say so.
 - **A month means the payslip PAID in it** (owner, 10 Nov 2026): the Calendar's 💷 Pay button opens the
   payslip whose payday is in that month (`periodPaidInMonth`) — **except the month we are in, once its
   payday has been paid, which opens the next payslip** (owner, 27 Nov 2026).
-- **Year to Date figures are anchored to the payslip they came from** (owner request). Do not replace
-  the first-entry stamp with one that records NOTHING until the member picks; figures typed before any
-  payslip of that year can be in hand are `YTD_SRC_EARLY`, never nothing.
+- **Year to Date figures are anchored to the payslip they came from** (owner request). The
+  first-entry stamp always records something: figures typed before any payslip of that year can be in
+  hand are `YTD_SRC_EARLY`.
 - **The cumulative method engages ONLY on the payslip straight after the source** (`takeHomeInputs`,
   rule 5). **That guard is one line and its regression is quiet on screen** — the chip and the note
   follow what `computeTax` did — pinned by `paycalc-calc.test.mjs` at `takeHomeInputs` and by `e2e/paycalc-ytd.spec.js`.
@@ -170,10 +170,11 @@ expense refund does not belong in it, and the row and the guide say so.
   estimate** (owner, 7 Nov 2026; `ytdUpdateFrom` says when it stays quiet).
 - **"Check Your Payslip" says what each line should be; they answer Same or Different** (owner;
   `paycalc-check.js`). Folded, near the top. A match is no all-clear. A difference is NEVER red (a typing slip is); tax code before
-  Year to Date advice; either could be wrong: no nudge to delete hours.
+  Year to Date advice; their own side first (owner), no nudge to delete hours. The NEXT asks
+  if it was put right (`paycalc-check-owed.js`).
 - **A new starter sees only the tax years from their joining year** (`computeEarliestVisiblePNum`);
   members with no `startDate` and `noProRate` secondment returns are excluded.
-- **Shared legacy data is never claimed silently** — the member is asked (keys: invariant 3).
+- **Shared legacy data is never claimed silently**: the member is asked (invariant 3).
 
 ## Layout decisions
 

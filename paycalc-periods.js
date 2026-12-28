@@ -407,6 +407,10 @@ export function payslipCanBeChecked(p, now = new Date()) { return p.num >= _firs
 /** The latest payslip that may be in this member's hand, or null. @param {Date} [now] @returns {Period|null} */
 export function lastPayslip(now = new Date()) { return getPeriods().filter((/** @type {Period} */ x) => payslipCanBeChecked(x, now)).pop() ?? null; }
 
+/** The payslip a mistake found now is put right on: the first not yet in hand, for one already here can't be changed before its Friday (owner, 28 Dec 2026), or null.
+ *  @param {Date} [now] @returns {Period|null} */
+export function putRightOn(now = new Date()) { return getPeriods().find((/** @type {Period} */ x) => !payslipMayBeInHand(x, now)) ?? null; }
+
 /** How long after its payday a payslip is still the one to check. */
 const CHECK_FOR_MS = 7 * 86_400_000;
 /**

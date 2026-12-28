@@ -43,10 +43,12 @@ function savedChecks(from, to) {
   return all.includes(null) ? null : /** @type {SavedCheck[]} */ (all);
 }
 
-/** What the payslips before `p` are still owed, or null: not known. @param {Period} p */
-export const owedBefore = p => { const saved = savedChecks(p.num - A_YEAR, p.num - 1); return saved && stillOwed(saved); };
-/** What later payslips put right of `p`'s own. @param {Period} p */
-export const putRightSince = p => putRight(formatISO(p.payday), savedChecks(p.num + 1, p.num + A_YEAR) ?? []);
+/** What the payslips before `p` are still owed, or null: not known; and what later ones put right of its own.
+ *  @param {Period} p @returns {{ owed: import('./paycalc-check-owed.js').Owed[]|null, since: ReturnType<typeof putRight> }} */
+export function otherPayslips(p) {
+  const saved = savedChecks(p.num - A_YEAR, p.num + A_YEAR);
+  return { owed: saved && stillOwed(saved, p.num), since: putRight(formatISO(p.payday), (saved ?? []).filter(r => r.num > p.num)) };
+}
 
 /** The last payslip, still to be checked or asked about, when `p` is today's and not yet in hand (`payslipToCheck` says why).
  *  @param {Period} p @returns {{ num: number, day: string, ask: string[], owed: string[] }|null}
@@ -55,7 +57,7 @@ export function lastToCheck(p) {
   const due = payslipMayBeInHand(p) || p.num !== todaysVisiblePeriodNum() ? null : payslipToCheck();
   if (!due || !isPeriodPriced(due)) return null;   // one worked in a role with no rates has no check to go to
   // Unreadable: still to check.
-  const saved = savedCheck(due), late = lateBy(saved?.ask.late ?? {}), owed = owedBefore(due) ?? [];
+  const saved = savedCheck(due), late = lateBy(saved?.ask.late ?? {}), owed = otherPayslips(due).owed ?? [];
   const own = saved ? toAsk(saved.ask.slip, cat => saved.own(cat) + (late[cat] ?? 0), saved.premiumDue) : [];
   const still = owed.filter(o => { const here = saved?.ask.late[o.id]; return here !== undefined && (o.cat === 'hpp' ? !here : here !== o.mins); });
   const ask = [...new Set([...own, ...still.map(o => o.cat)])];

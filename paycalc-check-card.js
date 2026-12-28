@@ -26,16 +26,17 @@ import { openCard, initCardCollapse, scrollMotion } from './card-collapse.js';
 import { speakAfterMount } from './status-text.js';
 import { checkView, newCheck, checkFrom, dropStale, asShown, hoursFields, calendarWeeks, lineOf, minsOn, askText, readAsk, matchText, readMatch, ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { lateBy, allOf, shareOut } from './paycalc-check-owed.js';
+import { agrees } from './paycalc-check-parts.js';
 import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, unreadHtml, noteText, minsOf, moveBy, EXTRA_LINE } from './paycalc-check-html.js';
 
 /** @typedef {import('./paycalc-check.js').CheckFigures} CheckFigures */
 /**
  * What a pass hands the check.
- * @typedef {{ key: string, inHand: boolean, day: string, due: boolean, last: { num: number, day: string, ask: string[], owed: string[] }|null, payslip: string, figuresOn: (slip: Record<string, number>, late?: Record<string, number>) => CheckFigures,
+ * @typedef {{ key: string, inHand: boolean, day: string, due: boolean, last: { num: number, day: string, ask: string[], owed: string[] }|null, payslip: string, next: string, figuresOn: (slip: Record<string, number>, late?: Record<string, number>) => CheckFigures,
  *   owed: import('./paycalc-check-owed.js').Owed[]|null, since: ReturnType<typeof import('./paycalc-check-owed.js').putRight>, daysOf: (num: number) => Parameters<typeof calendarWeeks>[0]|null,
  *   hasBh: boolean, hasBox: boolean, premium: import('./paycalc-check.js').CheckPremium, hasBp: boolean, rough: boolean, code: string, recognised: boolean, ytd: { copy: string, from: string, next: boolean },
  *   lumps: { k: 'hpp'|'bp', amount: number }[], days: Parameters<typeof calendarWeeks>[0]|null }} CheckPass
- *   key — the payslip's own; day — its payday, "18 Dec"; due — it is the one to check now; last — another is, and this page only names it, with what is kept of it to ask about; figuresOn — the payslip priced on this page's hours with these minutes in place of its own (`hpp`: with no premium), and an earlier payslip's on top (`late`);
+ *   key — the payslip's own; next — the payday a mistake on it is put right on, "15 January", or ''; day — its payday, "18 Dec"; due — it is the one to check now; last — another is, and this page only names it, with what is kept of it to ask about; figuresOn — the payslip priced on this page's hours with these minutes in place of its own (`hpp`: with no premium), and an earlier payslip's on top (`late`);
  *   owed — what earlier payslips are still owed, null where one could not be read; since — what later ones put right of this one's; daysOf — an earlier payslip's `days`;
  *   days — the calendar's days, null unless its recorded changes are in hand
  */
@@ -143,7 +144,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     const none = /** @type {Record<string, number>} */ ('hpp' in check.slip ? { hpp: 0 } : {}), mine = p.figuresOn(none, late);   // none on the payslip is said on its own, never inside the hours' £
     const own = p.figuresOn(none), { look } = v.owed;
     /** @type {import('./paycalc-check-html.js').CheckFacts} */
-    const facts = { payslip: p.payslip, kind, mine: asShown(mine, check.moved), own: asShown(own, check.moved), since: p.since, late,
+    const facts = { payslip: p.payslip, next: p.next, kind, mine: asShown(mine, check.moved), own: asShown(own, check.moved), since: p.since, late,
       looked: look && look.cat !== 'hpp' ? pennies(p.figuresOn({}, { [look.cat]: look.mins }).money[look.cat] - own.money[look.cat]) : 0, owedWeeks: o => { const days = p.daysOf(o.num); return days && calendarWeeks(days, o.cat); }, code: { shown: plainTaxCode(p.code) ? shownTaxCode(p.code) : '', recognised: p.recognised }, ytd: p.ytd,
       lumps: p.lumps.filter(l => !(l.k in check.slip)), premium, inScheme: !boxOf('pensionAmt').disabled, loanOff: boxOf('slSkipCheck').checked, weeks: cat => p.days && calendarWeeks(p.days, cat) };
     return { view: v, facts };
@@ -295,8 +296,8 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
       const o = last?.view.owed.look ?? last?.view.owed.undecided[0];
       if (!o || o.cat === 'hpp') { if (o) goTo(o.num); return; }
       /** @type {(() => void)|null} */ let back = null;
-      const time = (/** @type {number} */ mins) => (mins > 0 ? fmtHrsMins(mins / 60) : 'none'), days = last?.facts.owedWeeks(o);
-      const behind = days && days.reduce((n, w) => n + w.mins, 0) !== o.shown ? '. Your calendar still has the old hours, so put them right with Change a Shift' : '';
+      const time = (/** @type {number} */ mins) => (mins > 0 ? fmtHrsMins(mins / 60) : 'none');
+      const behind = agrees(last?.facts.owedWeeks(o) ?? [], o.own / 60) ? '. Your calendar still has the old hours, so put them right with Change a Shift' : '';
       change({ told: `${HOURS_LABELS[o.cat]} on your ${o.payslip} payslip is now ${time(o.shown)}, not ${time(o.own)}${behind}`, ask: null, write() { back = agree(o.num, o.cat); }, undo() { back?.(); } });
       if (!back) { Object.assign(check, { note: notKeptLine(), undo: null }); draw(); }
     },

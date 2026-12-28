@@ -299,7 +299,7 @@ test('paycalc: the payslip was right — its hours go into this page, and can be
     await walkCheck(page, 'DDSSSS D');
     await expect(check(page)).toContainText('05/12Thu 3 Dec8.00');
     await walkCheck(page, '=8.5');
-    await expect(check(page)).toContainText('It could be either: something missed in your calendar or on this page, or a mistake on the payslip.');
+    await expect(check(page)).toContainText('It’s most often a slip in your calendar or on this page, so check the days you worked first. If they’re right, it’s the payslip.');
     await walkCheck(page, 'theirs');
     await expect(page.locator('#rdwH')).toHaveValue('8');
     await expect(page.locator('#rdwM')).toHaveValue('30');

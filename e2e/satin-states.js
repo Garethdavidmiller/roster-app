@@ -106,11 +106,12 @@ const january = taps => async (/** @type {Page} */ p) => {
         docs: [{ id: 'o1', memberName: 'C. Checkexample', date: '2026-12-29', type: 'rdw', value: '07:00-15:00', source: 'manual' }] });
     await walkCheck(p, taps);
 };
-/** …on 15 January, its premium on record, after a December payslip said to be short of `ask` (paycalc-check-owed.js); or that December payslip, once January's says it `late`.
- *  @param {string|null} taps @param {{ ask?: string, own?: Record<string, unknown>, ytd?: Record<string, string>, late?: string }} [o] */
-const owed = (taps, { ask = 'hours rdw:0', own = {}, ytd = YTD_15_JAN, late } = {}) => async (/** @type {Page} */ p) => {
-    await openInvented(p, { name: 'C. Checkexample', clock: '2027-01-16T09:00:00Z', payday: late ? '2026-12-18' : '2027-01-15',
-        seed: { p59: savedHours({ satH: 0, otH: 2, otM: 30, rdwH: 8, askAbout: ask, ...own }), p60: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, askAbout: late ?? null }), hpp_actual_2025_26: '240.00', hpp_inc_2025_26: '1', ...ytd },
+/** …on the 15 January payslip, its premium on record, after a December one said to be short of `ask` (paycalc-check-owed.js); on that December one, once January's has them (`late`); or on 12 February's,
+ *  January's having no premium. @param {string|null} taps @param {{ ask?: string, late?: string, on?: 59|60|61, noPremium?: boolean, ytd?: Record<string, string> }} [o] */
+const owed = (taps, { ask = 'hours rdw:0', late, on = 60, noPremium = false, ytd = YTD_15_JAN } = {}) => async (/** @type {Page} */ p) => {
+    await openInvented(p, { name: 'C. Checkexample', clock: on === 61 ? '2027-02-13T09:00:00Z' : '2027-01-16T09:00:00Z', payday: { 59: '2026-12-18', 60: '2027-01-15', 61: '2027-02-12' }[on],
+        seed: { ...(noPremium ? variedPayslips(37, 49) : { hpp_actual_2025_26: '240.00', hpp_inc_2025_26: '1' }), p59: savedHours({ satH: 0, otH: 2, otM: 30, rdwH: 8, askAbout: noPremium ? null : ask }),
+            p60: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, askAbout: noPremium ? 'hours hpp:0' : late ?? null }), p61: savedHours({ satH: 0, otH: 0, otM: 0, rdwH: 0 }), ...ytd },
         docs: [{ id: 'o1', memberName: 'C. Checkexample', date: '2026-12-03', type: 'rdw', value: '07:00-15:00', source: 'manual' }] });
     if (taps !== null) await walkCheck(p, taps);
 };
@@ -225,7 +226,13 @@ export const STATES = {
     'pay-check-owed-look': owed('neither'),
     'pay-check-owed-right': owed('owed-all'),
     'pay-check-owed-not-yet': owed('owed-none'),
-    'pay-check-owed-later': owed('', { late: 'hours 2026-12-18/rdw:480' }),
+    'pay-check-owed-later': owed('', { on: 59, late: 'hours 2026-12-18/rdw:480' }),
+    'pay-check-owed-over': owed('', { ask: 'hours sun:480' }),
+    'pay-check-owed-total': owed('', { ytd: {} }),
+    'pay-check-owed-wasnt': owed('wasnt'),
+    'pay-check-owed-premium': owed('', { on: 61, noPremium: true }),
+    'pay-check-owed-premium-in': owed('=240 premium S', { on: 61, noPremium: true }),
+    'pay-check-owed-unseen': owed('owed-none', { on: 61 }),
     'pay-replace-question': async p => {
         await pay(p); await openCard(p, 'payTransferCard'); await tap(p, '#ptPasteFold summary');
         await p.locator('#ptPaste').fill(JSON.stringify({ format: 'myb-paycalc-backup', version: 1, member: ME, slug: ME.toLowerCase().replace(/[^a-z]/g, ''), data: { [`myb_pc_${ME.toLowerCase().replace(/[^a-z]/g, '')}_p20`]: '{"satH":1,"satM":0}' } }));

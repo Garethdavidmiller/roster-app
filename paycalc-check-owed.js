@@ -38,13 +38,14 @@ export function lateBy(late) {
 const foundOn = (later, id) => later.filter(r => r.ask.late[id]);
 const total = (/** @type {readonly SavedCheck[]} */ found, /** @type {string} */ id) => found.reduce((n, r) => n + r.ask.late[id], 0);
 
-/** Everything these payslips are still owed, each less what a later one of them put right. @param {readonly SavedCheck[]} saved oldest first @returns {Owed[]} */
-export function stillOwed(saved) {
-  return saved.flatMap((r, i) => {
-    const later = saved.slice(i + 1), late = lateBy(r.ask.late), worked = (/** @type {string} */ cat) => r.own(cat) + (late[cat] ?? 0);
+/** Everything the payslips before number `at` are still owed, each less what any later one put right: `at`'s own answers are left out, for they are what is being
+ *  asked, and one after it that has the hours leaves nothing to ask here either. @param {readonly SavedCheck[]} saved oldest first @param {number} at @returns {Owed[]} */
+export function stillOwed(saved, at) {
+  return saved.filter(r => r.num < at).flatMap(r => {
+    const later = saved.filter(l => l.num > r.num && l.num !== at), late = lateBy(r.ask.late), worked = (/** @type {string} */ cat) => r.own(cat) + (late[cat] ?? 0);
     return toAsk(r.ask.slip, worked, r.premiumDue).map(cat => {
       const id = `${r.key}/${cat}`, found = total(foundOn(later, id), id), short = cat === 'hpp' ? 1 : worked(cat) - r.ask.slip[cat], left = cat === 'hpp' ? Number(!found) : short - found;
-      const unseen = later.find(l => !(id in l.ask.late) && !l.matched);
+      const unseen = later.find(l => l.num < at && !(id in l.ask.late) && !l.matched);
       return { id, num: r.num, payslip: r.payslip, cat, kind: r.ask.kind, own: cat === 'hpp' ? 0 : r.own(cat), shown: Math.max(0, r.ask.slip[cat] - (late[cat] ?? 0)), mins: left * short > 0 ? left : 0, unseen: unseen ? { num: unseen.num, payslip: unseen.payslip } : null };
     });
   }).filter(o => o.mins !== 0);
