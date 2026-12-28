@@ -1286,6 +1286,7 @@ kinds of day, then the marks (today and the corner's emoji), which on a phone ta
   ticked day off a 650px window), and one opening below can open under a bar. Two frames later, `scrollIntoView({ block: 'nearest' })`: it moves the page
   only when it must.
 - **A Save pressed from the keyboard hands the keyboard to its receipt.** Disabled while it runs, the pressed button drops the focus to the top of the page.
+  What is drawn at the window's foot follows `<main>`, never comes before it, so its Undo is a few Tabs on.
 - **An empty column is a layout fault, not a margin** (owner, 10 Dec 2026): put what is stacked beside it, never widen something to fill it. New CEA
   Link's key is a row across the card; Settings is two equal columns, Your data under Your account (`settings-app.js` →
   `yourDataUnderAccount`).

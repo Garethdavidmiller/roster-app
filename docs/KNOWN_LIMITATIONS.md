@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — what the app cannot do today, and why
 
-*Last updated: December 2026 — v31.50 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.60 · Updated every 0.10 version*
 
 These are known, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -175,7 +175,8 @@ this way.
 Leave written over a swapped-in day is the only record of the swap (`replacedType`). Cancelling that leave removes it, and the day reverts
 to base REST; leave re-booked there is skipped by a range and warned about in the week grid, as any rest day is (`.claude/rules/admin.md` →
 "AL on a rest day"). **Who notices:** the manager — the calendar now shows Rest on a day the member is contracted to work, and
-re-recording the shift restores both display and evidence. **Decision:** not coded around; the shift's TIME was never kept, so it could not
+re-recording the shift restores both display and evidence. So does **Undo**, while it is still offered (`admin-undo.js`).
+**Decision:** not coded around; the shift's TIME was never kept, so it could not
 be restored anyway. If it recurs without the re-record, store more than the type.
 
 ## Admin and Operations
