@@ -66,7 +66,7 @@ const ORNAMENTS = {
 /** The mark in a photo's corner: it opens larger. */
 const EXPAND = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg>';
 
-/** Kept on one line: a name, a date or a licence. @param {string} s */
+/** Kept on one line: a name or a licence. @param {string} s */
 const whole = s => s.replace(/ /g, '\u00a0').replace(/-/g, '\u2011');
 /** Safe inside a quoted attribute. @param {string} s */
 const attr = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
@@ -102,7 +102,7 @@ function headHtml(n) {
             + `<div class="notice-date">Posted ${posted}</div></div><div class="notice-ornament" aria-hidden="true">${ORNAMENTS[n.look]}</div>`;
     }
     return `<div class="notice-head"><span class="sp-ptile" aria-hidden="true" data-page="${n.tile}">${n.badge}</span>${title}`
-        + `<div class="notice-date"><span class="notice-section">${section}${n.series ? ` <span class="notice-series">· ${whole(n.series)}</span>` : ''}</span> Posted ${whole(posted)}</div></div>`;
+        + `<div class="notice-date"><span class="notice-section">${section}${n.series ? ` <span class="notice-series">· ${whole(n.series)}</span>` : ''}</span> Posted <span class="notice-day">${posted}</span></div></div>`;
 }
 
 /** The card's HTML: everything inside its overlay. @param {Notice} n @returns {string} */
