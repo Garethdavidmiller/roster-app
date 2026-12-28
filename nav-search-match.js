@@ -142,15 +142,16 @@ export function slipsApart(a, b) {
 
 /**
  * The word somebody meant, or null: one slip in a word of four letters or more, two in one of eight or more. The word
- * still being typed is compared with the START of each. @param {string} w @param {ReadonlyArray<string>} known
+ * still being typed is compared with the START of each. In a word of FOUR letters a wrong letter makes another word, and it
+ * is never a start: "mode" is not "code", nor "bike" the Bakerloo. @param {string} w @param {ReadonlyArray<string>} known
  * @param {boolean} typing
  */
 function meantWord(w, known, typing) {
     if (w.length < 4 || /\d/.test(w)) return null;
     let best = w.length > 7 ? 3 : 2, found = null;
     for (const k of known) {
-        if (k.length < 4) continue;
-        const d = Math.min(slipsApart(w, k), typing && k.length > w.length + 1 ? slipsApart(w, k.slice(0, w.length)) + 0.5 : 3);
+        if (k.length < 4 || (w.length === 4 && k.length === 4 && [...w].sort().join() !== [...k].sort().join())) continue;
+        const d = Math.min(slipsApart(w, k), typing && w.length > 4 && k.length > w.length + 1 ? slipsApart(w, k.slice(0, w.length)) + 0.5 : 3);
         if (d < best) { best = d; found = k; }
     }
     return found;
@@ -205,8 +206,9 @@ export function searchApp({ query, places, index, glossary, today, paid = true }
     // Rule 4. Every word the app itself uses: the places' first, so a slip lands on a screen before a guide.
     const known = [...new Set([...places.flatMap(p => foldWords(`${p.title} ${p.words}`)), ...glossary.flatMap(e => foldWords(`${e.term} ${e.full ?? ''}`)), ...index.flatMap(u => u.tt.split(' '))])];
     const bodies = new Set(index.flatMap(u => u.k.split(' ')));
-    const stems = new Set([...known, ...bodies].map(stem));
-    const fixed = words.map((w, i) => { const last = typing && i === words.length - 1; return stems.has(stem(w)) || (last && known.some(k => k.startsWith(w))) ? w : meantWord(w, known, last); });
+    // A word the app has with another ending is looked for as the app has it: the guides are matched by whole words ("printing", print).
+    const own = new Set([...known, ...bodies]), byStem = new Map([...own].sort((a, b) => b.length - a.length).map(k => [stem(k), k]));
+    const fixed = words.map((w, i) => { const last = typing && i === words.length - 1; return own.has(w) || (last && known.some(k => k.startsWith(w))) ? w : byStem.get(stem(w)) ?? meantWord(w, known, last); });
     const kept = /** @type {string[]} */ (fixed.filter(Boolean));
     if (kept.length && kept.join() !== words.join()) {
         const again = run(kept);

@@ -13,8 +13,6 @@
  * the name, the words, the room, the text size or a font changes; asking too often costs one measurement, never a
  * different answer.
  */
-import { scrollMotion } from './card-collapse.js';
-
 /** Wire the three, once, from admin-app.js's init(). @param {Document} [doc] */
 export function initWeekHead(doc = document) {
     stickHairline(doc);
@@ -58,14 +56,15 @@ export function foldBulkBar(win) {
 /**
  * THE DAY JUST TICKED STAYS ON THE SCREEN. The panel opens ABOVE the week, so on a short laptop it pushed the ticked day
  * 189px down, off the foot of a 650px window. `nearest` moves the page no further than it must, and the root's scroll
- * padding clears the week's heading and the Unsaved bar. Two frames late: the day opens its own types on the same tick.
+ * padding clears the week's heading and the Unsaved bar.
+ * ONE MOVEMENT, IN THE TICK'S OWN FRAME: the day's types open on the same tick, so all of it is laid out by then. It glided,
+ * two frames on, and in Safari (no scroll anchoring) the days went on moving for a third of a second, under the next tick:
+ * pressed on one day and let go on another, it ticked neither (28 Dec 2026).
  * @param {Window} win @param {Element|null} row
  */
 function keepTickedDay(win, row) {
     if (!row || typeof win.requestAnimationFrame !== 'function') return;
-    win.requestAnimationFrame(() => win.requestAnimationFrame(() => {
-        if (row.isConnected) row.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });
-    }));
+    win.requestAnimationFrame(() => { if (row.isConnected) row.scrollIntoView?.({ block: 'nearest', behavior: 'instant' }); });
 }
 
 /** Keep the name and "This week" on one line (header), now and on every change that could move it.

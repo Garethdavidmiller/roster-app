@@ -31,7 +31,7 @@ import { NAV_PAGES, visiblePills } from './nav-destinations.js';
 
 /** What a colleague calls each PAGE. @type {Readonly<Record<string, string>>} */
 export const PAGE_WORDS = Object.freeze({
-    calendar:   'roster rota shift month today tomorrow yesterday week day working hours pattern spare rest christmas easter',
+    calendar:   'roster rota shift month today tomorrow yesterday week day working hours pattern spare rest christmas xmas easter',
     admin:      'record leave absence change changes add edit',
     paycalc:    'pay wages wage salary money paid earn earnings much calculator home net payslip tax overtime estimate',
     operations: 'ops upload uploads publish manage',
@@ -52,7 +52,7 @@ export const NAV_PLACES = Object.freeze(/** @type {NavPlace[]} */ ([
     { page: 'admin', card: 'book-annual-leave', icon: '🏖️', title: 'Record Annual Leave',
         words: 'al book booking holiday holidays vacation time day days week off add request' },
     { page: 'admin', card: 'record-sick-days', icon: '🪑', title: 'Record Absence',
-        words: 'sick sickness ill illness poorly unwell absent off day days child childcare bereavement funeral compassionate yesterday today' },
+        words: 'sick sickness ill illness poorly unwell absent call ring off day days child childcare bereavement funeral compassionate yesterday today' },
     { page: 'admin', card: 'overridesCard', icon: '📋', title: 'Saved Changes',
         words: 'delete remove cancel undo mistake wrong history list view recorded leave holiday absence' },
 

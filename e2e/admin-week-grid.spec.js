@@ -19,7 +19,7 @@ import { inventedCea, serveInventedMember, openAdminOnDecember, unfoldBulkBar } 
  *  subject is a week of the grid and not a date. Midday UTC, so the local date is the same in any time zone. */
 const ORDINARY_WEEK = new Date('2026-11-10T12:00:00Z');
 
-/** The page has stopped moving. Ticking a day or picking its type can glide it, two frames on (`keepTickedDay`, `revealPicked`), so a test that
+/** The page has stopped moving. Picking a day's type can glide it, two frames on (`revealPicked`), so a test that
  *  places the page itself waits for that first. @param {import('@playwright/test').Page} page */
 const stoodStill = page => page.evaluate(async () => {
     for (let same = 0, y = -1; same < 10; y = scrollY) { await new Promise(done => requestAnimationFrame(done)); same = scrollY === y ? same + 1 : 0; }
@@ -907,7 +907,7 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
         .map((r) => {
             const b = r.querySelector('.shift-badge');
             const rect = b.getBoundingClientRect();
-            return { text: b.innerText.replace(/\s+/g, ' ').trim(), aria: b.getAttribute('aria-label'),
+            return { text: b.innerText.replace(/\s+/g, ' ').trim(), said: b.querySelector('.visually-hidden')?.textContent ?? '',
                      right: rect.right, rowRight: r.getBoundingClientRect().right,
                      h: rect.height, rowH: r.getBoundingClientRect().height };
         }));
@@ -916,14 +916,14 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
     expect(timed.length, 'Q. Fixedexample works Mon–Fri on a fixed line — five timed days, every week')
         .toBe(5);
     for (const b of timed) {
-        expect(b.aria, 'the classification moves into the accessible name, it is not dropped')
+        expect(b.said, 'the classification moves into words a screen reader says, it is not dropped')
             .toMatch(/^(Early|Late|Night) shift, \d{2}:\d{2} to \d{2}:\d{2}$/);
         expect(b.right, 'the wider badge must stay inside its row').toBeLessThanOrEqual(b.rowRight);
         expect(b.h, 'and must not wrap onto a second line — that would add ~14px to all seven rows')
             .toBeLessThan(28);
     }
     // A non-worked day keeps its word: REST has no time, and "Rest" IS the information.
-    expect(rows.some(x => /REST/i.test(x.text) && !x.aria), 'rest days are untouched').toBe(true);
+    expect(rows.some(x => /REST/i.test(x.text) && !x.said), 'rest days are untouched').toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
         .toBe(true);
 });

@@ -69,7 +69,7 @@ async function longEmailRow(page) {
         return { text: em.textContent, scrolled: em.scrollWidth - em.clientWidth, ellipsis: getComputedStyle(em).textOverflow === 'ellipsis' && em.scrollWidth > em.clientWidth,
                  clippedBy, lines: new Set(bits.map(q => Math.round(q.top))).size,
                  breaksAtTheAt: local.length === 1 && domain.length === 1 && domain[0] > local[0],
-                 firstLine: Math.round(bits[0]?.width ?? 0),
+                 firstLine: Math.round(bits.filter(q => Math.abs(q.top - bits[0].top) < 4).reduce((sum, q) => sum + q.width, 0)),
                  removeInRow: rem.right <= r.getBoundingClientRect().right + 1 };
     });
 }

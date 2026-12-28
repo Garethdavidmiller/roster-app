@@ -7,8 +7,9 @@
  */
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { seedMember, seedCalendarMember, seedMemberSession, chooseType, trackEndpointUse, endpointUse, pageTimePasses, perfKeys, waitForPageAtRest } from './helpers.js';
+import { seedMember, seedCalendarMember, seedMemberSession, chooseType, trackEndpointUse, endpointUse, pageTimePasses, perfKeys, waitForPageAtRest, isTouchProject } from './helpers.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
+import { STATES } from './satin-states.js';
 
 // Calendar access
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026), so a
@@ -134,6 +135,24 @@ for (const [width, height] of [[360, 780], [1366, 768]]) {
         expect(Math.abs(menu.nameBesideTile), 'the name is level with its tile').toBeLessThanOrEqual(1);
     });
 }
+
+// THE HUDDLE'S CARD IS TWO PARTS, its head and its words, and a phone's pixels are not whole: where they met between two, the
+// dimmed calendar showed through as a line under the tile (28 Dec 2026). Read off the screen, at a phone's own pixel ratio.
+test('documents: no line shows between the Huddle\'s name and its answer, where the card\'s two parts meet', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'a phone\'s pixel ratio, which is not whole');
+    await STATES['calendar-huddle-none'](page);
+    await waitForPageAtRest(page);
+    const join = await page.locator('#huddleViewerBody').evaluate(el => el.getBoundingClientRect().top);
+    const strip = (await page.screenshot({ clip: { x: 200, y: Math.floor(join) - 4, width: 1, height: 9 } })).toString('base64');
+    const seen = await page.evaluate(async png => {
+        const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')); g.drawImage(img, 0, 0);
+        return Array.from({ length: img.height }, (_, y) => [...g.getImageData(0, y, 1, 1).data].join());
+    }, strip);
+    expect(seen.length, 'premise: the strip crosses the join').toBeGreaterThan(20);
+    expect(new Set(seen), 'the page shows through the join').toEqual(new Set([seen[0]]));
+});
 
 // The day plan is a Tab stop, so a keyboard can scroll it, and it is the box that clips, so its ring is drawn
 // inside it. One home for that: index.css (#huddleViewerBody:focus-visible) — the markup carried the same value as

@@ -615,7 +615,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     body #huddleViewerBody { flex: 0 1 auto; padding-top: 6px; padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right)); background: var(--surface); color: var(--text-dark); }
     /* A line, or a line and a button, is ONE answer: no hairline between its name and its words (there is no plan to scroll
        under it), and from 601px the card the Circular's answer has (`.lb-foot`). */
-    #huddleViewer:has(.huddle-open-prompt) #huddleViewerHeader { border-bottom: 0; padding-block: 20px 0; }
+    #huddleViewer:has(.huddle-open-prompt) #huddleViewerHeader { border-bottom: 0; padding-block: 20px 0; box-shadow: 0 1px var(--surface); }   /* its own colour under it, or the page shows through as a line where the two parts meet between pixels */
     #huddleViewer:has(.huddle-open-prompt) #huddleViewerClose { align-self: start; margin: -6px 0 0 4px; }   /* where `.lb-close` stands on a card */
     #huddleViewerBody:has(.huddle-open-prompt) { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
     #huddleViewerHeader > .sp-ptile { grid-row: 1 / span 2; }
