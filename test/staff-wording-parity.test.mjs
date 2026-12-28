@@ -283,7 +283,8 @@ describe('an absence is "Absent" on screen, never sickness', () => {
     });
     test('no page, tip or message calls an absence sickness', () => {
         const found = SERVED.filter(f => /\.(html|js)$/.test(f) && f !== 'guide-search.js')
-            .flatMap(f => sickWords(f, code(read('./' + f), f)).map(w => `${f}: "${w}"`));
+            // …nor what a colleague TYPES to find Record Absence (nav-places.js's `words`): never drawn, and its titles are read.
+            .flatMap(f => sickWords(f, code(read('./' + f), f).replace(f === 'nav-places.js' ? /\bwords: '[^']*'/g : /(?!)/, '')).map(w => `${f}: "${w}"`));
         assert.deepEqual(found, [], 'the owner decided this word: ask Gareth before changing it');
     });
 });

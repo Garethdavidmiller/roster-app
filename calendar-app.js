@@ -24,7 +24,7 @@ import { getSession } from './session.js';
 import { TEAM_VIEW } from './storage-keys.js';
 import { initTeamView } from './calendar-team-view.js';
 import { wireCalendarDrawer, rewireCalendarDrawer } from './calendar-drawer.js';
-import { _pushOverlayState, _clearOverlayHistory, whenHistorySettled, createLightbox, confirmDialog } from './overlay.js';
+import { _pushOverlayState, _clearOverlayHistory, whenHistorySettled, createLightbox, confirmDialog, landOnPlace } from './overlay.js';
 import { printOrExplain, explainNoPrint } from './print-guard.js';
 import { initCalendarAbout, initTeamTips } from './calendar-about.js';
 import { initCalendarNotices, readNoticeAgain } from './calendar-notices.js';
@@ -491,6 +491,7 @@ try {
 
         redraw.reach('surface');
         _markReadyIfGridShown();
+        landOnPlace();   // `#team`, `#leave`: the menu's search, from another page
 
         initSwipeHandler({
             isTeamViewMode: () => teamView.isTeamViewMode(),

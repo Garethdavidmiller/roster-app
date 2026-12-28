@@ -176,6 +176,52 @@ export function openCard(cardId, bodyId, toggleId, { smooth = false, focusId } =
 }
 
 /**
+ * WHERE A PLACE OF THE MENU'S SEARCH IS ON THIS PAGE (nav-places.js): a card by its id, or the button that opens it, which
+ * carries `data-place` for as long as pressing it would. Null when the page has neither, or is not showing it.
+ * @param {string} id @returns {HTMLElement|null}
+ */
+export function placeOnPage(id) {
+    const at = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('[data-place]')]).find(b => b.dataset.place === id) ?? document.getElementById(id);
+    return at && at.getClientRects().length ? at : null;
+}
+
+/** Cards a page draws only once something is chosen, and what to do to have each drawn. @type {Map<string, () => void>} */
+const bringers = new Map();
+/** Say how this page can bring a card it is not showing (Pay's payslip check, which needs a paid payslip). @param {string} id @param {() => void} bring */
+export function bringsPlace(id, bring) { bringers.set(id, bring); }
+/** Can the page show this place, now or once asked? @param {string} id */
+export const hasPlace = id => !!placeOnPage(id) || bringers.has(id);
+/** @param {string} id */
+const reach = id => { if (!placeOnPage(id)) bringers.get(id)?.(); return placeOnPage(id); };
+
+/** Go to a place on the page being looked at: open its card, or press its button. @param {string} id */
+export function openPlaceHere(id) {
+    const at = reach(id);
+    if (!at || at.dataset.place) { at?.click(); return; }
+    const control = /** @type {HTMLElement|null} */ (at.querySelector('.card-header-toggle [aria-expanded], .card-header-toggle[aria-expanded]'));
+    if (control?.getAttribute('aria-expanded') === 'false') control.click();
+    // Two frames on: the menu's own Back has just landed, and the browser is still putting the page where it was.
+    requestAnimationFrame(() => requestAnimationFrame(() => goToCard(at)));
+}
+
+/** The card a fragment has already opened on this load, so `landOnPlace` never opens it twice. @type {string|null} */
+let landed = null;
+
+/**
+ * Arrive at the place the address names, on ANY page, once its cards are wired. A card with an arrival of its own (Pay's
+ * four, Operations' three) has had it by then. A button's fragment is taken off, or a reload would press it again.
+ */
+export function landOnPlace() {
+    const id = window.location.hash.slice(1);
+    const at = id && id !== landed ? reach(id) : null;
+    if (!at) return;
+    if (at.dataset.place) { history.replaceState(history.state, '', window.location.pathname + window.location.search); at.click(); return; }
+    const head = at.querySelector('.card-header-toggle'), body = head?.querySelector('[aria-controls]')?.getAttribute('aria-controls') ?? head?.getAttribute('aria-controls');
+    if (head?.id && body) openCardNamedByHash(id, body, head.id);
+    else if (at.matches('.card, .content-card')) at.scrollIntoView({ block: 'start' });
+}
+
+/**
  * Open a collapsed card when the URL fragment names it (`#<cardId>`), and keep it at the top of the screen while the
  * page finishes growing. Call it once the card's collapse is wired. The fragment IS the card's id, so with no script
  * the browser's own jump still lands on its header.
@@ -196,6 +242,7 @@ export function openCardNamedByHash(cardId, bodyId, toggleId, landOn = () => nul
     if (window.location.hash !== `#${cardId}`) return false;
     const card = openCard(cardId, bodyId, toggleId);
     if (!card) return false;
+    landed = cardId;
 
     let userMoved = false;
     /** @type {ResizeObserver | null} */ let observer = null;

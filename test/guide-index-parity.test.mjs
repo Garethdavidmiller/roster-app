@@ -79,12 +79,12 @@ test('contract 5 — the key legend is a definition, not a claim: no evidence fr
 });
 
 test('contract 6 — a search EXAMPLE is not an answer', () => {
-    // The Staff Guide's tip told the reader to try "boxing day" and "network railcard" (it names only
-    // "boxing day" today; both queries stay pinned below). Naming them put both phrases into the index, and because a body match scores 1 wherever it appears and ties
+    // The Staff Guide's tip told the reader to try "boxing day" and "network railcard" (it names "book leave" and
+    // "boxing day" today; the two first queries stay pinned below). Naming them put both phrases into the index, and because a body match scores 1 wherever it appears and ties
     // break on index order — with the Staff Guide indexed first — the top hit for `boxing day`
     // became the paragraph that told you to search for it. Nothing was wrong with the index: it was
     // TRUE of the page, which is exactly why contract 1 could not see this.
-    const tip = read('staff-guide.html').match(/<div class="info"[^>]*>\s*<strong>Search the guides\./);
+    const tip = read('staff-guide.html').match(/<div class="info"[^>]*>\s*<strong>Search the app\./);
     assert.ok(tip && tip[0].includes('data-gs-example'),
         'the search tip lost its data-gs-example marker — its example phrases are indexed again');
     const menu = GUIDE_INDEX.find(u => u.id === 'sg-the-menu');
@@ -161,7 +161,7 @@ test('contract 11 — a card ends at the next element with an id: "Anything else
 });
 
 test('contract 7 — result rows ride nav-panel\'s delegated guide-link handler', () => {
-    const ui = read('nav-guide-search.js');
+    const ui = read('nav-search.js');
     const nav = read('nav-panel.js');
     // The search box's lazy load left nav-panel.js for nav-guide-fold.js with the Reference fold (25 Nov 2026).
     const fold = read('nav-guide-fold.js');
@@ -171,9 +171,9 @@ test('contract 7 — result rows ride nav-panel\'s delegated guide-link handler'
     assert.ok(ui.includes('dataset.openId'), 'results no longer stamp data-open-id — opens would stop counting');
     // And the lazy boundary: the drawer must import the UI dynamically, never statically — a
     // static import would put the ~100KB index into every page boot. Neither drawer module may.
-    assert.ok(fold.includes("import('./nav-guide-search.js')"), 'the lazy import is gone');
+    assert.ok(fold.includes("import('./nav-search.js')"), 'the lazy import is gone');
     for (const [name, src] of [['nav-panel.js', nav], ['nav-guide-fold.js', fold]]) {
-        assert.ok(!/^\s*(?:import|export)\b(?!\s*\()[^;(]*['"]\.\/(?:nav-guide-search|guide-index)\.js['"]/m.test(src), `${name}: the search must not be statically imported`);
+        assert.ok(!/^\s*(?:import|export)\b(?!\s*\()[^;(]*['"]\.\/(?:nav-search|nav-places|nav-search-match|guide-index)\.js['"]/m.test(src), `${name}: the search must not be statically imported`);
     }
 });
 

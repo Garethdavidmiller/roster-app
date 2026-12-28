@@ -1080,7 +1080,7 @@ describe('overlay.js is the one door to the overlay layer (the split of 25 Nov 2
             'overlay-focus.js': ['trapFocus'],
             'overlay-tap.js': ['closeOnBackdropTap', 'noteOpened', 'arriving', 'isPlainClick'],
             'overlay-panel-scroll.js': ['watchScrollFade', 'pinCloseButton'],
-            'card-collapse.js': ['initCardCollapse', 'openCardNamedByHash'],
+            'card-collapse.js': ['initCardCollapse', 'openCardNamedByHash', 'openPlaceHere', 'placeOnPage', 'hasPlace', 'bringsPlace', 'landOnPlace'],
         };
         for (const [file, names] of Object.entries(parts)) {
             const part = await import(`../${file}`);

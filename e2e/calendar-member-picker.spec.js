@@ -362,8 +362,7 @@ test('guide search: while searching, the results sit under the box — and the d
     const latest = page.locator('#navPanel .nav-panel-section').first();
     await expect(pills).toBeVisible();
     await expect(latest).toBeVisible();
-    // Where the box sits in the drawer's CONTENT, not on the screen: focusing it scrolls the drawer by however much
-    // lies below it, so its screen position at rest moved whenever a Reference row was added (v26.89, the glossary).
+    // In the drawer's CONTENT, not on the screen: the click that focused it can find it mid-slide and scroll the drawer.
     const boxTopAtRest = await input.evaluate(el => el.getBoundingClientRect().top + (el.closest('.nav-panel-body')?.scrollTop ?? 0));
 
     await input.fill('gold card');
@@ -371,13 +370,13 @@ test('guide search: while searching, the results sit under the box — and the d
     await expect(first).toBeVisible();
     await expect(pills).toBeHidden();
     await expect(latest).toBeHidden();
-    await expect(page.locator('#navGuidesToggle'), 'the box keeps its own section heading').toBeVisible();
+    await expect(page.locator('#navGuidesToggle')).toBeHidden();
     const geometry = await page.evaluate(() => ({
         box: /** @type {HTMLElement} */ (document.getElementById('navGuideSearchInput')).getBoundingClientRect().top,
         result: /** @type {HTMLElement} */ (document.querySelector('#navGuideSearchResults a')).getBoundingClientRect().top,
     }));
-    expect(boxTopAtRest, 'premise: at rest the box sits well down the drawer').toBeGreaterThan(300);
-    expect(geometry.box, 'the box did not come up to the top of the drawer').toBeLessThan(200);
+    expect(geometry.box, 'the box is not at the top of the drawer').toBeLessThan(200);
+    expect(Math.abs(geometry.box - boxTopAtRest), 'the box moved under the finger as somebody typed').toBeLessThanOrEqual(1);
     expect(geometry.result, 'the first result is not just under the box').toBeLessThan(geometry.box + 100);
 
     // The keyboard's Search key puts the keyboard away, and leaves the results where they are.

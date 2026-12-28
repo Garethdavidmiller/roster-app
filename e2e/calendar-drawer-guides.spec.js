@@ -113,19 +113,18 @@ test('admin: a drawer guide link comes back to Admin, not the calendar', async (
     await page.waitForURL(/admin\.html/, { timeout: 4000 });
 });
 
-// Cross-guide search (v22.02)
-// The unit suites cover the matching rules and the index's truth; these cover what only a browser
-// can — that the LAZY module actually loads on focus, that results really do ride nav-panel's
-// delegated guide-link handler (counting/?from=/history come from there), and that the drawer's
-// static list comes back when the query clears.
+// The menu's search, for what only the guides answer (v22.02; one search for the whole app since 28 Dec 2026, whose
+// screens and answers are menu-search.spec.js's). The unit suites cover the matching rules and the index's truth; these
+// cover what only a browser can — that the LAZY module loads on focus, that results ride nav-panel's delegated guide-link
+// handler (counting/?from=/history come from there), and that the menu comes back when the query clears.
 
-test('guide search: typing finds a railcard card, hides the static list, and clearing restores it', async ({ page }) => {
+test('guide search: typing finds a railcard card under its guide\'s name, the menu steps aside, and clearing brings it back', async ({ page }) => {
     const input = await openGuideSearch(page);
     await input.fill('gold card');
     const gold = page.locator('#navGuideSearchResults a[href*="railcard-guide.html#rc-gold"]');
     await expect(gold).toBeVisible();
     await expect(gold).toContainText('Annual Gold Card');
-    await expect(gold).toContainText('Railcard Guide');
+    await expect(page.locator('.nav-gs-group', { has: page.locator('a[href*="#rc-gold"]') }).locator('.nav-gs-heading')).toContainText('Railcard Guide');
     await expect(page.locator('#navGuidesList')).toBeHidden();
     // …and the section that merely CONTAINS the card must not double the answer
     await expect(page.locator('#navGuideSearchResults a[href$="#rc-cards"]')).toHaveCount(0);
@@ -142,39 +141,18 @@ test('guide search: a provisional claim carries its evidence state INTO the resu
     await expect(thames.locator('.nav-gs-flag')).toContainText('Source conflict');
 });
 
-test('guide search: no matches says so, in words', async ({ page }) => {
+test('guide search: Reference folded away stays folded through a search, and the search never goes with it', async ({ page }) => {
+    // The box once stood inside Reference and folded with it, and clearing a search un-hid the guides beneath a folded
+    // heading. It is the menu's first thing now, and neither touches the other.
     const input = await openGuideSearch(page);
-    await input.fill('zzzqxv');
-    await expect(page.locator('#navGuideSearchStatus')).toHaveText('No matches in the guides — try a different word');
-    await expect(page.locator('#navGuideSearchResults')).toBeHidden();
-});
-
-test('guide search: collapsing Reference takes the search box with it', async ({ page }) => {
-    const input = await openGuideSearch(page);
-    await expect(input).toBeVisible();
     await page.locator('#navGuidesToggle').click();
-    await expect(input).toBeHidden();
-    await page.locator('#navGuidesToggle').click();
-    await expect(input).toBeVisible();
-});
-
-test('guide search: re-expanding Reference does not bring the full list back UNDER the results', async ({ page }) => {
-    // The filter is applied by hiding the static list; the Reference toggle used to set
-    // `hidden = false` unconditionally on expand, so collapsing and re-opening the section left the
-    // reader looking at the five results AND all six static rows — the query still in the box, and
-    // visibly ignored. Both halves are asserted: an ACTIVE query keeps the list hidden, and an empty
-    // one must still bring it back, or the fix would simply have broken the section the other way.
-    const input = await openGuideSearch(page);
+    await expect(page.locator('#navGuidesList')).toBeHidden();
+    await expect(input, 'folding Reference took the search with it').toBeVisible();
     await input.fill('gold card');
-    await expect(page.locator('#navGuidesList')).toBeHidden();
-    await page.locator('#navGuidesToggle').click();   // collapse
-    await page.locator('#navGuidesToggle').click();   // re-expand
-    await expect(page.locator('#navGuideSearchResults')).toBeVisible();
-    await expect(page.locator('#navGuidesList')).toBeHidden();
-    await expect(input).toHaveValue('gold card');
-
+    await expect(page.locator('#navGuideSearchResults a').first()).toBeVisible();
     await input.fill('');
-    await page.locator('#navGuidesToggle').click();
+    await expect(page.locator('#navGuidesToggle')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#navGuidesList'), 'the guides came back under a folded heading').toBeHidden();
     await page.locator('#navGuidesToggle').click();
     await expect(page.locator('#navGuidesList')).toBeVisible();
 });

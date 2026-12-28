@@ -31,7 +31,7 @@ import { getSession, sessionReady, getFirebaseAuthError, restoreFirstAuthUser, r
 import { signOutAndLeave, askBeforeSignOut, leaveAfterAsking, warnOnUnload, askBeforeLeavingByLink } from './page-session.js';
 import { startPage } from './page-start.js';
 import { navGatesFor } from './auth-policy.js';
-import { initCardCollapse, confirmDialog, createLightbox, registerPopInterceptor, suppressNextPop, whenHistorySettled } from './overlay.js';
+import { initCardCollapse, landOnPlace, confirmDialog, createLightbox, registerPopInterceptor, suppressNextPop, whenHistorySettled } from './overlay.js';
 import { refusePrintKey } from './print-notice.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
@@ -182,7 +182,7 @@ export function init() {
         const hash = location.hash;
         history.replaceState(history.state, '', location.pathname + location.search);
         followDeepLink(hash, false);   // on load each card's own first read is the fresh one
-    }
+    } else landOnPlace();   // …or a card the menu's search named
     // ── A TAP ON AN OPEN PAGE IS NOT A BACK PRESS, AND LEAVES NO DEAD ENTRY ──
     // A notification (or strip) tap on an open page is a hash navigation, and fires `popstate` before `hashchange`.
     // overlay.js reads every popstate as Android Back, so the tap would close whatever was open. So its popstate is

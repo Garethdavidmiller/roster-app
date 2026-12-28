@@ -31,7 +31,7 @@ import {
   updateBhRows, buildPeriodSelect,
   updateTyTabs, prevPeriod, nextPeriod,
   setEarliestVisiblePeriod, visiblePeriods,
-  _setSelectPeriod, appendPayslipOptions, payslipsShownTo, todaysVisiblePeriodNum,
+  _setSelectPeriod, appendPayslipOptions, payslipsShownTo, todaysVisiblePeriodNum, lastPayslip,
 } from './paycalc-periods.js';
 import { payCalculatorPrices } from './pay-audience.js';
 import {
@@ -46,7 +46,7 @@ import {
 import { toggleRosterDays } from './paycalc-roster-rows.js';
 import { onBackPayChange, runCalcBackPay, refreshBackPayCard, syncBackPayForViewedYear } from './paycalc-backpay.js';
 import { initNavPanel } from './nav-panel.js';
-import { initCardCollapse, createLightbox, openCardNamedByHash } from './overlay.js';
+import { initCardCollapse, createLightbox, openCardNamedByHash, landOnPlace, bringsPlace } from './overlay.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
 import { writesInFlight } from './slow-save.js';
 import { initErrorReporter } from './error-reporter.js';
@@ -264,13 +264,14 @@ export function init() {
 
     // ── CALCULATION ENGINE: the ONE price-and-paint pass (paycalc-price-and-paint.js), handed only what this
     // coordinator holds.
+    const goToPayslip = (/** @type {number} */ num) => { _setSelectPeriod(document.getElementById('periodSelect'), num); onPeriodChange(); };
     const _check = createPayslipCheck({ setOther: (v) => {
       _adj.negative = v < 0;
       /** @type {HTMLInputElement} */ (document.getElementById('otherAdj')).value = v ? Math.abs(v).toFixed(2) : '';
       _adj.paint();
       if (v) setDisclosure('hoursShowMore', 'hoursExtra', true);   // never money added in a closed fold
       autosave();
-    }, goTo: num => { _setSelectPeriod(document.getElementById('periodSelect'), num); onPeriodChange(); } });
+    }, goTo: goToPayslip });
     const _priceAndPaint = createCalculate({
       adjNegative: () => _adj.negative,
       ytdRead: _saving.ytdRead,
@@ -488,5 +489,9 @@ export function init() {
         beforeSignOut: askBeforeSignOut(() => _payBusy()),
     });
     // Never wire About's print button here (about-lightbox.js does): a copy leaves the page scroll-locked.
+    // The payslip check is drawn on a payslip that has come: asked for by the menu's search, the page goes to the latest one.
+    const come = lastPayslip();
+    if (come) bringsPlace('payCheck', () => goToPayslip(come.num));
+    landOnPlace();   // any other card, named by the menu's search: last, once every one is wired
 
 }
