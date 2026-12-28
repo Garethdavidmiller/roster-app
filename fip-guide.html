@@ -9,7 +9,7 @@
          before anything else loads. -->
     <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="color-scheme" content="only light">
+    <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#001e3c">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
          firebase.json, and is the ONLY noindex signal the GitHub Pages mirror gets (it cannot serve
@@ -249,7 +249,7 @@
             <div class="detail-body">
                 <p>What RST publishes about which journeys their booking partner can reach. A “no” is not a refusal of FIP — it means <strong>buy it at a ticket office when you get there</strong>.</p>
                 <div class="table-wrap">
-                    <table class="fip-table" role="table">
+                    <table class="fip-table" role="table" aria-label="Can International Rail book it? Country by country">
                         <thead role="rowgroup"><tr role="row"><th role="columnheader">Country</th><th role="columnheader">Domestic</th><th role="columnheader">International</th></tr></thead>
                         <tbody role="rowgroup">
                             <tr role="row"><td role="rowheader">Austria</td><td class="t-yes" role="cell" data-label="Domestic">Yes</td><td class="t-yes" role="cell" data-label="International">Yes</td></tr>
@@ -1443,7 +1443,7 @@
             Quick reference only — always verify with <a href="https://www.raildeliverygroup.com/rst/europe-and-fip.html" target="_blank" rel="noopener noreferrer">Rail Delivery Group</a> before booking
         </p>
 
-        <a href="./" class="guide-back-link">← Back to calendar</a>
+        <a href="./" class="guide-back-link"><span aria-hidden="true">←</span> Back to calendar</a>
 
 
     </main>

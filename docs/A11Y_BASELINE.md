@@ -47,10 +47,8 @@ header is the toggle.
   Admin's leave banner use `--al-text`) and let the tint and border keep the badge's identity.
 - **Never `opacity`** to mute text — it cannot meet AA. When a badge fails, look for an **ancestor `opacity`** before
   recolouring it: axe composites it, and no colour choice survives.
-- **Documented exclusion:** the calendar's faint **other-month day numbers** are `aria-hidden` decorative context (darkening
-  them defeats the "not this month" cue for zero screen-reader benefit), so they are `.exclude('.other-month')`d in the calendar
-  scan — a targeted exclusion, not a rule waiver. The **Links Selector** draws the same grid, so its scans take the same
-  exclusion and nothing more.
+- **Documented exclusion:** the calendar's faint **other-month day numbers** are `aria-hidden` decorative context (the "not this month" cue), so they are `.exclude('.other-month')`d in the calendar
+  scan. The **Links Selector**'s scans take the same one.
 - A focus ring inside an `overflow: hidden` pill is drawn inside the button (`outline-offset: -2px`), or it is clipped.
 
 ### Fades the scan cannot see — the roster review table
@@ -59,7 +57,7 @@ axe reports nothing for a row plainly washed out by `opacity`, so `faded()` in `
 in the roster review may sit under a fractional opacity, bar two exemptions that are both WCAG 1.4.3's inactive-component case — a
 natively `disabled` control (exempted by that property, not by selector) and `.roster-blocked .roster-tick`, which **stays at
 `opacity: .35`** because clicks on a refused section's tick are returned early. **A SKIPPED row gets no exemption**: its content is
-what the admin re-reads before changing their mind. Both checks are needed: axe catches a bad colour pair at full opacity. The dims
+what the admin re-reads before changing their mind. The dims
 note an editor needs is in `operations-roster.css`.
 
 ### Emoji and screen readers
@@ -75,6 +73,9 @@ announced reliably: the Change a Shift per-day badge (`renderWeekGrid`, `admin-w
 so `status-glyph-parity.test.mjs` holds it in the three shapes it can break (markup, `textContent`, `innerHTML`). **Buttons are
 deliberately excluded:** `✓ Resolve` is a stable accessible NAME, announced once on focus; if it is taken on, it is its own pass with
 its own test surface.
+
+**An arrow that only points the way** ("Sign in →") is drawn, never read: `setArrowLabel` (status-text.js), or an `aria-hidden` span.
+**☰ in running words** is `role="img" aria-label="Menu"`, or it is read as "trigram for heaven" (`e2e/screen-reader.spec.js`).
 
 ### `label-content-name-mismatch` — WCAG 2.5.3, *Label in Name*
 
@@ -120,12 +121,19 @@ Held by `e2e/accessibility.spec.js` unless said:
 owner put them back (23 Dec 2026): do not reopen it without asking them. A screen reader hears the whole name. Also kept: a chosen state's
 pale fill on a card is under 3:1, and always carries a second mark (SATIN_DESIGN_LANGUAGE.md).
 
+### What the audit of 28 Dec 2026 found that axe cannot see
+
+- **The page behind an open dialog** is `inert` (`.claude/rules/nav-drawer.md`), or a swipe past the dialog's end reads it.
+- **An arrow that turns the page says where it got to**: Admin's week, Pay's payslip (4.1.3; `e2e/screen-reader.spec.js`).
+- **One save, said once**: the place holding Undo speaks, the other is `aria-live="off"` (admin-feedback.js).
+- **A name on a plain `<span>` is ignored**: hidden WORDS instead (`getShiftBadge`). **A table says what it is a table of.**
+
 ## Guarded by convention, not by the gate
 
 **`aria-expanded` must follow a programmatically-opened card.** A coordinator that opens a collapsible card or disclosure by adding `.open`
 directly must update the control's ARIA state too, or it reports `aria-expanded="false"` until its first manual toggle. The paths:
 `admin-app.js` via `openCollapsibleCard(body, chevron)`, `paycalc-settings.js setSettingsCardOpen`, and `setDisclosure(btnId, bodyId, open,
-…)` in `paycalc-disclosures.js`. axe can't catch this: it scans a settled state.
+…)` in `paycalc-disclosures.js`.
 
 ## Waived rules
 

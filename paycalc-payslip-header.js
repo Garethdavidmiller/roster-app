@@ -44,8 +44,10 @@ export function paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeri
   /** @type {HTMLElement} */ (document.getElementById('pmRange')).textContent   = shortMonths(`Hours worked ${fdRange(p.start, p.cutoff)}`).replace(/(\d) (?=[A-Z])|([a-z]) (?=\d{4})/g, '$1$2\u00a0');
   /** @type {HTMLElement} */ (document.getElementById('pmSub')).textContent     = `Tax year ${ty.label}`;
   /** @type {HTMLElement} */ (document.getElementById('periodBadge')).textContent = `P${payslipPeriodNum(p)}`;
-  // fdLong: the result must spell the payday as the picker above it does.
-  /** @type {HTMLElement} */ (document.getElementById('netPeriod')).textContent   = `Paid ${fdLong(p.payday)}`;
+  // fdLong: the result must spell the payday as the picker above it does. SPOKEN when it changes, with the figure under it,
+  // so Earlier and Later say which payslip they reached; written only then, or it is spoken again.
+  const _paid = `Paid ${fdLong(p.payday)}`, _netPeriod = /** @type {HTMLElement} */ (document.getElementById('netPeriod'));
+  if (_netPeriod.textContent !== _paid) _netPeriod.textContent = _paid;
 
   const boxing = hasBoxingDay(p);
   /** @type {HTMLElement} */ (document.getElementById('boxingBanner')).classList.toggle('visible', boxing);

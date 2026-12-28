@@ -13,12 +13,10 @@ paths:
 ## Shared rules (all five guide pages)
 
 > **Calm enough to use. Clear enough to learn. Detailed when needed.** The bar for a guide page
-> (owner, 3 Sep 2026). A page that is glanceable and teaches nothing misses it, and so does one that
-> explains everything at once.
+> (owner, 3 Sep 2026). A glanceable page that teaches nothing misses it; so does one that explains everything at once.
 
 - **Write for the colleague who has never heard the term** (owner, 3 Sep 2026; the app-wide rule is
-  CLAUDE.md → "Plain English that TEACHES"). Many colleagues do not know what a FIP coupon is, or how to
-  use a FIP card, and the guide's first job is to let them: plain language, the term expanded on first
+  CLAUDE.md → "Plain English that TEACHES"). Many colleagues do not know what a FIP coupon is, and the guide's first job is to tell them: plain language, the term expanded on first
   sight, and the real-world anchor stated (what it looks like, where you get it, what the barrier or
   the payslip shows). **And short** (owner, 12 Nov 2026: "Keep the clarity and for dummies nature of
   the guides. Plain English"): one idea per sentence, and a new fact goes in by tightening the words
@@ -33,6 +31,8 @@ paths:
   Card), and a *"What you get"* pair explains each. Judge a new guide against that opening. **The facts
   stay governed by `GUIDE_SOURCES.md` and its evidence classes** — this rule is about STRUCTURE, and no
   definition may be improved into the guide without its source.
+- **The Pay Calculator Guide says what a thing IS and means; a card's `?` says how to use it; a fact lives in one of them**
+  (owner, 28 Dec 2026: DECISIONS.md). Working a card → `paycalc-help.js`; the guide names what the `?` holds.
 - **Searchability is not discoverability** (`staff-copy.md`, same heading). A guide still owes its reader an
   orientation, conceptual headings and "you may also need…" signposting; never close a discovery gap by
   pointing at the search box.
@@ -48,7 +48,7 @@ paths:
   button's colour (16% fill, 46% inset ring) and the word in the bar's muted
   white — beside the tile rather than under it, and smaller, at the real tile's corner share (a third of
   its height); on paper a small inline tag — and the Pay Calculator Guide's rates are the Pay page's own rate badges, each in its row's
-  colours. `e2e/guides.spec.js` reads both off the real pages and compares them.
+  colours. `e2e/guides.spec.js` compares both with the real pages.
 - **A step's number is a quiet chip on screen, on all five guides** (guides pass, 25 Dec 2026): a solid circle is
   a control (Satin §4), so the Railcard and Rangers check steps wear the chip the other three already had
   (`.check-item > .check-num` in `guide-shell.css`; two classes, because each page's own `.check-num` loads after the
@@ -57,12 +57,10 @@ paths:
   **A list of sentences is a LIST on screen, not a stack of boxes** (owner, 25 Dec 2026: "a lot of white padding on
   guides"): the Staff Guide's menu parts (`.nav-rows`) and five buttons are lines on the page's ground. A
   box is for what is set apart (a note, a card). Paper keeps its tiles.
-- Guide pages do **not** import the app's `shared.css` (nav panel / lightbox / login chrome they don't
-  use). All five share `guide-shell.css`; the two **document-style** guides (`staff-guide.html`,
+- **Never add the app's `shared.css` to a guide** (nav panel, lightbox and login chrome it doesn't use). All five share `guide-shell.css`; the two **document-style** guides (`staff-guide.html`,
   `paycalc-guide.html`) additionally load `guide-doc.css` (the shared two-column layout and
   content wrapper) between the shell and their own CSS. Each page then has its own external CSS file
   (`staff-guide.css`, `paycalc-guide.css`, `railcard-guide.css`, `fip-guide.css`, `rangers-guide.css`).
-  Do not add a `shared.css` import to any guide.
 - **The two OLD guide URLs are 301s alone**: `guide.html` → `staff-guide.html`, `fip.html` → `fip-guide.html`, in
   `firebase.json`, which keeps a bookmark's `#country` and `?from=`. `RETIRED_REDIRECTS` in `scripts/app-pages.mjs` names both,
   held by `page-contract-parity.test.mjs`. **A guide rename needs only the Firebase redirect.** The stubs that remain
@@ -70,9 +68,7 @@ paths:
 - Guide pages use **no inline `<script>` or `onclick` handlers** — Firebase Hosting CSP
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
   three of its own: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's
-  `guide-chips.js` — plus the app's `mirror-gate.js`, as every app page does (at the GitHub Pages mirror it
-  replaces the page with the "the app has moved" page: every device since 18 December 2026). The new design (Satin) is the guides' only design since v29.24: each draws the
-  app's masthead and its own door in its markup, and Satin's rules end `guide-shell.css`. The FIP guide alone
+  `guide-chips.js` — plus the app's `mirror-gate.js`, as every app page does (at the closed GitHub Pages mirror it sends every device to `moved.html`). Each draws the app's masthead and its own door in its markup, and Satin's rules end `guide-shell.css`. The FIP guide alone
   loads a fourth, the module `fip-guide.js`, AFTER `guide-chips.js`: its country finder (folding as the drawer's
   search does, with `foldWords` from `guide-search.js`), the opening of a country's
   `<details>` on a jump or deep link, and its print preparation. **Every guide has a chip bar and
@@ -301,7 +297,7 @@ estimated honestly; each row was checked against the code. The last column says 
 | 4 | `service-worker.js` | precache: `.html` + `.css` (+ `.js` if any) | enforced (#5) |
 | 5 | `sw-asset-check.test.mjs` | asset-list parity, and the `noindex` meta contract | — |
 | 6 | `generated-copies.test.mjs` · `csp-meta-parity.test.mjs` | the page's `<meta http-equiv="Content-Security-Policy">` is the header's, written by `npm run generate:copies` | enforced |
-| 7 | the page itself | `noindex` meta + `color-scheme: only light` meta; a chip bar; the three script tags — `guide-back.js`, `guide-print.js` (a module) and `guide-chips.js` — once each; and `#savePdfBtn.btn-print` | enforced (#5, `page-contract-parity.test.mjs`) |
+| 7 | the page itself | `noindex` meta + `color-scheme: light dark` meta; a chip bar; the three script tags — `guide-back.js`, `guide-print.js` (a module) and `guide-chips.js` — once each; and `#savePdfBtn.btn-print` | enforced (#5, `page-contract-parity.test.mjs`) |
 | 8 | `e2e/axe.spec.js` | accessibility scan (blocking gate) | enforced (reads `GUIDE_PAGES`) |
 | 9 | `e2e/csp.spec.js` | deployed-CSP proof | enforced (reads `GUIDE_PAGES`) |
 | 10 | `e2e/calendar-drawer-guides.spec.js` | each guide records its **own** open id, driven through the real drawer | remembered |

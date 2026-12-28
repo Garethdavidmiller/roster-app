@@ -66,8 +66,10 @@ only worth keeping if an unrun check looks different from a passed one.
       guides*; on the sign-in card, type four letters of a surname in the name picker's search.
       Results stay visible above the keyboard and nothing is autocorrected. In both the keyboard's
       Search key puts the keyboard away.
-- [ ] **The keyboard's ‹ › arrows** inside an open dialog (the picker's search over the sign-in card) keep focus inside the dialog. The DRAWER is not guarded yet — its own
-      trap catches Tab only — so note what the arrows do from its search box rather than failing it.
+- [ ] **The keyboard's ‹ › arrows** keep focus inside whatever is open: the picker's search over the sign-in card, and *Search
+      the app* in the drawer.
+- [ ] **VoiceOver, inside an open box** (the day panel, the drawer): swipe right past the last thing in it. The swipe never
+      reaches the page behind, and once it is closed the page can be swiped through again.
 - [ ] **Pay Calculator, no zoom:** Unusual deductions → *Any other payslip adjustment* — tapping the
       box does not zoom the page.
 - [ ] **Pay Calculator, keypad up:** focus the Rest Day Working hours (portrait and landscape). The
@@ -217,8 +219,8 @@ below a tab check. **Reinstall if the manifest changed this release**: a change 
 
 - [ ] **Every page loads past the splash**, and sign-in works as in A.
 - [ ] **Dark mode ON** in Samsung Internet's own settings (where it lives varies by version). Every
-      page tells the browser it is light-only — `<meta name="color-scheme" content="only light">`,
-      and the same in its CSS — which Chrome's own darkening honours. Confirm Samsung does: the
+      page tells the browser it looks after its own colours (`light dark` in its `<meta>`, `only light`
+      in its CSS), and Chrome's own darkening leaves it alone. Confirm Samsung's does: the
       shift badges, the day panel and the sign-in card keep their own colours. If Samsung repaints
       them anyway, write down which surfaces become hard to read — that is a finding, not a pass.
 - [ ] **Install from Samsung Internet** (its menu → *Add page to* → *Home screen*, or the install

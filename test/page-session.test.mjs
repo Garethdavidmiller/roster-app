@@ -840,12 +840,15 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByLink)', () 
         assert.deepEqual({ ...lastAsked }, asked);
     });
 
-    test('the drawer\'s links still ask', async () => {
+    test('the drawer\'s links still ask, and a ? panel\'s guide row', async () => {
         const fresh = await import('../page-session.js?drawer-link');
         fresh.askBeforeLeavingByLink(() => true);
-        assert.equal(tapOn({ href: './', zone: '.nav-panel' }).prevented, true);
-        await answered();
-        assert.deepEqual(log, ['confirm', 'follow:./']);
+        for (const zone of ['.nav-panel', '#tipsLightbox']) {
+            log.length = 0;
+            assert.equal(tapOn({ href: './', zone }).prevented, true, zone);
+            await answered();
+            assert.deepEqual(log, ['confirm', 'follow:./'], zone);
+        }
     });
 
     // Settings' "Move Your Pay Data →" stands on the page itself, and took a typed work email with it (27 Dec 2026).

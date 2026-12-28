@@ -87,7 +87,8 @@ test('ticking a day in the week opens the bulk bar — the tick is its first ste
 test('a tick that opens the bar brings its own day back onto the screen; one ticked with the bar already open moves nothing', () => {
     // The bar opens ABOVE the week: on a 1280 × 650 laptop the ticked day went 189px down, off the foot of the window.
     const { document, window } = page(1280), w = /** @type {any} */ (window);
-    w.requestAnimationFrame = (/** @type {() => void} */ f) => { f(); return 1; };
+    let frames = 0;
+    w.requestAnimationFrame = (/** @type {() => void} */ f) => { frames++; f(); return 1; };
     foldBulkBar(window);
     const row = document.createElement('div'), cb = document.createElement('input');
     row.className = 'day-row'; cb.type = 'checkbox'; cb.className = 'day-cb';
@@ -98,6 +99,7 @@ test('a tick that opens the bar brings its own day back onto the screen; one tic
     tick(true);
     assert.equal(asked.length, 1);
     assert.equal(asked[0].block, 'nearest', 'no further than it must');
+    assert.deepEqual([asked[0].behavior, frames], ['instant', 1], 'the days went on moving after the tick, under the next one');
     tick(false); tick(true);
     assert.equal(asked.length, 1, 'the bar was open already: nothing moved, so nothing is moved back');
 });

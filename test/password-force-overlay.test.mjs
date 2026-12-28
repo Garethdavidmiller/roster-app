@@ -44,8 +44,8 @@ mock.module('../firebase-client.js', { namedExports: {
 } });
 let authStatus = 'named';
 mock.module('../auth-state.js', { namedExports: { getAuthSnapshot: () => ({ status: authStatus }) } });
-let locks = 0, unlocks = 0;
-mock.module('../overlay.js', { namedExports: { lockBodyScroll: () => { locks++; }, unlockBodyScroll: () => { unlocks++; } } });
+let locks = 0, unlocks = 0, held = 0;
+mock.module('../overlay.js', { namedExports: { holdPageBehind: () => { held++; return () => { held--; }; }, lockBodyScroll: () => { locks++; }, unlockBodyScroll: () => { unlocks++; } } });
 
 const { store } = installMemoryStorage();
 const { initPasswordForce } = await import('../password-force.js');
@@ -76,7 +76,7 @@ beforeEach(() => {
     statusImpl = async () => ({}); statusReads = 0; statusAsked.length = 0;
     changeImpl = async () => ({ stamp: Promise.resolve(true) });
     changes.length = 0; reauths.length = 0; told.length = 0; filed.length = 0;
-    authStatus = 'named'; locks = 0; unlocks = 0;
+    authStatus = 'named'; locks = 0; unlocks = 0; held = 0;
     store.clear();
     store.set(MARKER, '1');   // a sign-in just happened
 });
@@ -130,6 +130,7 @@ test('it opens as a modal dialog over the page, hides the sign-in card from a sc
     assert.equal($('loginOverlay').getAttribute('aria-hidden'), 'true', 'the sign-in card behind was still read out');
     assert.equal($('pwfUsername').value, MEMBER, 'the password manager would file the new password under nobody');
     assert.equal(locks, 1);
+    assert.equal(held, 1, 'a screen reader could still read the page behind');
     assert.deepEqual(statusAsked, [{ member: MEMBER, opts: { refuseCached: true } }], 'the step was decided on somebody else\'s status, or on an offline copy');
 });
 
@@ -152,6 +153,7 @@ test('"Continue for now" closes it once: the card behind is given back, the scro
     assert.equal($('pwForceOverlay').classList.contains('visible'), false, 'the overlay stayed on screen');
     assert.equal($('loginOverlay').hasAttribute('aria-hidden'), false, 'the card behind stayed hidden from a screen reader');
     assert.equal(unlocks, 1, 'the depth-counted scroll lock was released twice — somebody else\'s lock with it');
+    assert.equal(held, 0, 'the page behind stayed out of reach with nothing over it');
     assert.equal(store.get(KNOWN), undefined, 'leaving stamped the member as having their own password');
 });
 

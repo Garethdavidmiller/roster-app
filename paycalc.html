@@ -22,7 +22,7 @@
     <link rel="modulepreload" href="./windows-emoji.js" fetchpriority="high">
     <!-- END GENERATED early start -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="color-scheme" content="only light">
+  <meta name="color-scheme" content="light dark">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
          firebase.json, and is the ONLY noindex signal the GitHub Pages mirror gets (it cannot serve
          headers). Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
@@ -238,9 +238,9 @@
   </header>
 
   <main>
-  <!-- THE PAGE'S HEAD (Satin): its tile, its name and what it is for, one line on a phone. The
-       sign-in says more (paycalc-role-card.js → PAYCALC_SIGN_IN_ABOUT). -->
-  <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="pay">💷</span><h2 class="sp-door-title">Pay Calculator</h2><div class="sp-door-line">Your take-home pay, from your&nbsp;hours.</div></div>
+  <!-- THE PAGE'S HEAD (Satin): its tile, its name, the ? for the whole page (owner, 28 Dec 2026) and what the page is for, one
+       line on a phone. The sign-in says more (paycalc-role-card.js → PAYCALC_SIGN_IN_ABOUT). -->
+  <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="pay">💷</span><h2 class="sp-door-title">Pay Calculator</h2><button type="button" class="btn-card-tips" data-card="page" aria-label="Help: Pay Calculator">?</button><div class="sp-door-line">Your take-home pay, from your&nbsp;hours.</div></div>
 
   <!-- A ROLE THIS CALCULATOR HAS NO CONFIRMED RATES FOR. With no grade stored the calculator falls back to CEA, so a
        Dispatcher or a manager would be handed a polished figure that is somebody else's. Shown INSTEAD of the
@@ -254,10 +254,10 @@
     <div class="login-about" id="unsupportedGradeAbout">
       <p class="field-eyebrow">What it does</p>
       <p class="login-about-line" id="unsupportedGradeWhat"></p>
-      <a class="login-about-link" href="./paycalc-guide.html">Read the Pay Calculator Guide →</a>
+      <a class="login-about-link" href="./paycalc-guide.html">Read the Pay Calculator Guide <span aria-hidden="true">→</span></a>
     </div>
     <p class="login-help" id="unsupportedGradeHelp">Everything else in the app works as normal.</p>
-    <a href="./" class="role-card-back">← Back to calendar</a>
+    <a href="./" class="role-card-back"><span aria-hidden="true">←</span> Back to calendar</a>
   </div>
 
   <!-- DESKTOP WORK COLUMN (columns 1–2): the notes that head the page, then Settings, the period band and Hours. A
@@ -475,8 +475,8 @@
          stylesheet writes "Back to this pay period" on it (paycalc-satin.css). -->
     <div class="sp-sub"><button type="button" class="nav-pill-today hidden" id="todayPeriodBtn" aria-label="Back to this pay period">📍</button></div>
     <div class="period-nav">
-      <button type="button" class="nav-pill" id="prevBtn">← Earlier</button>
-      <button type="button" class="nav-pill" id="nextBtn">Later →</button>
+      <button type="button" class="nav-pill" id="prevBtn"><span aria-hidden="true">←</span> Earlier</button>
+      <button type="button" class="nav-pill" id="nextBtn">Later <span aria-hidden="true">→</span></button>
     </div>
     <div class="period-meta">
       <div class="pm-range" id="pmRange">–</div>
@@ -792,7 +792,7 @@
     <div class="result-net">
       <div class="net-label" id="netLabel">💷 Estimated take-home pay</div>
       <div class="net-amount" id="netDisplay" aria-live="polite">£–</div>
-      <div class="net-period" id="netPeriod">Choose a payslip above</div>
+      <div class="net-period" id="netPeriod" aria-live="polite">Choose a payslip above</div>
       <!-- A payslip worked under a role with no confirmed rates (owner, 16 Nov 2026): the member is
            admitted by the role AT THE TIME, and THIS payslip says why it has no figure instead of
            one. Written on every calculate() run (renderUnpricedPayslip); body.payslip-unpriced
@@ -1142,7 +1142,7 @@
             <span class="pfx-sym">£</span>
             <input type="text" id="oldRate" aria-label="Old hourly rate" placeholder="Old" inputmode="decimal" autocomplete="off" enterkeyhint="done">
           </div>
-          <div class="rate-sep">→</div>
+          <div class="rate-sep" aria-hidden="true">→</div>
           <div class="pfx field-col">
             <span class="pfx-sym">£</span>
             <input type="text" id="newRateInput" aria-label="New hourly rate" placeholder="New" inputmode="decimal" autocomplete="off" enterkeyhint="done">
@@ -1157,7 +1157,7 @@
             <span class="pfx-sym">£</span>
             <input type="text" id="oldLondon" aria-label="Old London Allowance" placeholder="Old" inputmode="decimal" autocomplete="off" enterkeyhint="done">
           </div>
-          <div class="rate-sep">→</div>
+          <div class="rate-sep" aria-hidden="true">→</div>
           <div class="pfx field-col">
             <span class="pfx-sym">£</span>
             <input type="text" id="newLondon" aria-label="New London Allowance" placeholder="New" inputmode="decimal" autocomplete="off" enterkeyhint="done">
@@ -1221,7 +1221,7 @@
         <div class="decimal-conv-equals" aria-hidden="true">=</div>
         <div class="decimal-conv-field">
           <div class="field-eyebrow" id="decimalHrsResultLabel">Hours and minutes</div>
-          <div class="decimal-conv-result" id="decimalHrsResult" aria-live="polite" aria-labelledby="decimalHrsResultLabel">–</div>
+          <div class="decimal-conv-result" id="decimalHrsResult" role="status" aria-live="polite" aria-labelledby="decimalHrsResultLabel">–</div>
         </div>
       </div>
     </div>

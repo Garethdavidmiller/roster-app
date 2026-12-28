@@ -42,8 +42,8 @@ import { trackBackgroundWrite } from './claim-retry.js';
 import { runPasswordSave } from './own-password.js';
 import { isPasswordMigrated, PW_FORCE_ASK, validateNewPassword, MIN_PASSWORD_LENGTH, newPasswordProblemField, passwordChangeFailure, PASSWORD_UNCONFIRMED } from './auth-identity.js';
 import { getAuthSnapshot } from './auth-state.js';
-import { lockBodyScroll, unlockBodyScroll } from './overlay.js';
-import { markFault } from './status-text.js';
+import { lockBodyScroll, unlockBodyScroll, holdPageBehind } from './overlay.js';
+import { markFault, setArrowLabel } from './status-text.js';
 
 /**
  * "This device has seen the server say `<member>` has their own password": spares members who have moved on a read
@@ -114,7 +114,7 @@ function _mount() {
                 <div class="login-hint">Your surname, unless you’ve set your own since the admin last reset it.</div>
             </div>
             <div aria-live="polite"><div id="pwfError" class="login-error"></div></div>
-            <button type="button" id="pwfSave">Set password →</button>
+            <button type="button" id="pwfSave">Set password <span aria-hidden="true">→</span></button>
             </form>
             <button type="button" id="pwfEscape" class="pwf-escape" hidden>Continue for now</button>
         </div>`;
@@ -169,12 +169,14 @@ function _show(member, { askCurrent = false } = {}) {
         /** The new password no answer came back for (own-password.js). @type {{ next: string|null }} */
         const unanswered = { next: null };
         let closed   = false;
+        let letPageBack = () => {};
 
         function close() {
             if (closed) return;                 // lockBodyScroll is depth-counted — unlock exactly once
             closed = true;
             loginOverlay?.removeAttribute('aria-hidden');
             overlay.classList.remove('visible');
+            letPageBack();
             unlockBodyScroll();
             resolve();
         }
@@ -268,7 +270,7 @@ function _show(member, { askCurrent = false } = {}) {
                 // re-authenticate with a password already replaced. onIndeterminate owns the button.
                 if (!_indeterminate) {
                     saveBtn.disabled = false;
-                    saveBtn.textContent = 'Set password →';
+                    setArrowLabel(saveBtn, 'Set password →');
                     holdFields(false);
                 }
                 // Only where the member left it: a field they have moved to keeps them.
@@ -320,7 +322,7 @@ function _show(member, { askCurrent = false } = {}) {
                 // It answered, so a retry is safe, and they get the real reason.
                 _indeterminate = false;
                 saveBtn.disabled = false;
-                saveBtn.textContent = 'Set password →';
+                setArrowLabel(saveBtn, 'Set password →');
                 holdFields(false);
                 setError(passwordChangeFailure(late.error?.code ?? '', true).message);
             });
@@ -343,6 +345,7 @@ function _show(member, { askCurrent = false } = {}) {
 
         lockBodyScroll();
         overlay.classList.add('visible');
+        letPageBack = holdPageBehind(overlay);
         // Focus SYNCHRONOUSLY: a deferring timer would yank focus back to the first input mid-typing.
         if (!overlay.contains(document.activeElement)) newEl.focus();
     }));

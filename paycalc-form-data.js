@@ -164,6 +164,12 @@ export function planSettingWrite({ diskRaw, baseRaw, formNow, fields }) {
     return { write, base: settingFieldsWrite(baseRaw, formNow, fields) ?? baseRaw };
 }
 
+/** The peer-training days. It is a line that SPEAKS when it is written, so only a new count is. @param {string} days */
+function showPeerDays(days) {
+    const el = document.getElementById('peerVal');
+    if (el && el.textContent !== days) el.textContent = days;
+}
+
 /**
  * Write a saved period back into the form. The caller clears the roster-suggested highlighting FIRST
  * (`clearRosterSuggestedAll()`; importing it here would drag in a large module graph).
@@ -188,7 +194,7 @@ export function writeFormData(d, { only } = {}) {
     set('rdwH', d.rdwH || ''); set('rdwM', mins(d.rdwM));
     set('sunH', d.sunH || ''); set('sunM', mins(d.sunM));
     set('boxH', d.boxH || ''); set('boxM', mins(d.boxM));
-    if (want('peer')) /** @type {HTMLElement} */ (document.getElementById('peerVal')).textContent = d.peer || 0;
+    if (want('peer')) showPeerDays(String(d.peer || 0));
     if (want('slSkip')) /** @type {HTMLInputElement} */ (document.getElementById('slSkipCheck')).checked = d.slSkip || false;
     const _noSpecial = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));
     if (_noSpecial && want('noSpecialHours')) _noSpecial.checked = !!d.noSpecialHours;

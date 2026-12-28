@@ -104,7 +104,7 @@
     .banner-text { display: block; }
     /* Opt-in row: the checkbox that adds the lump/premium to this payslip's take-home. */
     .banner-optin {
-      display: flex; align-items: flex-start; gap: 8px; margin-top: 8px;
+      display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; min-height: 24px;
       font-weight: 600; cursor: pointer;
     }
     /* The opt-in tick is green because the banner is — recoloured through the recipe's token,

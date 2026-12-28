@@ -315,7 +315,8 @@ describe('Enable is answered, not just acted on', () => {
             'the failure line is in the markup, hidden until it is needed');
         // A route written with ordinary spaces needs .nav-path; one held by &nbsp; (the notices') is unbreakable already.
         assert.match(FAILED_LINE, /☰ then ⚙️ Settings/);
-        const routes = [...HTML.matchAll(/☰(?: →| then)/g)].map(m => m.index ?? 0);
+        // (The sign has a spoken name, so its route starts at the span that gives it one.)
+        const routes = [...HTML.matchAll(/(?:<span role="img" aria-label="Menu">)?☰(?:<\/span>)?(?: →| then)/g)].map(m => m.index ?? 0);
         assert.ok(routes.length >= 2, 'the strip\'s two routes, at least');
         for (const at of routes) {
             assert.match(HTML.slice(Math.max(0, at - 40), at), /class="nav-path">$/,

@@ -782,7 +782,7 @@ describe('createLightbox — focus that lands outside the open overlay is pulled
     /** A node in a little tree: `contains` walks `parent`, and `focus()` behaves like a browser's. */
     function node(parent = null, tagName = 'DIV') {
         const n = makeEl({ tagName });
-        Object.assign(n, { nodeType: 1, isConnected: true, parent, offsetParent: {} });
+        Object.assign(n, { nodeType: 1, isConnected: true, parent, offsetParent: {}, getClientRects: () => [] });
         n.contains = (other) => { for (let x = other; x; x = x.parent) if (x === n) return true; return false; };
         n.focus = () => {
             global.document.activeElement = n;

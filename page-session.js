@@ -102,8 +102,8 @@ export function warnOnUnload(isDirty) {
     });
 }
 
-/** Where the app draws links that leave the page: the drawer, every page's About panel, and the page itself. */
-const LEAVING_ZONES = ['.nav-panel', '#iconLightbox', 'main'];
+/** Where the app draws links that leave the page: the drawer, every page's About and ? panels, and the page itself. */
+const LEAVING_ZONES = ['.nav-panel', '#iconLightbox', '#tipsLightbox', 'main'];
 
 /**
  * Does following this link take the member off the page? Not a fragment, not mail, not a download, and not a `_blank` link.

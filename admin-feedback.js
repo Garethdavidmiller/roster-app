@@ -39,6 +39,7 @@ export function createFeedback({ doc, line, onHide }) {
      */
     function showSuccess(msg, lines, { nothing = false } = {}) {
         holdLine();
+        line.setAttribute('aria-live', 'off');   // the foot says the same words, and has the Undo: heard once
         const said = nothing ? msg : '✓ ' + msg;
         line.className = `feedback ${nothing ? 'note' : 'success'}`;
         setStatus(line, said);
@@ -113,6 +114,7 @@ export function createFeedback({ doc, line, onHide }) {
     /** Shows an error message in the week editor feedback area.  @param {string} msg */
     function showError(msg) {
         holdLine();
+        line.setAttribute('aria-live', 'polite');
         line.className = 'feedback error';
         setStatus(line, '⚠ ' + msg);
         offerReload(line);

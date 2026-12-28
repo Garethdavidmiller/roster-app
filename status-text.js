@@ -19,7 +19,8 @@
  * `status-glyph-parity.test.mjs` for the call sites.
  *
  * BUTTONS ARE OUT OF SCOPE. `✓ Resolve` on a button is a stable LABEL: the glyph is part of its accessible name,
- * announced once on focus.
+ * announced once on focus. The one thing taken out of a button's or a link's name is the ARROW that only points the way
+ * ("Sign in →"), which is read out as "right arrow": `setArrowLabel`, and an `aria-hidden` span in markup.
  *
  * ── AND WHEN A LINE IS HEARD AT ALL: `speakAfterMount` ──
  * A live region announces what CHANGES while it is in the accessibility tree, and the tree catches up between tasks,
@@ -147,4 +148,18 @@ export function markFault(boxes, messageId, at = null) {
         else box.removeAttribute('aria-invalid');
         if (help.length) box.setAttribute('aria-describedby', help.join(' ')); else box.removeAttribute('aria-describedby');
     }
+}
+
+/**
+ * A control's words with the arrow that points on or back: "Sign in →" is drawn, "Sign in" is what it is called.
+ * @param {Element} el @param {string} drawn the words as they are drawn, arrow and all
+ */
+export function setArrowLabel(el, drawn) {
+    el.replaceChildren(...drawn.split(/([←→])/).filter(Boolean).map(part => {
+        if (!/[←→]/.test(part)) return part;
+        const arrow = el.ownerDocument.createElement('span');
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = part;
+        return arrow;
+    }));
 }

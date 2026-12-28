@@ -5,12 +5,15 @@
  * is tips-render.js's.
  *
  * Content shape (keyed by the data-card attribute on each .btn-card-tips):
- *   { title, icon?, sections: [{ heading?, adminOnly?, staffOnly?,
+ *   { title, icon?, guide?: { href, label }, sections: [{ heading?, adminOnly?, staffOnly?,
  *       items: [{ icon, html, kind?, adminOnly?, staffOnly? }] }] }
  * With no getIsAdmin the reader is treated as staff: adminOnly items are hidden and staffOnly items shown.
  *
  * THE HEAD IS THE CARD'S OWN: the emoji of the card the `?` stands on, read from its heading, on the page's tile, so the
  * panel is seen to belong to it. `icon` is for a `?` that stands on no card (Team View, the Links Selector).
+ *
+ * `guide` ENDS THE PANEL WITH THE WAY TO THE WHOLE STORY, a guide page of the app's own: a row that leads on, wearing the
+ * panel's own tile. It is a link out of a lightbox, so it leaves through `followLinkOutOf` (overlay-history.js says why).
  *
  * THE GLOSSARY OPENS IN THE SAME PANEL. "Glossary" (glossary.js) is one more set of tips, keyed `GLOSSARY_KEY`: a panel
  * whose text uses one of its words ends with a "What these words mean" button that redraws THIS panel as the glossary,
@@ -22,7 +25,7 @@
  * @module tips-lightbox
  */
 
-import { createLightbox } from './overlay.js';
+import { createLightbox, followLinkOutOf } from './overlay.js';
 import { GLOSSARY, GLOSSARY_GROUPS, GLOSSARY_TITLE, glossaryLabel, mentionsGlossaryTerm, findInGlossary } from './glossary.js';
 import { tipsHtml } from './tips-render.js';
 import { escapeHtml } from './html-utils.js';
@@ -43,6 +46,10 @@ function glossarySections(typed = '') {
     const { named, mentioned } = findInGlossary(typed);
     return [{ items: named.map(wordAsTip) }, { heading: named.length ? 'Also mentioned in' : 'Mentioned in', items: mentioned.map(wordAsTip) }];
 }
+
+/** A row that leads on, at a panel's foot. @param {string} tag its element and attributes @param {string} tile @param {string} words
+ *  @param {string} [page] the page it opens, whose colour its tile wears (`.sp-ptile`) */
+const onward = (tag, tile, words, page) => `<${tag} class="tips-lb-onward"><span class="tips-lb-icon${page ? ` sp-ptile" data-page="${page}` : ''}" aria-hidden="true">${tile}</span><span>${words}</span><span class="tips-lb-go" aria-hidden="true">›</span></${tag.split(' ')[0]}>`;
 
 const GLOSSARY_TIPS = Object.freeze({ title: GLOSSARY_TITLE, icon: '📖', sections: glossarySections() });
 
@@ -132,8 +139,9 @@ export function initTipsLightbox(cardTips, { getIsAdmin, trigger = { selector: '
         }
         content?.classList.toggle('tips-lb--glossary', glossary);
         const html = tipsHtml(tips.sections, !!getIsAdmin?.());
-        /** @type {HTMLElement} */ (bodyEl).innerHTML = html + (!glossary && mentionsGlossaryTerm(html)
-            ? '<button type="button" class="tips-lb-glossary" data-glossary><span class="tips-lb-icon" aria-hidden="true">📖</span><span class="tips-lb-glossary-words">What these words mean</span><span class="tips-lb-go" aria-hidden="true">›</span></button>' : '');
+        /** @type {HTMLElement} */ (bodyEl).innerHTML = html
+            + (tips.guide ? onward(`a href="${escapeHtml(tips.guide.href)}"`, tile.textContent ?? '', escapeHtml(tips.guide.label), tile.dataset.page) : '')
+            + (!glossary && mentionsGlossaryTerm(html) ? onward('button type="button" data-glossary', '📖', 'What these words mean') : '');
         return true;
     }
 
@@ -148,6 +156,7 @@ export function initTipsLightbox(cardTips, { getIsAdmin, trigger = { selector: '
     }
 
     bodyEl.addEventListener('click', e => {
+        if (followLinkOutOf(lightbox, e)) return;
         if (!/** @type {Element} */ (e.target).closest?.('[data-glossary]')) return;
         openTips(GLOSSARY_KEY, { key: shown, title: titleEl.textContent ?? '', at: content?.scrollTop ?? 0 });
         /** @type {HTMLElement|null} */ (closeBtn)?.focus();

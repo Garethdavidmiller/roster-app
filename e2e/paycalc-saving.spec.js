@@ -211,16 +211,18 @@ test('paycalc: "Entries saved" appears only for a write that read back, and the 
     await expect(page.locator('#satH'), 'the typed figure is kept on screen').toHaveValue('7');
     expect((await stored(page)).satH, 'storage still holds the old figure').toBe(3);
 
-    // It is on this screen only, so every way off the page asks: the way back to the Calendar, a link, the menu's Sign out.
+    // It is on this screen only, so every way off the page asks: the way back to the Calendar, a link, the page's own ? panel, the menu's Sign out.
     const ask = page.locator('.dialog-overlay').last();
     // The logo on a phone; beside the rail it is not drawn, and the menu's own Calendar row is the way back.
     const home = () => page.locator('#appIcon, #navPanel a[href="./index.html"], #navPanel a[href="./"]').filter({ visible: true }).first().click();
     for (const leave of [home, () => page.locator('main a[href="./paycalc-guide.html"]').last().click(),
+        async () => { await page.locator('.btn-card-tips[data-card="page"]').click(); await page.locator('#tipsLbBody a').click(); },
         async () => { await openMenu(page); await page.locator('#navSignOutBtn').click(); }]) {
         await leave();
         await expect(ask).toContainText(/without saving\?/);
         await ask.locator('.dialog-btn-cancel').click();
         await expect(page.locator('.dialog-overlay')).toHaveCount(0);
+        if (await page.locator('#tipsLightbox.open').count()) await page.keyboard.press('Escape');   // staying is staying in the ? panel
     }
     await expect(page.locator('#satH')).toHaveValue('7');
 

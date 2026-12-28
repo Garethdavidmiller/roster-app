@@ -83,6 +83,23 @@ test('Calendar: "leave" opens the leave panel here, and from another page; "team
     await expect.poll(() => page.evaluate(() => location.hash), 'a reload would open the panel again').toBe('');
 });
 
+test('on a computer, beside the page: a result chosen here gives the menu its own rows back, and the keyboard is not lost', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedMemberSession(page);
+    await page.goto('/');
+    const box = page.locator('#navGuideSearchInput'), admin = page.locator('#navPanel .nav-panel-body > :not(#navGuideSearchZone) .nav-panel-pill--admin');
+    for (const [q, card, shown] of [['annual leave', 'leave', '#alLightbox.open'], ['team view', 'team', '.team-table, .team-view-table, [data-place-shown="team"]']]) {
+        await box.fill(q);
+        await expect(admin, 'the results never stood in for the menu').toBeHidden();
+        await link(page, card).click();
+        await expect(page.locator(shown).first()).toBeVisible();
+        await expect(box).toHaveValue('');
+        await expect(admin).toBeVisible();
+        if (card === 'leave') { await page.keyboard.press('Escape'); await expect(page.locator('#alLightbox.open')).toHaveCount(0); }
+        await expect(box, 'the keyboard went nowhere').toBeFocused();
+    }
+});
+
 test('Pay: a card low on the page comes to the top of the screen, though the page is short until it opens', async ({ page }) => {
     await seedMemberSession(page);
     await page.setViewportSize({ width: 360, height: 780 });

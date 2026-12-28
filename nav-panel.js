@@ -41,7 +41,7 @@ import { releaseDevicePush } from './notif.js';
 import { getLatestCircular, getLatestNewsletter, getLatestHuddle } from './firebase-client.js';
 import { newsletterInMenu, DOC_DATES_CHANGED } from './newsletter-recency.js';
 import { docDateLabel, huddleOpensAsFile } from './doc-dates.js';
-import { lockBodyScroll, unlockBodyScroll, pushEntry, suppressNextPop, registerPopInterceptor, whenHistorySettled, watchScrollFade, isPlainClick, confirmDialog, openPlaceHere } from './overlay.js';
+import { lockBodyScroll, unlockBodyScroll, holdPageBehind, letGoOfTheGone, pushEntry, suppressNextPop, registerPopInterceptor, whenHistorySettled, watchScrollFade, isPlainClick, confirmDialog, openPlaceHere } from './overlay.js';
 import { recordOpen } from './usage-reporter.js';
 import { injectNavPanel } from './nav-panel-markup.js';
 import { createDrawerLightboxes, FOCUS_DELAY_MS } from './nav-drawer-lightboxes.js';
@@ -115,6 +115,7 @@ export function resetNavPanel() {
     _stopBodyFade(); _stopBodyFade = () => {};
     ['navPanel', 'navPanelOverlay', 'navInfoLightbox', 'navNoticesLightbox']
         .forEach(id => document.getElementById(id)?.remove());
+    letGoOfTheGone();   // one of them may have been open
     const burger = document.getElementById('navMenuBtn');
     if (burger) {
         // Clone-replace drops every listener; removing the guard attribute lets the next initNavPanel run.
@@ -181,6 +182,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     if (!panel || !overlay) return;
     if (isNavRail()) setNavRail(true);   // a rebuilt drawer is written closed
 
+    let letPageBack = () => {};
     function openPanel() {
         if (_panelOpen) return;   // ONCE: two taps on a busy page locked the scroll twice, and one close left it locked
         _panelOpen = true;
@@ -190,6 +192,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         panel.classList.add('open');
         burger.setAttribute('aria-expanded', 'true');
         lockBodyScroll();
+        letPageBack = holdPageBehind(panel, overlay);
         if (!_historyPushed) _pushDrawerEntry();
         _stopBodyFade(); _stopBodyFade = watchScrollFade(/** @type {HTMLElement|null} */ (panel.querySelector('.nav-panel-body')));
         _refreshLiveRows();
@@ -207,6 +210,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
 
     // Shared closed-state DOM mutations. Focus inside the panel moves OUT first, so aria-hidden never lands on it.
     function _applyClosedState() {
+        letPageBack();
         if (panel.contains?.(document.activeElement)) burger.focus();
         _panelOpen = false;
         _stopBodyFade(); _stopBodyFade = () => {};
@@ -219,6 +223,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
 
     // Close via ✕, overlay tap, Escape or a swipe. Pops the entry we pushed.
     function closePanel() {
+        letPageBack();           // before the focus: the burger is behind the menu
         burger.focus();          // move focus out before aria-hidden (a11y)
         _applyClosedState();
         unlockBodyScroll();
@@ -233,6 +238,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     // From popstate: history.back() has already happened.
     function closePanelFromBack() {
         _historyPushed = false;
+        letPageBack();
         burger.focus();
         _applyClosedState();
         unlockBodyScroll();

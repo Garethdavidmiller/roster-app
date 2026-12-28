@@ -140,7 +140,14 @@ export function initNavSearch({ guides, gates, currentPage, openHere }) {
         } else {
             // A card of THIS page is a bare fragment: nothing is left, so nothing unsaved is asked about (page-session.js).
             /** @type {HTMLAnchorElement} */ (row).href = p.here ? `#${card}` : href;
-            if (p.here) row.addEventListener('click', e => { if (!isPlainClick(e)) return; e.preventDefault(); e.stopPropagation(); openHere(card ?? ''); });
+            if (p.here) row.addEventListener('click', e => {
+                if (!isPlainClick(e)) return;
+                e.preventDefault(); e.stopPropagation();
+                // Beside the page the menu does not shut, so it is put back here, or its own rows stay hidden behind the search. The box
+                // takes the keyboard first: the row goes, and a pop-up this opens hands the keyboard back to what had it.
+                if (!panel?.classList.contains('open')) { box.focus({ preventScroll: true }); clear(); }
+                openHere(card ?? '');
+            });
         }
         li.append(row);
         return li;
