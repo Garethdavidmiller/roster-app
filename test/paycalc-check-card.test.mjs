@@ -127,6 +127,17 @@ describe('an earlier payslip was short: this one is asked whether it was put rig
         press('[data-do="some"]');
         assert.equal(kept(), 'hours 2026-12-18/rdw:180', '11h, 8 of them its own');
     });
+    test('“It’s not there”, and then 3h of it is: counted as that payslip’s, never a mystery on this one', () => {
+        press('[data-do="neither"]'); press('[data-do="notthere"]'); hoursKind(); walkTo('rdw'); press(now(DIFF)); type('11');
+        assert.match(el('#payCheckWhich').textContent, /Is the extra 3h from your 18.December payslip\?/);
+        press('[data-do="some"]');
+        assert.equal(kept(), 'hours 2026-12-18/rdw:180'); assert.match(el('#payCheckBody').textContent, /Only 3h of the missing Rest Day Working is counted now/);
+        walkTo('rdw'); press('[data-open="rdw"]');
+    });
+    test('…or all of it', () => {
+        press('[data-do="neither"]'); press('[data-do="notthere"]'); hoursKind(); walkTo('rdw'); press(now(DIFF)); type('16'); press('[data-do="some"]');
+        assert.equal(kept(), 'hours 2026-12-18/rdw:480'); assert.match(el('#payCheckBody').textContent, /All 8h of the missing Rest Day Working is counted now/);
+    });
     test('a line short of this payslip’s own too: none of the late ones are there', () => {
         press('[data-do="neither"]'); press('[data-do="there"]'); hoursKind(); walkTo('rdw'); press(now(DIFF)); type('6');
         press('[data-do="mine"]');

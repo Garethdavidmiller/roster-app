@@ -167,6 +167,19 @@ test('paycalc: December put right by hand, or cleared, takes January’s answer 
     await expect(check(page)).not.toContainText('put right');
 });
 
+test('paycalc: “It’s not there”, and then 5h of it is — asked whether it is December’s, counted as that, and the note never calls it a mystery', async ({ page }) => {
+    const { stored, net } = await openJanuary(page, { own: { satH: 8, rdwH: 0 } }), own = await net();
+    await walkCheck(page, 'neither notthere D');
+    while (!await page.locator('#payCheck [data-extra="rdw"]').count()) await walkCheck(page, 'S');
+    await walkCheck(page, '+rdw =5');
+    await expect(check(page).locator('.pck-which')).toContainText(/Is the extra 5h from your 18\sDecember payslip\? It was short of 8h\./);
+    await walkCheck(page, 'some S');
+    expect((await stored(60)), 'the page’s own hours are as they were').toMatchObject({ rdwH: 0, askAbout: 'hours 2026-12-18/rdw:300' });
+    expect(await net()).toBe(own);
+    await expect(page.locator('#payCheckNote')).toContainText('and I worked 8h of Rest Day Working (Thu 3 Dec), so 3h is still missing.');
+    await expect(page.locator('#payCheckNote')).not.toContainText('no Rest Day Working');
+});
+
 test('paycalc: with no Year to Date figures the two figures are the pay before tax’s, and the end is that much of a match', async ({ page }) => {
     await openJanuary(page, { ytd: {} });
     await openCheck(page);

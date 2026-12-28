@@ -262,7 +262,7 @@ button.pck-row { cursor: pointer; }
 /* A missing line's button is white on its tile, so its edge and its words carry the hue. */
 .pay-check .pck-chips .btn-small:not([data-line="else"]) { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
 .pck-chips { display: flex; flex-wrap: wrap; gap: 12px 8px; }
-.pay-check .pck-chips + p.pck-hint { margin-top: 12px; }
+.pay-check .pck-chips + p.pck-hint, .pay-check .pck-chips + .field-eyebrow, .pay-check .pck-acts + p { margin-top: 14px; }
 .pck-tile h3 + .field-eyebrow { margin-top: 8px; }
 .pck-weeks, .pay-check p.pck-note { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-label); }
 .pck-weeks b { display: block; margin-bottom: 2px; color: var(--text-mid); font-weight: 600; }

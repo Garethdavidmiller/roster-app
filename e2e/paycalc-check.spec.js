@@ -542,6 +542,22 @@ test('paycalc: a payslip with no Hours column is asked about in its own words, a
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
+test('paycalc: a bank holiday missed on the page makes Basic Pay different first — it says to start with the bank holiday, and that settles both', async ({ page }) => {
+    await openInvented(page, { name: 'C. Checkexample', clock: '2027-01-16T09:00:00Z', payday: '2027-01-15', seed: { p60: savedHours({ rdwH: 0 }), hpp_actual_2025_26: '240.00', hpp_inc_2025_26: '1', ...YTD_15_JAN } });
+    const net = async () => poundsOf(await page.locator('#netDisplay').textContent());
+    await page.locator('#bhH').fill('8');
+    const right = await net();
+    await page.locator('#bhH').fill('0');
+    await walkCheck(page, 'DDD');
+    await expect(check(page).locator('.pck-help')).toContainText('Rostered Saturday and bank holiday hours come out of Basic Pay. If one of those lines is different too, start there:');
+    await page.locator('#payCheck .pck-help [data-extra="bh"]').click();
+    await expect(page.locator('#payCheck .pck-line--now[data-line="bh"]'), 'straight to it').toHaveCount(1);
+    await walkCheck(page, '=8 theirs S');
+    await expect(check(page).locator('.pck-tile--ok')).toContainText('Bank Holiday Rostered was the difference. It’s now 8h.');
+    expect(await net()).toBe(right);
+    await expect(page.locator('#otherAdj'), 'and Basic Pay was never patched on the way').toHaveValue(/^0?$/);
+});
+
 test('paycalc: Basic Pay off by an amount is shown as the payslip’s, in the one adjustment; cleared, the check starts again', async ({ page }) => {
     const { net, stored } = await open(page);
     const basic = await (async () => { await walkCheck(page, 'DD'); return checkFigure(page, 'Basic Pay'); })();

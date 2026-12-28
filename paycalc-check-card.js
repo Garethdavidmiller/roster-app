@@ -174,7 +174,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     const code = draft.toUpperCase().replace(/\s+/g, ''), hours = !!lineOf(k)?.hours;
     // A slipped decimal point ("1683" for 16.83) reads as a number nobody works in four weeks: said at once.
     const unread = k !== 'tax' && draft.trim() !== '' && (v === null ? left : hours && v >= TOO_MANY_HOURS);
-    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing)) : check.missing ? missingWhich(k, v) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k) + lateMins(k), late: lateMins(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain' });
+    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing)) : check.missing ? missingWhich(k, v) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k) + lateMins(k), late: lateMins(k), owing: owedOf(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain' });
     if (unread) boxOf('payCheckIn').setAttribute('aria-invalid', 'true'); else boxOf('payCheckIn').removeAttribute('aria-invalid');
     // Against what was last drawn: the browser writes the element's own markup back differently, and every read would redraw.
     if (html !== drawnWhich) at.innerHTML = drawnWhich = html;
@@ -303,8 +303,8 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     notthere() { looked(false); },
     /** Some of an earlier payslip's hours are on this one's line, or none. */
     some(v) {
-      const k = asked(), found = (minsOf(v) ?? 0) - ownMins(k);
-      change({ told: `${found ? `Only ${fmtHrsMins(Math.abs(found) / 60)}` : 'None'} of the ${owedOf(k)[0]?.mins < 0 ? 'extra' : 'missing'} ${HOURS_LABELS[k]} is counted now`, undo() {},
+      const k = asked(), found = (minsOf(v) ?? 0) - ownMins(k), due = owedOf(k).reduce((n, o) => n + o.mins, 0), much = fmtHrsMins(Math.abs(found) / 60);
+      change({ told: `${found === due ? `All ${much}` : found ? `Only ${much}` : 'None'} of the ${due < 0 ? 'extra' : 'missing'} ${HOURS_LABELS[k]} is counted now`, undo() {},
         write() { delete check.slip[k]; Object.assign(check.late, shareOut(owedOf(k), found)); answer(k, 'same'); } });
     },
     /** That payslip was right, so its page's hours were not: they are put right there. A premium is a figure to copy, so that is done on its own page. */

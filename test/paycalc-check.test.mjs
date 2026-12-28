@@ -272,6 +272,15 @@ describe('what the check says', () => {
         assert.match(missing(true), /This page says no student loan was taken this time\. It was taken Puts it back/);
         assert.match(missing(false), /Check your plan in Your Settings/);
     });
+    test('Basic Pay different: a Saturday or a bank holiday comes out of it, so it says to start there, by the payslip’s own names; once those are the same it does not', () => {
+        const chips = (/** @type {string} */ html) => [...html.matchAll(/data-line="(\w+)" data-(open|extra)="\1">([^<]+)</g)].map(m => `${m[2]} ${m[1]} ${m[3]}`);
+        const at = (/** @type {boolean} */ hasBh, /** @type {('same'|'diff')[]} */ ...said) => { const check = Object.assign(newCheck(), { open: 'basic' }), f = figures(); return checkHtml(sayOn({ hasBh }, check, f, 'diff', 'diff', ...said), facts({ mine: f }), check); };
+        assert.match(words(at(true, 'diff')), /Rostered Saturday and bank holiday hours come out of Basic Pay\. If one of those lines is different too, start there: Basic Pay at the higher rate Bank Holiday Rostered 1\.25 Basic Pay on your payslip/);
+        assert.deepEqual(chips(at(true, 'diff')).slice(0, 2), ['open sat Basic Pay at the higher rate', 'extra bh Bank Holiday Rostered 1.25']);
+        assert.match(words(at(false, 'diff')), /Rostered Saturday hours come out of Basic Pay\. If that line is different too, start there: Basic Pay at the higher rate Basic Pay on your payslip/, 'no bank holiday in this payslip’s weeks');
+        const check = newCheck(), f = figures(); sayOn({}, check, f, 'diff', 'diff', 'diff'); check.said.sat = { said: 'same', fig: f.money.sat };
+        assert.doesNotMatch(words(checkHtml(view(f, check), facts({ mine: f }), check)), /come out of Basic Pay/, 'the Saturdays are the same, so they are not the reason');
+    });
     test('the question in hand is no button: it has nothing to fold back to', () => {
         const html = walk(['diff', 'diff']);
         assert.doesNotMatch(html, /data-open="basic"/);
@@ -418,6 +427,16 @@ describe('whichHtml — what the typed figure can do', () => {
         assert.match(at('ot', 6.5), /That’s the same as this page\. If the money is only pence out, that’s rounding\. If it’s more, it’s the rate: .* Count it as the same Open Your Settings/);
         assert.match(at('sun', 7.25), /the same/);
         for (const v of [null, -1]) assert.equal(at('ot', v), '');
+    });
+    test('more than this page, with an earlier payslip short of it: “It’s not there” was said of 8h and 5h of it came, so that is asked first', () => {
+        const due = (/** @type {number} */ mins, o = {}) => /** @type {any} */ ({ id: 'x', num: 59, payslip: '18 December', cat: 'ot', mins, ...o });
+        const typed = (/** @type {number} */ v, /** @type {any[]} */ owing, late = 0) => at('ot', v, '', true, { owing, late, mine: 390 + late });   // 6h 30m of its own
+        assert.match(typed(11.5, [due(480)]), /^Is the extra 5h from your 18 December payslip\? It was short of 8h\. Yes, count it 5h of the 8h If not, which is right\? .* Payslip: 11h 30m .* Mine: 6h 30m/);
+        assert.match(typed(14.5, [due(480)]), /^Is the extra 8h from your 18 December payslip\? .* Yes, count it All of it /);
+        assert.match(typed(14.5, [due(480), due(240)]), /^Is the extra 8h from your earlier payslips\? They were short of 12h\. Yes, count it 8h of the 12h /);
+        assert.match(typed(4.5, [due(-480)]), /^Is that 2h less from your 18 December payslip\? It paid you for an extra 8h\. Yes, count it 2h of the 8h /);
+        for (const [v, owing] of /** @type {[number, any[]][]} */ ([[15, [due(480)]], [5, [due(480)]], [8, [due(-480)]], [8, []]])) assert.match(typed(v, owing), /^Which is right\?/, `${v}: more than it was short of, or the other way`);
+        assert.match(typed(11.5, [due(480)], 180), /^Is the extra 5h/, 'and with 3h of it counted already');
     });
     test('a line already kept against the payslip, typed again: “Mine” is still the member’s own, never what the payslip was said to show', () => {
         const again = (/** @type {number} */ v) => at('ot', v, '', true, { mine: 480 });   // 6h 30m said to be the payslip's; 8h their own
