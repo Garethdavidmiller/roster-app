@@ -6,7 +6,7 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '31.60';
+const APP_VERSION = '31.63';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: assets, notification icons and URLs resolve against
@@ -279,11 +279,13 @@ const APP_FILES = [
     'nav-destinations.js',
     'nav-drawer-lightboxes.js',
     'nav-guide-fold.js',
-    'nav-guide-search.js',
     'nav-latest-doc.js',
     'nav-panel-markup.js',
     'nav-panel.js',
+    'nav-places.js',
     'nav-rail.js',
+    'nav-search-match.js',
+    'nav-search.js',
     'newlink-app.js',
     'newlink-boot.js',
     'newlink-config.js',
@@ -445,6 +447,7 @@ const APP_FILES = [
     'sw-register.js',
     'team-overlap.js',
     'tips-lightbox.js',
+    'tips-render.js',
     'travel-sheet.js',
     'two-tap.js',
     'typed-since.js',

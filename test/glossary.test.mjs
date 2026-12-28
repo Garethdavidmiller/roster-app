@@ -10,7 +10,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { GLOSSARY, GLOSSARY_GROUPS, GLOSSARY_TITLE, glossaryLabel, mentionsGlossaryTerm } from '../glossary.js';
+import { GLOSSARY, GLOSSARY_GROUPS, GLOSSARY_TITLE, findInGlossary, glossaryLabel, mentionsGlossaryTerm } from '../glossary.js';
 
 describe('the words', () => {
     test('the words, each once, under their headings, in the order a newcomer meets them', () => {
@@ -91,6 +91,28 @@ describe('the words', () => {
 
     test('the panel title has no emoji: it is the dialog\'s name, read out', () => {
         assert.doesNotMatch(GLOSSARY_TITLE, /\p{Extended_Pictographic}/u);
+    });
+});
+
+describe('findInGlossary — the search box', () => {
+    const found = (/** @type {string} */ typed) => { const { named, mentioned } = findInGlossary(typed); return [named.map(e => e.term), mentioned.map(e => e.term)]; };
+    test('the word itself first, short form or long, in any case; then the entries that speak of it', () => {
+        const [named, mentioned] = found('Annual Lea');
+        assert.equal(named[0], 'AL');
+        assert.ok(!mentioned.includes('AL'), 'never listed twice');
+        assert.deepEqual(found('rdw')[0], ['RDW']);
+        assert.ok(found('leave')[1].length > 0, 'premise: other entries speak of leave');
+    });
+    test('a word begins what it finds: "rest" is not found inside another word, and both words typed must be there', () => {
+        assert.deepEqual(found('dw'), [[], []]);
+        assert.deepEqual(found('annual zebra'), [[], []]);
+    });
+    test('nothing typed, or nothing but marks, finds nothing', () => {
+        for (const typed of ['', '  ', '—?']) assert.deepEqual(found(typed), [[], []], JSON.stringify(typed));
+    });
+    test('the words a colleague might type for an absence find it, and none of them is ever shown', () => {
+        for (const typed of ['sick', 'Ill', 'unwell']) assert.deepEqual(found(typed)[0], ['Absent'], typed);
+        for (const e of GLOSSARY.filter(e => e.also)) assert.doesNotMatch(`${glossaryLabel(e)} ${e.line}`, new RegExp(`\\b(?:${String(e.also).split(' ').join('|')})\\b`, 'i'), e.term);
     });
 });
 

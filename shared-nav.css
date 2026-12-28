@@ -270,27 +270,65 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .nav-panel-guides-count { padding: 1px 7px; border-radius: var(--radius-pill); background: var(--nav-raised); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 600; }
 .nav-panel-guides-toggle[aria-expanded="true"] .nav-panel-guides-count { display: none; }
 
-/* ── Cross-guide search ─────────────────────────────────────────────────────────────
-   The box at the top of the Reference zone. It is the pickers' search box (`.picker-search-input`, shared-overlays.css, and
-   the lens in shared-cards.css), and a result is a row like any other, with its evidence under it. */
-/* SEARCH MODE: while a query is active, everything in the drawer body but the search's own section steps
-   aside, so the results sit under the box, not under the iPhone keyboard. Named by what it KEEPS, so a
-   section added later steps aside too. `nav-guide-search.js` → `syncSearchMode`. */
-.nav-panel--searching .nav-panel-body > :not(:has(#navGuideSearchZone)) { display: none; }
-/* A group's hairline divides it from the one above, and searching leaves none above. */
-.nav-panel--searching .nav-panel-section { border-top: 0; padding-top: 0; }
-.nav-gs-box { position: relative; margin-bottom: 6px; }
-/* What the search found, or why it could not: on the drawer's edge, over the rows. */
-.nav-gs-status { padding-bottom: 4px; min-height: 16px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
-/* EMPTY, it takes no room: its reserved line put 24px of nothing between the box and the guides
-   under it. Collapsed rather than `display: none`, so the live region stays in the accessibility tree
-   and its first message is still announced; a count appearing then moves the list down one line,
-   which is the moment the list is being replaced by results anyway. */
-.nav-gs-status:empty { min-height: 0; padding-block: 0; }
-.nav-gs-status[data-state="error"] { color: var(--error-text); }
+/* ── THE MENU'S SEARCH (nav-search.js) ─────────────────────────────────────────────
+   The first thing in the drawer: the pickers' search box (`.picker-search-input`, shared-overlays.css, and the lens in
+   shared-cards.css). It ANSWERS, THEN LEADS ON (SATIN_DESIGN_LANGUAGE.md §6.1): an answer on a card in its subject's own
+   colour, then each group of ways on as one white card of rows, a page's row on a tile in that page's colour. */
+/* SEARCH MODE: with results on screen the menu's own rows step aside, so they sit under the box, not under the iPhone
+   keyboard. Named by what it KEEPS, so a section added later steps aside too. */
+.nav-panel--searching .nav-panel-body > :not(#navGuideSearchZone) { display: none; }
+/* …and the box stays put while a long list goes by under it. */
+.nav-panel--searching .nav-gs-box { position: sticky; top: -10px; z-index: 1; margin: -10px -16px 0; padding: 10px 16px 8px; background: var(--surface); }
+.nav-panel--searching .nav-gs-box { --lens-x: 30px; --lens-y: calc(50% + 1px); }
+.nav-gs-box { position: relative; }
+/* What was found, for a screen reader alone: the rows say it to the eye. The one line drawn is the search not arriving. */
+.nav-gs-status:not([data-state="error"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nav-gs-status[data-state="error"] { padding-top: 6px; color: var(--error-text); font-size: var(--type-small); line-height: 1.4; }
+.nav-gs-results { display: grid; gap: 14px; }
+.nav-gs-results[hidden] { display: none; }
+.nav-gs-results p { margin: 0; }
+.nav-gs-said { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+.nav-gs-said strong, .nav-gs-none-line strong { color: var(--primary-blue); font-weight: 600; overflow-wrap: anywhere; }
+
+/* The answer: a card in its subject's colour. Nothing on it is pressed, so it has no row's mark. */
+:where(.nav-gs-answer) { --k: var(--primary-blue); --ink: var(--primary-blue); }   /* a plain word's; no weight, so a kind's two always win */
+.nav-gs-answer { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 14px; background: color-mix(in oklab, var(--k) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 38%, white); }
+:is(.nav-gs-answer, .tips-lb-item).pn-k--pay { --k: var(--green); --ink: var(--green); }
+:is(.nav-gs-answer, .tips-lb-item).pn-k--rest { --k: var(--text-light); --ink: var(--text-dark); }
+:is(.nav-gs-answer, .tips-lb-item).pn-k--travel { --k: var(--indigo); --ink: var(--indigo); }
+.nav-gs-answer > span { display: grid; place-items: center; width: max(32px, 1.3em); aspect-ratio: 1; border-radius: 10px; background: color-mix(in oklab, var(--k) 20%, white); font-size: var(--type-medium); line-height: 1; }
+.nav-gs-results .nav-gs-answer-title { color: var(--ink); font-size: var(--type-button); font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.nav-gs-results .nav-gs-answer-line { margin-top: 3px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
+
+/* A group: its quiet heading, a guide's with its emoji and how many it holds, and its rows. */
+.nav-gs-heading { display: flex; align-items: baseline; gap: 6px; padding: 0 2px 5px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.4; }
+.nav-gs-heading[data-count]::after { content: attr(data-count); padding: 0 6px; border-radius: var(--radius-pill); background: var(--nav-raised); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6; }
+.nav-gs-group > .nav-panel-links { padding: 1px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); overflow: clip; }
+.nav-gs-group .nav-panel-link { position: relative; width: 100%; min-height: 48px; margin: 0; padding: 7px 12px 7px 11px; border-radius: 0; grid-template-columns: calc(var(--nav-row-tile) + 12px) minmax(0, 1fr) auto; }
+.nav-gs-group .nav-panel-link::after { content: '›'; content: '›' / ''; padding-left: 8px; font-size: var(--type-title); line-height: 1; }
+.nav-gs-group li + li > .nav-panel-link::before { content: ''; position: absolute; inset: 0 12px auto; border-top: 1px solid var(--border-light); pointer-events: none; }
+.nav-gs-group .nav-panel-link:focus-visible { border-radius: 14px; }
+.nav-gs-group .nav-panel-link:focus-visible::before { opacity: 0; }
+.nav-gs-place[class*="nav-panel-pill--"] > span:first-child { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+.nav-gs-group .nav-panel-pill--current { border-radius: 14px; }
+.nav-gs-group .nav-panel-pill--current::after { content: 'You are here'; margin: 0; font-size: var(--type-badge); }
+/* A part of a guide: its words alone, since the guide is named at the head. */
+.nav-gs-group .nav-gs-part { grid-template-columns: minmax(0, 1fr) auto; min-height: 44px; }
+.nav-gs-group .nav-gs-part > span:first-child { display: grid; place-items: initial; width: auto; margin: 0; aspect-ratio: auto; border-radius: 0; background: none; font-size: inherit; line-height: inherit; }
+.nav-gs-part .nav-link-title { font-weight: 400; }
 /* A warning is orange: gold is now, and only now. */
-.nav-gs-flag { color: var(--orange-text); font-size: var(--type-small); line-height: 1.4; }
-.nav-gs-flag--draft { color: var(--text-mid); font-weight: 400; }
+.nav-gs-flag { color: var(--orange-text); font-size: var(--type-small); font-weight: 400; line-height: 1.4; }
+.nav-gs-flag--draft { color: var(--text-mid); }
+
+/* The rest of a long list, and the words that work where the reader's own did not. */
+.nav-gs-more, .nav-gs-try { border: 0; background: var(--nav-raised); color: var(--primary-blue); font-family: inherit; font-size: var(--type-body); font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.nav-gs-more { justify-self: start; min-height: 44px; padding: 0 16px; border-radius: var(--radius-button); }
+.nav-gs-none { padding-top: 10px; }
+.nav-gs-none-line { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
+.nav-gs-tries { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.nav-gs-try { position: relative; min-height: 34px; padding: 0 12px; border-radius: var(--radius-pill); }
+.nav-gs-try::before { content: ''; position: absolute; inset: -5px -4px; }
+@media (forced-colors: active) { .nav-gs-answer, .nav-gs-group > .nav-panel-links { border: 1px solid CanvasText; } .nav-gs-more, .nav-gs-try { border: 1px solid ButtonText; } }
 
 /* The drawer's info panel: App Notices' head (`.nav-info-title`, shared-cards.css) over a sentence or two. */
 #navInfoContent {
@@ -470,7 +508,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     body .travel-lb-offline { margin: 0; }
     .travel-lb-list { list-style: none; margin: 0; padding: 1px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); overflow: clip; }
     .travel-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 7px 12px 7px 11px; color: inherit; text-decoration: none; }
-    .travel-lb-list > li + li > .travel-link::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--border-light); pointer-events: none; }
+    :is(.travel-lb-list > li + li > .travel-link, .travel-link + .travel-link)::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--border-light); pointer-events: none; }
     .travel-link .travel-tile { flex: none; width: max(32px, 1.3em); height: max(32px, 1.3em); display: grid; place-items: center; border-radius: 10px; font-size: var(--type-medium); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .travel-text { display: grid; min-width: 0; gap: 1px; }
     .travel-name { color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; line-height: 1.25; }
@@ -480,7 +518,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     .travel-link:focus-visible::before { opacity: 0; }   /* a positioned hairline paints over its row's own ring */
     @media (hover: hover) and (pointer: fine) {
         .travel-link:hover { background: var(--surface-sunken); }
-        .travel-link:hover::before, .travel-lb-list > li:has(> .travel-link:hover) + li > .travel-link::before { opacity: 0; }
+        .travel-link:hover::before, .travel-lb-list > li:has(> .travel-link:hover) + li > .travel-link::before, .travel-link:hover + .travel-link::before { opacity: 0; }
     }
     .travel-link:active { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
     /* On a phone the handle takes the first row, so the head moves down one (as the leave panel's). */

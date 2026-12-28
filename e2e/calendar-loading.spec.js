@@ -610,7 +610,7 @@ test('calendar: under 2× text on a 360px phone Team View keeps its ?, and About
     await waitForOverlayAtRest(page.locator('#iconLightbox'));   // measured while it still grows in, the lines sit a fraction of a pixel out
     const lines = await page.evaluate(() => {
         const text = document.createRange(), btn = /** @type {HTMLElement} */ (document.getElementById('lightboxPrintBtn'));
-        text.selectNodeContents(/** @type {Node} */ (btn.lastChild));
+        text.selectNodeContents(/** @type {Node} */ (btn.querySelector('.travel-name')));
         const status = /** @type {HTMLElement} */ (document.querySelector('.lightbox-status'));
         return { name: text.getBoundingClientRect().bottom, hint: /** @type {HTMLElement} */ (document.getElementById('lightboxPrintHint')).getBoundingClientRect().top,
             squeezed: status.scrollHeight - status.clientHeight };

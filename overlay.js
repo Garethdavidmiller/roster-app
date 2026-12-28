@@ -15,7 +15,7 @@
  * offset and restored on close (`.lb-open`, shared-overlays.css).
  */
 
-export { initCardCollapse, openCardNamedByHash } from './card-collapse.js';
+export { initCardCollapse, openCardNamedByHash, openPlaceHere, placeOnPage, hasPlace, bringsPlace, landOnPlace } from './card-collapse.js';
 import { _pushOverlayState, _isTopOverlay, _clearOverlayHistory, whenHistorySettled } from './overlay-history.js';
 import { trapFocus, _guardFocus, _highestOpenLayer, _zOf } from './overlay-focus.js';
 import { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';

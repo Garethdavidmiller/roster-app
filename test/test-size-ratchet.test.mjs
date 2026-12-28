@@ -35,7 +35,7 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 172_000,   // 27 Dec 2026: the rule's room again: raised to the exact size 21 times in five days
+    'test/': 174_000,   // 28 Dec 2026: 28 Dec 2026: two releases met here: the menu's search, and Safari's page jump, Team View's columns and the ticked day
     'e2e/':   73_000,   // 27 Dec 2026: the rule's room again: raised to the exact size 20 times in five days
 };
 

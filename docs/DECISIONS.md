@@ -28,6 +28,10 @@ collapsed section is not unused vertical space — ask what its collapsed state 
 grouping must reveal before the `#payTransferCard` deep link scrolls. If revisited, start from the two gadgets only, or
 make them look lighter rather than hiding anything.
 
+### A text size choice in Settings — DECLINED
+(Owner, 28 Dec 2026) · **Trigger:** none; do not raise it again. The app follows the phone's own text size, and every screen is
+checked at larger ones (SATIN_DESIGN_LANGUAGE.md §0.4).
+
 ---
 
 ## Decisions taken — recorded so they are not re-raised

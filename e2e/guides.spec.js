@@ -1801,7 +1801,7 @@ function staffGuideLine(attr) {
 
 // THE MENU'S REFERENCE LINE NAMES WHAT REFERENCE HOLDS (guides audit, 16 Dec 2026). guide-app-parity.test.mjs holds
 // the Pages and Latest lines to the menu; the Reference line was held to nothing, and it lost the 📖 Glossary the day the
-// menu gained it (v26.89). The menu's own markup is the source: its search box, its guides (NAV_GUIDES, named as a
+// menu gained it (v26.89). The menu's own markup is the source: its guides (NAV_GUIDES, named as a
 // group), and the rows it adds after them, each by its emoji and title, in the menu's order.
 test('staff guide: the menu\'s Reference line names everything Reference holds, in its order', async () => {
     const markup = readFileSync(new URL('../nav-panel-markup.js', import.meta.url), 'utf8');
@@ -1809,9 +1809,8 @@ test('staff guide: the menu\'s Reference line names everything Reference holds, 
     const extras = [...markup.matchAll(/<li><button type="button" class="nav-panel-link (?!nav-panel-link--travel)[^"]*"[^>]*><span aria-hidden="true">([^<]+)<\/span>\$\{words\('([^']+)'/g)]
         .map(m => `${m[1]} ${m[2]}`);
     expect(extras, 'premise: the menu adds the Glossary and App Notices after the guides').toEqual(['📖 Glossary', '📣 App Notices']);
-    expect(markup, 'premise: Reference has its search box').toContain('id="navGuideSearchInput"');
     const line = staffGuideLine('data-menu-reference');
-    const order = ['search box', 'every guide', ...extras].map(w => ({ w, at: line.indexOf(w) }));
+    const order = ['every guide', ...extras].map(w => ({ w, at: line.indexOf(w) }));
     expect(order.filter(o => o.at < 0).map(o => o.w), `the Reference line "${line}" leaves out`).toEqual([]);
     expect(order.map(o => o.at), `the Reference line names them out of the menu's order: "${line}"`).toEqual(order.map(o => o.at).sort((a, b) => a - b));
 });
@@ -2926,20 +2925,22 @@ test('guide search: the FIP guide\'s Vilnius–Riga conflict is flagged on its c
     await expect(page.locator('#navGuideSearchResults a[href*="rangers-guide.html#rr-shakespeare"] .nav-gs-flag--conflict'))
         .toHaveText('⚠ One rule in conflict — see the card');
 
-    // THE COUNT IS THE WHOLE COUNT (guides check, 16 Dec 2026). Eight rows are drawn; the line said "8 matches" for any
-    // query with more, and the live region read that out as the whole answer.
+    // THE COUNT IS THE WHOLE COUNT (guides check, 16 Dec 2026). A few rows are drawn; the line once said "8 matches" for any
+    // query with more, and the live region read that out as the whole answer. The button that shows the rest says it too.
     await input.fill('ticket');
-    await expect(page.locator('#navGuideSearchResults li')).toHaveCount(8);
+    await expect(page.locator('#navGuideSearchResults .nav-gs-part').first()).toBeVisible();
+    const drawn = await page.locator('#navGuideSearchResults li').count();
     const said = await page.locator('#navGuideSearchStatus').textContent();
-    const m = /^8 of (\d+) matches$/.exec(said ?? '');
-    expect(m, `"ticket" says "${said}"`).not.toBeNull();
-    expect(Number(m?.[1]), 'premise: "ticket" matches more than eight units').toBeGreaterThan(8);
+    const all = [...(said ?? '').matchAll(/\d+/g)].reduce((n, m) => n + Number(m[0]), 0);
+    expect(all, `premise: "ticket" matches more than the ${drawn} drawn ("${said}")`).toBeGreaterThan(drawn);
+    await page.locator('.nav-gs-more').click();
+    await expect(page.locator('#navGuideSearchResults li')).toHaveCount(all);
 });
 
-// A RESULT SAYS ONE EMOJI, ITS GUIDE'S (28 Nov 2026). Each row leads with the guide's emoji, so a heading's own
-// read twice: "🇪🇺 📋 Can International Rail book it?", "🇪🇺 🇱🇹 Lithuania". guide-search.js leaves the heading's
-// out (guide-search.test.mjs runs every one in the index); this reads the row as drawn.
-test('guide search: a result row shows its guide\'s emoji and not its heading\'s as well', async ({ page }) => {
+// THE GUIDE IS NAMED ONCE, AND NO ROW WEARS AN EMOJI (28 Dec 2026; one a row, the guide's, from 28 Nov). A heading's own
+// beside the guide's read twice: "🇪🇺 📋 Can International Rail book it?". guide-search.js leaves the heading's out
+// (guide-search.test.mjs runs every one in the index); this reads the rows as drawn.
+test('guide search: a guide is named once above its results, and a row is its heading\'s words alone', async ({ page }) => {
     await seedMemberSession(page, await withInventedMember(page));
     await page.goto('/settings.html');
     await expect(page.locator('#settingsSummary')).toBeVisible();
@@ -2950,7 +2951,10 @@ test('guide search: a result row shows its guide\'s emoji and not its heading\'s
         await input.fill(q);
         const row = page.locator(`#navGuideSearchResults a[href*="fip-guide.html#${id}"]`);
         await expect(row.locator('.nav-link-title'), `"${q}"`).toHaveText(title);
-        await expect(row.locator(':scope > span[aria-hidden="true"]')).toHaveText('🇪🇺');
+        await expect(row, 'the row says something besides its title').toHaveText(new RegExp(`^${title.replace(/[?]/g, '\\?')}(⚠.*)?$`));
+        const head = page.locator('.nav-gs-group', { has: page.locator(`a[href*="#${id}"]`) }).locator('.nav-gs-heading');
+        await expect(head).toHaveCount(1);
+        await expect(head).toHaveText('🇪🇺 FIP Travel Guide');
     }
 });
 

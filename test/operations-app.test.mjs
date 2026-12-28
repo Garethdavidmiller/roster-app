@@ -71,7 +71,7 @@ mock.module('../page-start.js', { namedExports: { startPage: (/** @type {any} */
 mock.module('../auth-policy.js', { namedExports: { navGatesFor: () => ({}) } });
 mock.module('../overlay.js', { namedExports: {
     initCardCollapse: () => ({ setOpen: noop }), confirmDialog: noop, createLightbox: noop, registerPopInterceptor: noop,
-    suppressNextPop: noop, whenHistorySettled: noop } });
+    suppressNextPop: noop, whenHistorySettled: noop, landOnPlace: noop } });
 mock.module('../print-notice.js', { namedExports: { refusePrintKey: noop } });
 mock.module('../about-lightbox.js', { namedExports: { initAboutLightbox: () => null, wireHeaderLogo: record('wireHeaderLogo') } });
 mock.module('../tips-lightbox.js', { namedExports: { initTipsLightbox: noop } });

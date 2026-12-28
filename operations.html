@@ -194,6 +194,7 @@
     <link rel="modulepreload" href="./storage-utils.js">
     <link rel="modulepreload" href="./sw-register.js">
     <link rel="modulepreload" href="./tips-lightbox.js">
+    <link rel="modulepreload" href="./tips-render.js">
     <link rel="modulepreload" href="./two-tap.js">
     <link rel="modulepreload" href="./unsaved-work.js">
     <link rel="modulepreload" href="./upload-commit.js">
@@ -216,8 +217,10 @@
             <div id="lightboxUpdateStatus" class="lightbox-status"></div>
             <div class="lightbox-badge"><span class="badge-glyph" aria-hidden="true">🔧</span> Operations</div>
         </div>
-        <a href="./admin.html" class="lightbox-bug-link"><span aria-hidden="true">📝</span> Admin</a>
-        <a id="bugReportLink" class="lightbox-bug-link" href="#"><span aria-hidden="true">🐛</span> Report a bug</a>
+        <div class="travel-lb-list lightbox-rows">
+            <a href="./admin.html" class="travel-link lightbox-bug-link"><span class="sp-ptile" aria-hidden="true" data-page="admin">📝</span><span class="travel-name">Admin</span><span class="travel-out" aria-hidden="true">›</span></a>
+            <a href="#" class="travel-link lightbox-bug-link" id="bugReportLink"><span class="sp-ptile" aria-hidden="true">🐛</span><span class="travel-name">Report a bug</span></a>
+        </div>
     </div>
 </div>
 

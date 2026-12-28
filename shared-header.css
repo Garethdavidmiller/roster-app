@@ -167,7 +167,7 @@
     .day-row:not(.active):not(.has-override):has(.col-base .badge-other), .rp-day[data-kind="other"],
     .roster-change-diff:has(.roster-to-val .badge-other), .type-pill-btn.pill-other, .list-type-pill.lpill-other,
     :is(.day-row, .override-card)[data-type="other"], .roster-entry-pill[data-entry-type="other"] { --k: var(--other); --ink: var(--other-text); }
-.type-pill-btn.pill-shift, .list-type-pill.lpill-shift, :is(.day-row, .override-card)[data-type="shift"], .roster-entry-pill[data-entry-type="shift"],
+.pn-k--ot, .type-pill-btn.pill-shift, .list-type-pill.lpill-shift, :is(.day-row, .override-card)[data-type="shift"], .roster-entry-pill[data-entry-type="shift"],
     .pay-check [data-line="ot"] { --k: var(--ot); --ink: var(--ot-text); }   /* a shift typed in Admin or the roster review: no kind until it is saved */
 .calendar-day.unknown-day, #dayDetailContent[data-kind="unknown"], .pn-k--unknown, .ddc-badge.badge-unknown, body.card-page .shift-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); }
 

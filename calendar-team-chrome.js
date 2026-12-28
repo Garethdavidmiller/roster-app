@@ -31,6 +31,9 @@ export function applyTeamViewChrome(teamViewMode) {
     const teamBtn = document.getElementById('teamViewBtn');
     const legend  = document.querySelector('.legend');
     if (teamBtn) {
+        // The menu's search presses it only while pressing it OPENS Team View (card-collapse.js → `placeOnPage`).
+        teamBtn.dataset[teamViewMode ? 'placeShown' : 'place'] = 'team';
+        delete teamBtn.dataset[teamViewMode ? 'place' : 'placeShown'];
         // AN ACTION IN BOTH VIEWS, NOT A TOGGLE: in Team View it names the view it goes BACK to, so no `.active`
         // and no `aria-pressed`. innerHTML, because the icon is a span the compact form hides.
         teamBtn.innerHTML = teamViewMode

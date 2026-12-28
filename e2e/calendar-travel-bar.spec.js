@@ -208,7 +208,7 @@ test('a row the keyboard is on shows its whole ring: the hairline above it stand
     };
     await page.locator('#travelBtn').click();
     await expect(page.locator('#travelSheet')).toHaveClass(/\bopen\b/);
-    await lines('.travel-link');
+    await lines('#travelSheet .travel-link');
     await expect(page.locator('#travelSheet')).toBeHidden();
     await page.locator('#alBtn').click();
     await expect(page.locator('#alLightbox')).toHaveClass(/\bopen\b/);

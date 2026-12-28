@@ -404,6 +404,9 @@ export function payslipMayBeInHand(p, now = new Date()) {
  *  @param {Period} p @param {Date} [now] */
 export function payslipCanBeChecked(p, now = new Date()) { return p.num >= _firstEmployed() && payslipMayBeInHand(p, now); }
 
+/** The latest payslip that may be in this member's hand, or null. @param {Date} [now] @returns {Period|null} */
+export function lastPayslip(now = new Date()) { return getPeriods().filter((/** @type {Period} */ x) => payslipCanBeChecked(x, now)).pop() ?? null; }
+
 /** How long after its payday a payslip is still the one to check. */
 const CHECK_FOR_MS = 7 * 86_400_000;
 /**
@@ -412,7 +415,7 @@ const CHECK_FOR_MS = 7 * 86_400_000;
  * @param {Date} [now] @returns {Period|null}
  */
 export function payslipToCheck(now = new Date()) {
-  const p = getPeriods().filter((/** @type {Period} */ x) => payslipCanBeChecked(x, now)).pop();
+  const p = lastPayslip(now);
   return p && now.getTime() - p.payday.getTime() < CHECK_FOR_MS ? p : null;
 }
 

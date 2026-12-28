@@ -131,7 +131,7 @@ const REFUSED = [
 
 /** Every decision docs/DECISIONS.md records as the owner's, by how its title begins. For many the record is all that keeps it. */
 const RECORDED = [
-    'Today / Next calendar strip', 'Pay Calculator — "More pay tools" grouping on phones', 'A login whose name has no visible roster row is asked for a name',
+    'Today / Next calendar strip', 'Pay Calculator — "More pay tools" grouping on phones', 'A text size choice in Settings — DECLINED', 'A login whose name has no visible roster row is asked for a name',
     'A member\'s own saved roster can show for a moment', 'No "sign out everywhere, keep the password" action', 'A short laptop window keeps the desktop\'s day cell',
     'The prose measures stay in `ch`', 'The Newsletter button follows its latest issue', 'The month grid takes no pinch-zoom', 'A payday counts as paid from 12:00',
     'Notifications after a sign-out are re-saved by the Calendar and Settings alone', 'A back-pay lump typed from the payslip carries no "fill in your hours" line',

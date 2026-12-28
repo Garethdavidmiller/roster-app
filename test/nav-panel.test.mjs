@@ -83,7 +83,7 @@ mock.module('../overlay.js', {
         lockBodyScroll: () => { scrollLocks += 1; }, unlockBodyScroll: () => { scrollUnlocks += 1; },
         pushEntry: (/** @type {any} */ state) => history.pushState(state, ''),
         suppressNextPop: () => { popsSuppressed += 1; }, registerPopInterceptor: (/** @type {() => boolean} */ claims, /** @type {() => boolean} */ holds) => { popInterceptors.push(claims); holdsEntry = holds; },   // v16.23 pop-ownership hooks
-        isPlainClick, arriving: () => { arrivals += 1; }, confirmDialog: async (/** @type {any} */ o) => { asked.push(o); return true; },
+        isPlainClick, openPlaceHere: () => {}, arriving: () => { arrivals += 1; }, confirmDialog: async (/** @type {any} */ o) => { asked.push(o); return true; },
         whenHistorySettled: (/** @type {() => void} */ fn) => { if (settling) settling.push(fn); else fn(); },
         watchScrollFade: () => () => {},   // the body's "more below" fade — decoration; e2e/pages.spec.js tests it
         pinCloseButton: () => {},          // the info panel’s ✕ kept in reach as it scrolls — layout; e2e/pages.spec.js tests it

@@ -18,7 +18,7 @@ export const CARD_TIPS = {
             { items: [
                 { icon: '🔑', html: 'Until you set your own, your password is <strong>your surname</strong>, which anyone who knows your name can guess. Choose one only you know.' },
                 { icon: '✏️', html: 'Enter your <strong>current</strong> password (your surname, unless you’ve set your own), then a new one of <strong>at least 8 characters</strong> that isn’t your surname — even with numbers added.' },
-                { icon: '↩️', html: 'Forgotten it? Ask the admin — or, when you’re signed out, the sign-in card can ask them for you. They give you a <strong>one-time code</strong>: on the sign-in card, choose your name, select <strong>“I have a code from the admin”</strong>, and set a new password.' },
+                { icon: '↩️', html: '<strong>Forgotten it?</strong> Ask the admin — or, when you’re signed out, the sign-in card can ask them for you. They give you a <strong>one-time code</strong>.<ul><li>On the sign-in card, choose your name, select <strong>“I have a code from the admin”</strong>, and set a new password.</li></ul>' },
                 { icon: '🔒', html: 'Your password is never shown to anyone, not even the admin.' },
             ]},
         ],
@@ -69,7 +69,7 @@ export const CARD_TIPS = {
             { items: [
                 { icon: '📱', html: 'Installing gives the roster its <strong>own icon</strong>, so it opens like an app — from your home screen, or from a computer’s desktop.' },
                 { icon: '🔔', html: 'On an <strong>iPhone or iPad</strong> it is the only way to get notifications: they come only to a roster added to the Home Screen.' },
-                { icon: '💾', html: 'Pay Calculator figures saved in the installed roster are far less likely to be cleared to free up space. On an iPhone or iPad the Home Screen app starts <strong>without</strong> the figures saved in Safari — copy them across first with <strong>Move Your Pay Data</strong> on the Pay page.' },
+                { icon: '💾', html: 'Pay Calculator figures:<ul><li>Saved in the installed roster, they are far less likely to be cleared to free up space.</li><li>On an iPhone or iPad the Home Screen app starts <strong>without</strong> the figures saved in Safari — copy them across first with <strong>Move Your Pay Data</strong> on the Pay page.</li></ul>' },
                 { icon: '🙂', html: 'On an Android phone or a computer, installing is up to you. This card shows only while your browser can offer it.' },
             ]},
         ],
@@ -78,7 +78,8 @@ export const CARD_TIPS = {
         title: 'Pay Calculator Data',
         sections: [
             { heading: 'Why this card exists', items: [
-                { icon: '💾', html: 'Your pay calculator figures are saved <strong>in this browser on this device</strong>, not to your account — so they do not follow you to a new phone, to another browser or to a different link. On an iPhone or iPad, Safari and the Home Screen app each keep their own copy.' },
+                { icon: '💾', html: 'Your pay calculator figures are saved <strong>in this browser on this device</strong>, not to your account — so they do not follow you to a new phone, to another browser or to a different link.' },
+                { icon: '🍎', html: 'On an iPhone or iPad, Safari and the Home Screen app each keep their own copy.' },
                 { icon: '🔒', html: 'That is deliberate: <strong>pay data is never sent to the server</strong>. So moving it to a new phone is something you do yourself, below.' },
             ]},
             { heading: 'Moving it', items: [

@@ -17,10 +17,10 @@
  *   · nav-drawer-lightboxes.js — the info panel and App Notices, and their one shared lifecycle
  *   · nav-latest-doc.js        — the document rows' one-tap open
  *   · nav-bell.js              — the footer's notification bell
- *   · nav-guide-fold.js        — the Reference fold and the guide search's lazy load
+ *   · nav-guide-fold.js        — the Reference fold, and the search's lazy load (nav-search.js draws it)
  * Every flag stays HERE, because the reset and the Back handler read them all at once.
  *
- * ── FOUR ZONES, ONE IDIOM EACH ──
+ * ── FOUR ZONES, ONE IDIOM EACH ── beneath the search, which is about all of them and so stands first (28 Dec 2026).
  * **Pills** = go to a page · **Latest** = the documents you open on a shift · **Travel** = ONE row opening the Travel
  * sheet of websites, each in a new tab, marked ↗ (owner) · **Reference** = look something up. Consequences that look
  * like taste and are not:
@@ -41,14 +41,14 @@ import { releaseDevicePush } from './notif.js';
 import { getLatestCircular, getLatestNewsletter, getLatestHuddle } from './firebase-client.js';
 import { newsletterInMenu, DOC_DATES_CHANGED } from './newsletter-recency.js';
 import { docDateLabel, huddleOpensAsFile } from './doc-dates.js';
-import { lockBodyScroll, unlockBodyScroll, pushEntry, suppressNextPop, registerPopInterceptor, whenHistorySettled, watchScrollFade, isPlainClick, confirmDialog } from './overlay.js';
+import { lockBodyScroll, unlockBodyScroll, pushEntry, suppressNextPop, registerPopInterceptor, whenHistorySettled, watchScrollFade, isPlainClick, confirmDialog, openPlaceHere } from './overlay.js';
 import { recordOpen } from './usage-reporter.js';
 import { injectNavPanel } from './nav-panel-markup.js';
 import { createDrawerLightboxes, FOCUS_DELAY_MS } from './nav-drawer-lightboxes.js';
 import { readAgainHref } from './notice-archive.js';
 import { createLatestDocOpener } from './nav-latest-doc.js';
 import { wireNavBell } from './nav-bell.js';
-import { wireGuideFold } from './nav-guide-fold.js';
+import { wireGuideFold, wireSearchBox } from './nav-guide-fold.js';
 import { isNavRail, setNavRail } from './nav-rail.js';
 import { wireDrawerDrag } from './drawer-drag.js';
 
@@ -172,7 +172,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     burger.setAttribute('aria-controls', 'navPanel');
     burger.setAttribute('aria-expanded', 'false');
 
-    injectNavPanel(currentPage, memberName, onSignOut, { isAdmin, canOpenNewlink, canOpenSelector, isNotOtherStaff });
+    const gates = { isAdmin, canOpenNewlink, canOpenSelector, isNotOtherStaff };
+    injectNavPanel(currentPage, memberName, onSignOut, gates);
 
     const panel    = /** @type {HTMLElement} */ (document.getElementById('navPanel'));
     const overlay  = /** @type {HTMLElement} */ (document.getElementById('navPanelOverlay'));
@@ -432,6 +433,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     });
 
     wireGuideFold();
+    // A search result on the page already open: the menu goes, and once its Back has landed the page opens the card.
+    wireSearchBox({ gates, currentPage, openHere: card => { if (_panelOpen) closePanel(); whenHistorySettled(() => openPlaceHere(card)); } });
 
     const _refreshBell = wireNavBell({ currentPage, isPanelOpen: () => _panelOpen, _closePanelVisualOnly, _openInfo });
 
@@ -440,7 +443,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
      *  wide screen the menu is a RAIL that never opens (nav-rail.js). */
     function _refreshLiveRows() {
         _refreshBell();
-        const nl = panel.querySelector('.nav-panel-link--newsletter')?.parentElement; if (nl) nl.hidden = !newsletterInMenu();
+        const nl = panel.querySelector('.nav-panel-section .nav-panel-link--newsletter')?.parentElement; if (nl) nl.hidden = !newsletterInMenu();
         panel.querySelectorAll('[data-doc-date]').forEach(el => {
             const words = docDateLabel(/** @type {any} */ (/** @type {HTMLElement} */ (el).dataset.docDate));
             if (el.textContent !== words) el.textContent = words;

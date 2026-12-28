@@ -75,13 +75,53 @@ test.describe('the glossary', () => {
         // "The weeks" says Spare and RDW.
         await page.locator('.btn-card-tips[data-card="weeks"]').click();
         const link = page.locator('#tipsLbBody .tips-lb-glossary');
-        await expect(link).toHaveText(/What these words mean$/);
+        await expect(link).toHaveText(/What these words mean›$/);
         await link.click();
         await expect(page.locator('#tipsLbTitle')).toHaveText(GLOSSARY_TITLE);
         await expect(page.locator('#tipsLbBody .tips-lb-item')).toHaveCount(GLOSSARY.length);
         await expect(page.locator('#tipsLightboxClose'), 'focus went to the ✕, not lost with the redrawn link').toBeFocused();
-        await page.keyboard.press('Escape');
+        // "Back to …" puts the reader back at the card's own panel, at the button they pressed, and one Back still leaves it.
+        await page.locator('.tips-lb-back').click();
+        await expect(page.locator('#tipsLbTitle')).toHaveText('The weeks');
+        await expect(link, 'focus is back on the button they pressed').toBeFocused();
+        await expect(page.locator('.tips-lb-back'), 'a card\'s own panel has nowhere to go back to').toHaveCount(0);
+        await page.goBack();
         await expect(page.locator('#tipsLightbox')).not.toHaveClass(/open/);
+        expect(new URL(page.url()).pathname).toBe('/newlink.html');
         expect(errors).toEqual([]);
+    });
+
+    test('its search box finds a word, a word people say instead, and says so when it finds none', async ({ page }) => {
+        await seedSession(page, 'G. Miller');
+        await page.goto('/admin.html');
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
+        await page.locator('.nav-panel-link--glossary').click();
+        const box = page.getByRole('searchbox', { name: 'Search the glossary' }), words = page.locator('#tipsLbBody .tips-lb-item'), said = page.locator('#tipsLightbox [role="status"]');
+        await expect(words).toHaveCount(GLOSSARY.length);
+        await expect(box, 'it never takes focus by itself (owner): a keyboard over the words').not.toBeFocused();
+        await expect(page.locator('.tips-lb-back'), 'opened from the menu, there is no card to go back to').toHaveCount(0);
+        await box.fill('rdw');
+        await expect(words.first()).toContainText('RDW');
+        await expect(said).toHaveText(/^\d+ words? found$/);
+        await box.fill('sick');
+        await expect(words.first(), 'the word a colleague types finds the word the app uses').toContainText('Absent');
+        await box.fill('zebra');
+        await expect(words).toHaveCount(0);
+        await expect(said).toBeVisible();
+        await expect(said).toHaveText('No match for “zebra”. Try another word.');
+        await page.keyboard.press('Escape');
+        await expect(box, 'the first Escape empties the box').toHaveValue('');
+        await expect(words).toHaveCount(GLOSSARY.length);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#tipsLightbox'), 'the second closes the panel').not.toHaveClass(/open/);
+        // Closed with a word still in the box, it opens empty and whole the next time.
+        const open = async () => { if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click(); await page.locator('.nav-panel-link--glossary').click(); };
+        await open();
+        await box.fill('rdw');
+        await page.locator('#tipsLightboxClose').click();
+        await expect(page.locator('#tipsLightbox')).toBeHidden();
+        await open();
+        await expect(box).toHaveValue('');
+        await expect(words).toHaveCount(GLOSSARY.length);
     });
 });

@@ -135,7 +135,7 @@ Which outline is a **contrast** decision, not a taste one: gold on a light surfa
 the 3:1 focus-indicator floor — never use it there. **Every focusable field carries `--focus-ring`**,
 including inputs inside modals, where keyboard users most need it. Measured: `e2e/pages.spec.js` →
 "every focusable field wears the field ring when focused" reads every field's computed shadow on every
-app page, cards open; the drawer's guide search is its one exemption, by name. **One field cannot wear
+app page, cards open; the menu's search is its one exemption, by name. **One field cannot wear
 it on an iPhone, by engine:** WebKit draws no `box-shadow` on a `<select>` that keeps the platform's
 face; there the OUTLINE is the indicator. No page draws one today, and the sweep could not meet it: it runs on a fine pointer.
 

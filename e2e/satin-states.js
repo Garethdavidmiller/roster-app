@@ -141,6 +141,9 @@ export const STATES = {
     // On a computer the menu is the rail, always shown, with no ☰ to tap.
     'menu': async p => { await calendar(p); if (!await rail(p)) await tap(p, '#navMenuBtn'); },
     'menu-notices': async p => { await calendar(p); if (!await rail(p)) await tap(p, '#navMenuBtn'); await tap(p, '.nav-panel-link--notices'); },
+    'menu-glossary': async p => { await calendar(p); if (!await rail(p)) await tap(p, '#navMenuBtn'); await tap(p, '.nav-panel-link--glossary'); await p.locator('.tips-lb-item').first().waitFor(); },
+    'menu-glossary-found': async p => { await STATES['menu-glossary'](p); await p.locator('.tips-lb-top .picker-search-input').fill('sick'); await p.waitForTimeout(300); },
+    'menu-glossary-none': async p => { await STATES['menu-glossary'](p); await p.locator('.tips-lb-top .picker-search-input').fill('zebra'); await p.waitForTimeout(300); },
     // ── Admin ──
     'menu-notices-kept': async p => { await p.addInitScript(() => localStorage.setItem('myb_app_notices', JSON.stringify([['great-central-2026', 'History', 'When Marylebone ran to Manchester'], ['team-view-2026', 'Calendar', 'See who you’re on duty with']]
         .map(([id, section, title]) => ({ id, section, title, date: '4 Dec 2026', body: 'The line that once ran from here to the North.', archivedAt: new Date().toISOString() }))))); await STATES['menu-notices'](p); await p.locator('.notices-item-more').first().waitFor(); },

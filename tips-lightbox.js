@@ -1,35 +1,50 @@
 // @ts-check
 /**
  * tips-lightbox.js — the per-card Tips panel (#tipsLightbox) of every page whose cards carry a `?` button. A page keeps
- * only its CARD_TIPS content; the lifecycle, renderer and button wiring live here, once, because copies drifted.
+ * only its CARD_TIPS content; the lifecycle and button wiring live here, once, because copies drifted. How a tip is drawn
+ * is tips-render.js's.
  *
  * Content shape (keyed by the data-card attribute on each .btn-card-tips):
- *   { title, sections: [{ heading?, adminOnly?, staffOnly?,
- *       items: [{ icon, html, adminOnly?, staffOnly? }] }] }
+ *   { title, icon?, sections: [{ heading?, adminOnly?, staffOnly?,
+ *       items: [{ icon, html, kind?, adminOnly?, staffOnly? }] }] }
  * With no getIsAdmin the reader is treated as staff: adminOnly items are hidden and staffOnly items shown.
+ *
+ * THE HEAD IS THE CARD'S OWN: the emoji of the card the `?` stands on, read from its heading, on the page's tile, so the
+ * panel is seen to belong to it. `icon` is for a `?` that stands on no card (Team View, the Links Selector).
  *
  * THE GLOSSARY OPENS IN THE SAME PANEL. "Glossary" (glossary.js) is one more set of tips, keyed `GLOSSARY_KEY`: a panel
  * whose text uses one of its words ends with a "What these words mean" button that redraws THIS panel as the glossary,
  * so there is no second overlay to share an Escape and no second history entry. The drawer's Reference row opens it
- * through `openGlossary`. Focus goes to the ✕, because the button that had it is redrawn away.
+ * through `openGlossary`. Focus goes to the ✕, because the button that had it is redrawn away; "Back to …" puts the
+ * reader back at that button, where they were. ITS SEARCH BOX NEVER TAKES FOCUS BY ITSELF (owner): a keyboard over half
+ * the words is not what somebody asked for.
  *
  * @module tips-lightbox
  */
 
-import { escapeHtml } from './html-utils.js';
 import { createLightbox } from './overlay.js';
-import { GLOSSARY, GLOSSARY_GROUPS, GLOSSARY_TITLE, glossaryLabel, mentionsGlossaryTerm } from './glossary.js';
+import { GLOSSARY, GLOSSARY_GROUPS, GLOSSARY_TITLE, glossaryLabel, mentionsGlossaryTerm, findInGlossary } from './glossary.js';
+import { tipsHtml } from './tips-render.js';
+import { escapeHtml } from './html-utils.js';
 
 /** The glossary's key among a page's tips. Not a `data-card` value any page uses. */
 const GLOSSARY_KEY = 'glossary';
 
-/** The glossary in the tips shape. */
-const GLOSSARY_TIPS = Object.freeze({
-    title: GLOSSARY_TITLE,
-    // Each word as "RD — Rest day", then its line.
-    sections: GLOSSARY_GROUPS.map(heading => ({ heading, items: GLOSSARY.filter(g => g.group === heading)
-        .map(g => ({ icon: g.icon, html: `<strong>${escapeHtml(glossaryLabel(g))}</strong>: ${escapeHtml(g.line)}` })) })),
-});
+/** The page's name on its `.sp-ptile`, where that is not its own key (shared-cards.css). @type {Record<string, string>} */
+const TILE_PAGE = { paycalc: 'pay', operations: 'ops' };
+
+/** @param {import('./glossary.js').GlossaryEntry} g */
+const wordAsTip = g => ({ icon: g.icon, kind: g.kind, html: `<strong>${escapeHtml(glossaryLabel(g))}:</strong> ${escapeHtml(g.line)}` });
+
+/** The glossary's sections: every word under its heading, or, with something typed, the words it names and then those whose
+ *  meaning mentions it. @param {string} [typed] */
+function glossarySections(typed = '') {
+    if (!typed.trim()) return GLOSSARY_GROUPS.map(heading => ({ heading, items: GLOSSARY.filter(g => g.group === heading).map(wordAsTip) }));
+    const { named, mentioned } = findInGlossary(typed);
+    return [{ items: named.map(wordAsTip) }, { heading: named.length ? 'Also mentioned in' : 'Mentioned in', items: mentioned.map(wordAsTip) }];
+}
+
+const GLOSSARY_TIPS = Object.freeze({ title: GLOSSARY_TITLE, icon: '📖', sections: glossarySections() });
 
 /**
  * The ONE panel built on this page's `#tipsLightbox`: a second `createLightbox` on the same overlay would close twice
@@ -80,35 +95,52 @@ export function initTipsLightbox(cardTips, { getIsAdmin, trigger = { selector: '
     titleEl.setAttribute('role', 'heading');
     titleEl.setAttribute('aria-level', '2');
 
-    /**
-     * @param {any} tips
-     * @param {boolean} isAdmin
-     */
-    function render(tips, isAdmin) {
-        let html = '';
-        for (const section of tips.sections) {
-            if (section.adminOnly && !isAdmin) continue;
-            if (section.staffOnly &&  isAdmin) continue;
-            if (section.heading) html += `<div class="tips-lb-section" role="heading" aria-level="3">${escapeHtml(section.heading)}</div>`;
-            for (const item of section.items) {
-                if (item.adminOnly && !isAdmin) continue;
-                if (item.staffOnly &&  isAdmin) continue;
-                html += `<div class="tips-lb-item"><span class="tips-lb-icon" aria-hidden="true">${item.icon}</span><span>${item.html}</span></div>`;
-            }
-        }
-        if (tips !== GLOSSARY_TIPS && mentionsGlossaryTerm(html)) {
-            html += '<button type="button" class="tips-lb-glossary" data-glossary><span aria-hidden="true">📖</span><span class="tips-lb-glossary-words">What these words mean</span></button>';
-        }
-        return html;
-    }
+    const tile = document.createElement('span'), back = document.createElement('button'), search = document.createElement('div'), said = document.createElement('p');
+    tile.className = 'sp-ptile';
+    tile.setAttribute('aria-hidden', 'true');
+    back.type = 'button';
+    back.className = 'tips-lb-back';
+    search.className = 'picker-search';
+    search.innerHTML = '<input type="search" class="picker-search-input" placeholder="Search…" aria-label="Search the glossary" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">';
+    said.setAttribute('role', 'status');
+    const box = /** @type {HTMLInputElement} */ (search.firstElementChild);
+    /** Where "Back to …" goes: the card's panel the glossary was opened from, and how far down it the reader was.
+     *  @type {{ key: string, title: string, at: number }|null} */
+    let from = null;
+    let shown = '';
 
-    /** @param {any} key */
-    function openTips(key) {
-        const tips = key === GLOSSARY_KEY ? GLOSSARY_TIPS : /** @type {Record<string, any>} */ (cardTips)[key];
-        if (!tips) return;
+    /** @param {string} key */
+    const cardEmoji = key => document.querySelector(`.btn-card-tips[data-card="${key}"]`)?.closest('.card-header')?.querySelector('h2 [aria-hidden="true"]')?.textContent;
+
+    /** Draw one key's panel, from its top. @param {string} key */
+    function draw(key) {
+        const glossary = key === GLOSSARY_KEY;
+        const tips = glossary ? GLOSSARY_TIPS : /** @type {Record<string, any>} */ (cardTips)[key];
+        if (!tips) return false;
+        shown = key;
         /** @type {HTMLElement} */ (lb).setAttribute('aria-label', tips.title);
         /** @type {HTMLElement} */ (titleEl).textContent = tips.title;
-        /** @type {HTMLElement} */ (bodyEl).innerHTML = render(tips, !!getIsAdmin?.());
+        tile.textContent = tips.icon ?? cardEmoji(key) ?? '';
+        const page = document.body.dataset.appPage ?? '';
+        tile.dataset.page = glossary ? 'doc' : TILE_PAGE[page] ?? page;
+        for (const el of [tile, back, search, said]) el.remove();
+        if (tile.textContent) titleEl?.before(tile);
+        if (glossary) {
+            if (from) { back.textContent = `‹ Back to ${from.title}`; titleEl?.after(back); }
+            box.value = said.textContent = '';
+            titleEl?.parentElement?.append(search, said);
+        }
+        content?.classList.toggle('tips-lb--glossary', glossary);
+        const html = tipsHtml(tips.sections, !!getIsAdmin?.());
+        /** @type {HTMLElement} */ (bodyEl).innerHTML = html + (!glossary && mentionsGlossaryTerm(html)
+            ? '<button type="button" class="tips-lb-glossary" data-glossary><span class="tips-lb-icon" aria-hidden="true">📖</span><span class="tips-lb-glossary-words">What these words mean</span><span class="tips-lb-go" aria-hidden="true">›</span></button>' : '');
+        return true;
+    }
+
+    /** @param {string} key @param {typeof from} [cameFrom] */
+    function openTips(key, cameFrom = null) {
+        from = cameFrom;
+        if (!draw(key)) return;
         // EVERY CARD'S PANEL OPENS AT ITS TOP: one sheet serves every `?` on a page. AFTER open(): a closed overlay is
         // `display: none`, where a scroll write is lost.
         lightbox.open();
@@ -117,8 +149,30 @@ export function initTipsLightbox(cardTips, { getIsAdmin, trigger = { selector: '
 
     bodyEl.addEventListener('click', e => {
         if (!/** @type {Element} */ (e.target).closest?.('[data-glossary]')) return;
-        openTips(GLOSSARY_KEY);
+        openTips(GLOSSARY_KEY, { key: shown, title: titleEl.textContent ?? '', at: content?.scrollTop ?? 0 });
         /** @type {HTMLElement|null} */ (closeBtn)?.focus();
+    });
+    back.addEventListener('click', () => {
+        const was = from;
+        if (!was) return;
+        openTips(was.key);
+        if (content) content.scrollTop = was.at;
+        /** @type {HTMLElement|null} */ (bodyEl.querySelector('[data-glossary]'))?.focus({ preventScroll: true });
+    });
+    box.addEventListener('input', () => {
+        const typed = box.value.trim(), sections = glossarySections(typed), found = sections.reduce((n, s) => n + s.items.length, 0);
+        bodyEl.innerHTML = tipsHtml(sections, false);
+        // Nothing found is said on screen; how many were found, to a screen reader alone, whose user cannot see the list shorten.
+        said.className = typed && !found ? 'tips-lb-none' : 'visually-hidden';
+        said.textContent = !typed ? '' : found ? `${found} ${found === 1 ? 'word' : 'words'} found` : `No match for “${typed}”. Try another word.`;
+        if (content) content.scrollTop = 0;
+    });
+    // Escape empties the box before it closes the panel, as the menu's search does.
+    box.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || !box.value) return;
+        e.stopPropagation();
+        box.value = '';
+        box.dispatchEvent(new Event('input'));
     });
     built = { lb, open: openTips, set: (tips, isAdmin) => { cardTips = tips; getIsAdmin = isAdmin; } };
 
