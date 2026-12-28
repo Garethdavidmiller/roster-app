@@ -173,8 +173,7 @@
             .calendar-pending--failed h2 { color: var(--error-text); }
         }
         /* Navy, an action (css-tokens.md), 44px, as the document viewer's `.doc-open-btn` "Try again". */
-        .calendar-pending-retry,
-        .tv-retry {
+        .calendar-pending-retry {
             font-family: inherit;
             font-size: var(--type-button);
             -webkit-appearance: none;
@@ -188,14 +187,9 @@
             cursor: pointer;
             transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
         }
-        .calendar-pending-retry:active,
-        .tv-retry:active { transform: scale(var(--press-scale)); }
-        @media (hover: hover) and (pointer: fine) { .tv-retry:hover { background: var(--primary-blue-dark); } }
+        .calendar-pending-retry:active { transform: scale(var(--press-scale)); }
 
-        /* "Who's on with me"'s own Try again. Team View's week wears the month's card, in a row of its table, so the grade tabs
-           and week navigation stay usable and somebody can move to a week that IS known. */
-        .tv-retry { margin-top: 10px; display: block; margin-inline: auto; font-weight: 700; }
-        @media print { .calendar-pending-retry, .tv-retry { display: none; } }   /* a sheet cannot be tapped: the words stay, as the stale note's do */
+        @media print { .calendar-pending-retry, .tv-onwith .card-retry-btn { display: none; } }   /* a sheet cannot be tapped: the words stay, as the stale note's do */
 
         @media screen {
             /* The ghost and the card share one grid cell, so the panel is as tall as the taller: at Android's largest text the message

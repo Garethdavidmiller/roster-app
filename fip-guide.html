@@ -337,7 +337,7 @@
 
         <div class="box box-blue mb-8" data-guide-source="fip-eurostar-rules">
             <strong>Eurostar Plus</strong>
-            Requires a <strong>1st class FIP Card</strong> — your card is the authority, not your grade. If yours is 1st class, Plus is £52.50 to Paris/Brussels/Lille/Calais, £62.00 to Amsterdam/Rotterdam/<wbr>Antwerp and £30.50 Brussels↔Netherlands. Otherwise the Standard fares above are yours.
+            Requires a <strong>1st class FIP Card</strong> — your card is the authority, not your grade. If yours is 1st class, Plus is £52.50 to Paris/<wbr>Brussels/<wbr>Lille/<wbr>Calais, £62.00 to Amsterdam/<wbr>Rotterdam/<wbr>Antwerp and £30.50 Brussels↔Netherlands. Otherwise the Standard fares above are yours.
             <span class="src-note">You cannot upgrade a 2nd class FIP ticket to Plus, even if the option appears when you change a booking.</span>
         </div>
         <div class="box box-red mb-0" data-guide-source="fip-eurostar-rules">
@@ -1283,7 +1283,7 @@
                     <strong>Overnight crossing:</strong> A cabin must be booked — it’s not optional. Do this at the same time as booking your ticket.
                 </div>
                 <p><strong>There is no 1st class</strong> on these ships, whatever class your coupon shows.</p>
-                <div class="box box-yellow mt-8">
+                <div class="box box-red mt-8">
                     <strong>⚠ The metro at the Dutch end is not included</strong>
                     The <strong>RET Hoekse Lijn metro</strong> (Hoek van Holland →&nbsp;Schiedam Centrum) does <strong>not</strong> accept FIP. Your coupon gets you off the ship, not into Rotterdam — budget for a separate metro ticket.
                 </div>
@@ -1394,35 +1394,50 @@
         <!-- ── ACTION LINKS ───────────────────────── -->
         <h2 class="section-label" id="sec-apply">Book, order &amp; apply</h2>
 
-        <p class="sub-label">Book a trip</p>
-        <!-- The button shows a telephone and a number, so it DIALS (whole-app review, Nov 2026: it
-             opened the website in a new tab). The website is a link of its own, labelled as one. -->
-        <a href="tel:+441354660222" class="btn-primary">
-            <span aria-hidden="true">📞</span> Call Trainseurope — 01354 660222
-        </a>
-        <a href="https://www.bookmyrst.co.uk/"
-           target="_blank" rel="noopener noreferrer" class="btn-secondary">
-            <span aria-hidden="true">🌐</span> bookmyrst.co.uk — allow 3 weeks
-        </a>
-        <a href="https://www.trainseurope.co.uk"
-           target="_blank" rel="noopener noreferrer" class="btn-text-link">
-            Trainseurope&rsquo;s website →
-        </a>
-
-        <p class="sub-label">RST forms</p>
-        <a href="https://www.raildeliverygroup.com/files/Publications/services/rst/RST_XX09c_IntCoup.html"
-           target="_blank" rel="noopener noreferrer" class="btn-primary">
-            <span aria-hidden="true">📋</span> Order FIP Coupons
-        </a>
-        <a href="https://www.raildeliverygroup.com/files/Publications/services/rst/RST_XX09a_FIPCardRequest.html"
-           target="_blank" rel="noopener noreferrer" class="btn-secondary">
-            <span aria-hidden="true">🪪</span> Apply for FIP Card
-        </a>
-
-        <a href="https://www.raildeliverygroup.com/rst/europe-and-fip.html"
-           target="_blank" rel="noopener noreferrer" class="btn-text-link">
-            Full guide on Rail Delivery Group website →
-        </a>
+        <!-- ONE LIST FOR EACH PLACE YOU DEAL WITH: who sells the trip, and who issues the card and coupons (the Travel sheet's rows).
+             A row that shows a number DIALS it, and that agent's website is a row of its own (whole-app review, Nov 2026).
+             `act-screen` stays off paper: its address is another row's site again. -->
+        <div class="act-pair">
+            <div>
+                <p class="sub-label" id="act-book">Book a trip</p>
+                <ul class="act-list" aria-labelledby="act-book">
+                    <li><a class="act-row" href="tel:+441354660222">
+                        <span class="act-tile" aria-hidden="true">📞</span>
+                        <span class="act-text"><span class="act-name">Call Trainseurope</span> <span class="act-note">01354 660222</span></span>
+                    </a></li>
+                    <li class="act-screen"><a class="act-row" href="https://www.trainseurope.co.uk" target="_blank" rel="noopener noreferrer">
+                        <span class="act-tile" aria-hidden="true">🚆</span>
+                        <span class="act-text"><span class="act-name">Trainseurope&rsquo;s website</span> <span class="act-note">trainseurope.co.uk</span></span>
+                        <span class="act-out" role="img" aria-label="opens another website">↗</span>
+                    </a></li>
+                    <li><a class="act-row" href="https://www.bookmyrst.co.uk/" target="_blank" rel="noopener noreferrer">
+                        <span class="act-tile" aria-hidden="true">🌐</span>
+                        <span class="act-text"><span class="act-name">bookmyrst.co.uk</span> <span class="act-note">Allow at least 3 weeks</span></span>
+                        <span class="act-out" role="img" aria-label="opens another website">↗</span>
+                    </a></li>
+                </ul>
+            </div>
+            <div>
+                <p class="sub-label" id="act-rst">Rail Staff Travel (RST) forms<span class="act-screen"> and guide</span></p>
+                <ul class="act-list" aria-labelledby="act-rst">
+                    <li><a class="act-row" href="https://www.raildeliverygroup.com/files/Publications/services/rst/RST_XX09c_IntCoup.html" target="_blank" rel="noopener noreferrer">
+                        <span class="act-tile" aria-hidden="true">📋</span>
+                        <span class="act-text"><span class="act-name">Order FIP Coupons</span> <span class="act-note">At least 3 weeks before you travel</span></span>
+                        <span class="act-out" role="img" aria-label="opens another website">↗</span>
+                    </a></li>
+                    <li><a class="act-row" href="https://www.raildeliverygroup.com/files/Publications/services/rst/RST_XX09a_FIPCardRequest.html" target="_blank" rel="noopener noreferrer">
+                        <span class="act-tile" aria-hidden="true">🪪</span>
+                        <span class="act-text"><span class="act-name">Apply for FIP Card</span> <span class="act-note">After one year&rsquo;s continuous service</span></span>
+                        <span class="act-out" role="img" aria-label="opens another website">↗</span>
+                    </a></li>
+                    <li class="act-screen"><a class="act-row" href="https://www.raildeliverygroup.com/rst/europe-and-fip.html" target="_blank" rel="noopener noreferrer">
+                        <span class="act-tile" aria-hidden="true">📖</span>
+                        <span class="act-text"><span class="act-name">Full FIP guide</span> <span class="act-note">On the Rail Delivery Group website</span></span>
+                        <span class="act-out" role="img" aria-label="opens another website">↗</span>
+                    </a></li>
+                </ul>
+            </div>
+        </div>
 
         <p class="foot-disclaimer">
             Quick reference only — always verify with <a href="https://www.raildeliverygroup.com/rst/europe-and-fip.html" target="_blank" rel="noopener noreferrer">Rail Delivery Group</a> before booking

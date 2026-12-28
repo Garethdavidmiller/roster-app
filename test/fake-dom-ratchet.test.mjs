@@ -19,7 +19,7 @@ const TEST_DIR = new URL('./', import.meta.url);
 /** A selector compared by hand: `sel === '#x'`, `s === '.y'`, `q === 'input[…]'`. */
 const HAND_FAKE = /\b(?:sel|selector|s|q|query)\s*===\s*['"`][#.[a-zA-Z]/g;
 /** Lower it as fakes go; git keeps how it fell. */
-const CAP = 75;
+const CAP = 74;
 
 const counts = readdirSync(TEST_DIR).filter(f => f.endsWith('.test.mjs') && f !== 'fake-dom-ratchet.test.mjs')
     .map(f => [f, (readFileSync(new URL(f, TEST_DIR), 'utf8').match(HAND_FAKE) ?? []).length])

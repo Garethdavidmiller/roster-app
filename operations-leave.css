@@ -163,7 +163,7 @@
 .line-move-clerks { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-light); }
 .line-move-clerks > .al-sheet-heading { margin-top: 0; }   /* the hairline's 12px is the whole gap: with the heading's own 6px it was 18 */
 .line-move-list {
-    padding: 10px 12px; border-radius: var(--radius-xs); background: var(--surface-sunken); white-space: pre-line; overflow-wrap: anywhere;
+    padding: 10px 12px; border-radius: 10px; background: var(--surface-sunken); white-space: pre-line; overflow-wrap: anywhere;
     font-size: var(--type-label); color: var(--text-dark); -webkit-user-select: text; user-select: text;
 }
 /* A day being changed wears what it BECOMES (Satin §3.4 rule 3): leave its teal, rest outlined and empty. */

@@ -75,7 +75,9 @@ const HELD = [
     { decision: 'Operations: the roster\'s grade menu stands in the upload row, dressed as the date beside it', words: '"not consistent with the other upload cards" (24 Nov 2026)',
         file: 'operations-roster.css', holds: /\.huddle-row > \.roster-type-select \{\s*flex: 1 1 auto;\s*width: auto;[^}]*border: var\(--field-border\);\s*border-radius: var\(--radius-field\);/ },
     { decision: 'New CEA Link: what can be pressed looks it — a file\'s row ends in ›, and the chosen tile or tab is lifted', words: '(2 Nov 2026)', file: 'newlink.css',
-        holds: /\.nl-file::after \{ content: '›';[\s\S]*\.nl-tile\[aria-pressed="true"\], \.nl-tab\[aria-pressed="true"\] \{ background: white;[^}]*box-shadow: 0 1px 2px/ },
+        holds: /\.nl-file::after \{ content: '›';[\s\S]*\.nl-tile\[aria-pressed="true"\], \.nl-tab\[aria-pressed="true"\] \{ background: white;[^}]*box-shadow: var\(--shadow-chosen\)/ },
+    { decision: '…and that lift, now every switch\'s, is a real shadow under the chosen one', words: '(2 Nov 2026)', file: 'shared.css',
+        holds: /--shadow-1: 0 1px 2px [\s\S]*--shadow-chosen: var\(--shadow-1\), / },
     { decision: 'A tool\'s new release waits two weeks before the update bot offers it', words: '(24 Nov 2026)', file: '.github/dependabot.yml',
         holds: /ecosystem: npm\n(?: {4}.*\n)*? {4}cooldown:\n {6}default-days: 14\n[\s\S]*ecosystem: github-actions\n(?: {4}.*\n)*? {4}cooldown:\n {6}default-days: 14\n/ },
     { decision: 'Android and iPhone are served equally, and who uses which is asked of the owner, never guessed', words: '(8 Sep 2026)',
@@ -149,7 +151,7 @@ const RECORDED = [
     'The vote\'s result: Balanced V6 is the new CEA link', 'Leave on a rest day', 'The Calendar\'s offline cache survives a sign-out', 'The Trains page retired',
     'The Link Designer page removed', 'What it had saved', 'Releases stay as frequent as they are', 'The test audit: what it measured, and pictures stay report-only',
     '"Fill from calendar": five behaviours that stay', 'Two card-collapse systems — owner decision', 'Team View summary chips — declined',
-    'Shift DURATION in the day panel — declined',
+    'Shift DURATION in the day panel — declined', 'The dropdowns that stay native',
 ];
 
 for (const { decision, words, file, holds } of HELD) {

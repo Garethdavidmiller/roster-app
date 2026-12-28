@@ -119,6 +119,8 @@ export const STATES = {
     'calendar-day-rest': dayOf('correction', 'RD', 'rest-day'),
     'calendar-day-leave': dayOf('annual_leave', 'AL', 'al-day'),
     'calendar-month-sheet': async p => { await calendar(p); await tap(p, '.month-year'); },
+    'calendar-month-end': async p => { await STATES['calendar-month-sheet'](p); const next = p.locator('#monthJumpNext'); for (let year = 0; year < 9 && await next.getAttribute('aria-disabled') === 'false'; year++) await next.click();
+        await p.locator('#monthJumpNext[aria-disabled="true"]').waitFor(); await p.waitForTimeout(250); },
     'calendar-name-sheet': async p => { await calendar(p); await tap(p, '.sp-sub .fieldpick, :has(> #teamMemberSelect) > .fieldpick'); },   // Satin's sub-head, or today's own picker
     'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); },
     // The same card with LESS in it: a shared card is checked at its emptiest too, where paper with nothing on it shows.
@@ -140,10 +142,15 @@ export const STATES = {
     'menu': async p => { await calendar(p); if (!await rail(p)) await tap(p, '#navMenuBtn'); },
     'menu-notices': async p => { await calendar(p); if (!await rail(p)) await tap(p, '#navMenuBtn'); await tap(p, '.nav-panel-link--notices'); },
     // ── Admin ──
+    'menu-notices-kept': async p => { await p.addInitScript(() => localStorage.setItem('myb_app_notices', JSON.stringify([['great-central-2026', 'History', 'When Marylebone ran to Manchester'], ['team-view-2026', 'Calendar', 'See who you’re on duty with']]
+        .map(([id, section, title]) => ({ id, section, title, date: '4 Dec 2026', body: 'The line that once ran from here to the North.', archivedAt: new Date().toISOString() }))))); await STATES['menu-notices'](p); await p.locator('.notices-item-more').first().waitFor(); },
     'admin-week': p => admin(p),
     'admin-sections': async p => { await admin(p); await openCard(p, 'overridesCard'); await openCard(p, 'book-annual-leave'); await p.locator('#overridesChevron, #alChevron').evaluateAll(b => b.forEach(x => x.getAttribute('aria-expanded') === 'false' && /** @type {HTMLElement} */ (x).click())); await p.waitForTimeout(500); },
     'admin-empty': async p => { await admin(p, false); for (const id of await p.locator('.card[id]').evaluateAll(cs => cs.map(c => c.id))) await openCard(p, id); await p.waitForTimeout(500); },
     'admin-name-sheet': async p => { await admin(p); await tap(p, '#fieldMemberTrigger'); },
+    'admin-leave-year': async p => { await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { leaveYearChoice: true,
+        docs: ['04', '05', '06', '07', '08'].map(d => ({ id: d, memberName: 'G. Miller', date: `2027-01-${d}`, type: 'annual_leave', value: 'AL', note: '' })) }); });
+        await admin(p, false); await tap(p, '#alToggleHeader'); await p.locator('#alLeaveYear .leaveyear-opt').first().waitFor(); },
     'admin-week-picker': async p => { await admin(p); await tap(p, '#weekNavLabel'); },
     'admin-tips': async p => { await admin(p); await tap(p, '#change-shift .btn-card-tips'); },
     'admin-editing': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-10"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-annual_leave').click(); await p.waitForTimeout(450); },

@@ -321,7 +321,7 @@
     .huddle-file-chosen > .huddle-filename-hint { grid-column: 2; margin: 0; line-height: 1.3; color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
     /* Each month reaches 6px above and below its segment for a thumb — past the tray, which is why the tray is not clipped. */
     .speed-toggle-btn::before { content: ''; position: absolute; inset: -6px -1px; }
-    .speed-toggle-btn--on { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
+    .speed-toggle-btn--on { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
     .usage-stat-num { color: var(--primary-blue); letter-spacing: -0.02em; font-size: 28px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
     body[data-app-page="operations"] { --conflict-strong: var(--orange-text); --al-confirm-bg: color-mix(in oklab, var(--orange) 10%, white); --ops-pill-lh: max(18px, 1.25em); }
     /* A PILL'S LINE GROWS WITH ITS WORDS (`--ops-pill-lh`): on a fixed line larger text stands taller than its tint and
@@ -385,7 +385,7 @@
     .roster-change-row .shift-badge { border: 0; border-radius: 7px; padding: 2px 7px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k, var(--border-mid)) 46%, white); color: var(--ink, var(--text-mid)); font-weight: 700; }
     .roster-change-row .shift-badge.badge-rest { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
     .roster-choice-btn { position: relative; min-height: 32px; padding-block: 4px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
-    .roster-choice-btn.is-chosen, .roster-choice-btn--skip.is-chosen, .roster-choice-btn[data-swap].is-chosen { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
+    .roster-choice-btn.is-chosen, .roster-choice-btn--skip.is-chosen, .roster-choice-btn[data-swap].is-chosen { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
     .roster-blocked .roster-choice-btn.is-chosen, .roster-blocked .roster-choice-btn--skip.is-chosen, .roster-blocked .roster-choice-btn[data-swap].is-chosen { background: none; box-shadow: none; color: var(--text-mid); font-weight: 600; }
     .roster-choice-btn[data-swap].is-chosen { color: var(--al-text); }
     .roster-cancel-btn--primary { width: 100%; background: var(--primary-blue); color: white; }

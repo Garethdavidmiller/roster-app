@@ -504,7 +504,7 @@ hues would cost more than they gain.
 badges) — no shadow. **Card**: `--shadow-1` at rest, `--shadow-2` lifted (a hover, tooltip, banner).
 **Sheet**: `--shadow-3`, anything floating over the page. A bar pinned to the screen's foot takes
 `--shadow-up`; a stuck bar `--shadow-stuck` (`-side` a column stuck at the left; Satin §6.10). The app stylesheets
-carry **9** hand-rolled shadows — a literal `rgba()`, or a blurred layer mixed to `transparent` or coloured by a page-local custom property:
+carry **8** hand-rolled shadows — a literal `rgba()`, or a blurred layer mixed to `transparent` or coloured by a page-local custom property:
 soft drops (day hovers, chosen segments, app icons, the waiting card). **The figure is measured, not remembered** —
 `css-scale-parity.test.mjs` fails if this sentence disagrees with the stylesheets or a new one-off is
 added (a ratchet: it only comes down). It counts hand-rolled recipes only — not shadows on the presets,
@@ -628,8 +628,8 @@ quiet grey bars crossed twenty places).
 ## The picker chevrons are tokens
 
 `--caret-chevron` in `shared.css :root` is the down-chevron every control that opens a picker wears —
-`.fieldpick` triggers, Team View's and Admin's week labels, the Calendar's month-jump selects, the member
-bars' pickers — and `--caret-chevron-small` is its 12×7, lighter-stroked twin for the plain selects
+`.fieldpick` triggers, Team View's and Admin's week labels, the member bars'
+pickers — and `--caret-chevron-small` is its 12×7, lighter-stroked twin for the plain selects
 (Admin, Operations, the sign-in card). Each is a `url("data:image/svg+xml;…")`, and **the navy lives
 inside the SVG's own `stroke`, where no token can reach it** — which is why each is declared once.
 Never write the SVG inline at a call site; a copy is where one site diverges unnoticed.
@@ -667,7 +667,8 @@ The same principle covers three more surfaces: no `title` attributes (DECISIONS.
 resize grip on the textareas (`resize: none; field-sizing: content` — the box grows to a cap; Safari,
 with no `field-sizing` yet, keeps its rows and scrolls); and every scrollbar is the app's thin trackless
 bar (`scrollbar-width`/`scrollbar-color` on `*`, plus the `::-webkit-scrollbar` pair for older WebKit,
-which an engine honouring the standard pair ignores).
+which an engine honouring the standard pair ignores). With a mouse a pop-up card takes that second pair, so its bar stops
+short of its round corners (`shared-overlays.css`).
 
 ## Six more surfaces the OS would draw
 

@@ -128,7 +128,6 @@
         .tv-onwith-hide::before { content: ''; position: absolute; inset: -4px; }
         .tv-onwith-hide:active { opacity: 0.75; }
         .tv-onwith-note { margin: 6px 0 0; font-size: var(--type-label); }
-        .tv-onwith-note .tv-retry { margin-inline: 0; }   /* the card's Try again keeps the note's left edge */
         .tv-onwith-role { margin: 0; display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; margin-bottom: 2px; }
         .tv-onwith-list { list-style: none; margin: 0; padding: 0; }
         /* ONE ROW A COLLEAGUE, three tracks: the name takes what is left, the shift a fixed floor so every chip
@@ -469,7 +468,7 @@
         }
         @media screen {
             .team-view-container { --team-foot: 6px; margin: 0 0 8px; padding: 14px 10px var(--team-foot); border: 0; border-radius: var(--radius-panel); background: var(--surface); box-shadow: none; }
-            .grade-tab.active, .grade-tab[aria-pressed="true"], .grade-tab[aria-selected="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
+            .grade-tab.active, .grade-tab[aria-pressed="true"], .grade-tab[aria-selected="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
             .team-table-wrap { margin-inline: -10px; border: 0; box-shadow: none; background: none; }
             .team-table { border-collapse: separate; border-spacing: 2px; background: none; }
             .tv-day-num { display: inline-block; width: fit-content; min-width: 0; margin: 0 0 0 3px; padding: 0 4px; border-radius: var(--radius-pill); color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }

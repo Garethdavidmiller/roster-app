@@ -205,13 +205,14 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 .fare-list { padding: 12px 16px 11px; border-bottom: 1px solid var(--border); }
 .fare-row {
     display: flex;
+    flex-wrap: wrap;   /* a fare drops under its route when large text leaves the route less than its longest word */
     align-items: baseline;
     justify-content: space-between;
-    gap: 12px;
+    gap: 0 12px;
     padding: 7px 0;
 }
 .fare-row + .fare-row { border-top: 1px solid var(--border); }
-.fare-route { font-size: var(--type-body); font-weight: 600; }
+.fare-route { flex: 1 1 0; font-size: var(--type-body); font-weight: 600; }
 .fare-price {
     font-size: 18px;
     font-weight: 700;
@@ -413,61 +414,15 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 .rule-list li.yes::before { content: '✓'; color: var(--green-text); }
 .rule-list li.no::before  { content: '✗'; color: var(--red-text); }
 
-/* ── CTA buttons ─────────────────────────── */
-/* Links, so each is as wide as its words (SATIN §0.1, Acts), side by side where two fit. */
-.btn-primary, .btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    box-sizing: border-box;
-    vertical-align: top;
-    text-decoration: none;
-    font-size: var(--type-name);
-    font-weight: 600;
-    border-radius: 12px;   /* the app's --radius-button */
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s, border-color 0.15s;
-    margin: 0 4px 8px 0;
+/* ── Where to book, order and apply ──────── */
+/* Two of the guides' lists of links (guide-shell.css → "A LIST OF LINKS"), side by side where each keeps a phone's width. It was two
+   navy buttons, two grey ones and two loose links, six widths and six gaps (owner's picture, 27 Dec 2026). */
+@media screen {
+    .act-pair { display: grid; gap: 12px 10px; }
+    .act-pair > div { min-width: 0; }
+    .act-pair .sub-label { margin-bottom: 6px; }
 }
-.btn-primary {
-    background: var(--navy);
-    color: white;
-    border: none;
-    padding: 0 16px;
-}
-.btn-primary:active { background: var(--navy-dark); }
-/* THE CALL AND BOOK BUTTONS ANSWER A MOUSE. Fine pointers only, where a hover cannot stick after a tap. */
-@media (hover: hover) and (pointer: fine) {
-    .btn-primary:hover   { background: var(--navy-dark); }
-    .btn-secondary:hover { background: color-mix(in oklab, var(--navy) 12%, white); }
-}
-.btn-primary:focus-visible  { outline: 2px solid var(--navy); outline-offset: 2px; }
-.btn-secondary:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-.btn-secondary {   /* the quiet act (Satin §3.3): the call beside it is the page's one navy fill */
-    background: color-mix(in oklab, var(--navy) 7%, white);
-    color: var(--navy);
-    border: 0;
-    padding: 0 16px;
-}
-@media (forced-colors: active) { .btn-secondary { border: 1px solid ButtonText; } }
-.btn-text-link {
-    display: flex;   /* a line of its own, under the buttons and at their left edge */
-    align-items: center;
-    width: fit-content;
-    text-decoration: underline;
-    border-radius: 12px;
-    cursor: pointer;
-    font-family: inherit;
-    margin-bottom: 10px;
-    color: var(--navy);
-    font-size: var(--type-label);
-    padding: 0;
-    background: none;
-    border: none;
-    min-height: 44px;
-}
+@media screen and (min-width: 641px) { .act-pair { grid-template-columns: 1fr 1fr; } }
 
 /* ── Utility ─────────────────────────────── */
 /* "Not part of FIP" countries (e.g. Sweden, Finland) are de-emphasised via a muted name colour +
@@ -564,7 +519,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
    Never a navy fill: navy is the colour of a button that does something, and a chip only takes you somewhere. */
 .cf-popular a, .country-jump a {
     font-size: var(--type-small); font-weight: 600;
-    text-decoration: none; color: var(--navy); white-space: nowrap; touch-action: manipulation;
+    text-decoration: none; color: var(--navy); touch-action: manipulation;
     transition: border-color 0.15s, box-shadow 0.15s;
 }
 .cf-popular a { padding: 6px 10px; }
@@ -621,22 +576,16 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
     .country-finder,
     .country-jump,
     .cf-nomatch,
-    .btn-print-country,
-    .btn-text-link { display: none !important; }
+    .btn-print-country { display: none !important; }
 
-    /* THE CONTACTS PRINT AS LINES OF TEXT. A button is no use on a sheet, but what it holds
-       is — so each prints as a navy line with no fill or edge: the call button carries its number in its
-       words, the booking site its address, and the two RST forms print theirs after them. The ↗ text links
-       stay off: their addresses are the same sites again. */
-    .btn-primary, .btn-secondary {
-        display: block; min-height: 0;
-        background: none; border: 0; border-radius: 0;
-        padding: 0; margin: 0 0 4px;
-        color: var(--navy); font-size: 13px; font-weight: 700; text-decoration: none;
-        break-inside: avoid;
-    }
-    .btn-primary[href*="raildeliverygroup.com"]::after,
-    .btn-secondary[href*="raildeliverygroup.com"]::after {
+    /* THE CONTACTS PRINT AS LINES OF TEXT, no tile, no card: a link is no use on a sheet, but what it holds is. The call prints its
+       number, the booking site its address and its wait, and the two RST forms their addresses, which take the line. */
+    .act-list { list-style: none; }
+    .act-screen, .act-out, .act-row[href*="raildeliverygroup.com"] .act-note { display: none; }
+    .act-row { display: block; margin: 0 0 4px; color: var(--navy); font-size: 13px; font-weight: 700; text-decoration: none; break-inside: avoid; }
+    .act-note { text-transform: lowercase; }   /* on paper it runs on after the name */
+    .act-note::before { content: "— "; }
+    .act-row[href*="raildeliverygroup.com"]::after {
         content: " — " attr(href);
         font-weight: 400; font-size: 11px; color: var(--mid); overflow-wrap: anywhere;
     }
@@ -727,7 +676,8 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 .foot-disclaimer {
     color: var(--light);
     text-align: center;
-    margin-top: 8px;   /* under a 44px text link, which brings its own space; paper has a button over it, so its own 20px */
+    margin-top: 16px;
+    text-wrap: balance;
     font-size: var(--type-small);
 }
 @media print { .foot-disclaimer { line-height: 1.6; font-size: 11px; margin-top: 20px; } }

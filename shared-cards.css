@@ -243,6 +243,7 @@ label.field-eyebrow { display: block; }
 
 /* The way on inside a message: "Try again" (`retryButtonHtml`) or "Reload the page" (`offerReload`, status-text.js). */
 .card-retry-btn { margin-top: 10px; }
+p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the last line */
 
 .btn-action {
     display: inline-flex;
@@ -371,7 +372,7 @@ label.field-eyebrow { display: block; }
     font-weight: 600;
     line-height: 1.4;
     padding: 10px 14px;
-    border-radius: var(--radius-md);
+    border-radius: 14px;
     box-shadow: var(--shadow-3);
     z-index: var(--z-toast);
 }
@@ -386,13 +387,13 @@ label.field-eyebrow { display: block; }
  */
 @media screen {
     /* ── THE POP-UPS: every lightbox, sheet, picker, dialog and notice, and the sign-in screens ── */
-    .lb-overlay#iconLightbox, .lb-overlay#travelSheet, .lb-overlay#periodSheet, .lb-overlay#tipsLightbox, .lb-overlay#monthJumpOverlay, .lb-overlay#navNoticesLightbox, .lb-overlay#navInfoLightbox, .lb-overlay.picker-sheet-overlay, .lb-overlay.dp-overlay, .lb-overlay.dialog-overlay, .lb-overlay:has(> .notice-lb-content:not(.notice-lb-content--season), > .dialog-lb-content) { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .picker-sheet, .dp-content, #tipsLightboxContent, #monthJumpCard, #travelSheetContent, #periodSheetContent, #iconLightboxContent, .notice-lb-content:not(.notice-lb-content--season), #navNoticesContent, #navInfoContent, .dialog-lb-content { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); background: var(--surface); color: var(--text-dark); border: 0; border-radius: var(--radius-panel); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); text-align: left; }
+    .lb-overlay#iconLightbox, .lb-overlay#travelSheet, .lb-overlay#periodSheet, .lb-overlay#tipsLightbox, .lb-overlay#navNoticesLightbox, .lb-overlay#navInfoLightbox, .lb-overlay.picker-sheet-overlay, .lb-overlay.dp-overlay, .lb-overlay.dialog-overlay, .lb-overlay:has(> .notice-lb-content:not(.notice-lb-content--season), > .dialog-lb-content) { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .picker-sheet, .dp-content, #tipsLightboxContent, #travelSheetContent, #periodSheetContent, #iconLightboxContent, .notice-lb-content:not(.notice-lb-content--season), #navNoticesContent, #navInfoContent, .dialog-lb-content { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); background: var(--surface); color: var(--text-dark); border: 0; border-radius: var(--radius-panel); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); text-align: left; }
     .picker-top, .picker-search, .tips-lb-top { background: var(--surface); }
     .picker-sheet .lb-close, #travelSheetContent .lb-close, #periodSheetContent .lb-close, .dp-content .lb-close, #tipsLightboxContent .lb-close, #iconLightboxContent .lb-close, .notice-lb-content:not(.notice-lb-content--season) .lb-close, #navNoticesContent .lb-close, #navInfoContent .lb-close { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
     .picker-sheet .lb-close::before, #travelSheetContent .lb-close::before, #periodSheetContent .lb-close::before, .dp-content .lb-close::before, #tipsLightboxContent .lb-close::before, #iconLightboxContent .lb-close::before, .notice-lb-content:not(.notice-lb-content--season) .lb-close::before, #navNoticesContent .lb-close::before, #navInfoContent .lb-close::before { content: ''; position: absolute; inset: -4px; }
     .picker-sheet .lb-close::before { inset: -4px -4px -13px; }
-    .picker-head b, .dp-title, .tips-lb-title, #monthJumpCard > h2, .travel-lb-title, .dialog-title, .notice-lb-content:not(.notice-lb-content--season) .lightbox-app-name, #navNoticesContent > .nav-info-title, #navInfoContent .nav-info-title { color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-align: left; text-wrap: balance; }
+    .picker-head b, .dp-title, .tips-lb-title, .travel-lb-title, .dialog-title, .notice-lb-content:not(.notice-lb-content--season) .lightbox-app-name, #navNoticesContent > .nav-info-title, #navInfoContent .nav-info-title { color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-align: left; text-wrap: balance; }
     .picker-head span, .notice-date:not(.notice-lb-content--season *), .lightbox-version, .nav-notices-intro { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-align: left; text-wrap: wrap; }
     .nav-notices-empty, .nav-info-body { text-wrap: wrap; }
     .sp-ptile { --k: var(--border-mid); width: max(40px, 1.3em); height: max(40px, 1.3em); border-radius: 10px; display: grid; place-items: center; font-size: var(--type-title); flex: none; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
@@ -404,9 +405,9 @@ label.field-eyebrow { display: block; }
     .sp-ptile[data-page="selector"] { --k: var(--blue-sky); }
     .sp-ptile[data-page="history"] { --k: var(--history); }
     .sp-ptile[data-page="admin"] { --k: var(--primary-blue); }
-    .notice-cta, .dialog-btn, #monthJumpConfirm, #monthJumpCancel { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-button); box-shadow: none; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: var(--type-body); font-weight: 600; letter-spacing: 0; }
-    .notice-cta, .dialog-btn-confirm, #monthJumpConfirm { background: var(--primary-blue); color: white; }
-    .dialog-btn-cancel, #monthJumpCancel { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+    .notice-cta, .dialog-btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-button); box-shadow: none; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: var(--type-body); font-weight: 600; letter-spacing: 0; }
+    .notice-cta, .dialog-btn-confirm { background: var(--primary-blue); color: white; }
+    .dialog-btn-cancel { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
     /* The lens in a search box: a picker's, and the menu's (`.nav-gs-box`, which has no padding of its own round the field). */
     .picker-search { --lens-x: 26px; --lens-y: calc((100% - 14px) / 2); }
     .nav-gs-box { --lens-x: 14px; --lens-y: calc(50% - 1px); }
@@ -421,8 +422,9 @@ label.field-eyebrow { display: block; }
     .picker-opt.is-current { background: white; box-shadow: var(--shadow-1), inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 58%, white); }
     body.roster-page, body.card-page { --sp-today-disc: radial-gradient(circle closest-side, var(--primary-blue) 62%, transparent 66%); --sp-dp-band: color-mix(in oklab, var(--primary-blue) 5%, white); }
     .dp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
+    .dp-nav-btn[aria-disabled="true"] { cursor: default; color: var(--text-light); background: none; box-shadow: inset 0 0 0 1px var(--border-light); }
     @media (hover: hover) and (pointer: fine) {
-        .dp-nav-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
+        .dp-nav-btn:hover:not([aria-disabled="true"]) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
     }
     .dp-week .dp-day.dp-wk-first.dp-inweek:not(.dp-off) { box-shadow: inset 0 1.5px 0 var(--dp-edge), inset 0 -1.5px 0 var(--dp-edge), inset 1.5px 0 0 var(--dp-edge); }
     .dp-week .dp-day.dp-wk-last.dp-inweek:not(.dp-off) { box-shadow: inset 0 1.5px 0 var(--dp-edge), inset 0 -1.5px 0 var(--dp-edge), inset -1.5px 0 0 var(--dp-edge); }
@@ -439,17 +441,11 @@ label.field-eyebrow { display: block; }
     .dp-quick-btn::after { content: ''; position: absolute; inset: -4px -2px; }
     .dp-quick-now::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent-gold); vertical-align: 1px; }
     .dp-quick-btn:disabled { cursor: default; color: var(--text-light); background: var(--surface-sunken); }
-    #monthJumpCard { --sheet-pad-x: 20px; padding: 18px var(--sheet-pad-x) max(16px, env(safe-area-inset-bottom)); }
-    #monthJumpCard > h2 { margin: 2px 0 14px; }
-    .month-jump-selects { gap: 8px; }
-    body .month-jump-selects select { min-height: 48px; border: 0; border-radius: 10px; background-color: white; box-shadow: inset 0 0 0 1px var(--border-control); color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: left; padding-left: 14px; }
-    .month-jump-actions { gap: 8px; margin-top: 14px; }
-    .month-jump-actions > button { flex: 1; }
     /* No top margin: every section but the first sets its own (below), and the first sits under the head's 22px. With 12px more it was 34. */
     .tips-lb-section { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; margin: 0 0 8px; }
     .tips-lb-section:not(:first-child) { border-top: 1px solid var(--border-light); padding-top: 14px; margin-top: 14px; }
     /* A PAYSLIP, DRAWN: the one line to look for, marked in the app's gold, the rest of the slip only suggested. */
-    .payslip-peek { margin: 16px 2px; padding: 12px 16px 16px; border-radius: var(--radius-sm); background: white; box-shadow: var(--shadow-2); }
+    .payslip-peek { margin: 16px 2px; padding: 12px 16px 16px; border-radius: 10px; background: white; box-shadow: var(--shadow-2); }
     .payslip-peek > p { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px; margin: 0; }
     .payslip-peek > p > :last-child { margin-left: auto; }   /* the amount keeps its side where larger text wraps it */
     .payslip-peek-head { padding-bottom: 10px; border-bottom: 1px dashed var(--border-mid); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
@@ -458,7 +454,7 @@ label.field-eyebrow { display: block; }
     .payslip-peek > .payslip-peek-blank:last-child { margin-bottom: 0; }
     .payslip-peek-blank::before, .payslip-peek-blank::after { content: ''; width: 44%; height: 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); }
     .payslip-peek-blank::after { width: 16%; }
-    .payslip-peek > .payslip-peek-line { margin-inline: -8px; padding: 10px 8px; border-radius: var(--radius-sm); background: color-mix(in oklab, var(--accent-gold) 18%, white); box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
+    .payslip-peek > .payslip-peek-line { margin-inline: -8px; padding: 10px 8px; border-radius: 7px; background: color-mix(in oklab, var(--accent-gold) 18%, white); box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
     .notice-aside { color: var(--text-mid); font-size: var(--type-small); }
     .notice-lb-content:has(.payslip-peek) { width: min(var(--modal-wide), var(--modal-cap)); }
     .tips-lb-glossary > span[aria-hidden="true"] { flex: none; width: max(32px, 1.3em); height: max(32px, 1.3em); border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 7%, white); }
@@ -514,7 +510,7 @@ label.field-eyebrow { display: block; }
     .notices-item-section--newlink { color: var(--al-text); }
     .notices-item-section--selector { color: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
     .notices-item-section--history { color: var(--history); }
-    .notices-item-more::before { content: ''; position: absolute; inset: -4px 0; }
+    .notices-item-more::before { content: ''; position: absolute; inset: -7px -3px; }
     .dialog-actions .dialog-btn { flex: 1; }
     .dialog-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; box-shadow: var(--focus-ring); }
     .notice-head:not(.notice-lb-content--season *) > .sp-ptile { grid-row: 1; grid-column: 1; }
@@ -649,9 +645,6 @@ label.field-eyebrow { display: block; }
     .photo-viewer .lb-close::before { content: ''; position: absolute; inset: -4px; }
     .notice-actions .btn-action.btn-primary, .notice-actions .btn-action.btn-secondary, body.card-page .notice-actions .btn-action.btn-primary, body.card-page .notice-actions .btn-action.btn-secondary { border: 0; font-size: var(--type-body); }
     #iconLightboxContent > .lb-close, #alLightboxContent > .lb-close { grid-area: auto; }
-    @media (min-width: 601px) {
-        #monthJumpCard { width: min(var(--modal-standard), var(--modal-cap)); }
-    }
     @media (prefers-reduced-motion: reduce) {
         /* Shortens the movements there are, and starts none: with a duration alone every element eased whatever it inherits, so a
            part shown again came a layer at a time (Safari drew the menu empty, then its rows, half a second in all). */
@@ -674,9 +667,9 @@ label.field-eyebrow { display: block; }
     .login-field .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
     .sp-door-lead { margin: 14px 0 20px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
     @media (forced-colors: active) {
-        .notice-cta, .dialog-btn, .btn-action, #monthJumpConfirm, #monthJumpCancel { border: 2px solid ButtonText; }
+        .notice-cta, .dialog-btn, .btn-action { border: 2px solid ButtonText; }
         .btn-card-tips { border: 1px solid ButtonText; }   /* the ?: its fill dropped, it was a bare mark */
-        .dialog-input, body .month-jump-selects select { border: 1px solid CanvasText; }
+        .dialog-input { border: 1px solid CanvasText; }
     }
     /* ── THE CARD PAGES' RECIPE: the masthead, the page head, the cards and their controls ── */
     body.card-page { background: var(--primary-blue); padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); }
@@ -782,6 +775,7 @@ label.field-eyebrow { display: block; }
     @media (min-width: 600px) {
         .app-header, main.container, body.card-page main.app, .app { margin-inline: auto; }
         #loginCard, #pwForceContent, .cal-lock-card, .role-card { max-width: var(--sign-in-w, 440px); margin-inline: auto; }   /* at any height: a laptop at 150% zoom is 853 × 480 */
+        @media (min-width: 1200px) and (min-height: 500px) and (max-height: 639px) { body { --sign-in-w: 560px; } }   /* a computer's bigger words take a line fewer, so "Sign in" is on the screen (e2e/auth.spec.js) */
         @media (max-height: 499px) { body { --sign-in-w: 600px; } }   /* room for Grade and Your name on one line (shared-login.css) */
     }
     @media (min-width: 600px) and (min-height: 500px) {
@@ -971,15 +965,14 @@ label.field-eyebrow { display: block; }
         /* THE SHARED PARTS ANSWER TOO: the control's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1), a chosen or
            disabled one never; a season card's ✕ keeps its own. What one page draws answers at the end of its own Satin rules.
            Held by e2e/hover.spec.js. */
-        body:is(.card-page, .roster-page) :is(.btn-save, .dialog-btn-confirm:not(.danger), .notice-cta, .notices-item-more, .btn-action.btn-primary, #monthJumpConfirm):hover:not(:disabled) { background: var(--primary-blue-dark); }
-        body:is(.card-page, .roster-page) :is(.btn-card-tips, .dialog-btn-cancel, .btn-action.btn-secondary, #monthJumpCancel):hover:not(:disabled), :is(.picker-sheet, .dp-content, .notice-lb-content:not(.notice-lb-content--season), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navInfoContent, #travelSheetContent, #periodSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        body:is(.card-page, .roster-page) :is(.btn-save, .dialog-btn-confirm:not(.danger), .notice-cta, .btn-action.btn-primary):hover:not(:disabled) { background: var(--primary-blue-dark); }
+        body:is(.card-page, .roster-page) :is(.btn-card-tips, .dialog-btn-cancel, .notices-item-more, .btn-action.btn-secondary):hover:not(:disabled), :is(.picker-sheet, .dp-content, .notice-lb-content:not(.notice-lb-content--season), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navInfoContent, #travelSheetContent, #periodSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .dialog-btn-confirm.danger:hover:not(:disabled) { background: var(--error-banner); }
         .tips-lb-glossary:hover, .dialog-other:hover, #iconLightboxContent :is(.lightbox-print-btn, .lightbox-bug-link):hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         /* A fold's arrow deepens with its heading, which is what the click works, and the name pickers in their sunken pill.
            `background-color`: Admin's chevron is an image. */
         .collapse-chevron:hover, body:is(.card-page, .roster-page) .card-header-toggle:hover .collapse-chevron { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         body .sp-sub .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
-        #monthJumpCard select:hover { background-color: color-mix(in oklab, var(--primary-blue) 4%, white); }
         #loginCard .login-reset-request:hover:not(:disabled) .login-reset-clause + .login-reset-clause, .pwf-escape:not([hidden]):hover:not(:disabled), .dp-quick-btn:hover:not(:disabled), :is(#loginCard, #pwForceContent) .login-pw-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         :is(#loginCard, .cal-lock-card) .login-back:not([hidden]):hover { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
         .login-about-link:hover, :is(.pck-link, .setup-restore-link, .setup-settings-link, .actuals-import-link):hover { text-decoration-thickness: 2px; }   /* words with an underline: as every link's */
@@ -1016,7 +1009,7 @@ label.field-eyebrow { display: block; }
 }
 @media screen and (max-width: 600px) {
     /* ── the bottom sheets, a phone's ── */
-    .lb-sheet .picker-sheet, .lb-sheet .dp-content, .lb-sheet #monthJumpCard { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+    .lb-sheet .picker-sheet, .lb-sheet .dp-content { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
 }
 
 /* The page head (page-shell.js → `.sp-door-head`, and the sign-in card's lead line) is screen furniture: printed,

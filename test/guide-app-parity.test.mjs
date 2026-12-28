@@ -131,7 +131,7 @@ test('4. the Staff Guide\'s Travel tile and section name exactly the websites th
     assert.deepEqual(named, NAV_TRAVEL_SITES.map(l => l.label), `the guide's Travel tile reads "${tile}" — name the menu's links (nav-destinations.js), in menu order`);
     // The section links each site itself (a guide has no menu): the same address as the menu's, opening in a new tab.
     for (const l of NAV_TRAVEL_SITES) {
-        const a = GUIDE.match(new RegExp(`<a href="${l.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"([^>]*)><strong>([^<]+)</strong>`));
+        const a = GUIDE.match(new RegExp(`<a [^>]*href="${l.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"([^>]*)>(?:(?!</a>).)*?class="act-name">([^<]+)</span>`));
         assert.ok(a, `the Staff Guide's Travel section does not link ${l.label} at the menu's address`);
         assert.equal(a[2], l.label);
         assert.match(a[1], /target="_blank"/);

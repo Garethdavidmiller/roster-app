@@ -1199,12 +1199,12 @@ test('fip: a link that shows a phone number dials it, and the website is its own
     const shown = await page.locator('a').evaluateAll(links => links
         .map(a => ({ text: (a.textContent || '').replace(/\s+/g, ' ').trim(), href: a.getAttribute('href') || '' }))
         .filter(l => /📞|\b0\d{4} ?\d{6}\b/.test(l.text)));
-    expect(shown.length, 'the Trainseurope button is where this test looks').toBeGreaterThan(0);
+    expect(shown.length, 'the Trainseurope row is where this test looks').toBeGreaterThan(0);
     for (const link of shown) {
         const number = (link.text.match(/\b0\d{4} ?\d{6}\b/) || [''])[0].replace(/\s/g, '');
         expect(link.href, `"${link.text}" must dial ${number}`).toBe(`tel:+44${number.slice(1)}`);
     }
-    const site = page.locator('#sec-apply ~ a[href^="https://www.trainseurope.co.uk"]');
+    const site = page.locator('.act-list a[href^="https://www.trainseurope.co.uk"]');
     await expect(site).toHaveCount(1);
     await expect(site).toContainText('website');
 });
@@ -1315,10 +1315,10 @@ test('fip: every kind of tag clears AA against its own fill', async ({ page }) =
 
 // Guides audit, 16 Dec 2026: the call and booking buttons declared a transition and had no hover, so under a mouse
 // nothing changed; and a country row's hover was #f7f9fc on white, about 1.05:1.
-test('fip: the call and booking buttons, and a country row, answer a mouse', async ({ page }, info) => {
+test('fip: the call and booking rows, and a country row, answer a mouse', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a hover is a fine pointer\'s');
     await page.goto('/fip-guide.html');
-    for (const sel of ['#sec-apply ~ a.btn-primary', '#sec-apply ~ a.btn-secondary', '#country-de > summary']) {
+    for (const sel of ['.act-row', '.act-list > li:nth-child(3) > .act-row', '#country-de > summary']) {
         const el = page.locator(sel).first();
         await el.scrollIntoViewIfNeeded();
         await page.mouse.move(0, 0);
@@ -1327,11 +1327,11 @@ test('fip: the call and booking buttons, and a country row, answer a mouse', asy
         await expect.poll(() => el.evaluate(e => getComputedStyle(e).backgroundColor), `${sel}: a mouse over it changes nothing`).not.toBe(before);
     }
     // …AND WHAT IT CHANGES TO CAN STILL BE READ (test audit, 22 Dec 2026). "Not what it was" passes a hover that paints
-    // the button's fill under words of the same colour: with the secondary button's hover set to navy, under its navy
+    // a row's fill under words of the same colour: with a hover set to navy, under navy
     // words, the loop above stayed green. The app pages' check (hover-faults.js) holds the guide's to the same rule: a
     // shade deeper, never paler, never a new colour, and its words not lost.
     await still(page);
-    const faults = await hoverFaults(page, ['#sec-apply ~ a.btn-primary', '#sec-apply ~ a.btn-secondary', '#country-de > summary']);
+    const faults = await hoverFaults(page, ['.act-row', '.act-list > li:nth-child(3) > .act-row', '#country-de > summary']);
     expect(faults, `under a mouse:\n  ${faults.join('\n  ')}`).toEqual([]);
 });
 
@@ -1955,11 +1955,11 @@ test('staff guide: enlarged text does not widen the column past a phone @layout'
 // purpose (the chip bar, FIP's fare table) holds its own overflow, so text inside one is its business; the page's own
 // wrappers never count as holding it, or a clip on <body> would hide exactly what this looks for. Every <details> is open.
 // AND ANDROID'S LARGEST TEXT, 2×, ON A 360PX PHONE (owner's call on the guides check, 16 Dec 2026): it ran four guides 17–27px
-// sideways and cut words out of the Railcard's gotchas. A small scroll at 320px under 2× is accepted (a 22px tag and a 20px
-// address cannot both fit), so 320px is held to 1.5×.
+// sideways and cut words out of the Railcard's gotchas. At 320px a word longer
+// than its line now breaks, so that phone is held to 2× as well (27 Dec 2026).
 for (const { file } of GUIDE_PAGES) {
     test(`${file}: enlarged text runs nothing past a phone's edge, not a box and not a word @layout`, async ({ page }) => {
-        for (const [width, k] of [[375, 1.5], [360, 1.5], [360, 2], [320, 1.5], [320, 1.3]]) {
+        for (const [width, k] of [[375, 1.5], [360, 1.5], [360, 2], [320, 1.5], [320, 1.3], [320, 2]]) {
             await page.setViewportSize({ width, height: 800 });
             await page.goto(`/${file}`);
             await page.evaluate(() => document.fonts.ready);
@@ -1991,6 +1991,10 @@ for (const { file } of GUIDE_PAGES) {
                     const rects = [...range.getClientRects()].filter(r => r.width > 0);
                     if (rects.length) texts++;
                     if (rects.some(r => r.right > vw + 0.5)) past.add(`text in ${name(el)} «${(n.textContent ?? '').trim().slice(0, 40)}»`);
+                    // …nor past its own card (27 Dec 2026: a badge's words ran 20px out of their box, still on the screen). 4px is the Railcard's
+                    // "04:30–09:29", a time kept whole, at 2× on a 320px phone.
+                    const card = el.closest('.badge-item, .rc, .rr-card, .card, .act-list'), edge = card?.getBoundingClientRect().right ?? vw;
+                    if (rects.some(r => r.right > edge + 4)) past.add(`text past its card in ${name(el)} «${(n.textContent ?? '').trim().slice(0, 40)}»`);
                 }
                 return { past: [...past], texts, scroll: document.documentElement.scrollWidth - vw };
             });
@@ -2576,18 +2580,121 @@ test('fip: a focused country row shows its whole ring, inside the card that clip
     expect(seen, `the ring (${m.colour}) on the row (${m.ground}) is ${seen.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
 });
 
-test('fip: the text link starts where its buttons do, the no-match box keeps the column, and the note tag prints in colour', async ({ page }) => {
-    // The buttons are as wide as their words, so the link under them takes their left edge; the desktop reading
-    // measure caught the no-match <p>, a boxed callout; and the print rule that keeps the tags' colours left out `.tag-note`.
+// A GUIDE'S LINKS ARE A LIST, NOT A PILE OF BUTTONS (owner's picture, 27 Dec 2026: "Have you done that for all the guides?"): FIP's
+// two navy buttons, two grey ones and two loose links stood at six widths with six gaps, and the Staff Guide's Travel websites were
+// six underlined lines. Every row fills its card and starts at one place, FIP's two lists stand side by side where there is room,
+// and an ↗ means it leaves the app, so the call has none.
+for (const [guide, rows] of /** @type {[string, number[]][]} */ ([['fip', [3, 3]], ['staff', [6]]])) {
+    test(`${guide}: its links are lists of rows, one width and one left edge`, async ({ page }) => {
+        for (const [width, k] of [[360, 1], [360, 1.3], [320, 2], [768, 1], [1280, 1]]) {
+            await page.setViewportSize({ width, height: 780 });
+            await page.goto(`/${guide}-guide.html`);
+            await page.evaluate(() => document.fonts.ready);
+            if (k !== 1) await scaleText(page, k);
+            const lists = await page.locator('.act-list').evaluateAll(ls => ls.map(l => {
+                const box = l.getBoundingClientRect(), name = document.getElementById(l.getAttribute('aria-labelledby') ?? '');
+                const next = l.nextElementSibling?.getBoundingClientRect();
+                return { top: Math.round(box.top), left: Math.round(box.left), right: Math.round(box.right), named: name?.textContent ?? '', below: next ? Math.round(next.top - box.bottom) : 99,
+                    rows: [...l.querySelectorAll('a')].map(a => {
+                        const r = a.getBoundingClientRect(), t = /** @type {Element} */ (a.querySelector('.act-name')).getBoundingClientRect(), tile = /** @type {Element} */ (a.querySelector('.act-tile'));
+                        return { inset: Math.round(r.left - box.left), width: Math.round(r.width - box.width), height: r.height, words: Math.round(t.left - box.left),
+                            tile: tile.scrollWidth <= tile.clientWidth, leaves: a.target === '_blank', arrow: !!a.querySelector('.act-out') };
+                    }) };
+            }));
+            const at = `${width}px, ${k}× text`;
+            expect(lists.map(l => l.rows.length), `${at}: premise: the lists it should have`).toEqual(rows);
+            for (const l of lists) {
+                expect(l.named, `${at}: a list says what it is`).not.toBe('');
+                expect(l.below, `${at}: the words after it keep clear of the card`).toBeGreaterThanOrEqual(8);
+                expect(new Set(l.rows.map(r => `${r.inset}/${r.width}`)).size, `${at}: every row fills its card`).toBe(1);
+                expect(l.rows[0].inset, `${at}: …from edge to edge`).toBeLessThanOrEqual(1);
+                if (k === 1) expect(new Set(l.rows.map(r => r.words)).size, `${at}: the names start at one place`).toBe(1);
+                for (const r of l.rows) {
+                    expect(r.height, `${at}: a finger's height`).toBeGreaterThanOrEqual(44);
+                    expect(r.arrow, `${at}: an ↗ on what leaves the app, and on nothing else`).toBe(r.leaves);
+                    expect(r.tile, `${at}: an icon stays in its tile`).toBe(true);
+                }
+            }
+            if (lists.length > 1 && width > 640) expect(lists[1].top, `${at}: side by side`).toBe(lists[0].top);
+            else if (lists.length > 1) expect(lists[1].left, `${at}: one under the other`).toBe(lists[0].left);
+            expect(Math.max(...lists.map(l => l.right)), `${at}: nothing past the screen`).toBeLessThanOrEqual(width);
+        }
+    });
+}
+
+// THE v31.55 RULES NOTHING ELSE HELD (each was broken on purpose, 27 Dec 2026, and no test noticed).
+test('guides: on a computer the two reading guides use the wider column, and a source banner lines up with its page', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    for (const [guide, wide] of /** @type {[string, number][]} */ ([['staff', 868], ['paycalc', 868], ['railcard', 760], ['rangers', 760], ['fip', 760]])) {
+        await page.goto(`/${guide}-guide.html`);
+        const seen = await page.evaluate(() => {
+            const page = /** @type {Element} */ ([...document.querySelectorAll('main, .page, .content')].find(e => getComputedStyle(e).maxWidth !== 'none')).getBoundingClientRect();
+            const inner = [...document.querySelectorAll('.source-banner > *')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left - page.left), Math.round(page.right - r.right)]; });
+            return { width: Math.round(page.width), inner };
+        });
+        expect(seen.width, `${guide}: the page's column`).toBe(wide);
+        for (const [l, r] of seen.inner) expect(Math.min(l, r), `${guide}: the banner's words stay inside the page's column`).toBeGreaterThanOrEqual(0);
+    }
+});
+
+test('guides: how well a fact was checked is grey, a red box is titled in red, and the sources in navy', async ({ page }) => {
+    const ink = (/** @type {string} */ sel) => page.locator(sel).evaluateAll(els => [...new Set(els.filter(e => e.getClientRects().length).map(e => {
+        const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); if (!c) return 'none';
+        const rgb = (/** @type {string} */ v) => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; };
+        const [r, g, b] = rgb(getComputedStyle(e).color);
+        return Math.max(r, g, b) - Math.min(r, g, b) < 24 ? 'grey' : r > g + 60 && r > b + 60 ? 'red' : b > r && b > g ? 'navy' : g > r && g > b ? 'green' : `${r},${g},${b}`;
+    }))]);
+    await page.goto('/railcard-guide.html');
+    expect(await ink('.pill-local, .pill-checked, .rc-cost'), 'how it was checked, and what it costs, are not an answer: green is a ticket that is fine').toEqual(['grey']);
+    await page.goto('/rangers-guide.html');
+    expect(await ink('.draft-title--ok'), 'the sources are something to know, not a yes').toEqual(['navy']);
+    await page.goto('/fip-guide.html');
+    expect(await ink('.box-red > strong:first-child'), 'a "no" is titled in its own red').toEqual(['red']);
+});
+
+// A RANGE IS READ AS ONE THING ("04:30–10:00", "16–25"): a browser may break a line after the dash, so `.keep-range` holds it.
+test('guides: a held range stays on one line on a phone, at normal and larger text', async ({ page }) => {
+    for (const guide of ['railcard', 'rangers']) {
+        for (const k of [1, 1.3]) {
+            await page.setViewportSize({ width: 360, height: 780 });
+            await page.goto(`/${guide}-guide.html`);
+            await page.evaluate(() => document.fonts.ready);
+            if (k !== 1) await scaleText(page, k);
+            const held = await page.locator('.keep-range').evaluateAll(els => els.filter(e => e.getClientRects().length).map(e => ({ text: e.textContent, lines: new Set([...e.getClientRects()].map(r => Math.round(r.top))).size })));
+            expect(held.length, `${guide}: premise: it holds some`).toBeGreaterThan(5);
+            expect(held.filter(h => h.lines > 1), `${guide}, ${k}× text: split across lines`).toEqual([]);
+        }
+    }
+});
+
+// THE PHONE'S OWN TEXT SETTING GROWS THE WORDS AND NOT AN `em`, so a tile sized in `em` stayed small while its emoji ran out of it
+// (27 Dec 2026). `scaleText` bakes in sizes, which an `em` follows, so it cannot show this: the setting itself is set here.
+// Only a phone's window obeys it, so this runs on the phone, and proves the words grew.
+test('guides: an icon stays in its tile when the phone\'s own text setting is at its largest', async ({ page, browserName }, info) => {
+    test.skip(!isTouchProject(info) || browserName !== 'chromium', 'the text setting is obeyed by a phone\'s Chromium window alone');
+    await page.setViewportSize({ width: 360, height: 780 });
+    let read = 0;
+    for (const { file } of GUIDE_PAGES) {
+        await page.goto(`/${file}`);
+        await page.evaluate(() => document.fonts.ready);
+        const tiles = () => page.locator('.sp-gtile, .feature-ico, .act-tile').evaluateAll(ts => ts.filter(t => t.getClientRects().length).map(t => {
+            const r = document.createRange(); r.selectNodeContents(t);
+            return { name: t.className, icon: Math.round(r.getBoundingClientRect().width), tile: Math.round(t.getBoundingClientRect().width) };
+        }));
+        const before = await tiles();
+        await page.evaluate(() => { document.documentElement.style.setProperty('-webkit-text-size-adjust', '200%'); });
+        const after = await tiles();
+        expect(after[0].icon, `premise: ${file}'s text grew`).toBeGreaterThan(before[0].icon * 1.5);
+        read += after.length;
+        expect(after.filter(t => t.icon > t.tile), `${file}: icons wider than their tile`).toEqual([]);
+    }
+    expect(read, 'premise: the guides have tiles').toBeGreaterThan(10);
+});
+
+test('fip: the no-match box keeps the column, and the note tag prints in colour', async ({ page }) => {
+    // The desktop reading measure caught the no-match <p>, a boxed callout; and the print rule that keeps the tags' colours left out `.tag-note`.
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/fip-guide.html');
-    const lefts = await page.locator('#sec-apply ~ :is(.btn-primary, .btn-secondary, .btn-text-link)').evaluateAll(as => as.map(a => {
-        const range = document.createRange();
-        range.selectNodeContents(a);
-        return { act: a.className, box: Math.round(a.getBoundingClientRect().left), words: Math.round(range.getBoundingClientRect().left) };
-    }));
-    const [call] = lefts, links = lefts.filter(l => l.act === 'btn-text-link');
-    expect(links.map(l => l.words), 'each link\'s words start at the buttons\' left edge').toEqual([call.box, call.box]);
     await page.locator('#countrySearch').fill('qwertyzzz');
     await expect(page.locator('#countryNoMatch')).toBeVisible();
     const [box, other] = await page.evaluate(() => [document.getElementById('countryNoMatch'), document.querySelector('.box')]
@@ -2621,13 +2728,13 @@ test('staff guide: the badge grid stacks when its pair no longer fits, so larger
 const KEEPS_ITS_OWN_SIZE = {
     'h1, h2': 'the header title and the section headings — one shared recipe, tested above',
     '.page-header, .chip-bar, .guide-header': 'the shell\'s header and chips, and the document guides\' printed banner',
-    'button, summary, .btn-primary, .btn-secondary': 'controls — FIP\'s country toggles and its buttons',
+    'button, summary': 'controls — FIP\'s country toggles among them',
     '.pill, .tag, .tl-tag, .gotcha-tag, .sub-label, .cf-popular-label, th': 'pills, tags and small labels',
     '.rc-lbl, .rr-lbl, .rr-status-lbl, .rc-layer-lbl, .detail-key, .check-num': 'the labels beside a card\'s rows',
     '.sb, .pay-rate': 'the app\'s own shift and rate badges, drawn at the app\'s size',
-    '.rc-name, .rr-name, .not-fip-name': 'card names',
+    '.rc-name, .rr-name, .not-fip-name, .act-name': 'card names, and the names in FIP\'s two lists of links',
     '.fare-price, .qc-tok': 'a fare, and the quick check\'s symbols',
-    '.pay-emoji, .nav-tip-icon, .sp-gtile': 'emoji — the door\'s tile among them',
+    '.pay-emoji, .nav-tip-icon, .sp-gtile, .act-tile, .act-out': 'emoji — the door\'s tile among them — and a row\'s ↗',
 };
 for (const { file } of GUIDE_PAGES) {
     test(`guides: every word on ${file} is in one of the app's three sizes on screen, labels aside`, async ({ page }) => {

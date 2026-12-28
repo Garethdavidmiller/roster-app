@@ -43,7 +43,7 @@ const LANDSCAPE = { name: 'iPhone 15 landscape', width: 852, height: 393 };
 const OPENS = {
     calendar: [
         { name: 'a day', open: p => p.locator('.calendar-day:not(.other-month)[data-detail-shift-value]').nth(9).click(), sheet: '#dayDetailContent', close: '#dayDetailContent .lb-close' },
-        { name: 'the month picker', open: p => p.locator('.month-year').click(), sheet: '#monthJumpCard', close: '#monthJumpCancel' },
+        { name: 'the month picker', open: p => p.locator('.month-year').click(), sheet: '#monthJumpCard', close: '#monthJumpClose' },
     ],
     paycalc: [{ name: 'the pay period list', open: p => p.locator('#periodSelectTrigger').click(), sheet: '.picker-sheet', close: '.picker-sheet .lb-close' }],
     admin: [{ name: 'the week date picker', open: p => p.locator('#weekNavLabel').click(), sheet: '.dp-content', close: '.dp-close' }],

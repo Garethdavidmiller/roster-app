@@ -239,7 +239,7 @@ describe('the card', () => {
         const { html, months } = build(me.name, '2026-11-30');
         assert.match(html, /Couldn’t check who is on/);
         assert.match(html, /<p class="tv-onwith-note" role="alert">/, 'a failure is announced, as the grid\'s is');
-        assert.match(html, /<button type="button" class="tv-retry" id="tvOnWithRetry">Try again<\/button>/);
+        assert.match(html, /<button type="button" class="btn-action btn-secondary card-retry-btn" id="tvOnWithRetry">Try again<\/button>/);
         assert.deepEqual(months, ['2026-10', '2026-11'], 'Try again needs the months the card reads');
     });
 

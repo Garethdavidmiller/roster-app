@@ -286,7 +286,7 @@ describe('every sheet is shaped, has its handle, and is wired', () => {
         'links-selector.html#dayDetailLightbox': 'links-selector-app.js', 'links-selector.html#monthJumpOverlay': 'calendar-month-jump.js',
     });
     const pages = readdirSync(root).filter(f => f.endsWith('.html'));
-    const marked = pages.flatMap(page => [...read(page).matchAll(/<div id="(\w+)" class="lb-overlay lb-sheet"[^>]*>\s*<div id="(\w+)" class="lb-content">([\s\S]*?)<\/div>/g)]
+    const marked = pages.flatMap(page => [...read(page).matchAll(/<div id="(\w+)" class="lb-overlay (?:[\w-]+ )?lb-sheet"[^>]*>\s*<div id="(\w+)" class="lb-content(?: [\w-]+)?">([\s\S]*?)<\/div>/g)]
         .map(m => ({ at: `${page}#${m[1]}`, panel: m[2], head: m[3] })));
     test('premise: every `.lb-sheet` a page writes was read, and each has the module that wires it', () => {
         const written = pages.reduce((n, page) => n + (read(page).match(/class="[^"]*\blb-sheet\b(?!-)/g) ?? []).length, 0);

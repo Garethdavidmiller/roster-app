@@ -483,7 +483,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     .nl-tile[data-persona="leave"] .nl-tile-icon { --k: var(--al); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     @media (max-width: 599px) { .nl-tile-icon { width: max(32px, 1.3em); height: max(32px, 1.3em); margin: 0; flex: none; } }
     .nl-tile-label { font-size: var(--type-label); line-height: 1.25; }
-    .nl-tile[aria-pressed="true"], .nl-tab[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: 0 1px 2px color-mix(in srgb, var(--primary-blue) 16%, transparent), 0 0 0 1px var(--border-light); }
+    .nl-tile[aria-pressed="true"], .nl-tab[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
     /* At (0,2,0), under the shared ring a High Contrast theme draws on a CHOSEN control with focus (shared-base.css), which
        this rule out-ranked at (0,3,1): a chosen tile with keyboard focus showed focus only. */
     :where(body) :is(.nl-tile, .nl-tab):focus-visible { outline: var(--focus-outline); outline-offset: 1px; }

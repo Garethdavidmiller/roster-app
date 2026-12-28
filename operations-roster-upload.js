@@ -28,6 +28,7 @@ import { computeCellStates, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded
 import { reviewRow } from './roster-review-rows.js';
 import { formatDisplay } from './admin-period-dates.js';
 import { offerReload } from './status-text.js';
+import { nameChosenFile } from './file-drop.js';
 import { isSignInRefusal } from './operations-reset.js';
 import { confirmDialog } from './overlay.js';
 import { goToAnswer, scrollMotion } from './card-collapse.js';
@@ -337,12 +338,12 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         parseFeedback.textContent = '';
         parseFeedback.className   = 'huddle-feedback';
         if (!file) {
-            fileNameEl.classList.remove('visible');
+            nameChosenFile(fileNameEl, null);
             parseBtn.disabled = true;
             return;
         }
         if (!file.name.toLowerCase().endsWith('.pdf')) {
-            fileNameEl.classList.remove('visible');
+            nameChosenFile(fileNameEl, null);
             parseBtn.disabled         = true;
             parseFeedback.textContent = 'Please choose a PDF file';
             parseFeedback.className   = 'huddle-feedback huddle-feedback--err';
@@ -350,15 +351,14 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             return;
         }
         if (file.size > MAX_ROSTER_PDF_MB * 1024 * 1024) {
-            fileNameEl.classList.remove('visible');
+            nameChosenFile(fileNameEl, null);
             parseBtn.disabled         = true;
             parseFeedback.textContent = `File too large — maximum ${MAX_ROSTER_PDF_MB} MB`;
             parseFeedback.className   = 'huddle-feedback huddle-feedback--err';
             fileInput.value           = '';
             return;
         }
-        fileNameEl.textContent = file.name;
-        fileNameEl.classList.add('visible');
+        nameChosenFile(fileNameEl, file.name);
         parseBtn.disabled      = false;
     });
 
@@ -505,7 +505,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         applyFeedback.className   = 'huddle-feedback';
         if (again) { parseBtn.click(); return; }
         fileInput.value           = '';
-        fileNameEl.classList.remove('visible');
+        nameChosenFile(fileNameEl, null);
         parseBtn.disabled         = true;
         // The review closed from under them, and the picker it asks for is above it.
         fileInput.focus({ preventScroll: true });
@@ -544,7 +544,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             // The next grade's file, if the admin has already chosen it, stays.
             if (fileInput.files?.[0] === _parsedFile) {
                 fileInput.value = '';
-                fileNameEl.classList.remove('visible');
+                nameChosenFile(fileNameEl, null);
             }
 
         } catch (err) {

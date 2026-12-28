@@ -128,6 +128,7 @@ do nothing never wear a button's box.
 | One of several **answers** | the segment (§6.1) | 30–34px, reaching 44 | its share of the track | 13px / 600 |
 | **A question with two answers**, neither chosen yet (Same / Different; which is right?) | two equal white acts, 8px apart, on the question's breath of navy; the one given takes the navy edge. An answer that does something says what on a 12px line under it (Pay's `.pck-seg`, `.pck-pair`). Equal and wide because they are tapped line after line; asked once, in passing ("Is it 1257L?"), each is as wide as its words | 40px, reaching 44; 44 with the line | half each; one above the other at large text | 15px / 600 |
 | **Words** in a line that act ("Clear all entries") | the page's own | a 30px box, reaching 44 (§7.1) | its words' | its line's |
+| **Several links or acts together**, none of them finishing anything (who to call, where to book, which form) | never a button each: a white card of rows, §0.2's list of other websites (a guide's is `.act-list`). Six in the FIP guide stood as four buttons and two loose links, six widths and six gaps (owner's picture, 27 Dec 2026) | 48px rows | the card's | 15px / 600 over 12px |
 | **A link in a sentence** | a plain `<a>`; `.card-explainer` and Tips draw it | navy 600, underlined, no box and no 44px: it is read before it is tapped, and its line is its height | its words' | its line's |
 
 A bar across a card is as loud as Save, mostly empty: `stretchedActs` (`e2e/satin-lone.js`) fails on 24px of nothing each side of an act no row here
@@ -165,8 +166,8 @@ how space is spent**; these are the values you type most:
 | Pay's own, and money that is yours | `--green` / `--success-text` |
 | Error, destroys / warning / good news | `--error-red` (`--error-bg`, `--error-text`) / `--orange-text` ink with ⚠ / `--success-text` on a green quiet tint |
 
-**Corners and elevation** — the corners are §4.2's list. Shadows: `--shadow-1` a chosen
-segment or chip, `--shadow-2` a card or sticky bar, `--shadow-3` a pop-up, `--shadow-up` a bar fixed to the foot,
+**Corners and elevation** — the corners are §4.2's list. Shadows: `--shadow-chosen` the chosen one
+of a track, `--shadow-1` a chip, `--shadow-2` a card or sticky bar, `--shadow-3` a pop-up, `--shadow-up` a bar fixed to the foot,
 `--shadow-stuck` a bar stuck at the top (§6.10).
 
 **Focus** — `--focus-outline` (navy) on paper and every white pop-up, `--focus-outline-light` on navy, `--focus-ring`
@@ -186,7 +187,8 @@ round a field. A surface you recolour takes its ring with it (§6).
 | **A dropdown** | choose one of a list | a `<select>` as the value holder + **`enhanceSelect(select, { title, placeholder, createLightbox })`** or **`initSelectSheets([{ id, title }], { createLightbox })`** ([`select-sheet.js`](../../select-sheet.js)). The select is hidden behind a `button.fieldpick` that takes the select's own classes (so `.dialog-input` carries over) and its label. A first "Choose a …" option is `hidden`, or the list offers it; `things: ['key', 'keys']` makes its count "6 keys", not "6 options". The OS's popup is never shown (CLAUDE.md) | [`calendar-app.js`](../../calendar-app.js) (the name picker); [`operations-app.js`](../../operations-app.js) (`rosterType`) |
 | A list without a `<select>` | the same sheet from code | **`openOptionSheet(opts)`** (`select-sheet.js`) | no page opens one today; the helper is kept and tested (`select-sheet.test.mjs`) |
 | **A date** | pick a day or a week | `<input type="date">` + **`initDatePickers([ids])`** — it hides the input behind a `button.date-trigger` with 📅, called by the field's own label (or `aria-label`), as the picker is: in a pop-up it wears the field's look, on a page yours — or **`openDatePicker(input, { title, week })`** from your own trigger for a title of your own ([`date-picker.js`](../../date-picker.js)) | [`operations-app.js`](../../operations-app.js) (the Huddle date); [`admin-app.js`](../../admin-app.js) ("Jump to a week") |
-| A file | upload a document | `<label class="huddle-file-label" for="…">Choose file</label>` (the quiet act) over `<input type="file" class="visually-hidden-file" aria-label="…">`, and a `.huddle-filename` line the page fills with the name and marks `.visible`, inside a `.huddle-file-chosen` row beside its `.huddle-filename-hint` ("Choose again to change it", `aria-hidden`): a 32px 📄 tile, the name 14/600, the hint under it. **What a tap opens is the phone's own file chooser**, drawn by Android or iOS, so it cannot be Satin | [`operations.html`](../../operations.html) → `#huddleUploadCard`; [`operations-doc-uploads.js`](../../operations-doc-uploads.js) |
+| **A month** | jump to one, in one tap | the date picker's card (`.dp-content`, `.dp-nav`, `.dp-quick`), with `.month-jump-grid` where the days go: a year with ‹ › over its twelve months, the one on screen outlined, today's with a gold dot | [`calendar-month-jump.js`](../../calendar-month-jump.js), `#monthJumpOverlay` |
+| A file | upload a document | `<label class="huddle-file-label" for="…">Choose file</label>` (the quiet act) over `<input type="file" class="visually-hidden-file" aria-label="…">`, and a `.huddle-filename` line **`nameChosenFile(line, name)`** ([`file-drop.js`](../../file-drop.js)) fills and marks `.visible`, inside a `.huddle-file-chosen` row beside its `.huddle-filename-hint` ("Choose again to change it", `aria-hidden`): a 32px 📄 tile, the name 14/600, the hint under it. **What a tap opens is the phone's own file chooser**, drawn by Android or iOS, so it cannot be Satin | [`operations.html`](../../operations.html) → `#huddleUploadCard`; [`operations-doc-uploads.js`](../../operations-doc-uploads.js) |
 | A time | a shift's start or end | a text box shaped by [`clock-input.js`](../../clock-input.js) → `shapeClockBoxInPlace`, read by `readClockBox` | Admin's week editor |
 | A page's buttons | the main act; a quiet one; one on a list's row | `.btn-action.btn-primary` / `.btn-action.btn-secondary` / with `.btn-small` (`shared-cards.css`); which, and how wide: §0.1, **Acts** | [`settings.html`](../../settings.html) → `#workEmailSaveBtn` |
 | **A pop-up's buttons** | its act and its way out | `.dialog-actions` > `.dialog-btn.dialog-btn-cancel` + `.dialog-btn.dialog-btn-confirm` (`.danger` when it destroys) | built by `overlay.js` → `_openDialog` |
@@ -221,7 +223,6 @@ round a field. A surface you recolour takes its ring with it (§6).
 
 | Don't copy | Why | Use instead |
 |---|---|---|
-| `.month-jump-actions button` (`index-viewers.css`) | the month jump's own buttons, older than the dialog parts | `.dialog-actions` + `.dialog-btn` |
 | `.contact-label`, `.pt-paste-label`, `.al-sheet-paste-label`, Pay's `.field > label` | each page's own label class; one rule draws them all alike | `label.field-eyebrow` |
 | `.time-error-msg` (Admin), `.val-warn` (Pay) | each page's own error LINE | `.field-error` (§0.3 A) |
 | Pay's `.field` wrapper | Pay's own layout | a `<div>` per field in the dialog's gap |
@@ -418,8 +419,12 @@ A change is done when **all** of these hold, and not before:
    - **An act that would change nothing is not there** (Pay's "Replace with calendar values").
    - **A table's labels fit their column**: none wraps beside one-line figures.
 
-   Three scripts help: `e2e/satin-space.js` (paper with NOTHING on it), `e2e/satin-lone.js` (space spent on what did not need it) and
-   `e2e/satin-words.js`. `deadSpace`, `stretchedActs` and `wordFaults` **fail the build** (§10);
+   - **It matches its own KIND, not only its screen.** Set the part beside every other of its kind in the app (each picker by each
+     picker, each year switch by each year switch), not beside what is around it: an old month chooser on a tidy screen passed every
+     look for months (owner, 27 Dec 2026). A list of agreed exceptions is re-read then too: two of them were hiding old designs.
+
+   Four scripts help: `e2e/satin-kinds.js` (a part unlike its own kind), `e2e/satin-space.js` (paper with NOTHING on it), `e2e/satin-lone.js` (space spent on what did not need it) and
+   `e2e/satin-words.js`. `oddOnesOut`, `deadSpace`, `stretchedActs` and `wordFaults` **fail the build** (§10);
    `loneSurvey` and `loneActs` are a survey. **None sees** space BESIDE a thing, or a state nobody added to `STATES`: the
    photographs do. `e2e/satin-density.spec.js` holds the budgets:
 
@@ -587,7 +592,7 @@ the month's cell; the leave sheet's year card. A pop-up's `.dialog-input` takes 
 
 **On a tinted surface a quiet act is white**: its own 7% would vanish there (Pay's "Show days", New CEA Link's rows).
 
-**A segmented control** is `--surface-sunken` with the `--border-light` edge, the chosen segment white with `--shadow-1`.
+**A segmented control** is `--surface-sunken` with the `--border-light` edge, the chosen segment white with `--shadow-chosen`.
 **Good news writes in `--success-text`**, never the lighter `--success-green`. **A page tile sits in the page's head, never in the masthead** (owner,
 10 Dec 2026): the masthead is the same on every page — the menu (or back), the app's icon and its name — and where you are is
 the menu's current row.
@@ -1268,7 +1273,7 @@ kinds of day, then the marks (today and the corner's emoji), which on a phone ta
 - **The short laptop is the test, not the big monitor.** On a 14-inch laptop's 1280 × 650, what a page is FOR (the month, the week to change, the
   pay result) is on the first screen, and a pop-up's title and acts both in it.
 - **Centred from 600px wide, at any height.** Too short for the room: the phone's layout, centred.
-- **A sign-in is a form's width** — 440px, centred; under 500px tall 600px, with Grade and Your name on one line, so Sign in is on screen. A password box never runs the width of the room.
+- **A sign-in is a form's width** — 440px, centred; on a computer under 640px tall 560px, and under 500px tall 600px with Grade and Your name on one line, so Sign in is on screen. A password box never runs the width of the room.
 - **Beside the rail the page is 352px narrower than its window**, so 1200px is the TIGHTEST page, 848px, not 1024. Columns and Team View's week must fit that,
   and a part inside one asks its CARD's width (`@container`), never the window's. Held by
   `e2e/large-screens.spec.js`.
@@ -1317,7 +1322,7 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
 | Test | Holds |
 |---|---|
 | `e2e/satin-pages.spec.js`, `e2e/satin-calendar.spec.js` | the design on the real app. The ones to know: "the type audit" (sizes, weights), "every card page opens the same way", "one look" (one pill, one ?, no box sitting on a line), "the colour register", "every focus ring stands out from its surface", "every pop-up on the Calendar and Pay", "nothing on a Satin page is still drawn today's way" (the residue reader) |
-| `e2e/satin-states.spec.js` | "no paper with nothing on it" (§7.3), no act wider than its job (§0.1), nothing cut short, split or grey on grey (`e2e/satin-words.js`), **no kind of day or pay shown in grey** (`e2e/satin-colour.js`; §3.4 rule 8), on **every state of every page**: the reference phone, a larger one at 1.3× text, and a computer |
+| `e2e/satin-states.spec.js` | "no paper with nothing on it" (§7.3), no act wider than its job (§0.1), nothing cut short, split or grey on grey (`e2e/satin-words.js`), **no kind of day or pay shown in grey** (`e2e/satin-colour.js`; §3.4 rule 8), **no part unlike its own kind** (`e2e/satin-kinds.js`: an arrow at its end, a chosen tab, a link in a sentence, a turned ›, a corner off §4.2), on **every state of every page**: the reference phone, a larger one at 1.3× text, and a computer |
 | `e2e/satin-density.spec.js` | the page heads' height budgets (§0.4 step 5) |
 | `e2e/iphone-audit.spec.js` | every page at three iPhone widths, some on their side: no sideways scroll, no words cut without an ellipsis, no target under 24px, no field under 16px, no sheet or its close off the screen |
 | `test/satin-guide.test.mjs` | this guide: every file, token, class, test and section it names exists |

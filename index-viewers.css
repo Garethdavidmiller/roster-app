@@ -117,70 +117,39 @@
             @media (hover: hover) and (pointer: fine) { :is(.huddle-open-btn, .doc-open-btn):hover:not(:disabled) { background: var(--primary-blue-dark); } }
         }
 
-        /* ---- Month/year jump picker overlay ---- */
-        /* #monthJumpOverlay uses .lb-overlay, in the lightbox band like every dialog (a literal 7000 put it
-           under the drawer, whose band is below every dialog); unique only in its slightly faster fade. */
-        #monthJumpOverlay { transition: opacity var(--dur-med) var(--ease-standard); }
-        /* An id outranks shared.css's `.lb-overlay { transition: none }` under reduced motion, so the fade
-           above came back for exactly the readers who asked for none (lightbox review R1-9). */
-        @media (prefers-reduced-motion: reduce) {
-            #monthJumpOverlay { transition: none; }
-        }
-        #monthJumpCard {
-            min-width: 260px;
-            max-height: var(--modal-max-h);   /* capped, as every panel is (lightbox review R1-5) */
-        }
-
-        .month-jump-selects {
-            display: flex;
-            flex-wrap: wrap;
-            margin-bottom: 18px;
-        }
-
-        /* Two halves, over the buttons' two, at every width: at their own widths they stood narrower, centred over them. Never
-           narrower than the longest month: at 200% text "November" read "Novem", so there one stands above the other. */
-        .month-jump-selects select {
-            flex: 1 1 0;
-            min-width: min-content;
-            padding: 8px 10px;
+        /* ---- The month chooser (calendar-month-jump.js) ---- */
+        /* The date picker's card (`.dp-*`, shared-overlays.css), with twelve months where it has days. */
+        /* Three to a row; fewer once a name no longer fits (6.2em, and `fit-content` for a phone whose own text setting grows
+           the words and not the em). */
+        .month-jump-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+        .month-jump-month {
+            flex: 1 0 max(30%, 6.2em);
+            min-width: fit-content;
+            min-height: max(44px, 2.2em);
+            padding: 4px 6px;
+            position: relative;
+            border: 0;
+            border-radius: 10px;
+            background: none;
+            color: var(--primary-blue);
             font-family: inherit;
+            font-size: var(--type-body);
+            font-weight: 600;
             cursor: pointer;
-            -webkit-appearance: none;
-            appearance: none;
-            /* THE PICKER CHEVRON (polish pass). `appearance: none` removed the platform's arrow and
-               nothing replaced it, so the pair read as two static labels rather than as the two
-               pickers they are — `--caret-chevron` is the mark every other picker in the app wears. */
-            background-image: var(--caret-chevron);
-            background-repeat: no-repeat;
-            background-position: right 8px center;
-            background-size: 1em;
-            padding-right: 30px;
+            -webkit-tap-highlight-color: transparent;
         }
-        /* AN APP FOCUS INDICATOR (polish pass): the month select takes focus as the dialog opens, and on
-           Android it wore Chrome's orange ring on white, the ~1.5:1 case the focus tokens forbid. The
-           recipe of the Calendar's own selects (`.controls select:focus-visible`), white included. */
-        .month-jump-selects select:focus-visible {
-            outline: var(--focus-outline);
-            outline-offset: 2px;
-        }
-
-        .month-jump-actions {
-            display: flex;
-            justify-content: center;
-        }
-
-        .month-jump-actions button {
-            font-family: inherit;
-            cursor: pointer;
-            transition: background var(--dur-med) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
-        }
-        .month-jump-actions button:active { transform: scale(var(--press-scale)); }
-
-        /* ON A PHONE A SHEET (owner, 29 Nov 2026), the shared `.lb-sheet`, here and in the Links Selector's copy:
-           20px sides, the title level with the other sheets' first line, and the two selects and two buttons each a
-           row of equal 44px halves — a pair, not stacked, with Cancel first, where the keyboard meets it. */
-        @media screen and (max-width: 600px) {
-            #monthJumpOverlay.lb-sheet #monthJumpCard { --sheet-pad-x: 20px; }
-            #monthJumpOverlay.lb-sheet #monthJumpCard h2 { margin-top: 6px; }
-            #monthJumpOverlay.lb-sheet .month-jump-actions button { flex: 1 1 50%; min-width: 0; min-height: 44px; }
+        .month-jump-month.is-chosen { background: white; font-weight: 700; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 58%, white); }
+        /* This month's gold dot, under its name: beside it, it took a column off the row at larger text. */
+        .month-jump-month.is-now::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent-gold); }
+        .month-jump-month:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+        @media (hover: hover) and (pointer: fine) { .month-jump-month:not(.is-chosen):hover { background: color-mix(in oklab, var(--primary-blue) 7%, white); } }
+        @media (forced-colors: active) { .month-jump-month.is-chosen { border: 2px solid Highlight; } .month-jump-month.is-now::after { background: CanvasText; } }
+        /* A phone held sideways: the year and "This month" share a row and the months go four across, so the card needs no
+           scrolling and its ✕ stays clear of the year's arrow. */
+        @media (max-height: 420px) and (min-width: 520px) {
+            #monthJumpCard { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: center; width: min(480px, var(--modal-cap)); padding-bottom: 12px; }
+            #monthJumpCard > :not(.lb-close) { grid-column: 1 / -1; }
+            #monthJumpCard > div.dp-nav { grid-column: 1; }
+            #monthJumpCard > div.dp-quick { grid-column: 2; margin: 0; }
+            .month-jump-month { flex-basis: max(22%, 6.2em); }
         }
