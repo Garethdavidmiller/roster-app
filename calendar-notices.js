@@ -21,7 +21,7 @@ import { cameFromOldAddress, answeredOldAddress } from './old-address.js';
 import { installRoute, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, retireInstallStrip } from './install-prompt.js';
 import { canOpenNewlink, canOpenSelector } from './auth-policy.js';   // each drawer pill's own question
 import { CALENDAR_NOTICES, REVISED_RECORDS } from './calendar-notice-list.js';
-import { noticeCard, noticeIsDue } from './notice-engine.js';
+import { noticeCard, noticeIsDue, currentRun } from './notice-engine.js';
 import { installNoticeFor } from './install-notice.js';
 
 /** @typedef {import('./notice-card.js').Notice} Notice */
@@ -175,6 +175,6 @@ export function initCalendarNotices({ after } = {}) {
     REVISED_RECORDS.forEach(reviseArchivedNotice);
     if (!lsAvailable()) return;   // storage that keeps no flag: a notice would show on every load
     if (after) _after = Promise.resolve(after).catch(() => {});
-    for (const n of CALENDAR_NOTICES) _queue(n);
+    for (const n of CALENDAR_NOTICES) _queue(currentRun(n));
     _openRequestedNotice();
 }
