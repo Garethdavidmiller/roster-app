@@ -439,14 +439,17 @@ export function renderWeekGrid() {
         : _noWeekHtml(memberName, dateStr);
     _weekDrawn = !instead;
     if (weekGrid) {
-        weekGrid.innerHTML = instead;
         if (_weekDrawn) {
-            const panel = document.createElement('div');
-            panel.className = 'week-panel';
+            // BUILT FIRST, THEN SWAPPED IN ONE STEP: emptied first, Safari measured the page between the two, a week shorter, and
+            // a save made near its foot threw the reader up the screen (28 Dec 2026).
+            const panel = Object.assign(document.createElement('div'), { className: 'week-panel' });
             buildWeekGridInto(panel, dateStr);
-            weekGrid.appendChild(panel);
-        } else document.getElementById('retryWeekLink')?.addEventListener('click',
-            () => { loadOverrides({ everyone: false, member: memberName }); });   // this member: a capped re-read never covers them
+            weekGrid.replaceChildren(panel);
+        } else {
+            weekGrid.innerHTML = instead;
+            document.getElementById('retryWeekLink')?.addEventListener('click',
+                () => { loadOverrides({ everyone: false, member: memberName }); });   // this member: a capped re-read never covers them
+        }
     }
     // THE MANY-DAYS PANEL KEEPS ITS PLACE WHILE THE WEEK LOADS: shown only on arrival, it would push the week down by
     // its own height (~320px on a phone) as the admin reaches for it. So it is there but inert (`_syncInert`). With no

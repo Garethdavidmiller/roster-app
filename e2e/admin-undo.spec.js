@@ -150,8 +150,16 @@ test('the Undo waits for a reader: past its ten seconds it goes at the next pres
     await expect(page.getByRole('button', { name: /^Undo/ }), 'out of the keyboard\'s way').toHaveCount(0);
 });
 
-/** Edges, once nothing is moving. @param {import('@playwright/test').Page} page @param {string} sel */
-const edges = async (page, sel) => { await page.waitForTimeout(400); return page.locator(sel).evaluate(el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }); };
+/** Edges, once ten frames running agree. By FRAMES, not by the clock: a busy Safari draws so few that 400ms on, the message had
+ *  not begun to rise (28 Dec 2026). @param {import('@playwright/test').Page} page @param {string} sel */
+const edges = (page, sel) => page.locator(sel).evaluate(async (el) => {
+    for (let same = 0, was = ''; ;) {
+        await new Promise(done => requestAnimationFrame(done));
+        const { left, right, top, bottom } = el.getBoundingClientRect(), now = [left, right, top, bottom].join();
+        same = now === was ? same + 1 : 0; was = now;
+        if (same >= 10) return { left, right, top, bottom };
+    }
+});
 
 test('the waiting Undo covers nothing at the end of the page, and stands under the middle of the page beside the menu', async ({ page }) => {
     await open(page);
@@ -181,6 +189,27 @@ test('the room goes back where nothing is under the finger: at the end of the pa
     expect((await edges(page, '#overrideTableBody .override-card >> nth=-1')).top, 'the row moved between the two taps of a delete').toBeCloseTo(was, 0);
     await page.evaluate(() => [document.documentElement, document.querySelector('.col-side')].forEach(el => { if (el) el.scrollTop = 0; }));
     await expect(page.locator('html'), 'and once it is off the end, the room is given back').not.toHaveClass(/toast-room/);
+});
+
+// THE WEEK IS SWAPPED IN ONE STEP (`renderWeekGrid`). Emptied and then filled, it left the page a week shorter for a moment, and an
+// engine that measures there (Safari does) puts the reader 435px higher than the Save they pressed. Measured here at every element made.
+test('a save leaves the page where it was', async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await open(page);
+    await page.locator(`#day-cb-${DAY}`).check({ force: true });
+    await page.locator(`.day-row[data-date="${DAY}"] .pill-sick`).click();
+    await page.locator('#saveBtn').scrollIntoViewIfNeeded();
+    const was = await page.evaluate(() => {
+        document.documentElement.style.overflowAnchor = 'none';   // Safari has no scroll anchoring to put it right
+        const make = document.createElement.bind(document);
+        document.createElement = (/** @type {string} */ ...a) => { void document.documentElement.scrollHeight; return /** @type {any} */ (make)(...a); };
+        return scrollY;
+    });
+    expect(was, 'the page has to be scrolled for the save to move it').toBeGreaterThan(300);
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#formFeedback')).toContainText('1 change saved');
+    // The page's own end rises a little as "You're about to change" and the Unsaved bar go; a week is 520px.
+    expect(await page.evaluate(() => scrollY), 'the save threw the reader up the page').toBeGreaterThan(was - 100);
 });
 
 test('the next change takes the foot: the Undo goes as the Unsaved bar rises', async ({ page }) => {

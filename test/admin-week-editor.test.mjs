@@ -56,6 +56,7 @@ function makeEl(tag = 'div') {
             toggle(c, on) { if (on === undefined ? el.classList.contains(c) : !on) el.classList.remove(c); else el.classList.add(c); },
         },
         appendChild(child) { el.children.push(child); return child; },
+        replaceChildren(...kids) { el.innerHTML = ''; el.children = kids; },
         // A week holding a bank holiday or Christmas appends its badge legend this way.
         insertAdjacentHTML(_where, html) { el.innerHTML += html; },
         // Not a parser: the markup this module writes is asserted as text, and every consumer of a
