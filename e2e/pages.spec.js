@@ -707,6 +707,10 @@ test('About panel: one order, one corner, and the tips line up with the keyboard
     const cal = await layout();
     expect(cal.map(r => r.kind), 'the Calendar: Print, then the guide, then Report a bug').toEqual(['print', 'link', 'bug']);
     expect(new Set(cal.map(r => r.radius)).size, 'one corner for every action in the panel').toBe(1);
+    // Each way on wears its page's colour; Print and Report a bug open no page, so theirs is the grey one, with no ›.
+    const marks = await page.locator('#iconLightbox .lightbox-rows > *').evaluateAll(els => els.filter(el => /** @type {HTMLElement} */ (el).getClientRects().length)
+        .map(el => [/** @type {HTMLElement} */ (el.querySelector('.sp-ptile')).dataset.page ?? 'grey', !!el.querySelector('.travel-out')]));
+    expect(marks, 'a coloured tile and a › go together').toEqual([['grey', false], ['doc', true], ['grey', false]]);
     const tips = await page.evaluate(() => {
         // Where the WORDS start — every line of them — not where the box does: a centred line in a
         // full-width box starts its box at the edge and its words in the middle.
@@ -1049,7 +1053,7 @@ test('App Notices: a stored record is shown as text, never run, and its date in 
     await expect(page.locator('#navNoticesList img, #navNoticesList script, #navNoticesList b')).toHaveCount(0);
     expect(await page.evaluate(() => /** @type {any} */ (window).__ran ?? null)).toBeNull();
     await expect(page.locator('#navNoticesList .notices-item-date')).toHaveText('16 November 2026');
-    await expect(page.locator('.nav-notices-intro'), 'the panel says what it is for, and whose list it is').toContainText('On this device');
+    await expect(page.locator('.nav-notices-intro'), 'the panel says what it is for, and whose list it is').toContainText('on this device');
 });
 
 // A TIPS TITLE STAYS CLEAR OF ITS ✕ (whole-app review, Nov 2026). The picker sheet's head reserves room for its ✕ and

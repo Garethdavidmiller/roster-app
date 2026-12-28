@@ -592,7 +592,7 @@ test('satin: About\'s Print row is a name with its hint close under it, beside o
         const at = (/** @type {string} */ s) => /** @type {Element} */ (p.querySelector(s)).getBoundingClientRect();
         // The words' own boxes: the hint's holds the room under it.
         const words = (/** @type {Node|null|undefined} */ n) => { const r = document.createRange(); r.selectNodeContents(/** @type {Node} */ (n)); return r.getBoundingClientRect(); };
-        const n = words(p.querySelector('#lightboxPrintBtn')?.lastChild), h = words(p.querySelector('#lightboxPrintHint')), t = at('#lightboxPrintBtn > span'), icon = at('.lightbox-bug-link > span');
+        const n = words(p.querySelector('#lightboxPrintBtn .travel-name')), h = words(p.querySelector('#lightboxPrintHint')), t = at('#lightboxPrintBtn > span'), icon = at('.lightbox-bug-link > span');
         return { gap: h.top - n.bottom, middle: Math.abs((t.top + t.bottom) / 2 - (n.top + h.bottom) / 2), edge: t.left - icon.left };
     });
     expect(m.gap, 'the hint stands off its name').toBeLessThanOrEqual(3);

@@ -336,7 +336,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
 .tips-lb-back { position: relative; justify-self: start; padding: 0; border: 0; background: none; color: var(--primary-blue); font: inherit; font-size: var(--type-label); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; touch-action: manipulation; }
 .tips-lb-back::before { content: ''; position: absolute; inset: -6px -10px -20px -60px; }   /* 44px, down and left: the title stands on it */
 /* While words are typed the panel keeps its TOP and shortens from its foot: centred, each letter moved the box under the finger. */
-#tipsLightboxContent.tips-lb--glossary { align-self: flex-start; margin-top: calc((100dvh - var(--modal-max-h)) / 2); }
+#tipsLightboxContent.tips-lb--glossary { align-self: flex-start; margin-top: calc((100dvh - var(--modal-max-h)) / 2 - 20px); }   /* 20px: the overlay's own padding */
 
 /* A SECTION IS ONE WHITE CARD, A TIP ONE ROW (tips-render.js). `--k` and `--ink` are the row's kind of day or pay; with none
    its tile is a breath of navy, because colour here means something. */
@@ -361,9 +361,10 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
 .tips-lb-glossary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 12px; padding: 7px 12px 7px 10px; border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font: inherit; font-size: var(--type-button); font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation; }
 @media (hover: hover) and (pointer: fine) { .tips-lb-glossary:hover { background: var(--surface-sunken); } }
 .tips-lb-glossary:active { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
+/* Windows High Contrast draws no shadow and no fill: these panels, and the cards and buttons in them, keep their edge as a line. */
 @media (forced-colors: active) {
-    .tips-lb-list { border: 1px solid CanvasText; }
-    .tips-lb-glossary { border: 1px solid ButtonText; }
+    .tips-lb-list, .travel-lb-list, .notices-item, .lb-content[class]:is(#tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navInfoContent, .notice-lb-content:not(.notice-lb-content--season)) { border: 1px solid CanvasText; }
+    .tips-lb-glossary, .notices-item-more { border: 1px solid ButtonText; }
     .tips-lb-words li::before { background: CanvasText; forced-color-adjust: none; }
 }
 
@@ -509,7 +510,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     /* ITS ROWS ARE TRAVEL'S (`.travel-link`, shared-nav.css): one white card, a tile in the colour of the page it opens and a › at the end;
        Print and Report a bug, which open no page, are quiet. */
     .lightbox-rows { margin-top: 12px; flex-shrink: 0; }
-    .lightbox-rows > .travel-link { width: 100%; box-sizing: border-box; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+    :where(.lightbox-rows) > .travel-link { width: 100%; box-sizing: border-box; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
     .lightbox-rows > .travel-link > .sp-ptile { width: max(32px, 1.3em); height: max(32px, 1.3em); font-size: var(--type-medium); }
     .lightbox-rows > .travel-link > .sp-ptile:not([data-page]) { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; }
     #navNoticesContent > .nav-info-title, #navInfoContent > .nav-info-title { display: flex; align-items: center; gap: 12px; padding-inline: 0 48px; margin-bottom: 2px; }
