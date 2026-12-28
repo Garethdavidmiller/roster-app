@@ -253,9 +253,6 @@
     </div>
 </div>
 
-<!-- Save confirmation toast — anchored to bottom of screen -->
-<div id="saveToast" role="status" aria-live="polite"></div>
-
 <!-- Annual Leave over-limit confirmation bar — fixed to bottom of screen -->
 <div class="al-confirm-bar" id="alConfirmBar" role="alertdialog" aria-labelledby="alConfirmMsg" aria-describedby="alConfirmSub" aria-live="assertive">
     <span class="al-confirm-icon" aria-hidden="true">⚠️</span>
@@ -577,6 +574,9 @@
         <button type="button" class="staged-save-btn"    id="stagedSaveBtn">Save changes</button>
     </div>
 </div>
+
+<!-- What was just saved, with its Undo. AFTER <main> as the bar above: before it, Undo was the whole menu away from the save by Tab. -->
+<div id="saveToast" role="status" aria-live="polite"></div>
 
 <!-- WHAT THIS PAGE PRINTS: it is interactive, so paper gets this note in its place. Hidden on screen; the
      print rules show it (the end of shared-cards.css, under the masthead). -->

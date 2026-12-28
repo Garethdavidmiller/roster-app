@@ -161,7 +161,7 @@ test('admin: a day ticked on a short laptop stays on the screen when the panel o
     }
 });
 
-test('admin: Save pressed from the keyboard hands the keyboard to the receipt, never to the top of the page', async ({ page }, info) => {
+test('admin: Save pressed from the keyboard hands the keyboard to the receipt, never to the top of the page, with Undo a few Tabs on', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a desktop window');
     await page.setViewportSize(LAPTOP);
     await STATES['admin-week'](page);
@@ -172,6 +172,9 @@ test('admin: Save pressed from the keyboard hands the keyboard to the receipt, n
     await page.keyboard.press('Enter');
     await expect(page.locator('#formFeedback')).toContainText('1 change saved');
     await expect(page.locator('#formFeedback')).toBeFocused();
+    // …and its Undo is a few Tabs on: it was 27, through the whole of the menu (28 Dec 2026).
+    for (let tabs = 0; tabs < 8 && !await page.evaluate(() => !!document.activeElement?.matches('.toast-act')); tabs++) await page.keyboard.press('Tab');
+    await expect(page.locator('.toast-act')).toBeFocused();
 });
 
 test('admin: beside the menu, the notes that float at the window\'s foot stand in the middle of the page', async ({ page }, info) => {
