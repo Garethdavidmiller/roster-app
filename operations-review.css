@@ -45,7 +45,6 @@
 }
 .roster-choice-btn {
     flex: 1 1 auto;
-    font-family: inherit;
     padding: 4px 11px;
     /* A long choice ("💼 RDW 14:30-22:00") ran into its own border: it wraps instead. */
     cursor: pointer; white-space: normal; text-wrap: balance;
@@ -113,7 +112,6 @@
    colour back, and the tag beside it turns to the green every other row uses for an outcome. */
 .roster-guard-val.is-recorded .shift-badge { filter: none; }
 .roster-guard-note {
-    margin: 0;
     font-size: var(--type-small); color: var(--text-mid);
 }
 /* No tick, so no action: a flat label rather than the tappable-looking pills the other rows use —
@@ -158,7 +156,6 @@
     padding: 11px 16px;
     cursor: pointer;
     margin-top: 10px;
-    font-family: inherit;
     transition: border-color var(--dur-med), color var(--dur-med);
     min-height: 44px;
     border: 0;

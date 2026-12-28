@@ -36,7 +36,7 @@
   /* 4 · When your payslip arrives: the box, then the estimate, the payslip and the difference, stacked so they
      reflow at 375px and at 2× text; the difference's figure is navy 700, its sentence a hint under the rows. */
   .hpp-arrives { margin: 18px 0 0; }
-  .hpp-arrives .section-subhead { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; border: 0; padding: 0; margin: 0 0 6px; }
+  .hpp-arrives .section-subhead { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; border: 0; margin: 0 0 6px; }
   .hpp-arrives > .field-hint { margin: 0; }
   .hpp-ledger { margin: 10px 0 0; }
   .hpp-ledger .sum-row { display: flex; align-items: baseline; gap: 12px; font-size: var(--type-body); }
@@ -46,7 +46,7 @@
   .hpp-ledger .field-hint { margin-top: 8px; }
   .hpp-explainer { margin: 18px 0 0; }
   /* The year after the lead: a quiet row with a hairline above it. */
-  .hpp-next-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; margin: 16px 0 0; padding: 0; border: 0; border-top: 1px solid var(--border-light); background: none; color: var(--primary-blue); font: inherit; font-size: var(--type-body); font-weight: 600; text-align: left; cursor: pointer; }
+  .hpp-next-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; margin: 16px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; color: var(--primary-blue); font: inherit; font-size: var(--type-body); font-weight: 600; text-align: left; cursor: pointer; }
   .hpp-next-body { padding: 4px 0 0; }
   @media (hover: hover) and (pointer: fine) {
     .hpp-next-toggle:hover { color: var(--text-dark); }
@@ -69,7 +69,7 @@
   #backPayNotice { margin-top: 16px; }
   /* Inline in the sentence, its 44px reach an invisible ::before (§7.1), so its focus ring hugs the words. One piece
      (inline-block) that wraps inside only when the line is too short: at 2× text on a 320px phone it ran 6px off (Release 10). */
-  .bp-ytd-link { position: relative; display: inline-block; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .bp-ytd-link { position: relative; display: inline-block; max-width: 100%; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
   .bp-ytd-link::before { content: ''; position: absolute; inset: -14px -4px; }
   @media (hover: hover) and (pointer: fine) {
     .bp-ytd-link:hover { text-decoration-thickness: 2px; }
@@ -88,7 +88,7 @@
   #payslipCardBody > .sec-hd.first { margin: 0 0 8px; }   /* 12–14px under the card's description on every width, the type audit's one gap (a 2px top read 16 on a phone) */
   .ytd-premium-part > .sec-hd { margin-top: 4px; }
   /* It ends the card, so the card's foot is its gap (12px more made 28 over the next hairline). */
-  .ytd-premium-line { margin: 0; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
+  .ytd-premium-line { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
   .ytd-premium-note--used { color: var(--success-text); font-weight: 600; }
   .ytd-premium-part[hidden] { display: none; }
 }
@@ -107,7 +107,7 @@
   #lumpsComing:empty { display: none; }
   #lumpsComing { margin: var(--space-3) 0 0; padding: var(--space-3) 0 0; border-top: 1px solid var(--border-light); }
   #lumpsComing .coming-label { margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
-  #lumpsComing .coming-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 10px 0; border: 0; border-radius: 0; background: none; color: var(--text-dark); font: inherit; font-size: var(--type-body); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #lumpsComing .coming-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 10px 0; border: 0; border-radius: 0; background: none; color: var(--text-dark); font: inherit; font-size: var(--type-body); text-align: left; cursor: pointer; }
   #lumpsComing .coming-label + .coming-row { border-top: 0; }
   /* A row's icon on its 32px tile, as the calendar row's (§6.1 "Body"); it grows with the emoji at larger text. */
   #lumpsComing .coming-ico { flex: none; align-self: flex-start; display: grid; place-items: center; min-width: max(32px, 1.75em); min-height: max(32px, 1.75em); border-radius: 10px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-medium); line-height: 1; }
@@ -115,7 +115,7 @@
   #lumpsComing .coming-title { font-weight: 600; }
   #lumpsComing .coming-line { color: var(--text-mid); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
   #lumpsComing .coming-go { flex: none; color: var(--primary-blue); font-size: var(--type-xl); line-height: 1; }
-  #lumpsComing .coming-row:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-xs); }
+  #lumpsComing .coming-row:focus-visible { border-radius: var(--radius-xs); }
   /* Where a row lands: the card's part 1, focused so a screen reader starts where the eye does (never a Tab stop). */
   :is(#hppWhen, #bpAwardScope):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) {

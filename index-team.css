@@ -87,10 +87,8 @@
             align-items: center;
         }
         .tv-onwith-title {
-            margin: 0;
             min-width: 0;
             font-weight: 700;
-            text-wrap: balance;
             display: flex;
             align-items: baseline;
             letter-spacing: -0.02em;
@@ -106,15 +104,12 @@
             position: relative;              /* for the tap expander below */
             flex: none;
             border: 0;
-            font-family: inherit;
             font-weight: 600;
             cursor: pointer;
             touch-action: manipulation;
             transition: background var(--dur-med);
             width: 36px;
             height: 36px;
-            margin: 0;
-            padding: 0;
             border-radius: 50%;
             display: grid;
             place-items: center;
@@ -127,8 +122,8 @@
         /* A 36px ✕ (its mark is drawn below) with a 44px reach. */
         .tv-onwith-hide::before { content: ''; position: absolute; inset: -4px; }
         .tv-onwith-note { margin: 6px 0 0; font-size: var(--type-label); }
-        .tv-onwith-role { margin: 0; display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; margin-bottom: 2px; }
-        .tv-onwith-list { list-style: none; margin: 0; padding: 0; }
+        .tv-onwith-role { display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; margin-bottom: 2px; }
+        .tv-onwith-list { list-style: none; }
         /* ONE ROW A COLLEAGUE, three tracks: the name takes what is left, the shift a fixed floor so every chip
            starts at one x, the stretch a fixed right column — in `em`, so larger text widens them. Each row is its
            own grid, so nothing may be `auto` (css-tokens.md). A box narrow for its text takes two lines (below).
@@ -208,7 +203,6 @@
         .grade-tab {
             /* A TAB IS A BUTTON (owner, 10 Nov 2026; css-tokens.md → Corners): a pill reads as a tag. */
             cursor: pointer;
-            font-family: inherit;
             touch-action: manipulation;
             transition: background var(--dur-med), color var(--dur-med);
             padding: 0 14px;
@@ -245,8 +239,6 @@
             appearance: none;
             background: none;
             border: 0;
-            padding: 0;
-            font-family: inherit;
             cursor: pointer;
             touch-action: manipulation;
             font-weight: 700;
@@ -285,12 +277,10 @@
             touch-action: manipulation;
             line-height: 1;
             flex-shrink: 0;
-            font-family: inherit;
             white-space: nowrap;
             transition: background-color var(--dur-base) var(--ease-standard);
             width: 36px;
             height: 36px;
-            padding: 0;
             border: 0;
             border-radius: 50%;
             display: grid;
@@ -312,7 +302,6 @@
            inside (WCAG 2.1.1; axe scrollable-region-focusable). tabindex="0" on the tabpanel, as the ARIA
            tabs pattern advises; the ring is inset because this box is the thing that clips. */
         .team-table-wrap:focus-visible {
-            outline: var(--focus-outline);
             outline-offset: -2px;
         }
         .team-table-wrap {

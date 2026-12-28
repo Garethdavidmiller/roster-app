@@ -32,7 +32,7 @@
 /* ── THE PAGE'S HEAD: its tile, its name and one quiet line, at the top of the sheet. ── */
 @media screen {
     main:has(> .sp-page-head), main.app:has(> .sp-page-head), .sp-sheet:has(> .sp-page-head) { padding-top: 0; }
-    .sp-page-head { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start; margin: 0; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-light); }
+    .sp-page-head { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-light); }
     .sp-page-head > .sp-ptile { grid-row: 1 / span 2; width: max(40px, 1.3em); height: max(40px, 1.3em); font-size: var(--type-large); align-self: start; }
     .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); letter-spacing: -0.02em; line-height: max(22px, 1.22em); }
     .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
@@ -49,7 +49,7 @@
 
 /* ── A CARD: a section of the sheet, under a hairline. ── */
 @media screen {
-    .card { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }
+    .card { background: none; box-shadow: none; border: 0; border-radius: 0; border-top: 1px solid var(--border-light); }
 }
 /* ── Card header / body ─────────────────────────────────────────── */
 /* The header shares the CARD's surface, with a hairline beneath it: a grey band made every card read
@@ -66,7 +66,7 @@
    invariant 16). The slight negative tracking is bolder Inter's; `text-wrap: balance` evens a wrap.
    NO ICON TILE (owner, side-by-side screenshots): the busiest thing on a calm page, saying nothing new, and it
    wrapped the HPP title. The page's colour goes on what you have chosen instead. It was tried: that is the verdict. */
-.card-header h2 { font-weight: 700; text-wrap: balance; margin: 0; }
+.card-header h2 { font-weight: 700; }
 @media print { .card-header h2 { letter-spacing: -0.01em; } }
 /* A WRAPPED TITLE HANGS FROM ITS EMOJI. Inline, a title's second line runs back under the emoji, which
    reads as an accident. As a flex row the words become one block beside the emoji and wrap inside it,
@@ -192,7 +192,7 @@
    enforces this. */
 .card-header-toggle {
     cursor: pointer; -webkit-user-select: none; user-select: none; flex-direction: row; justify-content: space-between;
-    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    touch-action: manipulation;
 }
 @media print { .card-header-toggle { display: flex; align-items: flex-start; } }
 /* THE TITLE BLOCK MAY SHRINK, AND ITS HINT BREAK. A flex item's minimum is its MIN-CONTENT, so one
@@ -223,11 +223,11 @@
 @media screen {
     .card-header-toggle > .card-header-actions { display: contents; }
     .card-header-toggle > div:first-child { grid-column: 1; grid-row: 1; }
-    .card-header-toggle .collapse-chevron { margin: 0; grid-column: 4; grid-row: 1; margin-left: 16px; }
+    .card-header-toggle .collapse-chevron { grid-column: 4; grid-row: 1; margin-left: 16px; }
     .card-header-toggle > div:first-child, #change-shift .card-header--row > div:first-child { display: contents !important; }
     .card-header-toggle h2, #change-shift .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; }
     .card-header-toggle .hint, #change-shift .card-header--row .hint { grid-column: 1 / -1; grid-row: 2; margin: 0; }
-    .card-header-toggle .sp-hintline { grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: var(--type-small); color: var(--text-mid); }
+    .card-header-toggle .sp-hintline { grid-column: 1 / -1; grid-row: 2; font-size: var(--type-small); color: var(--text-mid); }
     .sp-hintline > .hint { display: inline; }
     .card-header-toggle, #change-shift .card-header--row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; row-gap: 5px; padding: 12px 16px 9px; }
     .card-header-toggle .btn-card-tips, .card-header-toggle .collapse-chevron, #change-shift .card-header--row .btn-card-tips { margin-block: -5px; }
@@ -263,7 +263,7 @@
 @media screen {
     /* A GROUP OF SECTIONS: a quiet label on the sheet, its sections opening under one hairline. 12px under the label, so the ? and
        the open/close keep their 44px reach. */
-    .group-label { margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; }
+    .group-label { padding: 14px 16px 0; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; }
     .group-label + .card { border-top: 0; }
     .group-label + .card .card-header-toggle { padding-top: 12px; }
     /* A FOLDED SECTION IS A ROW OF ONE WHITE LIST (Satin 1.1): its tile, its name, its state as a pill, one arrow, and its line under
@@ -315,7 +315,6 @@
    on amber read louder than the headline they qualified). A tone sets `--note-tone`, `--note-wash` and
    `--note-edge`, and never redraws the box. */
 .note-box {
-    margin: 0;
     font-size: var(--type-small);
     line-height: 1.5;
     text-wrap: var(--wrap-prose);
@@ -402,8 +401,6 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     touch-action: manipulation;
     font-family: inherit;
     transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
-    -webkit-tap-highlight-color: transparent;
-    box-sizing: border-box;
 }
 .btn-action:active:not(:disabled) { transform: scale(var(--press-scale)); }
 .btn-action + .btn-action    { margin-top: 8px; }
@@ -412,11 +409,9 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
 /* ── Save / primary-action button (Admin, Operations): `.btn-action.btn-primary`'s face, to the pixel ── */
 .btn-save {
     width: 100%;
-    box-sizing: border-box;
     padding: 11px 16px;
     cursor: pointer;
     transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
-    font-family: inherit;
     border-radius: var(--radius-button);
     border: 0;
     box-shadow: none;
@@ -471,7 +466,6 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     margin-left: 5px;
     touch-action: manipulation;
     transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
-    font-family: inherit;
     width: 28px;
     height: 28px;
     border: 0;
@@ -512,7 +506,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     line-height: 1.45;
 }
 /* A section's 14px: larger, it out-sizes every section under it (owner). */
-.status-strip-line { margin: 0; font-size: var(--type-body); font-weight: 700; color: var(--text-dark); }
+.status-strip-line { font-size: var(--type-body); font-weight: 700; color: var(--text-dark); }
 .status-strip[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
 .status-strip[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
 /* ALL SET IS ONE SLIM LINE (owner): with nothing to list it is a band, 7px above and below. */

@@ -26,7 +26,7 @@
        estimate (`ytdUpdateFrom`). Quiet like the hint below it; the button is navy and underlined
        so it reads as the one thing to press, and its padding takes it to 24px tall. */
     .net-ytd {
-      max-width: 34em; text-wrap: var(--wrap-prose);
+      max-width: 34em;
     }
     .net-ytd-btn {
         display: inline-block;
@@ -45,7 +45,7 @@
     .net-ytd-btn::before { content: ''; position: absolute; inset: -10px -4px; }
     /* The navy ring: Satin draws this line on the pale green take-home tile, where gold measured 1.26:1 (the drawing
        audit's B5); gold was right only on the old navy panel. */
-    .net-ytd-btn:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-radius: var(--radius-xs); }
+    .net-ytd-btn:focus-visible { outline-offset: 1px; border-radius: var(--radius-xs); }
 
     #payBreakBar { display: none; margin: 14px 0 0; height: 10px; border-radius: var(--radius-pill); overflow: clip; gap: 2px; background: none; }
     #payBreakBar.pbb-visible { display: flex; }
@@ -113,8 +113,8 @@
     /* "view … card" control — a real <button> for keyboard access, styled as a link. */
     .banner-link {
       display: inline-block; margin-top: 6px;
-      background: none; border: none; padding: 0;
-      font-family: inherit; font-size: inherit;
+      background: none; border: none;
+      font-size: inherit;
       color: var(--success-text); font-weight: 700;
       text-decoration: underline; text-underline-offset: 2px;
       cursor: pointer; touch-action: manipulation;
@@ -136,14 +136,13 @@
 
     /* Breakdown */
     .bd-btn { padding: 10px 16px;
-      font-family: inherit;
       cursor: pointer; touch-action: manipulation; transition: background var(--dur-med);
     }
     @media print { .bd-btn { align-items: center; justify-content: center; gap: 0.25em;   /* the printed button is still this rule's: Satin's is for the screen */ } }
-    .bd-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+    .bd-btn:focus-visible { outline-offset: -2px; }
     /* A containing block, so the clip reaches a picker's 1px select (select-sheet-parity contract 12;
        `.collapsible-body`, below, has the measurement). */
-    .bd-body { position: relative; max-height: 0; overflow: hidden; transition: max-height var(--dur-slower) var(--ease-standard); padding: 0; }
+    .bd-body { position: relative; max-height: 0; overflow: hidden; transition: max-height var(--dur-slower) var(--ease-standard); }
     /* A FINITE cap so the open/close can animate, well above the tallest real content (~550–800px). Print
        unclips it. In `em`, as every cap here is: 1400px at 14px, growing with the text. */
     .bd-body.open { max-height: 100em; }
@@ -169,7 +168,7 @@
     .bd-row.bd-extra .b-lbl { color: var(--text-mid); }
 
     /* ── CONTENT CARDS ── sections of one sheet, a hairline over each */
-    .content-card { overflow: hidden; background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }
+    .content-card { overflow: hidden; background: none; box-shadow: none; border: 0; border-radius: 0; border-top: 1px solid var(--border-light); }
 
     /* ── SETTINGS NEW-YEAR NOTICE ── */
   .settings-notice {
@@ -185,7 +184,6 @@
         padding: 10px 0;
         cursor: pointer;
         touch-action: manipulation;
-        font-family: inherit;
         transition: border-color var(--dur-med), color var(--dur-med);
         margin: 12px 0 0;
     }

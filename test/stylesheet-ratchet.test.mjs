@@ -45,10 +45,10 @@ const CAPS = {
     // halved: the second layer at its end went to the part each rule dresses (one-layer-parity.test.mjs keeps it so).
     'shared.css':          500,   // the tokens: every page's colours, type, corners, motion, sizes, layers
     'shared-base.css':     600,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities, a press, the loading sheet
-    'shared-overlays.css': 1100,   // lightbox base, the pop-ups' one look, bottom sheets, dialog, About, pickers, date picker, notices
+    'shared-overlays.css': 1050,   // lightbox base, the pop-ups' one look, bottom sheets, dialog, About, pickers, date picker, notices
     'shared-header.css':   300,   // the masthead, the shift-type badges and the kinds of day
-    'shared-nav.css':      700,   // the nav drawer and the rail, App Notices, and the Travel sheet
-    'shared-login.css':    650,   // the sign-in card, the boot placeholder and the page behind a full-page door
+    'shared-nav.css':      650,   // the nav drawer and the rail, App Notices, and the Travel sheet
+    'shared-login.css':    550,   // the sign-in card, the boot placeholder and the page behind a full-page door
     'shared-cards.css':    700,   // the card components: header system, buttons, fields, Tips, notes, the status strip, the receipt; the paper masthead
     // Admin: split in seven (4 Dec 2026); its Satin rules open admin.css (2.9).
     'admin.css':          550,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
@@ -75,7 +75,7 @@ const CAPS = {
     'paycalc-fields.css':      280,   // field utilities, Back up, refusals, Fill the year, the comparison
     'paycalc-satin.css':       350,   // Satin's rules for the screen
     'paycalc-paper.css':       345,   // what prints, then Satin's ledger
-    'newlink.css':    750,    // New CEA Link, its Satin rules (2.3)
+    'newlink.css':    650,    // New CEA Link, its Satin rules (2.3)
 };
 
 describe('an already-large stylesheet may not get larger', () => {

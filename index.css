@@ -71,7 +71,6 @@
         .header h1 {
             pointer-events: none;
             color: white;
-            margin: 0;
             font-weight: 700;
             flex: 1;
             min-width: 0;
@@ -195,7 +194,6 @@
         .controls select, .controls .fieldpick, .controls button {
             border-radius: var(--radius-button);
             cursor: pointer;
-            font-family: inherit;
             transition: background-color var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard);
             touch-action: manipulation; /* Removes 300ms tap delay */
         }
@@ -268,7 +266,6 @@
             --prompt-available: 1;
             display: flex;
             justify-content: space-between;
-            margin: 0;
             padding: 16px 16px 14px;
             border: 0;
             border-radius: var(--radius-panel) var(--radius-panel) 0 0;
@@ -291,7 +288,6 @@
         .top-prompt-action {
             cursor: pointer;
             touch-action: manipulation;
-            font-family: inherit;
             transition: transform var(--dur-fast) var(--ease-standard);
             order: 2;
             background: var(--primary-blue);
@@ -300,14 +296,12 @@
         .top-prompt-action:active { transform: scale(var(--press-scale)); }
         .top-prompt-dismiss {
             border: none;
-            font-family: inherit;
             cursor: pointer;
             touch-action: manipulation;
             flex-shrink: 0;
             line-height: 1;
             width: 36px;    /* a disc; its 44px reach is the ::before below */
             height: 36px;
-            padding: 0;
             border-radius: 50%;
             align-self: flex-start;
             background: color-mix(in oklab, var(--primary-blue) 7%, white);
@@ -319,7 +313,6 @@
         /* The notification strip's "Not now" (owner, 26 Nov 2026): a WORD, not a ✕, because it retires the
            offer for good and a ✕ reads as "hide this for now". A quiet text button. */
         .top-prompt-later {
-            font-family: inherit;
             cursor: pointer;
             touch-action: manipulation;
             white-space: nowrap;
@@ -412,9 +405,9 @@
 
         @media screen {
             .calendar-container { padding: 14px 12px 6px; }
-            .calendar-header { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; border-bottom: 0; margin: 0 0 10px; padding: 0; }
+            .calendar-header { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; border-bottom: 0; margin: 0 0 10px; }
             .month-year { font-size: var(--type-title); letter-spacing: -0.02em; line-height: 1.15; }
-            .calendar-header button#prevMonth, .calendar-header button#nextMonth, .calendar-header > button.sp-ghost[data-slot="prev"], .calendar-header > button.sp-ghost[data-slot="next"] { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); box-shadow: none; font-size: var(--type-title); font-weight: 600; line-height: 1; }
+            .calendar-header button#prevMonth, .calendar-header button#nextMonth, .calendar-header > button.sp-ghost[data-slot="prev"], .calendar-header > button.sp-ghost[data-slot="next"] { width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); box-shadow: none; font-size: var(--type-title); font-weight: 600; line-height: 1; }
             @media (max-width: 359px) {
                 .calendar-container { padding-left: 8px; padding-right: 8px; }
             }
@@ -429,7 +422,7 @@
             .sp-sub .week-info { margin: 0; font-size: var(--type-label); }
             .sp-sub .sp-dot { color: var(--border-mid); font-weight: 700; }
             .sp-sub > .control-group { display: flex; }
-            .sp-sub .fieldpick { width: fit-content !important; max-width: 100%; min-height: 28px; margin: 0; justify-items: start; align-content: center; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; height: auto; padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
+            .sp-sub .fieldpick { width: fit-content !important; max-width: 100%; min-height: 28px; justify-items: start; align-content: center; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; height: auto; padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
             .sp-sub .fieldpick:focus-visible { box-shadow: inset 0 0 0 1px var(--border-mid), var(--focus-ring); }   /* its own shadow above out-ranks the shared rule's ring, as Admin's did */
             .sp-sub .fieldpick .fieldpick-face { text-align: left; white-space: normal; overflow: visible; overflow-wrap: anywhere; }   /* a long name in larger text takes a second line, as Admin's does, never the screen's edge */
             .sp-sub .fieldpick .fieldpick-sizer { display: none; }
@@ -449,7 +442,7 @@
                pages read alike. In the weeks' place on the Calendar (`sp-away`: undrawn, kept for paper), under the dates on every
                week in Team View, so neither grid moves. 28px drawn, 44px reached: downwards, as the name's is. ── */
             .sp-sub.sp-away .week-info { display: none; }
-            body[data-app-page="calendar"] :is(.back-now, .now-line) { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; box-shadow: none; font: 600 var(--type-label)/1.3 var(--font-sans); white-space: nowrap; }
+            body[data-app-page="calendar"] :is(.back-now, .now-line) { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; border: 0; border-radius: var(--radius-xs); background: none; box-shadow: none; font: 600 var(--type-label)/1.3 var(--font-sans); white-space: nowrap; }
             .now-line { color: var(--text-mid); }
             .now-line::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-gold); }
             .back-now { position: relative; color: var(--primary-blue); cursor: pointer; touch-action: manipulation; }
@@ -570,11 +563,11 @@
         @media print { .day-number { text-align: center; width: 100%; display: block !important; visibility: visible !important; margin: 0 !important; padding: 0 !important; } }
 
         @media screen {
-            .calendar-day { --k: var(--border-mid); --ink: var(--text-dark); position: relative; display: block; container-type: inline-size; min-height: 70px; padding: 0; overflow: clip; text-align: center; background: color-mix(in oklab, var(--k) 16%, white); border: 1px solid color-mix(in oklab, var(--k) 46%, white); border-radius: 10px; box-shadow: none; transform: none; }
+            .calendar-day { --k: var(--border-mid); --ink: var(--text-dark); position: relative; display: block; container-type: inline-size; min-height: 70px; overflow: clip; text-align: center; background: color-mix(in oklab, var(--k) 16%, white); border: 1px solid color-mix(in oklab, var(--k) 46%, white); border-radius: 10px; box-shadow: none; transform: none; }
             .calendar-day.rest-day { background: transparent; border-color: var(--border-mid); --ink: var(--text-light); }
             .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
             .calendar-day.other-month .day-number { color: var(--text-light); font-weight: 400; }
-            .day-number { position: absolute; top: 6px; left: 6px; width: auto; margin: 0; padding: 0 !important; font-size: var(--type-badge); font-weight: 700; line-height: 1; color: var(--text-dark); text-align: left; font-variant-numeric: tabular-nums; }
+            .day-number { position: absolute; top: 6px; left: 6px; width: auto; padding: 0 !important; font-size: var(--type-badge); font-weight: 700; line-height: 1; color: var(--text-dark); text-align: left; font-variant-numeric: tabular-nums; }
             .calendar-day.rest-day .day-number { color: var(--text-light); }
             .calendar-day .shift-badge, .calendar-day .shift-time, .calendar-day::before { display: none; }
             .sf-glyph, .sf-corner { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }

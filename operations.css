@@ -26,7 +26,6 @@ body[data-app-page="operations"] { --conflict-strong: var(--orange-text); --al-c
     width: 100%;
     margin: 0 auto;
     display: none;
-    box-sizing: border-box;
     overflow-x: hidden; overflow-x: clip;
     grid-template-columns: minmax(0, 1fr);
 }
@@ -186,7 +185,6 @@ body[data-app-page="operations"] .btn-action.btn-primary { border: 0; opacity: 1
     width: 100%;
     /* `font-family: inherit` on every button and the email field here (Nov 2026): a control does not
        inherit the page font, and these nine were Arial on the station PC, Roboto on Android. */
-    font-family: inherit;
     padding: 11px 16px;
     cursor: pointer;
     touch-action: manipulation;
@@ -220,7 +218,6 @@ body[data-app-page="operations"] .btn-action.btn-primary { border: 0; opacity: 1
 /* A button under the answer it acts on (Document links: Check → what it found → Replace). */
 .huddle-feedback + .huddle-upload-btn { margin-top: 10px; }
 /* An answer in several sentences (Document links) reads as separate findings, not one block. */
-.huddle-feedback p { margin: 0; }
 .huddle-feedback p + p { margin-top: 6px; }
 /* A FINISHED ANSWER IS A TINTED BOX (owner, 29 Nov 2026: one style with Admin's `.feedback`) — green for done,
    red for refused, orange for part done or not what you might expect, neutral where nothing was meant to be saved; the

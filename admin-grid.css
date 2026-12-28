@@ -18,7 +18,6 @@
         /* The week on screen, and the neighbour a swipe brings in. They share one layout, so both are the same height. */
         .week-panel, .week-carousel-panel {
             width: 100%;
-            box-sizing: border-box;
             display: flex;
             flex-direction: column;
         }
@@ -242,7 +241,7 @@
            in rem so it grows with the text as the rows do, or Save drops 376px when the days arrive
            (satin-pages.spec.js → "the Admin week does not jump when it loads"). Only the loading line: a failure or an
            empty choice has no week coming. */
-        .week-empty[role="status"] { min-height: 28.5rem; box-sizing: border-box; }
+        .week-empty[role="status"] { min-height: 28.5rem; }
 
         /* ---- Grid change preview — calm "what you're about to do" line above the
            Save button. Names the member so a wrong-person edit is caught before saving.
@@ -268,7 +267,7 @@
         /* What each staged day becomes (owner, 27 Nov 2026): under the sentence, one day a line, the time
            pair kept whole. The emoji stays at the top of a preview that grows to more than one line. */
         .grid-preview:has(.grid-preview-days) { align-items: flex-start; }
-        .grid-preview-days { color: var(--primary-blue); list-style: none; margin: 4px 0 0; padding: 0; font-variant-numeric: tabular-nums; }
+        .grid-preview-days { color: var(--primary-blue); list-style: none; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
         .grid-preview-days li { overflow-wrap: anywhere; text-wrap: var(--wrap-prose); }   /* pretty: no "Rest" / "day" orphan */
         /* A date, a pair of times or a member's name is never split across two lines: the page's lines wrap them in this
            span (`keepWholeHtml`, admin-period-dates.js) — the previews, the receipts and Saved Changes. */
@@ -303,7 +302,6 @@
             left: 0;
             right: 0;
             z-index: var(--z-question);
-            box-sizing: border-box;
             display: flex;
             font-size: var(--type-label);
             visibility: hidden;
@@ -322,7 +320,6 @@
         .al-confirm-bar .btn-confirm-save {
             background: var(--primary-blue);
             color: white;
-            font-family: inherit;
             cursor: pointer;
             touch-action: manipulation;
         }
@@ -330,7 +327,6 @@
         .al-confirm-bar .btn-confirm-cancel {
             background: color-mix(in oklab, var(--primary-blue) 7%, white);
             color: var(--primary-blue);
-            font-family: inherit;
             cursor: pointer;
             touch-action: manipulation;
         }
@@ -347,7 +343,6 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            box-sizing: border-box;
             width: 400px;
             max-width: calc(100vw - 24px);
             min-height: 56px;
@@ -384,7 +379,7 @@
             min-width: calc(2.8em + 28px);   /* "Undo", so "…" is no narrower */
         }
         .toast-act:disabled { opacity: 0.55; cursor: default; }
-        .toast-act:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; }
+        .toast-act:focus-visible { outline: var(--focus-outline-gold); }
         @media (hover: hover) and (pointer: fine) { .toast-act:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); } }
         #saveToast:not(.visible) .toast-act { visibility: hidden; transition: visibility 0s var(--dur-base); }   /* gone from the keyboard too */
         /* Reduce motion: the two surfaces that slide up from the foot of the page appear in place. */

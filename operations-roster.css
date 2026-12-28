@@ -24,7 +24,6 @@
     background-color: var(--field-bg);
     color: var(--text-dark);
     cursor: pointer;
-    box-sizing: border-box;
 }
 /* …and the date's type size, on the visible menu only (5 Dec 2026): at 16px "CEA / Bilingual" read a size larger
    than "Sat 18 Jul 2026" on the same line. Both are buttons, which open no keyboard, so iOS's 16px focus-zoom rule
@@ -34,7 +33,7 @@
 #rosterChangeList { margin-bottom: 14px; }
 
 /* Plain-language outcome summary — "what Save will do", shown above the list. */
-.roster-outcome { margin: 0 0 12px; display: grid; gap: 6px; padding: 0; border-radius: 14px; }
+.roster-outcome { margin: 0 0 12px; display: grid; gap: 6px; border-radius: 14px; }
 .roster-outcome[hidden] { display: none; }
 .roster-outcome .ro-h { margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
 .roster-outcome .ro-line { --k: var(--primary-blue); --ink-k: var(--primary-blue); display: grid; grid-template-columns: 1.4em minmax(0, 1fr); column-gap: 8px; align-items: baseline; padding: 9px 12px; border-radius: 10px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
@@ -58,7 +57,7 @@
 .roster-person-name { font-weight: 700; flex: 1; color: var(--text-dark); font-size: var(--type-body); }
 .roster-change-badge { font-weight: 700; padding: 0 7px; line-height: var(--ops-pill-lh); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-dark); font-size: var(--type-small); }
 /* Drawn with Clear, the page's other small act (operations.css). */
-.roster-skip-all-btn { font-family: inherit; cursor: pointer; white-space: nowrap; }
+.roster-skip-all-btn { cursor: pointer; white-space: nowrap; }
 .section-skipped .roster-skip-all-btn { background: color-mix(in oklab, var(--primary-blue) 12%, white); color: var(--primary-blue); font-weight: 700; }
 /* Cross-check confidence note: the server's column cross-check failed open (AI omitted
    columnScan) or only partially covered the staff — amber caution above the review list. */
@@ -115,7 +114,6 @@
 /* Each group STATES its question on screen. The sub form is deliberately quieter
    than the first: it is a narrowing of that question, not a second one of equal rank. */
 .roster-entry-q {
-    margin: 0;
     font-weight: 700;
     color: var(--text-dark);
     font-size: var(--type-label);
@@ -123,14 +121,12 @@
 .roster-entry-q--sub { font-weight: 600; color: var(--text-mid); }
 /* Why the pills a Sunday cannot take are dead. */
 .roster-entry-sunday {
-    margin: 0;
     font-size: var(--type-small);
     color: var(--text-mid);
 }
 .roster-entry-pills, .roster-entry-swap-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .roster-entry-swap { display: flex; flex-direction: column; gap: 8px; }
 .roster-entry-pill, .roster-entry-swap-btn {
-    font-family: inherit;
     font-size: var(--type-small);
     font-weight: 700;
     padding: 8px 12px;
@@ -157,7 +153,6 @@
 .roster-entry-hint {
     font-size: var(--type-small);
     color: var(--text-mid);
-    margin: 0;
 }
 /* An OTHER day's sub-controls. Deliberately a rank BELOW the type pills that reveal them:
    smaller, squarer, and only ever on screen once Other is the chosen type — the pills answer "what
@@ -168,7 +163,6 @@
 .roster-entry-other { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 0; border-top: 1px solid color-mix(in oklab, var(--other) 18%, white); }
 .roster-entry-flavours { display: flex; flex-wrap: wrap; gap: 6px; }
 .roster-entry-flavour {
-    font-family: inherit;
     font-size: var(--type-small);
     padding: 7px 11px;
     min-height: 40px;
@@ -209,7 +203,6 @@
 .roster-download-pdf {
     width: 100%;
     text-align: left;
-    font-family: inherit;
     font-size: var(--type-small);
     color: var(--primary-blue);
     margin: 0 0 10px;
@@ -309,8 +302,8 @@
 .roster-from-val .shift-badge { font-size: var(--type-badge); }
 /* Tick control — "this row will save". Ticked = a navy box; tap to skip, which empties it and sets the row aside. */
 .roster-tick {
-    flex: 0 0 auto; width: 24px; height: 24px; padding: 0; border: 2px solid var(--primary-blue); color: white;
-    font-family: inherit; font-size: var(--type-body); font-weight: 700; line-height: 1;
+    flex: 0 0 auto; width: 24px; height: 24px; border: 2px solid var(--primary-blue); color: white;
+    font-size: var(--type-body); font-weight: 700; line-height: 1;
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer; transition: background var(--dur-med), border-color var(--dur-med);
     position: relative;

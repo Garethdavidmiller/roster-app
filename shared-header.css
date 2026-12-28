@@ -16,9 +16,7 @@
     display: flex;
     gap: 12px;
     padding: 8px 16px;
-    margin: 0;
     min-height: 56px;
-    box-sizing: border-box;
     align-items: center;
 }
 @media screen and (min-width: 600px) {
@@ -75,7 +73,6 @@
 .app-header h1 {
     font-weight: 700;
     color: white;
-    margin: 0;
     font-size: var(--type-large);
     letter-spacing: -0.02em;
     line-height: 1.1;

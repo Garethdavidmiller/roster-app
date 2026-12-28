@@ -63,10 +63,10 @@ const HELD = [
         holds: /\n\s*--other:\s*oklch\(46(?:\.0)?% 0\.1150? 136(?:\.0)?deg\);/ },
     // ── Accounts, Operations, releases, and how the work is done ──
     { decision: 'A refusal card\'s one way out is its strongest link', words: '(26 Nov 2026)', file: 'shared-login.css',
-        holds: /\.role-card-back \{ padding: 10px 8px; color: var\(--primary-blue\); font-weight: 600; font-size: var\(--type-body\); text-decoration: underline;/ },
+        holds: /\n\.login-back, \.role-card-back \{ color: var\(--primary-blue\); font-size: var\(--type-body\); font-weight: 600; \}/ },
     { decision: 'Settings and Operations say what is outstanding on one strip: its line at 14px, and one slim green line when there is nothing',
         words: '"why are the two messages at the top not consistent" (29 Nov 2026; the two sizes are marked theirs, undated)', file: 'shared-cards.css',
-        holds: /\.status-strip-line \{ margin: 0; font-size: var\(--type-body\);[\s\S]*\n\.status-strip\[data-tone="all-set"\] \{ padding: 7px 12px;[^}]*var\(--green\)/ },
+        holds: /\n\.status-strip-line \{ font-size: var\(--type-body\);[\s\S]*\n\.status-strip\[data-tone="all-set"\] \{ padding: 7px 12px;[^}]*var\(--green\)/ },
     { decision: 'Operations: a finished answer is a tinted box, as Admin\'s is; green, red, orange or neutral', words: 'one style with Admin\'s (29 Nov 2026)',
         file: 'operations.css', holds: new RegExp(String.raw`\.huddle-feedback--ok:not\(:empty\) \{[^}]*background: [^;]*--green[^\n]*
 \s*\.huddle-feedback--err:not\(:empty\) \{[^}]*background: [^;]*--error-bg[^\n]*
@@ -75,7 +75,7 @@ const HELD = [
     { decision: 'Operations: the roster\'s grade menu stands in the upload row, dressed as the date beside it', words: '"not consistent with the other upload cards" (24 Nov 2026)',
         file: 'operations-roster.css', holds: /\.huddle-row > \.roster-type-select \{\s*flex: 1 1 auto;\s*width: auto;[^}]*border: var\(--field-border\);\s*border-radius: var\(--radius-field\);/ },
     { decision: 'New CEA Link: what can be pressed looks it — a file\'s row ends in ›, and the chosen tile or tab is lifted', words: '(2 Nov 2026)', file: 'newlink.css',
-        holds: /\.nl-file::after \{ content: '›';[\s\S]*\.nl-tile\[aria-pressed="true"\], \.nl-tab\[aria-pressed="true"\] \{ background: white;[^}]*box-shadow: var\(--shadow-chosen\)/ },
+        holds: /\n\.nl-tile\[aria-pressed="true"\], \.nl-tab\[aria-pressed="true"\] \{ background: white;[^}]*box-shadow: var\(--shadow-chosen\)[\s\S]*\n\.nl-file::after \{ content: '›';/ },
     { decision: '…and that lift, now every switch\'s, is a real shadow under the chosen one', words: '(2 Nov 2026)', file: 'shared.css',
         holds: /--shadow-1: 0 1px 2px [\s\S]*--shadow-chosen: var\(--shadow-1\), / },
     { decision: 'A tool\'s new release waits two weeks before the update bot offers it', words: '(24 Nov 2026)', file: '.github/dependabot.yml',
@@ -95,7 +95,7 @@ const HELD = [
     { decision: 'The launch screen is navy, and goes at once: no white flash and no fade', words: '8 Nov 2026 (index-panels.css)', file: 'index-panels.css', holds: /#splash \{(?![^}]*(?:transition|animation))[^}]*background: var\(--primary-blue\)/ },
     { decision: 'The day panel\'s sentences read left, in line with the rows they are about', words: '29 Nov 2026', file: 'index-panels.css', holds: /#dayDetailChristmas, #selectorCoverLine \{ text-align: left;/ },
     { decision: 'Below 1024px every page but the Calendar is one column, 720px at most', words: '1 Dec 2026 (css-tokens.md)', file: 'shared.css', holds: /--tablet-max-width:\s*720px;[\s\S]*--sub-page-max-width: var\(--tablet-max-width\);/ },
-    { decision: 'On a card that turns somebody away, the way back is its strongest link', words: '26 Nov 2026', file: 'shared-login.css', holds: /\.role-card-back \{ padding: 10px 8px; color: var\(--primary-blue\); font-weight: 600;/ },
+    { decision: 'On a card that turns somebody away, the way back is its strongest link', words: '26 Nov 2026', file: 'shared-login.css', holds: /@media screen \{\n {4}\.login-back, \.role-card-back \{\n[^}]*min-height: 44px;/ },
     { decision: 'Rest is outlined, with no fill', words: 'SATIN_DESIGN_LANGUAGE.md §3.2', file: 'index.css', holds: /\.calendar-day\.rest-day \{ background: transparent; border-color: var\(--border-mid\);/ },
     { decision: 'One set of pale shades on all five guides, the Railcard guide\'s', words: '22 Nov 2026 (guide-pages.md)', file: 'guide-shell.css', holds: /--navy-bg:\s*#eef1f6;/ },
     { decision: 'A guide\'s list of sentences is a list on screen, not a stack of boxes', words: '"a lot of white padding" (25 Dec 2026)', file: 'staff-guide.css', holds: /\.nav-rows \.nav-tip \{[^}]*padding: 0; background: none; box-shadow: none;/ },

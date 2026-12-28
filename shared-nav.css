@@ -12,7 +12,7 @@
 /* The burger: a raised disc on the navy, its three bars drawn (one bar and two shadows) so no font can move them. */
 .btn-burger {
     border: none;
-    width: 40px; height: 40px; padding: 0;
+    width: 40px; height: 40px;
     border-radius: 50%;
     background: var(--on-navy-raised);
     box-shadow: inset 0 0 0 1px var(--on-navy-hairline);
@@ -38,7 +38,6 @@
 
 .btn-burger:focus-visible {
     outline: var(--focus-outline-light);
-    outline-offset: 2px;
 }
 @media screen and (hover: hover) and (pointer: fine) {
     body .btn-burger:hover { background: var(--on-navy-raised-strong); }
@@ -121,13 +120,10 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     display: grid;
     grid-template-columns: var(--nav-col) minmax(0, 1fr);
     align-items: center;
-    padding: 0;
-    margin: 0;
     background: none;
     border: 0;
     border-radius: 10px;
     color: inherit;
-    font-family: inherit;
     font-size: var(--type-button);   /* a row's, so `--nav-col` is one length */
     text-align: left;
     cursor: pointer;
@@ -148,12 +144,10 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     place-items: center;
     width: max(36px, 1.6em);
     aspect-ratio: 1;
-    padding: 0;
     background: var(--nav-raised);
     border: 0;
     border-radius: 50%;
     color: var(--primary-blue);
-    font-family: inherit;
     line-height: 1;
     cursor: pointer;
     touch-action: manipulation;
@@ -171,7 +165,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     flex-direction: column;
     gap: 10px;
 }
-.nav-panel-pills, .nav-panel-links { list-style: none; margin: 0; padding: 0; }
+.nav-panel-pills, .nav-panel-links { list-style: none; }
 
 /* ── A ROW, wherever it leads: a tile, its name, and what stands at its end. A page's row, a document's, a guide's, a search
    result's. ONE PER ROW, FULL WIDTH, is arithmetic, not taste (the measurements are nav-panel.js's header). ── */
@@ -179,7 +173,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     display: grid;
     grid-template-columns: var(--nav-col) minmax(0, 1fr) auto;
     align-items: center;
-    box-sizing: border-box;
     width: calc(100% + 2 * var(--nav-bleed));
     min-height: 44px;
     margin-inline: calc(-1 * var(--nav-bleed));
@@ -260,7 +253,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     background: none;
     border: 0;
     border-radius: 10px;
-    font-family: inherit;
     cursor: pointer;
     touch-action: manipulation;
 }
@@ -288,7 +280,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .nav-gs-status[data-state="error"] { padding-top: 6px; color: var(--error-text); font-size: var(--type-small); line-height: 1.4; }
 .nav-gs-results { display: grid; gap: 14px; }
 .nav-gs-results[hidden] { display: none; }
-.nav-gs-results p { margin: 0; }
 .nav-gs-said { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
 .nav-gs-said strong, .nav-gs-none-line strong { color: var(--primary-blue); font-weight: 600; overflow-wrap: anywhere; }
 
@@ -306,7 +297,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .nav-gs-heading { display: flex; align-items: baseline; gap: 6px; padding: 0 2px 5px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.4; }
 .nav-gs-heading[data-count]::after { content: attr(data-count); padding: 0 6px; border-radius: var(--radius-pill); background: var(--nav-raised); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6; }
 .nav-gs-group > .nav-panel-links { padding: 1px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); overflow: clip; }
-.nav-gs-group .nav-panel-link { position: relative; width: 100%; min-height: 48px; margin: 0; padding: 7px 12px 7px 11px; border-radius: 0; grid-template-columns: calc(var(--nav-row-tile) + 12px) minmax(0, 1fr) auto; }
+.nav-gs-group .nav-panel-link { position: relative; width: 100%; min-height: 48px; padding: 7px 12px 7px 11px; border-radius: 0; grid-template-columns: calc(var(--nav-row-tile) + 12px) minmax(0, 1fr) auto; }
 .nav-gs-group .nav-panel-link::after { content: '›'; content: '›' / ''; padding-left: 8px; font-size: var(--type-title); line-height: 1; }
 .nav-gs-group li + li > .nav-panel-link::before { content: ''; position: absolute; inset: 0 12px auto; border-top: 1px solid var(--border-light); pointer-events: none; }
 .nav-gs-group .nav-panel-link:focus-visible { border-radius: 14px; }
@@ -323,7 +314,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .nav-gs-flag--draft { color: var(--text-mid); }
 
 /* The rest of a long list, and the words that work where the reader's own did not. */
-.nav-gs-more, .nav-gs-try { border: 0; background: var(--nav-raised); color: var(--primary-blue); font-family: inherit; font-size: var(--type-body); font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.nav-gs-more, .nav-gs-try { border: 0; background: var(--nav-raised); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; cursor: pointer; touch-action: manipulation; }
 .nav-gs-more { justify-self: start; min-height: 44px; padding: 0 16px; border-radius: var(--radius-button); }
 .nav-gs-none { padding-top: 10px; }
 .nav-gs-none-line { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
@@ -409,7 +400,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .notices-item--reread { cursor: pointer; }
 .notices-item-more {
     align-self: flex-start;
-    font-family: inherit;
     cursor: pointer;
     touch-action: manipulation;
     min-height: 30px;
@@ -502,7 +492,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     border: 0;
     border-radius: var(--radius-button);
     color: var(--primary-blue);
-    font-family: inherit;
     font-size: var(--type-label);
     font-weight: 600;
     white-space: nowrap;
@@ -576,7 +565,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     #travelSheetContent > .travel-lb-title { grid-column: 2; grid-row: 1; align-self: end; margin: 0 44px 0 0; }
     #travelSheetContent > .travel-lb-intro { grid-column: 2; grid-row: 2; align-self: start; margin: -4px 0 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.35; text-wrap: balance; }
     body .travel-lb-offline { margin: 0; }
-    .travel-lb-list { list-style: none; margin: 0; padding: 1px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); overflow: clip; }
+    .travel-lb-list { list-style: none; padding: 1px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); overflow: clip; }
     .travel-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 7px 12px 7px 11px; color: inherit; text-decoration: none; }
     :is(.travel-lb-list > li + li > .travel-link, .travel-link + .travel-link)::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--border-light); pointer-events: none; }
     .travel-link .travel-tile { flex: none; width: max(32px, 1.3em); height: max(32px, 1.3em); display: grid; place-items: center; border-radius: 10px; font-size: var(--type-medium); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
@@ -584,7 +573,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     .travel-name { color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; line-height: 1.25; }
     .travel-out { margin-left: auto; color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; line-height: 1; }
     .travel-sub { color: var(--text-mid); font-size: var(--type-small); line-height: 1.3; }
-    .travel-link:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 14px; }
+    .travel-link:focus-visible { outline-offset: -2px; border-radius: 14px; }
     .travel-link:focus-visible::before { opacity: 0; }   /* a positioned hairline paints over its row's own ring */
     @media (hover: hover) and (pointer: fine) {
         .travel-link:hover { background: var(--surface-sunken); }
@@ -604,6 +593,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 /* ABOUT'S ROWS ARE TRAVEL'S (about-lightbox.js): one white card, a tile in the colour of the page it opens and a › at the end;
    Print and Report a bug, which open no page, are quiet. */
 .lightbox-rows { margin-top: 12px; flex-shrink: 0; }
-:where(.lightbox-rows) > .travel-link { width: 100%; box-sizing: border-box; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+:where(.lightbox-rows) > .travel-link { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
 .lightbox-rows > .travel-link > .sp-ptile { width: max(32px, 1.3em); height: max(32px, 1.3em); font-size: var(--type-medium); }
 .lightbox-rows > .travel-link > .sp-ptile:not([data-page]) { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; }

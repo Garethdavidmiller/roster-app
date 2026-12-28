@@ -253,8 +253,8 @@ test('11. every screen breakpoint that restates the body\'s padding keeps the sa
 test('12. the Huddle\'s pinned column is the viewer\'s own white', () => {
     const fill = (/** @type {string} */ sel) => NESTED.filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
         .map(r => declared(r.body, 'background')).filter(Boolean).pop();
-    assert.equal(fill('body #huddleViewerBody'), 'var(--surface)', 'premise: the viewer is white');
-    assert.equal(fill('#huddleViewerBody td.huddle-shift-col'), fill('body #huddleViewerBody'));
+    assert.equal(fill('#huddleViewerBody'), 'var(--surface)', 'premise: the viewer is white');
+    assert.equal(fill('#huddleViewerBody td.huddle-shift-col'), fill('#huddleViewerBody'));
 });
 
 // "The picker chevrons are tokens" (css-tokens.md): the month heading opens the month jump, and its mark

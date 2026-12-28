@@ -59,7 +59,7 @@
   #otherAdj {
     text-align: right; min-height: 44px; padding: 9px 6px 9px 22px;
     border: var(--field-border); border-radius: var(--radius-field);
-    font-family: inherit; font-size: var(--type-medium); font-weight: 600;
+    font-size: var(--type-medium); font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--text-dark); background-color: var(--field-bg);
     touch-action: manipulation;
@@ -69,7 +69,7 @@
     border-color: var(--primary-blue); box-shadow: var(--focus-ring);
     outline: var(--focus-outline); outline-offset: 2px; background-color: white;
   }
-  .actuals-textarea { width: 100%; font-family: inherit; font-size: var(--type-medium); box-sizing: border-box;
+  .actuals-textarea { width: 100%; font-size: var(--type-medium);
     resize: none; field-sizing: content; min-height: 6lh; max-height: 40vh; overflow: auto;
     /* The app's field, not the browser's bare box. */
     padding: 10px 12px; color: var(--text-dark); }
@@ -87,7 +87,6 @@
    belong to. `hidden` still hides it — page-visibility-parity would fail on a `display:` here. */
 .pt-inventory {
     list-style: none;
-    padding: 0;
     font-size: var(--type-small);
     color: var(--text-mid);
 }
@@ -110,8 +109,6 @@
 #payTransferBody .sec-hd.first { margin-top: 0; }
 .pt-paste {
     width: 100%;
-    box-sizing: border-box;
-    font-family: inherit;    /* Inter, as Admin's paste box: a system monospace was Consolas on the station PC */
     font-size: var(--type-small);
     background-color: var(--field-bg);
     color: var(--text-dark);
@@ -209,7 +206,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
 .pck-foot { display: flex; flex-wrap: wrap; gap: 26px 18px; margin: 12px 0 0; font-size: var(--type-label); }   /* 26px: two links one above the other, each with its own 13px of tap */
 .pck-lead { margin: 0 0 8px; font-size: var(--type-label); line-height: 1.4; }
 :is(.pck-list, .pck-tile) + .pck-lead { margin-top: 8px; }
-.pck-list { margin: 0; padding: 0; list-style: none; }
+.pck-list { list-style: none; }
 .pck-line { border-top: 1px solid var(--border-light); }
 .pck-list > .pck-line:first-child, .pck-line--now, .pck-line--now + .pck-line { border-top-color: transparent; }
 .pck-row { display: flex; flex-wrap: wrap; column-gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--text-dark); font: inherit; font-size: var(--type-body); text-align: left; }
@@ -245,7 +242,7 @@ button.pck-row { cursor: pointer; }
 .pck-pair .btn-action.btn-secondary { width: auto; }
 .pck-pair .btn-action.btn-secondary:has(small) { justify-content: flex-start; }
 :is(.pck-acts, .pck-pair) small { color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
-.pck-tile { margin: 0; padding: 10px 12px 12px; border-radius: 10px; background: color-mix(in oklab, var(--k) var(--fill), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) var(--edge), white); }
+.pck-tile { padding: 10px 12px 12px; border-radius: 10px; background: color-mix(in oklab, var(--k) var(--fill), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) var(--edge), white); }
 :is(.pck-list, .pck-lead) + .pck-tile { margin-top: 12px; }
 .pck-tile h3 { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
 .pay-check .pck-tile > p:last-child { margin: 0; }
@@ -253,7 +250,7 @@ button.pck-row { cursor: pointer; }
 .pck-tile:is(.pck-tile--ok, [data-line]) { --k: var(--green); --fill: 9%; --edge: 34%; }
 .pck-tile--ok h3 { color: var(--success-text); }
 /* What a match counted: each kind of work in its own colour, white on the green tile. Bigger than a row's own chip: read, not glanced at. */
-.pck-had { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.pck-had { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; list-style: none; }
 .pck-had .pck-chip { margin: 0; padding: 2px 9px; background: white; font-size: var(--type-label); }
 .pck-tile--ask { --k: var(--orange); --fill: 9%; --edge: 34%; }
 /* A missing line's button is white on its tile, so its edge and its words carry the hue. */
@@ -266,6 +263,6 @@ button.pck-row { cursor: pointer; }
 .pck-weeks > span { display: flex; flex-wrap: wrap; column-gap: 10px; padding: 3px 0; font-variant-numeric: tabular-nums; }
 .pck-weeks > span > :nth-child(2) { flex: 1 0 0; min-width: min-content; }   /* the hours take a line of their own before a day prints over them */
 .pck-weeks > span > :last-child { margin-left: auto; }
-.pck-link { position: relative; padding: 0; border: 0; background: none; color: var(--primary-blue); font: 600 var(--type-label) var(--font-sans); text-decoration: underline; text-underline-offset: 2px; text-align: left; cursor: pointer; }
+.pck-link { position: relative; border: 0; background: none; color: var(--primary-blue); font: 600 var(--type-label) var(--font-sans); text-decoration: underline; text-underline-offset: 2px; text-align: left; cursor: pointer; }
 .pck-link::before { content: ''; position: absolute; inset: -13px -8px; }
 .pay-check :is(button, .pck-tile):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }

@@ -7,7 +7,7 @@
   .decimal-conv-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 130px; }
   .decimal-hrs-input {
     width: 100%; min-height: 44px; padding: 10px 12px; border: var(--field-border);
-    border-radius: var(--radius-field); font-size: var(--type-medium); font-family: inherit;
+    border-radius: var(--radius-field); font-size: var(--type-medium);
     background-color: var(--field-bg); color: var(--text-dark);
     transition: border-color var(--dur-med), background-color var(--dur-med);
   }
@@ -77,9 +77,7 @@
       cursor: pointer;
       touch-action: manipulation;
       transition: background var(--dur-med), color var(--dur-med), transform var(--dur-fast) var(--ease-standard);
-      font-family: inherit;
       min-height: 32px;
-      margin: 0;
       padding: 0 8px;
       border: 0;
       border-radius: 10px;
@@ -98,7 +96,7 @@
 
   /* ── SL SKIP + OTHER ADJ FIELDS ── */
   .toggle-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-light); }
-  .toggle-row label, .toggle-row-text { font-size: var(--type-body); color: var(--text-mid); cursor: pointer; margin: 0; font-weight: 400; }
+  .toggle-row label, .toggle-row-text { font-size: var(--type-body); color: var(--text-mid); cursor: pointer; font-weight: 400; }
   /* THE ROW IS THE LABEL for the three money-deciding ticks: the whole 43px row is the tap target
      e2e/pages.spec.js credits. Off `.field > label`, the eyebrow rule it would otherwise inherit. */
   .field > label.toggle-row {
@@ -143,7 +141,6 @@
       box-shadow: var(--shadow-up);
       border-radius: 0;
       min-height: 52px;
-      box-sizing: border-box;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
@@ -195,7 +192,7 @@
   .guide-footer-link a { transition: color var(--dur-med); text-wrap: balance; display: flex; align-items: center; gap: 8px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; text-decoration: none; opacity: 1; min-height: 44px; }
   /* The navy ring: the link sits on Satin's light sheet (since v29.34), where the gold it wore on the old navy canvas
      measured 1.51:1 against the 3:1 floor (the drawing audit's B5). A surface Satin recolours takes its rings with it. */
-  .guide-footer-link a:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-xs); }
+  .guide-footer-link a:focus-visible { border-radius: var(--radius-xs); }
 
   /* ── ROSTER SUGGESTION CARD ── */
   .roster-card {
@@ -221,7 +218,7 @@
   .roster-rows { display: grid; grid-template-columns: auto auto minmax(calc(20px + 1em), 1fr); gap: 6px 8px; font-size: var(--type-small); row-gap: 0; margin: 8px 0 4px; }
   .roster-rows > * { grid-column: 1 / -1; }
   /* The calendar's "none": shown only when a stale figure is waiting for Replace to clear it. */
-  .roster-none-note { margin: 0; font-size: var(--type-small); color: var(--text-mid); }
+  .roster-none-note { font-size: var(--type-small); color: var(--text-mid); }
   .roster-row {
       display: grid;
       grid-template-columns: auto auto minmax(0, 1fr);
@@ -231,12 +228,10 @@
       width: 100%;
       position: relative;
       font-size: var(--type-small);   /* the → / ✓'s size, so the 1em the padding keeps for it is the glyph's */
-      font-family: inherit;
       text-align: left;
       cursor: pointer;
       touch-action: manipulation;
       transition: background var(--dur-fast), border-color var(--dur-fast);
-      margin: 0;
       padding: 10px calc(20px + 1em) 10px 2px;
       border: 0;
       border-radius: 0;
@@ -279,7 +274,7 @@
   .roster-cat-arrow { font-size: var(--type-small); font-weight: 700; color: var(--primary-blue); flex-shrink: 0; }
   /* The → or ✓ sits out of the flow at the row's right; the row's right padding is its 10px, the glyph (1em), 8px. */
   .roster-row > :is(.roster-cat-arrow, .roster-cat-match) { position: absolute; top: 50%; transform: translateY(-50%); }
-  .roster-row:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+  .roster-row:focus-visible { outline-offset: -2px; }
   .roster-cat-match { font-size: var(--type-small); font-weight: 700; color: var(--row-matched-text); flex-shrink: 0; }
   /* Text on the "differs" tint: the AA text orange, not the chip FILL (that was 3.04:1). */
   .roster-row--differs .roster-row-total { color: var(--orange-text); }
@@ -296,9 +291,7 @@
      leaves, and goes once every row carries its ✓ (`updateFillButton`). */
   .fill-roster-btn {
       flex: 1 1 auto;
-      box-sizing: border-box;
       padding: 10px 16px;
-      font-family: inherit;
       text-wrap: balance;
       cursor: pointer;
       touch-action: manipulation;
@@ -322,7 +315,7 @@
     cursor: default; border-color: var(--border-light);
   }
   @media print { input:not([type="checkbox"]):not([type="radio"]):disabled, .pfx input:not([type="checkbox"]):not([type="radio"]):disabled { background: var(--bg-faint); } }
-  .roster-days-toggle { font-family: inherit; cursor: pointer; touch-action: manipulation; }
+  .roster-days-toggle { cursor: pointer; touch-action: manipulation; }
   .roster-day-list { border-top: 1px solid var(--border-light); margin-top: 8px; padding-top: 8px; }
   /* The days are ONE TABLE of three columns: a day a bank holiday falls on kept "Bank Holiday Rostered" on a line of its own,
      7px short of fitting (owner's screenshot, 26 Dec 2026). The dates and times take their own widths and the name the rest,

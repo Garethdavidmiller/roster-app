@@ -128,7 +128,6 @@ body.lb-open #stickyTotal { display: none !important; }
     background: none;
     border: none;
     -webkit-appearance: none;
-    font-family: inherit;
     font-size: 22px;
     line-height: 1;
     cursor: pointer;
@@ -196,9 +195,9 @@ body.lb-open #stickyTotal { display: none !important; }
     .lb-overlay.lb-sheet .lb-content.is-dragging { transition: none; }
     /* The handle: a 28px strip edge to edge, drawn as a small bar; sticky, `touch-action: none` for the drag. */
     .lb-sheet-grab {
-        display: block; position: sticky; top: 0; z-index: 1; min-height: 28px; box-sizing: border-box;
+        display: block; position: sticky; top: 0; z-index: 1; min-height: 28px;
         width: calc(100% + 2 * var(--sheet-pad-x, 24px));   /* a button shrinks to its content: it spans by width */
-        margin-inline: calc(-1 * var(--sheet-pad-x, 24px)); padding: 0; border: none; background: none;
+        margin-inline: calc(-1 * var(--sheet-pad-x, 24px)); border: none; background: none;
         cursor: grab; touch-action: none;
     }
     .lb-sheet-grab::before {
@@ -276,12 +275,7 @@ body.lb-open #stickyTotal { display: none !important; }
     max-height: var(--modal-max-h);
     padding: 20px 18px 18px;
 }
-.dialog-title {
-    margin: 0;
-}
 .dialog-message {
-    text-wrap: var(--wrap-prose);
-    margin: 0;
     white-space: pre-line;   /* preserve the paragraph break in the overwrite-conflict message */
     /* The panel's one FLEXIBLE part: the title and the buttons stay put and a long message
     scrolls between them. `overflow-y: auto` scrolls, AND lets the item shrink at all (a flex
@@ -305,7 +299,7 @@ body.lb-open #stickyTotal { display: none !important; }
 }
 .dialog-lb-content :is(.date-trigger--empty, .fieldpick:has(+ select > option[value=""]:checked)) { color: var(--text-light); }   /* nothing chosen yet */
 /* The one line under a field at fault (SATIN_DESIGN_LANGUAGE.md §0.3 A): in the markup and empty until there is one. */
-.dialog-lb-content .field-error { margin: 0; color: var(--error-text); font-size: var(--type-small); line-height: 1.4; }
+.dialog-lb-content .field-error { color: var(--error-text); font-size: var(--type-small); line-height: 1.4; }
 .dialog-lb-content .field-error:not(:empty) { margin-top: 4px; }
 .dialog-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; box-shadow: var(--focus-ring); }
 @media (forced-colors: active) {
@@ -332,7 +326,6 @@ body.lb-open #stickyTotal { display: none !important; }
 }
 .dialog-actions .dialog-btn { min-width: fit-content; padding-block: 8px; flex: 1; }
 .dialog-btn {
-    font-family: inherit;
     cursor: pointer;
     touch-action: manipulation;
     transition: transform var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
@@ -353,7 +346,6 @@ body.lb-open #stickyTotal { display: none !important; }
     border-radius: var(--radius-button);
     background: none;
     color: var(--primary-blue);
-    font-family: inherit;
     font-size: var(--type-label);
     font-weight: 600;
     cursor: pointer;
@@ -386,7 +378,7 @@ body.lb-open #stickyTotal { display: none !important; }
 @media screen {
     /* About is a COLUMN, its logo placed absolutely beside the name: a grid panel cannot pin its ✕ (overlay-panel-scroll.js →
        pinCloseButton), so on a short phone the ✕ scrolled away (2.10). The name and version share the logo's 44px, centred. */
-    #lightboxAppIcon { position: absolute; top: 20px; left: 18px; width: 44px; height: 44px; border-radius: 10px; margin: 0; box-shadow: 0 0 0 1px var(--border-light), 0 2px 6px color-mix(in srgb, black 18%, transparent); }
+    #lightboxAppIcon { position: absolute; top: 20px; left: 18px; width: 44px; height: 44px; border-radius: 10px; box-shadow: 0 0 0 1px var(--border-light), 0 2px 6px color-mix(in srgb, black 18%, transparent); }
 }
 #iconLightboxContent > .lightbox-app-name { margin: max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 32px 0 56px; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; text-align: left; }
 #iconLightboxContent > .lightbox-app-name .sp-w1 { color: var(--primary-blue); }
@@ -477,7 +469,6 @@ body.lb-open #stickyTotal { display: none !important; }
 }
 
 .fieldpick {
-    font-family: inherit;
     cursor: pointer;
     text-align: left;
     min-width: 0;
@@ -553,10 +544,8 @@ body.lb-open #stickyTotal { display: none !important; }
 @media (forced-colors: active) { .picker-search::after, .nav-gs-box::after { forced-color-adjust: none; background: CanvasText; } }   /* its fill dropped, the lens lost its handle */
 .picker-search-input {
     width: 100%;
-    box-sizing: border-box;
     min-height: 44px;
     padding: 10px 12px;
-    font-family: inherit;
     /* Never below 16px on a focusable field (iOS zooms on focus). */
     font-size: var(--type-medium);
     transition: background-color var(--dur-fast) var(--ease-standard),
@@ -570,7 +559,6 @@ body.lb-open #stickyTotal { display: none !important; }
     color: var(--text-dark);
     font-weight: 400;
 }
-.picker-search-input::placeholder { color: var(--text-light); }
 /* The OS clear button, suppressed: `type="search"` is kept for
    the iOS keyboard's Search key, not for the widget the engine draws with it. */
 .picker-search-input::-webkit-search-cancel-button,
@@ -593,7 +581,6 @@ body.lb-open #stickyTotal { display: none !important; }
     text-align: left;
     border: none;
     background: none;
-    font-family: inherit;
     cursor: pointer;
     transition: background var(--dur-fast) var(--ease-standard);
     min-height: 48px;
@@ -604,14 +591,14 @@ body.lb-open #stickyTotal { display: none !important; }
 /* Hover never repaints the CURRENT row: at (0,3,0) this beat `.is-current`'s (0,2,0) tint below,
    so pointing at the ticked row turned it grey — the page's colour gone from the one row that wears it. */
 @media (hover: hover) and (pointer: fine) { .picker-opt:hover:not(:disabled):not(.is-current) { background: var(--surface-sunken); } }
-.picker-opt:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+.picker-opt:focus-visible { outline-offset: -2px; }
 .picker-opt:disabled { opacity: 0.45; cursor: default; }
 .picker-opt-text { min-width: 0; }
 .picker-opt-name { display: block; line-height: 1.3; overflow-wrap: anywhere; color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
 .picker-opt small { display: block; font-size: var(--type-small); font-weight: 400; margin-top: 2px; color: var(--text-mid); }
 .picker-opt-tick { font-size: var(--type-medium); font-weight: 700; text-align: center; color: var(--primary-blue); }
 .picker-opt.is-current .picker-opt-name { color: var(--primary-blue); font-weight: 700; }
-.picker-empty { padding: 14px 12px 18px; margin: 0; font-size: var(--type-body); color: var(--text-mid); }
+.picker-empty { padding: 14px 12px 18px; font-size: var(--type-body); color: var(--text-mid); }
 @media (prefers-reduced-motion: reduce) { .picker-opt { transition: none; } }
 .picker-opt + .picker-opt::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--border-light); pointer-events: none; }
 .picker-opt.is-current + .picker-opt::before, .picker-opt.is-current::before { display: none; }
@@ -629,14 +616,12 @@ body.lb-open #stickyTotal { display: none !important; }
     min-height: 44px;
     border-radius: var(--radius-field);
     color: var(--text-dark);
-    font-family: inherit;
     /* 14px matches the sibling "Choose file" label — a button, so the 16px iOS-focus-zoom rule
        for text inputs doesn't apply. nowrap keeps the date on one line so the box height matches
        the file button instead of wrapping to two lines. */
     font-size: var(--type-body);
     text-align: left;
     cursor: pointer;
-    box-sizing: border-box;
     transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
 }
 .date-trigger::after { content: "📅"; font-size: var(--type-button); line-height: 1; flex: 0 0 auto; }
@@ -665,7 +650,6 @@ body.lb-open #stickyTotal { display: none !important; }
     border: none;
     line-height: 1;
     cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
     width: 36px;
     height: 36px;
     position: relative;
@@ -692,13 +676,11 @@ body.lb-open #stickyTotal { display: none !important; }
     justify-content: center;
     border: none;
     background: none;
-    font-family: inherit;
     font-size: var(--type-label);
     cursor: pointer;
     position: relative;
     -webkit-user-select: none;
     user-select: none;
-    -webkit-tap-highlight-color: transparent;
     color: var(--primary-blue);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -708,7 +690,7 @@ body.lb-open #stickyTotal { display: none !important; }
     .dp-grid:not(.dp-week) .dp-day:not(.dp-off):not(.dp-sel):hover { background: var(--bg-light); border-radius: 50%; }
 }
 /* The light-surface ring: gold is ~1.5:1 on the white panel, and invisible on a gold chosen day. */
-.dp-day:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 50%; }
+.dp-day:focus-visible { outline-offset: -2px; border-radius: 50%; }
 .dp-day.dp-off { cursor: default; color: var(--border-mid); }
 /* WEEK MODE (`openDatePicker(…, { week: true })`): Sunday-first, so a week is one grid ROW, drawn as a band — the
    hovered week and the chosen week (Satin's tints), rounded at `dp-wk-first`/`-last`. */
@@ -769,7 +751,7 @@ body.lb-open #stickyTotal { display: none !important; }
    its tile is a breath of navy, because colour here means something. */
 .tips-lb-section { margin: 14px 4px 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
 .tips-lb-section:first-child { margin-top: 0; }
-.tips-lb-list { list-style: none; margin: 0; padding: 0 10px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+.tips-lb-list { list-style: none; padding: 0 10px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
 .tips-lb-item { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 8px 0; color: var(--text-dark); font-size: var(--type-body); line-height: 1.35; }
 .tips-lb-item + .tips-lb-item { border-top: 1px solid var(--border-light); }
 .tips-lb-icon { width: max(32px, 1.3em); height: max(32px, 1.3em); border-radius: 10px; display: grid; place-items: center; line-height: 1; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 7%, white); }
@@ -778,7 +760,7 @@ body.lb-open #stickyTotal { display: none !important; }
 .tips-lb-step { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
 .tips-lb-words { min-width: 0; align-self: center; overflow-wrap: break-word; text-wrap: var(--wrap-prose); }
 .tips-lb-name { color: var(--ink, var(--primary-blue)); font-weight: 700; line-height: 1.3; text-wrap: balance; }
-.tips-lb-words ul { list-style: none; margin: 3px 0 0; padding: 0; display: grid; gap: 3px; }
+.tips-lb-words ul { list-style: none; margin: 3px 0 0; display: grid; gap: 3px; }
 .tips-lb-words li { position: relative; padding-left: 12px; }
 .tips-lb-words li::before { content: ''; position: absolute; left: 1px; top: calc(0.675em - 2.5px); width: 5px; height: 5px; border-radius: 50%; background: var(--k, var(--text-light)); }
 .tips-lb-after { margin-top: 3px; }
@@ -839,7 +821,6 @@ body.lb-open #stickyTotal { display: none !important; }
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    padding: 0;
     border-radius: var(--radius-panel);
     width: min(var(--modal-standard), var(--modal-cap));
     text-align: left;
@@ -895,14 +876,12 @@ body.lb-open #stickyTotal { display: none !important; }
     font-size: var(--type-label);
     line-height: 1.55;
     text-align: left;
-    text-wrap: var(--wrap-prose);
-    margin: 0;
 }
 /* AN ORDINARY NOTICE, which is every one but an occasion's: its page's tile and its day over the title, dark ink on the
    pop-ups' white paper, its act at the foot. */
 .notice-lb-content:not(.notice-lb-content--season) { padding: 0; }
 .notice-head:not(.notice-lb-content--season *) { display: grid; column-gap: 12px; align-items: center; background: none; border: 0; text-align: left; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 10px; padding: 18px 18px 10px; }
-.notice-head:not(.notice-lb-content--season *) > .lightbox-app-name { margin: 0; grid-row: 2; grid-column: 1 / -1; align-self: start; width: auto; min-width: 0; }
+.notice-head:not(.notice-lb-content--season *) > .lightbox-app-name { grid-row: 2; grid-column: 1 / -1; align-self: start; width: auto; min-width: 0; }
 .notice-head:not(.notice-lb-content--season *) > .notice-date:not(.notice-lb-content--season *) { margin: 0; grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
 .notice-head:not(.notice-lb-content--season *) > .sp-ptile { grid-row: 1; grid-column: 1; }
 .notice-head:not(.notice-lb-content--season *):not(:has(.notice-date:not(.notice-lb-content--season *))) > .lightbox-app-name { grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
@@ -919,7 +898,7 @@ body.lb-open #stickyTotal { display: none !important; }
 
 /* A PAYSLIP, DRAWN: the one line to look for, marked in the app's gold, the rest of the slip only suggested. */
 .payslip-peek { margin: 16px 2px; padding: 12px 16px 16px; border-radius: 10px; background: white; box-shadow: var(--shadow-2); }
-.payslip-peek > p { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px; margin: 0; }
+.payslip-peek > p { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px; }
 .payslip-peek > p > :last-child { margin-left: auto; }   /* the amount keeps its side where larger text wraps it */
 .payslip-peek-head { padding-bottom: 10px; border-bottom: 1px dashed var(--border-mid); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
 .payslip-peek-head > :last-child { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
@@ -932,7 +911,7 @@ body.lb-open #stickyTotal { display: none !important; }
 .notice-lb-content:has(.payslip-peek) { width: min(var(--modal-wide), var(--modal-cap)); }
 
 /* A REAL SEQUENCE IS NUMBERED (Settings' install card, the install notice): each number a 22px chip. */
-.step-list:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.step-list:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; display: grid; gap: 3px; }
 .step-list li { counter-increment: step; position: relative; padding-left: 32px; min-height: 22px; color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
 .step-list li[hidden] { display: none; }
 .step-list li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
@@ -950,14 +929,14 @@ body.lb-open #stickyTotal { display: none !important; }
    No more than 92%: the dimmed strip either side is the easiest way out once a notice has no "Not now", and the
    visible page edge is what says this is a panel over the app, not a page. */
 .notice-lb-content--photo { max-height: 92vh; max-height: 92dvh; }
-.notice-photo { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.notice-photo { display: flex; flex-direction: column; gap: 6px; }
 .notice-photo img { --photo-focus: 50% 50%; display: block; width: 100%; height: auto; aspect-ratio: 5 / 2; object-fit: cover; object-position: var(--photo-focus); border-radius: var(--radius-sm); }
 @media (min-height: 700px) { .notice-photo img { aspect-ratio: 2 / 1; } }
 @media (min-height: 900px) { .notice-photo img { aspect-ratio: 8 / 5; } }
 .notice-photo-credit { font-size: var(--type-badge); line-height: 1.35; }
 /* THE PHOTO IS A BUTTON: a tap shows it whole (notice-photo-viewer.js). The ⤢ mark in its corner says so, drawn (a
    font's ⤢ is an emoji on some phones), on the sheet's own navy with the on-navy edge; the whole photo is the target. */
-.notice-photo-open { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none;
+.notice-photo-open { position: relative; display: block; width: 100%; border: 0; background: none;
     font: inherit; color: inherit; cursor: zoom-in; touch-action: manipulation; }
 .notice-photo-expand { position: absolute; right: 6px; bottom: 6px;
     display: grid; place-items: center; pointer-events: none; }
@@ -970,8 +949,8 @@ body.lb-open #stickyTotal { display: none !important; }
    sheet of its own — the photo is the content — and a 16px margin and the photo's own corners, as the app's panels
    keep off the screen's edge (owner, 4 Dec 2026: the margin, not edge to edge). Above the notices (`--z-notice`). */
 .photo-viewer { z-index: var(--z-notice); --lb-close-color: var(--lb-close-navy); --lb-close-hover: var(--lb-close-navy-hover); }
-.photo-viewer-content { box-sizing: border-box; cursor: default; position: relative; --photo-h: calc(var(--modal-max-h) - 60px); width: min(100% - 32px, 960px, var(--photo-h) * var(--photo-ratio, 9) + 20px); padding: 10px; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-3); }
-.photo-viewer-figure { margin: 0; display: flex; flex-direction: column; gap: 0; align-items: stretch; }
+.photo-viewer-content { cursor: default; position: relative; --photo-h: calc(var(--modal-max-h) - 60px); width: min(100% - 32px, 960px, var(--photo-h) * var(--photo-ratio, 9) + 20px); padding: 10px; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-3); }
+.photo-viewer-figure { display: flex; flex-direction: column; gap: 0; align-items: stretch; }
 .photo-viewer-figure img {
     display: block;
     max-width: 100%;

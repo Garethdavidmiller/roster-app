@@ -2,9 +2,9 @@
  * links-selector.css — the Links Selector's own rules (links-selector.html), on top of shared.css and index.css.
  *
  * The month is the Calendar's: index.css (all seven files) draws its grid, cells, key and
- * day panel, so a day of the new link looks exactly like a day on the Calendar. This file holds the rest, in three parts: the layout the Calendar has no
- * rule for (the views, the counts, what prints on which sheet); the page's own Satin dress, screen then paper; and the
- * marks a forced-colours theme would otherwise lose.
+ * day panel, so a day of the new link looks exactly like a day on the Calendar. This file holds the rest, each part in one
+ * place: the page's head and its two choices, the bar of views, the month's own marks, the counts, With mine, the Year; then
+ * what prints and how; and the marks a forced-colours theme would otherwise lose.
  */
 
 /* The page's colour (shared.css → "Page identity"): its drawer pill's sky blue, worn by the About badge and by a picker's
@@ -19,25 +19,129 @@
    where they stand on every other page; from 1024px it is the Calendar's own, wider. */
 @media (max-width: 1023.98px) { .container { max-width: var(--tablet-max-width); } }
 @media (min-width: 1024px) { .container > .app-header { max-width: none; } }
+@media screen { .sp-sheet { background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); margin: 0 0 8px; display: flex; flex-direction: column; } }
 
+/* ── THE HEAD SAYS WHAT THIS IS, ONCE (owner, 22 Dec 2026): the new link by name, its start and "not on your roster yet" on
+   the page's own line, the ? a circle at its end. ── */
+.selector-head { padding-bottom: 10px; border-bottom: 0; }
+body .selector-head > .sp-door-line { line-height: 1.35; text-wrap: pretty; }
+.selector-head > .sp-door-line strong { color: var(--primary-blue); }
 /* A SHARED LINK THAT NAMED NOTHING HERE says so under the note, told apart from it — it is about the address the colleague
-   followed, not about the page — by the link's own 🔗 (its box is the Satin rule below). */
+   followed, not about the page — by the link's own 🔗. */
+.selector-link-note:not([hidden]) { display: flex; gap: 8px; margin: 0 16px 10px; padding: 10px 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
 .selector-link-note::before { content: "🔗"; content: "🔗" / ""; flex-shrink: 0; }
 
-/* A day before the new link starts: inert, so no hand — inside a DASHED edge, the way a day not yet in force is drawn
-   (its look, and the reader's own day drawn quietly inside it, are the Satin rules below). */
-.calendar-day.selector-blank { cursor: default; background: transparent; border: 1px dashed var(--border-mid); }
-
-/* The day panel's last line: the same reminder as the note above the month, for a panel that covers it. */
-.selector-day-note {
-    margin: 0;
-    color: var(--text-mid);
-    font-size: var(--type-small);
-}
-
-/* THE WAY TO NEW CEA LINK, AT THE TOP, beside the week picker (owner, 28 Nov 2026), led by that page's own tile (the Satin rules below draw it). It presses as a button does. */
+/* ── ONE ROW, STRAIGHT ABOVE THE MONTH: the week you start on, and beside it the way to New CEA Link. The box is asked, in em, so
+   at larger text or on the narrowest phone the two stack rather than cut "Week 1 · cover week". ── */
+#selectorControls { display: block; padding: 0 16px 10px; border: 0; container: sel-row / inline-size; }
+.sp-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.sp-choice > .control-group--stacked { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 1px; min-height: 48px; padding: 5px 30px 6px 12px; width: auto; border-radius: var(--radius-button); background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }
+.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
+/* The picker's arrow at the box's own edge, as a field's is, so a long answer never pushes it onto a line of its own. */
+.sp-choice > .control-group--stacked::after { content: ''; position: absolute; right: 12px; top: 50%; width: 12px; height: 12px; transform: translateY(-50%); background: var(--caret-chevron) no-repeat center / contain; pointer-events: none; }
+.sp-choice label { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; white-space: nowrap; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.25; text-align: left; }
+#selectorControls .fieldpick { position: static; width: auto !important; max-width: none !important; height: auto; min-height: 0; padding: 0; align-self: start; display: flex; align-items: center; background: none; font-size: var(--type-body); letter-spacing: -0.01em; text-align: right; line-height: 1.2; }
+#selectorControls .fieldpick .fieldpick-sizer { display: none; }
+#selectorControls .fieldpick .fieldpick-face { overflow: visible; text-overflow: clip; overflow-wrap: anywhere; max-width: 100%; }
+#selectorControls .fieldpick .fieldpick-face::after { content: none; }
+#selectorControls .fieldpick::before { content: ''; position: absolute; inset: 0; }
+#selectorControls .fieldpick:focus-visible { outline: none; }
+/* THE WAY TO NEW CEA LINK, AT THE TOP, beside the week picker (owner, 28 Nov 2026), led by that page's own tile. It presses as a button does. */
 .selector-onward { text-decoration: none; transition: transform var(--dur-fast) var(--ease-standard); display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px 0 8px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; line-height: 1.2; }
 .selector-onward:active { transform: scale(var(--press-scale)); }
+.selector-onward .sp-ptile { width: max(28px, 1.3em); height: max(28px, 1.3em); font-size: var(--type-label); }
+/* Why the week matters and who to tell, straight under the choice it explains: a hint, never a card between it and the month. */
+.selector-why { grid-column: 1 / -1; order: 1; margin: 8px 0 0; font-size: var(--type-small); line-height: 1.4; color: var(--text-mid); }
+@container sel-row (max-width: 20em) {
+    .sp-choice { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .sp-choice > .control-group--stacked { grid-template-columns: auto minmax(0, 1fr); gap: 12px; min-height: 44px; padding-block: 0; }
+    #selectorControls .fieldpick { justify-self: end; }
+    .selector-onward { min-height: 44px; }
+}
+@container sel-row (max-width: 14em) {
+    .sp-choice > .control-group--stacked { grid-template-columns: minmax(0, 1fr); gap: 1px; padding-block: 5px 6px; }
+    #selectorControls .fieldpick { justify-self: start; }
+}
+
+/* ── THE BAR OF VIEWS: index.css's bar at the foot of a phone, with a start button and the views; from 1024px it stands in the page,
+   beside the choices. ── */
+body[data-app-page="selector"] { --bar-grows: 3em; }   /* its words take a second line at large text (index.css, the page's foot) */
+.sp-selbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 2px; }
+.sp-selviews { display: contents; }
+.sp-selbar button { position: relative; }
+body .sp-selbar button[hidden] { display: none; }
+body .sp-selbar button.sp-start { --k: var(--border-mid); color: white; margin-right: 4px; }
+.sp-selbar button.sp-start::after { content: ''; position: absolute; right: -4px; top: 12px; bottom: 12px; width: 1px; background: var(--on-navy-hairline); }
+.sp-selbar .selector-view-btn[aria-pressed="true"] { background: var(--on-navy-raised); color: white; font-weight: 700; }
+@media (min-width: 1024px) {
+    body[data-app-page="selector"] nav.sp-selbar.sp-selbar--inpage { position: static; inset: auto; width: auto; min-width: 0; max-width: none; height: auto; min-height: 0; align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+    #selectorControls:has(> .sp-selbar--inpage) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; container-type: normal; padding-bottom: 12px; }
+    #selectorControls:has(> .sp-selbar--inpage) .sp-choice { grid-template-columns: minmax(0, 260px) auto; justify-content: start; }
+    #selectorControls:has(> .sp-selbar--inpage) :is(.control-group--stacked, .selector-onward) { min-height: 44px; padding-block: 3px; }
+    body .sp-selbar--inpage button.sp-start { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: none; width: auto; height: 44px; min-height: 0; margin: 0; padding: 0 16px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
+    .sp-selbar--inpage button.sp-start::after { content: none; }
+    .sp-selbar--inpage button.sp-start .btn-ico { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; font-size: var(--type-label); }
+    .sp-selbar--inpage .sp-selviews { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; flex: none; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: var(--radius-button); }
+    body[data-app-page="selector"] .sp-selbar--inpage .selector-view-btn { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; height: 38px; min-height: 0; min-width: 0; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+    .sp-selbar--inpage .selector-view-btn::before { content: ''; position: absolute; inset: -5px 0; }
+    body .sp-selbar--inpage .selector-view-btn[hidden] { display: none; }   /* `hidden` still hides (page-visibility-parity) */
+    .sp-selbar--inpage .selector-view-btn .btn-ico { display: none; }
+    body .sp-selbar--inpage .selector-view-btn[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
+}
+
+/* ── THE MONTH: what it says that the Calendar's does not. ── */
+@media screen {
+    .calendar-container { border-top: 1px solid var(--border-light); padding-top: 12px; }
+    .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+    .week-info { font-size: var(--type-label); }
+}
+/* A day before the new link starts: inert, so no hand — inside a DASHED edge, the way a day not yet in force is drawn,
+   and the key's square with it. */
+.calendar-day.selector-blank { cursor: default; background: transparent; border: 1px dashed var(--border-mid); }
+@media screen {
+    .calendar-day.selector-blank .day-number { color: var(--text-light); }
+    .legend-color.selector-blank-key { background: transparent; border: 1px dashed var(--border-mid); }
+    #selectorLegendBlank { flex-shrink: 1; }
+    #selectorLegendBlank .legend-text { white-space: normal; }   /* the key's longest words: at Android's largest text one line ran past a 360px phone */
+    /* …and the reader's own day drawn quietly inside it. */
+    .calendar-day.selector-was[data-kind="early"] { border-color: color-mix(in oklab, var(--orange) 62%, white); }
+    .calendar-day.selector-was[data-kind="late"] { border-color: color-mix(in oklab, var(--blue-sky) 62%, white); }
+    .calendar-day.selector-was[data-kind="night"] { border-color: color-mix(in oklab, var(--night) 62%, white); }
+    .calendar-day.selector-was[data-kind="spare"] { border-color: color-mix(in oklab, var(--purple) 62%, white); }
+    .calendar-day.selector-was[data-kind="al"] { border-color: color-mix(in oklab, var(--al) 62%, white); }
+    .calendar-day.selector-was[data-kind="other"] { border-color: color-mix(in oklab, var(--other) 62%, white); }
+    .calendar-day.selector-was .selector-was-time { display: block; margin-top: calc(7px + 1em); color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    /* The Calendar's own caps (index.css): a time is 2.80 of its size across, the widest word 3.39. */
+    .selector-was-line::before { font-size: min(1em, 29cqi); }
+}
+.selector-was-line { display: block; }
+.selector-was-line::before { content: attr(data-t); }
+/* The day panel's last line: the same reminder as the note above the month, for a panel that covers it. */
+.selector-day-note { color: var(--text-mid); font-size: var(--type-small); }
+
+/* ── WHAT A MONTH ADDS UP TO (links-selector-core.js → dayTotals; owner, 28 Nov 2026) ───────────────────────────────
+   Under the month and under the year: one line saying what is counted, then the counts, each tinted in its kind's colour
+   so "8 earlies" reads as the orange days, three to a row. A weekend is not a kind of
+   day: it wears the plain ground. */
+.sel-totals-head { line-height: 1.4; margin: 0 0 8px; color: var(--text-mid); font-size: var(--type-small); text-wrap: pretty; }
+.sel-totals-list { list-style: none; }
+.sel-total { color: var(--text-dark); font-weight: 600; font-variant-numeric: tabular-nums; }
+@media screen {
+    .sel-totals { margin: 14px -12px 0; padding: 12px 16px 0; border-top: 1px solid var(--border-light); text-align: left; }
+    /* …its hairline bleeding to the sheet's edges through the month's own padding, which narrows under 360px (index.css). */
+    @media (max-width: 359px) { .sel-totals { margin-inline: -8px; } }
+    .sel-totals-head strong { display: inline; color: var(--text-dark); font-size: var(--type-label); letter-spacing: -0.01em; }
+    .sel-totals-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .sel-total { --k: var(--border-mid); --ink: var(--text-dark); display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; gap: 5px 6px; padding: 7px 9px 8px; border-radius: 10px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); font-size: var(--type-small); line-height: 1.25; }
+    :is(.sel-total--rest, .sel-total--weekendsOff) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
+    .sel-total-ico { grid-row: 1; grid-column: 1; font-size: var(--type-label); line-height: 1; }
+    .sel-total > .sp-split { display: contents; }
+    .sel-total .sp-n { grid-row: 1; grid-column: 2; color: var(--ink); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; font-size: var(--type-large); }
+    .sel-total .sp-l { grid-row: 2; grid-column: 1 / -1; color: var(--text-mid); margin-top: 1px; line-height: 1.2; }
+    /* One left over (the Year's seven) is a row of its own, its words beside its figure: a lone tile left two thirds of a band empty. */
+    .sel-total:last-child:nth-child(3n + 1) { grid-column: 1 / -1; grid-template: auto / auto auto 1fr; }
+    .sel-total:last-child:nth-child(3n + 1) .sp-l { grid-row: 1; grid-column: 3; margin: 0; }
+}
 
 /* ── 👤 WITH MINE: your roster beside the new link (links-selector-render.js → buildSelectorTable) ─────────────────
    Team Week View's table and cells (index.css → .team-table, .tv-cell, .tv-*), turned to a row per DATE and a column
@@ -45,90 +149,108 @@
    here, and a time drops under its emoji rather than break at its dash. */
 .cmp-table { min-width: 0; table-layout: fixed; }
 .cmp-table thead th { vertical-align: middle; }
-@media print { .cmp-table thead th { white-space: normal; text-wrap: balance; line-height: 1.25; } }
 /* …and never past 27vw: at larger text it took the room "Balanced" needs, and cut its last letter. */
 .cmp-table th.tv-name-col { width: max(72px, min(8.6em, 27vw)); min-width: 0; max-width: none; }
 .cmp-table .tv-cell { white-space: normal; padding: 5px 3px; }
-@media print { .cmp-table .tv-cell { line-height: 1.3; } }
 .cmp-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cmp-table .cmp-day { font-variant-numeric: tabular-nums; }
 /* A date's ⭐ 🎄 or 🐣 drops under it where the column is narrow, never cutting the date to "Sat …" (Team View's name
    column is one line with an ellipsis; a date may not be cut). */
-.cmp-table tbody th.cmp-day { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
+.cmp-table tbody th.cmp-day { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; font-variant-numeric: tabular-nums; }
 /* The weekday and the date each in a column of their own width, so "Mon 1" and "Fri 12" line up down the table. */
 .cmp-table .cmp-wd { display: inline-block; min-width: 2.3em; font-weight: 600; color: var(--text-light); }
-@media print { .cmp-table .cmp-wd { color: var(--text-mid); } }
 .cmp-table .cmp-dn { display: inline-block; min-width: 1.3em; text-align: right; color: var(--text-dark); font-weight: 700; }
-.cmp-foot { margin: 10px 2px 0; color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
 /* Each week, headed by the new link's week number. */
-.cmp-table .cmp-week th {
-    position: static;
-    text-align: left;
+.cmp-table .cmp-week th { position: static; text-align: left; }
+/* …and under the days side by side, a row per count and a number per column (links-selector-core.js → totalsRows), so a
+   count reads across like a day: "Earlies 7 9 0". */
+.cmp-table tbody th.cmp-total-name { white-space: normal; overflow: visible; text-overflow: clip; hyphens: manual; line-height: 1.25; }
+/* A count of a kind of day sits on that kind's fill (links-selector-render.js → TOTAL_FILL: Team View's .tv-* cell), so a
+   row reads as the days it counts; the rest day's faint words are for a "–", not a number. */
+.cmp-table .cmp-total-n.tv-rest { color: var(--primary-blue); }
+.cmp-foot { margin: 10px 2px 0; color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
+@media screen {
+    .selector-compare .calendar-header { margin-bottom: 4px; }
+    .cmp-table thead th { padding: 6px 4px; border-radius: 7px; background: none; font-weight: 700; line-height: 1.2; white-space: normal; text-wrap: balance; }
+    .cmp-table thead th.tv-name-col { padding-left: 4px; }
+    .cmp-table thead th.cmp-chosen { background: color-mix(in oklab, var(--primary-blue) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
+    .cmp-table thead th.cmp-mine { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
+    .cmp-table thead th.cmp-mine.cmp-now { box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--gold-text); }   /* gold is now: not the roster they have left */
+    .cmp-table .cmp-time { display: block; container-type: inline-size; }
+    @container (max-width: 6.6em) {
+        .cmp-table .cmp-time .sp-dash { display: none; }
+        .cmp-table .cmp-time .sp-t1, .cmp-table .cmp-time .sp-t2 { display: block; }
+    }
+    .cmp-table .tv-cell:empty { background: none; box-shadow: none; }
+    .cmp-table .cmp-blank { background: transparent; box-shadow: none; border: 1px dashed var(--border-mid); color: var(--text-light); }
+    body .cmp-table tbody th.tv-name-col { font-size: var(--type-badge); }
+    body .cmp-table tbody th.cmp-today { box-shadow: 0 0 0 2px var(--surface), inset 3px 0 0 var(--accent-gold); }
+    .cmp-table .cmp-week th { padding: 12px 4px 3px; background: none; border: 0; border-radius: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
+    .cmp-table .cmp-totals .cmp-week th { border-top: 1px solid var(--border-light); padding-top: 14px; }
+    .cmp-table .cmp-total-n { font-size: var(--type-body); }
 }
 /* ONE ROW HEIGHT on a phone, where a time drops under its emoji: a row of rest days or spares would otherwise be half the
-   height of the row above it, and the table would read as ragged. Wider, every cell is one line and needs no floor. */
+   height of the row above it, and the table would read as ragged. Wider, every cell is one line and needs no floor. The name
+   column is 72px there, what "weekends" needs on one line, and grows with the text: a count's emoji would take a line of its own,
+   and the number's fill already says its kind, so the name stands alone. With the room, the name and its emoji sit on one line. */
 @media (max-width: 599px) {
     .cmp-table tbody tr:not(.cmp-week) > * { height: 40px; }
+    .cmp-table .cmp-total-ico { display: none; }
 }
+@media (min-width: 600px) { .cmp-table th.tv-name-col { width: 136px; } }
 /* On a wide screen the two columns would be far apart: the table keeps a reading width, centred in the card. */
-@media (min-width: 768px) {
-    .cmp-wrap { max-width: 560px; margin: 0 auto; }
-}
+@media (min-width: 768px) { .cmp-wrap { max-width: 560px; margin: 0 auto; } }
 /* The table draws no pay markers (they do not differ between rosters), so its key does not name them. */
 body.selector-compare-active .selector-pay-key { display: none; }
 
 /* ── 📆 YEAR: the new link's whole year, a small month at a time (links-selector-render.js → buildSelectorYear) ─────
    Every day a small square in Team Week View's fill for its kind (index.css → .tv-*), its date on it, so the year reads
    as RHYTHM: two months a row on a phone, three on a tablet, four on a wide screen. */
-.yr-title { margin: 0; font-weight: 700; }
-@media print { .yr-title { font-size: var(--type-xl); color: var(--primary-blue); } }
+.yr-title { font-weight: 700; }
 .yr-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
-@media print { .yr-months { gap: 14px 12px; } }
 @media (min-width: 600px) { .yr-months { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .yr-months { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .yr-month { min-width: 0; }
 .yr-name { font-size: var(--type-body); margin: 0 0 2px; }
 .yr-open { border: 0; border-radius: var(--radius-xs); background: none; font: inherit; cursor: pointer; text-underline-offset: 3px; }
-@media print { .yr-open { margin: 0 -4px; } }
 .yr-grid { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
 .yr-grid th { padding: 0 0 2px; color: var(--text-light); font-size: var(--type-badge); font-weight: 600; }
-.yr-day { padding: 0; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; --k: var(--border-mid); height: 21px; border-radius: 7px; color: var(--text-dark); font-size: var(--type-badge); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-@media print { .yr-day { height: 22px; --k: var(--border-mid); --ink: var(--pr-ink); background: color-mix(in oklab, var(--k) 14%, white) !important; box-shadow: none !important; border: 1px solid color-mix(in oklab, var(--k) 58%, white) !important; border-radius: 3px !important; color: var(--ink) !important; font-size: 7.5pt !important; font-weight: 700 !important; font-variant-numeric: tabular-nums; } }
+.yr-day { --k: var(--border-mid); height: 21px; border-radius: 7px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--text-dark); font-size: var(--type-badge); font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 /* Before the link starts: a date inside a DASHED edge and no fill, as the month draws it (.calendar-day.selector-blank)
    and the key's swatch shows it. A border, since a dash cannot be
    an inset shadow; the table's border-spacing gives it room. */
 .yr-day.yr-blank { font-weight: 400; background: transparent; border: 1px dashed var(--border-mid); box-shadow: none; color: var(--text-light); }
+@media screen {
+    .selector-year .calendar-header { margin-bottom: 14px; }
+    .yr-title { font-size: var(--type-title); letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
+    .yr-open { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; color: var(--primary-blue); font-weight: 700; }
+    .yr-open::after { content: '›'; content: '›' / ''; color: var(--text-light); font-size: 17px; line-height: 1; }
+    .yr-open::before { content: ''; position: absolute; inset: -8px -10px; }
+    .yr-day.tv-rest { background: transparent; color: var(--text-light); box-shadow: inset 0 0 0 1px var(--border-light); }
+    .yr-day.yr-today { box-shadow: 0 0 0 2px var(--accent-gold); }
+}
 /* The Year draws no holiday or pay markers, so of the marks its key names today alone. */
 body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { display: none; }
 
-/* ── WHAT A MONTH ADDS UP TO (links-selector-core.js → dayTotals; owner, 28 Nov 2026) ───────────────────────────────
-   Under the month and under the year: one line saying what is counted, then the counts, each tinted in its kind's colour
-   so "8 earlies" reads as the orange days (the Satin rules below lay them out three to a row). A weekend is not a kind of
-   day: it wears the plain ground. */
-.sel-totals-head { line-height: 1.4; margin: 0 0 8px; color: var(--text-mid); font-size: var(--type-small); text-wrap: pretty; }
-@media print { .sel-totals-head { text-wrap: balance; margin: 0 0 4px !important; font-size: 8.5pt !important; color: var(--pr-quiet) !important; text-align: left !important; } }
-.sel-totals-list { flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
-.sel-total { gap: 5px;
-    color: var(--text-dark); font-weight: 600; font-variant-numeric: tabular-nums;
+/* A MOUSE GETS HOVER (22 Dec 2026), as on the other pages (SATIN_DESIGN_LANGUAGE.md §7.1); a pressed view keeps its look, and
+   the bar at the foot of a phone is index.css's. The line picker's tile answers for the words inside it. */
+@media screen and (hover: hover) and (pointer: fine) {
+    .sp-choice > .control-group--stacked:has(.fieldpick:hover:not(:disabled)) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+    .yr-open:hover { text-decoration: underline; }
+    .selector-onward:hover, body .sp-selbar--inpage button.sp-start:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+    .sp-selbar--inpage .selector-view-btn[aria-pressed="false"]:hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
 }
-/* …and under the days side by side, a row per count and a number per column (links-selector-core.js → totalsRows), so a
-   count reads across like a day: "Earlies 7 9 0". On a phone the name column is 72px, what "weekends" needs on one line, and it grows with the text: the count's emoji would take a line of its own, and the number's fill already says
-   its kind, so the name stands alone. With the room, the column widens so the name and its emoji sit on one line. */
-@media (max-width: 599px) { .cmp-table .cmp-total-ico { display: none; } }
-@media (min-width: 600px) { .cmp-table th.tv-name-col { width: 136px; } }
-.cmp-table tbody th.cmp-total-name {
-    white-space: normal; overflow: visible; text-overflow: clip; hyphens: manual; line-height: 1.25; text-align: left;
-}
-/* A count of a kind of day sits on that kind's fill (links-selector-render.js → TOTAL_FILL: Team View's .tv-* cell), so a
-   row reads as the days it counts; the rest day's faint words are for a "–", not a number. */
-.cmp-table .cmp-total-n.tv-rest { color: var(--primary-blue); }
 
+/* The Links Selector on paper: its totals, the reader's own days before the start, the Year view and the With mine table,
+ * on top of the Calendar's own month and Team week paper (index-print.css). Each takes a recipe that paper already has —
+ * the key's swatch and word, Team week's section rule, the month's tile — so a Selector sheet laid beside a roster reads as
+ * the same paper. First WHAT prints, then how it looks.
+ */
 @media print {
     /* The sub-pages' header is navy with white words, which print as a logo and a badge on blank paper: the heading below
        takes its place, as the Calendar's printed header does. */
     .container > .app-header { display: none !important; }
     /* The note is how to use the screen; the printed masthead (print-masthead.js) already says on paper what it is. */
-    .selector-note, #selectorNoteBox { display: none; }   /* the box by its id too: its screen rule (below) is an id */
+    .selector-note, .selector-note.selector-link-note, #selectorNoteBox { display: none; }
 
     /* A TABLE FLOWS FROM SHEET TO SHEET. The Calendar's print
        rules, which this page shares, keep the month whole on one sheet (index-print.css: #calendarDisplay and
@@ -145,143 +267,16 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
     body.selector-compare-active .cmp-table tr.cmp-week { break-after: avoid; }
     body.selector-compare-active .cmp-table tbody.cmp-totals { break-inside: avoid; }
     body.selector-compare-active :is(.cmp-foot, #calendarLegend) { break-before: avoid; break-inside: avoid; }
-}
 
-/* ══ SATIN — the Links Selector's own rules ══
- * The month it shares with the Calendar is index.css's. Screen first; then paper, which changes how a sheet
- * looks, never what prints (the print rules above decide that).
- */
-@media screen {
-    .sp-sheet { background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); margin: 0 0 8px; display: flex; flex-direction: column; }
-    /* THE HEAD SAYS WHAT THIS IS, ONCE (owner, 22 Dec 2026): the new link by name, its start and "not on your roster yet" on
-       the page's own line, the ? a circle at its end. */
-    .selector-head { padding-bottom: 10px; border-bottom: 0; }
-    body .selector-head > .sp-door-line { line-height: 1.35; text-wrap: pretty; }
-    .selector-head > .sp-door-line strong { color: var(--primary-blue); font-weight: 700; }
-    /* ONE ROW, STRAIGHT ABOVE THE MONTH: the week you start on, and beside it the way to New CEA Link. The box is asked, in em, so
-       at larger text or on the narrowest phone the two stack rather than cut "Week 1 · cover week". */
-    #selectorControls { display: block; padding: 0 16px 10px; border: 0; container: sel-row / inline-size; }
-    /* Why the week matters and who to tell, straight under the choice it explains: a hint, never a card between it and the month. */
-    .selector-why { grid-column: 1 / -1; order: 1; margin: 8px 0 0; font-size: var(--type-small); line-height: 1.4; color: var(--text-mid); }
-    .sp-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-    .sp-choice > .control-group--stacked { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 1px; min-width: 0; min-height: 48px; padding: 5px 30px 6px 12px; margin: 0; width: auto; border-radius: var(--radius-button); background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }
-    .sp-choice label { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: nowrap; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.25; text-align: left; }
-    .selector-onward .sp-ptile { flex: none; width: max(28px, 1.3em); height: max(28px, 1.3em); border-radius: 10px; font-size: var(--type-label); }
-    @container sel-row (max-width: 20em) {
-        .sp-choice { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-        .sp-choice > .control-group--stacked { grid-template-columns: auto minmax(0, 1fr); gap: 12px; min-height: 44px; padding-block: 0; }
-        #selectorControls .fieldpick { justify-self: end; }
-        .selector-onward { min-height: 44px; }
-    }
-    @container sel-row (max-width: 14em) {
-        .sp-choice > .control-group--stacked { grid-template-columns: minmax(0, 1fr); gap: 1px; padding-block: 5px 6px; }
-        #selectorControls .fieldpick { justify-self: start; }
-    }
-    .selector-link-note:not([hidden]) { display: flex; gap: 8px; margin: 0 16px 10px; padding: 10px 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
-    #selectorControls .fieldpick { position: static; width: auto !important; max-width: none !important; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 0; align-self: start; display: flex; align-items: center; justify-content: flex-start; background: none; background-image: none; border: 0; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; text-align: right; line-height: 1.2; }
-    #selectorControls .fieldpick .fieldpick-sizer { display: none; }
-    #selectorControls .fieldpick .fieldpick-face { text-align: left; white-space: nowrap; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; max-width: 100%; }
-    #selectorControls .fieldpick .fieldpick-face::after { content: none; }
-    /* The picker's arrow at the box's own edge, as a field's is, so a long answer never pushes it onto a line of its own. */
-    .sp-choice > .control-group--stacked::after { content: ''; position: absolute; right: 12px; top: 50%; width: 12px; height: 12px; transform: translateY(-50%); background: var(--caret-chevron) no-repeat center / contain; pointer-events: none; }
-    .sp-choice > .control-group--stacked:has(.fieldpick:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
-    #selectorControls .fieldpick::before { content: ''; position: absolute; inset: 0; }
-    #selectorControls .fieldpick:focus-visible { outline: none; }
-    .calendar-container { border-top: 1px solid var(--border-light); padding-top: 12px; }
-    .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-    .yr-title { font-size: var(--type-title); letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
-    .calendar-day.selector-blank .day-number { color: var(--text-light); }
-    .legend-color.selector-blank-key { background: transparent; border: 1px dashed var(--border-mid); }
-    #selectorLegendBlank { flex-shrink: 1; }
-    #selectorLegendBlank .legend-text { white-space: normal; }   /* the key's longest words: at Android's largest text one line ran past a 360px phone */
-    .calendar-day.selector-was[data-kind="early"] { border-color: color-mix(in oklab, var(--orange) 62%, white); }
-    .calendar-day.selector-was[data-kind="late"] { border-color: color-mix(in oklab, var(--blue-sky) 62%, white); }
-    .calendar-day.selector-was[data-kind="night"] { border-color: color-mix(in oklab, var(--night) 62%, white); }
-    .calendar-day.selector-was[data-kind="spare"] { border-color: color-mix(in oklab, var(--purple) 62%, white); }
-    .calendar-day.selector-was[data-kind="al"] { border-color: color-mix(in oklab, var(--al) 62%, white); }
-    .calendar-day.selector-was[data-kind="other"] { border-color: color-mix(in oklab, var(--other) 62%, white); }
-    .calendar-day.selector-was .selector-was-time { display: block; margin-top: calc(7px + 1em); color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-    /* The Calendar's own caps (index.css): a time is 2.80 of its size across, the widest word 3.39. */
-    .selector-was-line { display: block; }
-    .selector-was-line::before { content: attr(data-t); font-size: min(1em, 29cqi); }
-    .sel-totals { margin: 14px -12px 0; padding: 12px 16px 0; border-top: 1px solid var(--border-light); text-align: left; }
-    /* …its hairline bleeding to the sheet's edges through the month's own padding, which narrows under 360px (index.css). */
-    @media (max-width: 359px) { .sel-totals { margin-inline: -8px; } }
-    .sel-totals-head strong { display: inline; color: var(--text-dark); font-size: var(--type-label); letter-spacing: -0.01em; }
-    .sel-totals-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; justify-content: stretch; }
-    .sel-total { --k: var(--border-mid); --ink: var(--text-dark); display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 7px 9px 8px; border-radius: 10px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); font-size: var(--type-small); line-height: 1.25; }
-    :is(.sel-total--rest, .sel-total--weekendsOff) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
-    .sel-total-ico { grid-row: 1; grid-column: 1; font-size: var(--type-label); line-height: 1; }
-    .sel-total > .sp-split { display: contents; }
-    .sel-total .sp-n { grid-row: 1; grid-column: 2; color: var(--ink); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; font-size: var(--type-large); }
-    .sel-total .sp-l { grid-row: 2; grid-column: 1 / -1; color: var(--text-mid); font-weight: 600; margin-top: 1px; line-height: 1.2; }
-    /* One left over (the Year's seven) is a row of its own, its words beside its figure: a lone tile left two thirds of a band empty. */
-    .sel-total:last-child:nth-child(3n + 1) { grid-column: 1 / -1; grid-template: auto / auto auto 1fr; }
-    .sel-total:last-child:nth-child(3n + 1) .sp-l { grid-row: 1; grid-column: 3; margin: 0; }
-    .yr-open { position: relative; z-index: 1; padding: 0; margin: 0; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
-    .yr-open::after { content: '›'; content: '›' / ''; color: var(--text-light); font-size: 17px; line-height: 1; }
-    .yr-open::before { content: ''; position: absolute; inset: -8px -10px; }
-    .yr-day.tv-rest { background: transparent; color: var(--text-light); box-shadow: inset 0 0 0 1px var(--border-light); }
-    .yr-day.yr-today { box-shadow: 0 0 0 2px var(--accent-gold); }
-    .cmp-table thead th { padding: 6px 4px; border-radius: 7px; background: none; font-size: var(--type-badge); font-weight: 700; line-height: 1.2; white-space: normal; text-wrap: balance; }
-    .cmp-table thead th.tv-name-col { padding-left: 4px; color: var(--text-light); }
-    .cmp-table .cmp-time { display: block; container-type: inline-size; }
-    @container (max-width: 6.6em) {
-        .cmp-table .cmp-time .sp-dash { display: none; }
-        .cmp-table .cmp-time .sp-t1, .cmp-table .cmp-time .sp-t2 { display: block; }
-    }
-    .cmp-table thead th.cmp-chosen { background: color-mix(in oklab, var(--primary-blue) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
-    .cmp-table thead th.cmp-mine { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
-    .cmp-table thead th.cmp-mine.cmp-now { box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--gold-text); }   /* gold is now: not the roster they have left */
-    .cmp-table .cmp-week th { padding: 12px 4px 3px; background: none; border: 0; border-radius: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
-    .cmp-table .cmp-totals .cmp-week th { border-top: 1px solid var(--border-light); padding-top: 14px; }
-    body .cmp-table tbody th.tv-name-col { font-size: var(--type-badge); }
-    body .cmp-table tbody th.cmp-today { box-shadow: 0 0 0 2px var(--surface), inset 3px 0 0 var(--accent-gold); }
-    .cmp-table .tv-cell:empty { background: none; box-shadow: none; }
-    .cmp-table .cmp-blank { background: transparent; box-shadow: none; border: 1px dashed var(--border-mid); color: var(--text-light); font-weight: 600; }
-    .cmp-table .cmp-total-n { font-size: var(--type-body); }
-    .selector-compare .calendar-header { margin-bottom: 4px; }
-    body[data-app-page="selector"] { --bar-grows: 3em; }   /* its words take a second line at large text (index.css, the page's foot) */
-    .sp-selbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 2px; }
-    body .sp-selbar button[hidden] { display: none; }
-    .sp-selbar button { position: relative; color: var(--on-navy-muted); }
-    body .sp-selbar button.sp-start { --k: var(--border-mid); color: white; margin-right: 4px; }
-    .sp-selbar button.sp-start::after { content: ''; position: absolute; right: -4px; top: 12px; bottom: 12px; width: 1px; background: var(--on-navy-hairline); }
-    .sp-selbar .selector-view-btn[aria-pressed="true"] { background: var(--on-navy-raised); color: white; font-weight: 700; }
-    .sp-selviews { display: contents; }
-    @media (min-width: 1024px) {
-        body[data-app-page="selector"] nav.sp-selbar.sp-selbar--inpage { position: static; inset: auto; transform: none; width: auto; min-width: 0; max-width: none; height: auto; min-height: 0; align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; grid-template-columns: none; }
-        #selectorControls:has(> .sp-selbar--inpage) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; container-type: normal; padding-bottom: 12px; }
-        #selectorControls:has(> .sp-selbar--inpage) .sp-choice { grid-template-columns: minmax(0, 260px) auto; justify-content: start; }
-        #selectorControls:has(> .sp-selbar--inpage) :is(.control-group--stacked, .selector-onward) { min-height: 44px; padding-block: 3px; }
-        body .sp-selbar--inpage button.sp-start { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: none; width: auto; height: 44px; min-height: 0; margin: 0; padding: 0 16px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
-        .sp-selbar--inpage button.sp-start::after { content: none; }
-        .sp-selbar--inpage button.sp-start .btn-ico { width: auto; height: auto; padding: 0; margin: 0; border-radius: 0; background: none; box-shadow: none; font-size: var(--type-label); }
-        .sp-selbar--inpage .sp-selviews { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; flex: none; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: var(--radius-button); }
-        body[data-app-page="selector"] .sp-selbar--inpage .selector-view-btn { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; height: 38px; min-height: 0; min-width: 0; margin: 0; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
-        .sp-selbar--inpage .selector-view-btn::before { content: ''; position: absolute; inset: -5px 0; }
-        body .sp-selbar--inpage .selector-view-btn[hidden] { display: none; }   /* `hidden` still hides (page-visibility-parity) */
-        .sp-selbar--inpage .selector-view-btn .btn-ico { display: none; }
-        body .sp-selbar--inpage .selector-view-btn[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
-    }
-    /* A MOUSE GETS HOVER (22 Dec 2026), as on the other pages (SATIN_DESIGN_LANGUAGE.md §7.1); a pressed view keeps its look, and
-       the bar at the foot of a phone is index.css's. The line picker's tile answers for the words inside it. */
-    @media (hover: hover) and (pointer: fine) {
-        .sp-choice > .control-group--stacked:has(.fieldpick:hover:not(:disabled)) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
-        .yr-open:hover { text-decoration: underline; }
-        .selector-onward:hover, body .sp-selbar--inpage button.sp-start:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
-        .sp-selbar--inpage .selector-view-btn[aria-pressed="false"]:hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
-    }
-    .selector-year .calendar-header { margin-bottom: 14px; }
-    .week-info { font-size: var(--type-label); }
-}
+    .cmp-table thead th { white-space: normal; text-wrap: balance; line-height: 1.25; }
+    .cmp-table .tv-cell { line-height: 1.3; }
+    .cmp-table .cmp-wd { color: var(--text-mid); }
+    .yr-title { font-size: var(--type-xl); color: var(--primary-blue); }
+    .yr-months { gap: 14px 12px; }
+    .yr-open { margin: 0 -4px; }
+    .yr-day { height: 22px; --k: var(--border-mid); --ink: var(--pr-ink); background: color-mix(in oklab, var(--k) 14%, white) !important; box-shadow: none !important; border: 1px solid color-mix(in oklab, var(--k) 58%, white) !important; border-radius: 3px !important; color: var(--ink) !important; font-size: 7.5pt !important; font-weight: 700 !important; }
+    .sel-totals-head { text-wrap: balance; margin: 0 0 4px !important; font-size: 8.5pt !important; color: var(--pr-quiet) !important; text-align: left !important; }
 
-/* The Links Selector on paper: its totals, the reader's own days before the start, the Year view and the With mine table,
- * on top of the Calendar's own month and Team week paper (index-print.css). Each takes a recipe that paper already has —
- * the key's swatch and word, Team week's section rule, the month's tile — so a Selector sheet laid beside a roster reads as
- * the same paper. It changes how a sheet looks, never what prints (the print rules at the top of this file decide that).
- */
-@media print {
     /* ══ THE TOTALS — the key's recipe: a kind's emoji, its count in its ink, its word; no pill, no ring ══════════════ */
     .sel-totals {
         border: 0 !important; border-top: 1px solid var(--pr-hair) !important; border-radius: 0 !important;
@@ -307,8 +302,6 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
         display: block; margin-top: 4px; color: var(--pr-quiet); font-size: 8pt; font-weight: 600; line-height: 1.25; text-align: center; align-self: center;
         font-variant-numeric: tabular-nums;
     }
-    .selector-was-line { display: block; }
-    .selector-was-line::before { content: attr(data-t); }
 
     /* ══ THE YEAR — twelve small months, each day the month's tile in miniature ═══════════════════════════════════ */
     .yr-name { margin: 0 2px 3px !important; padding: 0 0 2px !important; border-bottom: 1pt solid var(--pr-navy) !important; }

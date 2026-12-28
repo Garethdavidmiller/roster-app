@@ -52,14 +52,14 @@
     }
 
     /* ── PERIOD SELECTOR (controls card) ── */
-    .period-controls { container: pc-period / inline-size; display: grid; column-gap: 8px; row-gap: 0; align-items: center; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); grid-template-columns: 44px minmax(0, 1fr) 44px; }
+    .period-controls { container: pc-period / inline-size; display: grid; column-gap: 8px; row-gap: 0; align-items: center; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); grid-template-columns: 44px minmax(0, 1fr) 44px; }
 
     /* The payslip picker (select-sheet.js's trigger button) between its two arrows, and the select it stands for until then. */
     #periodSelect, #periodSelectTrigger {
       grid-area: 3 / 2; place-self: center; position: relative; display: inline-flex; align-items: center;
       width: auto; max-width: 100%; height: auto; min-height: 0; padding: 2px 20px 2px 6px;
       border: 0; border-radius: var(--radius-button); box-shadow: none;
-      font-family: inherit; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em;
+      font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em;
       color: var(--primary-blue); text-align: center; text-align-last: center;
       -webkit-appearance: none; appearance: none;
       background: transparent var(--caret-chevron) no-repeat right 2px center / 0.62em auto;
@@ -71,7 +71,7 @@
     .period-nav { display: contents; }
     .nav-pill {
       flex: 1;
-      font-family: inherit; font-weight: 700;
+      font-weight: 700;
       cursor: pointer; touch-action: manipulation;
       transition: background var(--dur-med), transform var(--dur-fast) var(--ease-standard); white-space: nowrap;
     }
@@ -79,7 +79,6 @@
     .nav-pill:disabled { cursor: default; }
     .nav-pill-today {
       flex: 0 0 auto;
-      font-family: inherit;
       cursor: pointer; touch-action: manipulation;
       transition: background var(--dur-fast) var(--ease-standard), opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
       justify-content: center;
@@ -106,7 +105,6 @@
         column-gap: var(--space-3);
         row-gap: 4px;
         grid-row: 7;
-        margin: 0;
         padding: 10px 14px 10px;
         background: white;
         box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light);

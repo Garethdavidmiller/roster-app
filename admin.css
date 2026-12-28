@@ -27,14 +27,14 @@
     #change-shift { border-top: 0; }
     #prevWeekBtn { grid-column: 1; grid-row: 1 / span 2; }
     #nextWeekBtn { grid-column: 3; grid-row: 1 / span 2; }
-    #prevWeekBtn, #nextWeekBtn { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-title); line-height: 1; box-shadow: none; position: relative; min-width: 0; }
+    #prevWeekBtn, #nextWeekBtn { width: 36px; height: 36px; min-height: 0; border: 0; border-radius: 50%; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-title); line-height: 1; box-shadow: none; position: relative; min-width: 0; }
     #prevWeekBtn::before, #nextWeekBtn::before { content: ''; position: absolute; inset: -4px; }
     /* AN ARROW THAT CANNOT GO ON SAYS SO (Admin drawing audit, 16 Dec 2026). At the edge of the configured years the arrow is
        `disabled` and was drawn exactly like a live one, navy with a pointer. The range picker's disabled arrow is the recipe
        (`.rp-nav-btn[aria-disabled="true"]`, below): a pale tint, light ink, no pointer. A disabled control is exempt from the
        contrast floor (WCAG 1.4.3), and no opacity, so no fade to argue (css-tokens.md). */
     #prevWeekBtn:disabled, #nextWeekBtn:disabled { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); cursor: default; }
-    .week-nav-label { position: relative; z-index: 1; overflow: visible; height: auto; min-height: 28px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; }
+    .week-nav-label { position: relative; z-index: 1; overflow: visible; height: auto; min-height: 28px; border: 0; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; }
     #thisWeekBtn { border: 0; border-radius: var(--radius-xs); background: none; box-shadow: none; font-size: var(--type-label); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; position: relative; }
     #thisWeekBtn::before { content: ''; position: absolute; inset: -10px -4px; }
     #thisWeekBtn > span:first-child { font-size: var(--type-small); }
@@ -42,7 +42,7 @@
     .week-nav:has(.is-current-week) #thisWeekBtn { pointer-events: none; }
     .week-nav:has(.is-current-week) #thisWeekBtn > span:first-child { display: none; }
     .week-nav:has(.is-current-week) #thisWeekBtn .week-today-word::after { content: 'This week'; }
-    .bulk-step-num { width: auto; height: auto; min-width: 0; padding: 0; border-radius: 0; background: none; color: var(--primary-blue); font-size: var(--type-small); font-weight: 700; }
+    .bulk-step-num { width: auto; height: auto; min-width: 0; border-radius: 0; background: none; color: var(--primary-blue); font-size: var(--type-small); font-weight: 700; }
     .bulk-step-num::after { content: '·'; margin-left: 4px; color: var(--text-light); font-weight: 600; }
     .btn-bulk-select:active { background: white; }
     body.card-page .btn-bulk-apply:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); box-shadow: none; }
@@ -91,7 +91,7 @@
     body .sp-sub .fieldpick { position: relative; align-content: center; width: auto; max-width: 100%; height: auto; min-height: 28px; padding: 3px 26px 3px 12px; border: 0; border-radius: var(--radius-pill); background-color: var(--surface-sunken); background-position: right 11px center; background-size: 0.62em auto; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; line-height: 1.3; }
     .sp-sub .fieldpick-sizer { display: none; }
     .sp-sub .fieldpick-face { text-align: left; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-    .sp-sub #thisWeekBtn { padding: 0; height: 28px; min-height: 0; line-height: 1.3; }
+    .sp-sub #thisWeekBtn { height: 28px; min-height: 0; line-height: 1.3; }
     .week-nav:has(.is-current-week) .sp-sub #thisWeekBtn { color: var(--text-mid); }
     .week-nav:has(.is-current-week) .sp-sub #thisWeekBtn::after { content: ''; order: -1; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-gold); }
     .week-nav:not(:has(.is-current-week)) .sp-sub #thisWeekBtn { color: var(--primary-blue); }
@@ -193,7 +193,7 @@
     .undo-key { display: none; flex-basis: 100%; margin-top: -4px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
     .day-row.asked.prefilled-existing .undo-key { display: block; }
     /* 8px under the pills, not two lines of pills' 12px. */
-    :is(.sunday-note, .christmas-note, .start-note, .free-leave-note) { flex-basis: 100%; margin-top: -4px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; background: none; border: 0; padding: 0; }
+    :is(.sunday-note, .christmas-note, .start-note, .free-leave-note) { flex-basis: 100%; margin-top: -4px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; background: none; border: 0; }
     .other-flavour-btn::before { content: ''; position: absolute; inset: -6px 0; }
     .other-flavour-btn[aria-pressed="true"], .other-flavour-btn.active { background: var(--other); color: white; box-shadow: none; }
     .other-flavour-spare { --other: var(--purple); --other-text: var(--purple); }
@@ -251,11 +251,11 @@
     .overrides-month-filter.fieldpick:focus-visible { box-shadow: var(--focus-ring); }
     #change-shift > .card-header .hint { display: none; }
     .bulk-bar .btn-bulk-apply { margin-top: 12px; }
-    #bulkBar .sp-bulk-toggle { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 32px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: start; font: inherit; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: normal; }
+    #bulkBar .sp-bulk-toggle { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 32px; border: 0; background: none; cursor: pointer; text-align: start; font: inherit; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: normal; }
     #bulkBar .sp-bulk-toggle::before { content: ''; position: absolute; inset: -8px -6px; }
     #bulkBar .sp-bulk-toggle::after { content: ''; flex: none; width: 0.75em; height: 0.75em; background: var(--caret-chevron) no-repeat center / contain; transform: rotate(180deg); transition: transform var(--dur-fast) var(--ease-standard); }
     #bulkBar.sp-folded .sp-bulk-toggle::after { transform: none; }
-    #bulkBar .sp-bulk-toggle:focus-visible { outline: var(--focus-outline); outline-offset: 4px; border-radius: var(--radius-xs); }
+    #bulkBar .sp-bulk-toggle:focus-visible { outline-offset: 4px; border-radius: var(--radius-xs); }
     #bulkBar.sp-folded > :not(.sp-bulk-toggle) { display: none !important; }
     #bulkBar.sp-folded { padding-block: 8px; }
     .week-nav.sp-sub--wide #prevWeekBtn, .week-nav.sp-sub--wide #nextWeekBtn { grid-row: 1; }
@@ -275,7 +275,7 @@
         /* Hidden until JS confirms authentication — prevents flash of admin UI if module fails.
            overflow-x: clip keeps overflow out of the body's padding without creating a scroll
            container. Capped at the sub-pages' one column, --sub-page-max-width (shared.css). */
-        .container { max-width: var(--sub-page-max-width); width: 100%; display: none; box-sizing: border-box; overflow-x: hidden; overflow-x: clip; }
+        .container { max-width: var(--sub-page-max-width); width: 100%; display: none; overflow-x: hidden; overflow-x: clip; }
         /* ── THE TRACK MUST BE ALLOWED TO SHRINK ──────────────────────────────────────────────
            With no `grid-template-columns` this grid's one `auto` track has a min-content minimum,
            so one child that will not shrink widens every sibling, and `overflow-x: clip` then shaves
@@ -327,7 +327,6 @@
             background: none;
             border: 0;
             box-shadow: none;
-            padding: 0;
             margin: 0 0 12px;
             border-radius: 0;
             color: var(--text-mid);
@@ -410,7 +409,6 @@
         }
 
         .week-nav-btn {
-            font-family: inherit;   /* a <button> does not inherit the page font: it was Arial on the station PC */
             min-width: 44px;
             cursor: pointer;
             display: flex;
@@ -435,7 +433,6 @@
             -webkit-appearance: none;
             appearance: none;
             text-align: center;
-            font-family: inherit;
             border-radius: var(--radius-field);
             /* A SECOND LINE, NEVER AN ELLIPSIS (owner, 23 Nov 2026). On one line at 320px the label's
                120px box cut off 246 weeks of 261 ("30 Aug–5 Se…"), hiding which week was being edited on
