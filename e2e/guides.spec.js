@@ -1903,7 +1903,7 @@ test('staff guide: the badge key draws each kind as a tile, Rest outlined and em
 // THE BANNER'S TITLE HAS THE MARGIN ITS OWN RULE GIVES IT (whole-app review, Nov 2026). It is an h2 and the first of its
 // own wrapper, so the section headings' `h2:first-of-type { margin-top: 4px }` — the same weight, written later — beat
 // the banner's `margin: 0` on screen, and the Admin Guide banner stood 4px taller than written (paper zeroed both).
-test('staff guide: the on-screen banner\'s title has no top margin, as on paper', async ({ page }) => {
+test('staff guide: the Admin Guide banner\'s title has no top margin', async ({ page }) => {
     for (const width of [375, 900]) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto('/staff-guide.html');
@@ -2726,7 +2726,7 @@ test('staff guide: the badge grid stacks when its pair no longer fits, so larger
 // with every FIP country open.
 const KEEPS_ITS_OWN_SIZE = {
     'h1, h2': 'the header title and the section headings — one shared recipe, tested above',
-    '.page-header, .chip-bar, .guide-header': 'the shell\'s header and chips, and the document guides\' printed banner',
+    '.page-header, .chip-bar, .guide-header': 'the shell\'s header and chips, and the banner that opens the Admin Guide',
     'button, summary': 'controls — FIP\'s country toggles among them',
     '.pill, .tag, .tl-tag, .gotcha-tag, .sub-label, .cf-popular-label, th': 'pills, tags and small labels',
     '.rc-lbl, .rr-lbl, .rr-status-lbl, .rc-layer-lbl, .detail-key, .check-num': 'the labels beside a card\'s rows',
@@ -3084,7 +3084,7 @@ for (const { file } of GUIDE_PAGES) {
         await page.goto(`/${file}`);
         await expect(page.locator('.page-header')).toBeVisible();
         await expect(page.locator('.page-header .sp-gbrand'), 'the bar is the app\'s').toBeVisible();
-        await expect(page.locator('.page-header .sp-gprint'), 'the paper banner waits for paper').toBeHidden();
+        await expect(page.locator('.pr-mast').first(), 'the printed heading waits for paper').toBeHidden();
         await expect(page.locator('.sp-gdoor h1#spGuideTitle'), 'the guide\'s title opens the sheet').toBeVisible();
         await expect(page.locator('.sp-gdoor .sp-gq')).toBeVisible();
         const door = await page.locator('.sp-gdoor').evaluate(d => getComputedStyle(d).display);

@@ -37,15 +37,15 @@
 
 <!-- THE MASTHEAD AND THE DOOR, as every page's. The bar is the app's: back, its icon and name. The guide's tile, title and the question it answers
      (the menu's own line, NAV_GUIDES `sub` in nav-destinations.js; test/guide-door-parity.test.mjs holds them equal) open the sheet
-     below it. Paper keeps the guide's own banner, `.sp-gprint`, which guide-shell.css shows in print only. -->
+     below it. Paper has the app's printed heading instead, `.pr-mast`, which guide-shell.css draws and guide-print.js dates. -->
 <header class="page-header">
     <a href="./" class="btn-back" aria-label="Back to calendar">‹</a>
     <div class="sp-gbrand" aria-hidden="true"><img src="./icon-v2-192.png" alt=""><span class="sp-gname"><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></span></div>
-    <div class="sp-gprint" aria-hidden="true">
-        <h1><span aria-hidden="true">🗺️</span> Rangers &amp; Rovers Guide</h1>
-        <div class="sub">At-work reference&nbsp;· area passes, and whether they work on us</div>
-    </div>
 </header>
+<div class="pr-mast" hidden aria-hidden="true">
+    <div class="pr-kicker"><img class="pr-icon" src="./icon-v2-192.png" alt=""><span class="pr-app">Marylebone Roster</span></div><div class="pr-printed"></div>
+    <div class="pr-title">Rangers &amp; Rovers Guide</div><div class="pr-sub">At-work reference&nbsp;· area passes, and whether they work on us</div>
+</div>
 <section class="sp-gdoor" aria-labelledby="spGuideTitle">
     <span class="sp-gtile" aria-hidden="true">🗺️</span>
     <div><h1 id="spGuideTitle">Rangers &amp; Rovers Guide</h1><p class="sp-gq">Area tickets at the gateline</p></div>

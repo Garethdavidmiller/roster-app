@@ -3,10 +3,8 @@
    two-column layout, shift-badge chips, palette) live in guide-doc.css,
    linked BEFORE this file. Only staff-guide.html-specific components below. */
 
-/* Two pages. On screen the door (`.sp-gdoor`, the guide's title block) carries the guide's title, so
-   the FIRST in-document banner (staff page) is hidden; the second (admin)
-   banner stays as an on-screen divider. Both still print. */
-@media screen { .page:first-of-type :is(.guide-header, .guide-footer) { display: none; } }   /* the page's own head, and the last foot, say it on screen */
+/* Two pages. On screen the door (`.sp-gdoor`) names the guide, and `.guide-header` opens the admin half; on paper each
+   sheet has the masthead instead. */
 @media screen { .page-break { padding-top: 8px; } }   /* the admin half opens as a section does, not under a page's own margin */
 
 /* Shift Types table — keep the emoji + type name on one line (the TYPE column is
@@ -101,8 +99,6 @@
 /* In a half column of the two-column page (from 641px) the tiles stack, or they are 165px wide. A phone keeps its pair. */
 @media screen and (min-width: 641px) {
     .cols :is(.badge-grid, .nav-grid) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15em, (100% - 7px) / 2)), 1fr)); }
-    /* …and a half column holds ONE card a row: two to a row left each ~165px, the AL card 17 short lines. Paper keeps two. */
-    .cols .feature-row { grid-template-columns: 1fr; }
 }
 .nav-tip {
     display: flex;
@@ -120,9 +116,9 @@
 /* ── Feature cards (Team / AL / Travel / Admin / Pay) ──── */
 /* ON SCREEN A BUTTON AND ITS SENTENCE ARE A PAIR ON THE PAGE'S GROUND, NOT A BOX (owner, 25 Dec 2026: "a lot of white
    padding on guides"): each sentence had a white box of its own, 10px of padding round it and 8px to the next. The drawn
-   button is the mark; 12px parts one pair from the next. Paper keeps its bordered tiles (the print block below). */
-.feature-row { display: grid; gap: 12px; }
-@media print { .feature-row { grid-template-columns: 1fr 1fr; } }
+   button is the mark; 12px parts one pair from the next. Paper keeps its bordered tiles (the print block below). ONE A ROW everywhere: the AL card says
+   four times what Team does, so two to a row stood 17 short lines beside a bare tile. */
+.feature-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 @media print { .feature-card { border: 1px solid var(--border); background: var(--card); } }
 /* EACH LABEL IS DRAWN AS THE BUTTON IT NAMES — A PIECE OF THE CALENDAR'S NAVY BAR. The buttons are words
    on the navy bar, each under its emoji on a pale tile tinted in the button's colour, the word soft
@@ -179,16 +175,10 @@
    `:last-child:nth-child(odd)` states the rule rather than the count, so it stays true when an
    item is added or removed — which is the failure mode of writing `:nth-child(9)` here. */
 .badge-grid > :last-child:nth-child(odd),
-.nav-grid   > :last-child:nth-child(odd),
-.feature-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.nav-grid   > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 /* On PAPER a screen-only item counts too, so the menu's grid — its Travel tile screen-only — prints one item
    short of what `:nth-child` sees: the last PRINTED item is the odd one there, and spans as on screen it would. */
 @media print { .nav-grid > .no-print + :last-child:nth-child(even) { grid-column: 1 / -1; } }
-
-/* Mobile: stack the feature cards (the shared single-column switch is in guide-doc.css). */
-@media screen and (max-width: 640px) {
-    .feature-row { grid-template-columns: 1fr; }
-}
 
 /* Print: tighten the component grids. */
 @media print {
@@ -205,10 +195,7 @@
 
     /* SPACING, NEVER TYPE. Every font size is guide-doc.css's. One margin, the sheet's (the @page rule below). */
     .page { padding: 0 1px 0 0; }   /* the 1px: fip-guide.css's `.content` */
-    .guide-header { padding: 4px 12px; margin-bottom: 6px; border-radius: 8px; }
-    .guide-header-icon { width: 30px; height: 30px; border-radius: 8px; }
-    .guide-header .sub { margin-top: 1px; line-height: 1.3; }
-    .guide-footer { margin-top: 4px; padding-top: 4px; line-height: 1.3; }
+    .guide-footer { display: none; }   /* the masthead says it: the sheet has not the room to say it twice */
     h2 { margin: 6px 0 2px; }
     .lede { margin-bottom: 4px; }
     p, .lede, .steps li, .info, .feature-desc, .badge-desc, .nav-tip, .install-steps { line-height: 1.35; }

@@ -16,12 +16,10 @@
  *
  * `hidden` on screen; only the print block shows it. Started by page-shell.js on every app page.
  */
-import { printedStamp, formatClock } from './date-format.js';
+import { printedNow } from './date-format.js';
 
 /** An element's words on one line, '' for none. @param {Element|null|undefined} e */
 export const words = (e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
-
-const stampNow = () => { const now = new Date(); return printedStamp(now, formatClock(now)); };
 
 /** "…· Printed Wed 15 July 2026 · 09:00" → what comes before, and the stamp. @param {string} s */
 function splitPrinted(s) {
@@ -44,7 +42,7 @@ function printDocument(doc = document) {
     }
     if (page === 'calendar') {
         const header = doc.querySelector('.header');
-        const printed = header?.getAttribute('data-print-date') || stampNow();
+        const printed = header?.getAttribute('data-print-date') || printedNow();
         if (b.classList.contains('team-view-active')) {
             const parts = words(doc.querySelector('.tv-print-header')).split('·').map(s => s.trim()).filter(Boolean);
             return { tool: 'Team week', title: parts[2] || 'Team week', sub: parts[1] || '', printed };
@@ -57,15 +55,15 @@ function printDocument(doc = document) {
     // Admin, Settings and Operations print a note, not the page (`.print-notice`): the masthead names the page.
     const notice = doc.querySelector('body > .print-notice');
     if (notice) {
-        return { tool: '', title: words(notice.querySelector('.print-notice-page')), sub: '', printed: stampNow() };
+        return { tool: '', title: words(notice.querySelector('.print-notice-page')), sub: '', printed: printedNow() };
     }
     if (page === 'paycalc') {
         const { before, printed } = splitPrinted(doc.querySelector('.app-header')?.getAttribute('data-print-line') || '');
-        return { tool: 'Pay Calculator', title: 'Pay estimate', sub: before, printed: printed || stampNow() };
+        return { tool: 'Pay Calculator', title: 'Pay estimate', sub: before, printed: printed || printedNow() };
     }
     if (page === 'newlink') {
         const head = doc.querySelector('.sp-page-head'), tool = 'New CEA Link';
-        return { tool, title: words(head?.querySelector('.sp-door-title')) || tool, sub: words(head?.querySelector('.sp-door-line')), printed: stampNow() };
+        return { tool, title: words(head?.querySelector('.sp-door-title')) || tool, sub: words(head?.querySelector('.sp-door-line')), printed: printedNow() };
     }
     return null;
 }

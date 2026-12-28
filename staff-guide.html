@@ -38,9 +38,8 @@
 
 <!-- THE MASTHEAD AND THE DOOR, as every page's. The bar is the app's: back, its icon and name. The guide's tile, title and the question it answers
      (the menu's own line, NAV_GUIDES `sub` in nav-destinations.js; test/guide-door-parity.test.mjs holds them equal) open the sheet
-     below it. This header is `no-print`: paper prints the document's own `.guide-header` banners instead, so it carries no
-     `.sp-gprint` copy of the title (the card guides print theirs from one; removed with its test, guides check, 16 Dec 2026). -->
-<header class="page-header no-print">
+     below it. Paper has the app's printed heading instead, `.pr-mast`, which guide-shell.css draws and guide-print.js dates. -->
+<header class="page-header">
     <a href="./" class="btn-back" aria-label="Back to calendar">‹</a>
     <div class="sp-gbrand" aria-hidden="true"><img src="./icon-v2-192.png" alt=""><span class="sp-gname"><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></span></div>
 </header>
@@ -69,14 +68,9 @@
      ══════════════════════════════════════════════════════════════ -->
 <main>
 <div class="page">
-    <div class="guide-header">
-        <div class="guide-header-left">
-            <img class="guide-header-icon" src="./icon-v2-192.png" alt="Chiltern Railways app icon">
-            <div>
-                <h2 id="sg-marylebone-roster-staff-guide">Marylebone Roster&nbsp;— Staff Guide</h2>
-                <div class="sub">Chiltern Railways&nbsp;· MYB Station&nbsp;· For all staff</div>
-            </div>
-        </div>
+    <div class="pr-mast" hidden aria-hidden="true">
+        <div class="pr-kicker"><img class="pr-icon" src="./icon-v2-192.png" alt=""><span class="pr-app">Marylebone Roster</span><span class="pr-tool">Chiltern Railways, MYB&nbsp;Station</span></div><div class="pr-printed"></div>
+        <div class="pr-title">Staff Guide</div><div class="pr-sub">For all staff&nbsp;· For roster queries, speak to your manager</div>
     </div>
 
     <div class="cols">
@@ -86,7 +80,7 @@
             <p class="lede">The app opens on the <strong>sign-in card</strong>. Pick your <strong>grade</strong>, then <strong>your name</strong>, then type your <strong>password</strong> &mdash; your surname in lowercase, until you choose your own (the app asks you to). You stay signed in for up to <strong>60 days</strong>, and longer in the app on your Home Screen.</p>
             <p>No account yet? Ask the admin &mdash; everybody signs in with their own name. On a shared PC, tap <strong>Sign out</strong> at the foot of the menu when you finish.</p>
             <p>Can&rsquo;t get in? Select <strong>&ldquo;Ask the admin to reset your password&rdquo;</strong><span class="no-print"> on the card</span>. They give you a <strong>one-time code</strong><span class="no-print">, in person or on the phone</span>: select <strong>&ldquo;I have a code from the admin&rdquo;</strong><span class="no-print"> to use it. A code works once and lasts 24 hours</span>.</p>
-            <p>Once you are in, your roster appears, with your name already picked under the month.<span class="no-print"> A manager or an Other Staff login has no roster of their own, so choose a name there instead.</span> It works straight away in a browser &mdash; there is no app store to go to.</p>
+            <p>Once you are in, your roster appears, with your name already picked under the month.<span class="no-print"> A manager or an Other Staff login has no roster of their own, so choose a name there instead.</span> It works straight away in a browser: no app store needed.</p>
 
             <h2 id="sg-getting-around">Getting around</h2>
             <div class="nav-grid">
@@ -130,7 +124,7 @@
             <div class="info no-print"><strong>Christmas leave.</strong> From 2026, if your pattern has you on a shift on 25 or 26 December, the calendar shows that day as 🏖️&nbsp;AL &mdash; unless it is a Sunday, which is never contracted. Neither day can be a Spare day, so in a Spare week it is a rest day. There is nothing to book, and it does not come off your allowance. Work 26 December when you were due to, and you earn one day of leave in lieu. You can take it from 27 December; if that December does not need it, it is added to next year&rsquo;s allowance.</div>
 
             <h2 id="sg-tap-a-day">Tap a day</h2>
-            <p>Tapping or clicking any day opens a panel that answers four things in order:</p>
+            <p>Tap or click any day: a panel answers four things, in order:</p>
             <ol class="steps">
                 <li>The <strong>date</strong>, and which <strong>roster week</strong> it falls in</li>
                 <li>What the day <strong>is</strong>, written out in full — &ldquo;Rest day&rdquo;, &ldquo;Annual Leave&rdquo;, or the shift times</li>
@@ -243,10 +237,6 @@
             </div>
         </div>
     </div>
-
-    <div class="guide-footer">
-        Marylebone Roster · Chiltern Railways · Staff Guide · For roster queries, speak to your manager
-    </div>
 </div>
 
 
@@ -254,6 +244,10 @@
      PAGE 2 — ADMIN GUIDE
      ══════════════════════════════════════════════════════════════ -->
 <div class="page page-break">
+    <div class="pr-mast" hidden aria-hidden="true">
+        <div class="pr-kicker"><img class="pr-icon" src="./icon-v2-192.png" alt=""><span class="pr-app">Marylebone Roster</span><span class="pr-tool">Chiltern Railways, MYB&nbsp;Station</span></div><div class="pr-printed"></div>
+        <div class="pr-title">Admin Guide</div><div class="pr-sub">Self&#8209;service &amp; admins&nbsp;· Roster queries: speak to your manager&nbsp;· Account access: speak to the admin</div>
+    </div>
     <div class="guide-header">
         <div class="guide-header-left">
             <img class="guide-header-icon" src="./icon-v2-192.png" alt="Chiltern Railways app icon">
@@ -277,7 +271,7 @@
             </ol>
             <div class="note-group">
             <div class="info"><strong>Example:</strong> “D. Smith” →&nbsp;the default password is <code>smith</code></div>
-            <div class="info"><strong>On a shared screen?</strong> Tap <strong>Sign out</strong> at the foot of the menu when you finish.</div>
+            <div class="info"><strong>On a shared screen?</strong> Tap <strong>Sign out</strong> at the foot of the menu when done.</div>
             <div class="info"><strong>Lost your phone?</strong> The admin can sign it out and give you a code<span class="no-print"> to use on another</span>.</div>
             <div class="info warn"><strong>Set your own password</strong> in <strong>☰ →&nbsp;⚙️&nbsp;Settings →&nbsp;🔑 Password</strong> — it replaces the surname default with one only you know. Until you do, the app asks you to choose one each time you open it. Forgotten it? <strong>Speak to the admin</strong> for a one-time code<span class="no-print"> to set a new one</span>.</div>
             </div>
@@ -298,7 +292,7 @@
                 <li>Tap <strong>Save changes</strong></li>
             </ol>
             <div class="note-group">
-            <div class="info"><strong>Check the receipt.</strong> After saving, the message lists <strong>one line per day</strong>, in date order, saying what each one now is — including days it <em>removed</em>. A count can&rsquo;t tell you whether you changed the days you meant to; the list can.<span class="no-print"> <strong>Wrong day?</strong> Tap <strong>Undo</strong> at the foot of the screen: it puts back your last save or delete.</span></div>
+            <div class="info"><strong>Check the receipt.</strong> After saving, the message lists <strong>one line per day</strong>, in date order, saying what each one now is — including days it <em>removed</em>. A count can&rsquo;t tell you they were the days you meant; the list can.<span class="no-print"> <strong>Wrong day?</strong> Tap <strong>Undo</strong> at the foot of the screen: it puts back your last save or delete.</span></div>
             <div class="info"><strong>Leave on a rest day.</strong> AL on a day shown as rest warns that it <strong>uses a leave day</strong>: select <strong>Use a leave day</strong>, or that day is not saved. A rest day holding RDW, an Other day or a Spare turn is not warned about.</div>
             <div class="info"><strong>Already recorded?</strong> A day that already has a saved change opens with a <strong>✓ Saved</strong> badge. Change it and it reads <strong>⚠ Updating</strong>; select its type again and it reads <strong>⚠ Removing</strong> — nothing is written until you Save.</div>
             </div>
@@ -348,7 +342,7 @@
             <p>Admins upload the weekly roster PDF in <strong>Operations</strong> — an admin-only page most staff won&rsquo;t see. The app reads it and shows a <strong>review</strong> grouped by person: ticked rows will save, and where a day clashes with something already recorded it asks <strong>Keep saved</strong> or <strong>Use new roster</strong>. Nothing is written until you confirm, and the PDF itself is on the review to check against.</p>
             <div class="note-group">
             <div class="info warn"><strong>Rows can arrive unticked, and that is the app being careful.</strong> If somebody&rsquo;s week lines up better with their own pattern <em>shifted a day</em>, their rows start unticked with a warning — check each day against the PDF and tick only what you&rsquo;ve confirmed. If <strong>several</strong> people drift the same way it isn&rsquo;t a coincidence, it&rsquo;s a misread: the whole upload is refused, nothing is selected and there is no Save button. The red box says what to do: read it again, or check the PDF and its week by hand.</div>
-            <div class="info">A cell the app <strong>couldn’t read</strong> gets a row you can answer in place — tap a type, and add times for Shift or RDW. Leave it alone and nothing is written for that day.</div>
+            <div class="info">A cell the app <strong>couldn’t read</strong> gets a row to answer there: tap a type, with times for Shift or RDW. Left alone, nothing is written for that day.</div>
             </div>
         </div>
     </div>
