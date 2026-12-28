@@ -256,6 +256,7 @@ button.pck-row { cursor: pointer; }
 .pck-tile--ok h3 { color: var(--success-text); }
 /* What a match counted: each kind of work in its own colour, white on the green tile. Bigger than a row's own chip: read, not glanced at. */
 .pck-had { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.pay-check .pck-had + p.pck-hint { margin: -4px 0 12px; }
 .pck-had .pck-chip { margin: 0; padding: 2px 9px; background: white; font-size: var(--type-label); }
 .pck-tile--ask { --k: var(--orange); --fill: 9%; --edge: 34%; }
 /* A missing line's button is white on its tile, so its edge and its words carry the hue. */

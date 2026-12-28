@@ -2,12 +2,15 @@
 /**
  * paycalc-check-owed-html.js — "Check Your Payslip", the words for what an EARLIER payslip got wrong: the question on the next one, how it was
  * answered, and the earlier payslip's own end once it is put right. Pure; the rules are paycalc-check-owed.js's, what is never said paycalc-check-html.js's.
+ *
+ * IT IS A MONTH LATER, AND FORGOTTEN (owner, 28 Dec 2026). So each says where it is remembered from: which payslip, that they said so when they checked
+ * it, and the day it was worked, off the calendar. Never "the missing hours" alone.
  */
 
 import { fmt, listWords, HOURS_LABELS } from './paycalc-format.js';
 import { fmtHrsMins } from './paycalc-breakdown.js';
 import { nameOf, fullNameOf, PLACE } from './paycalc-check-names.js';
-import { act, box, claimWords, face, had, hads, lead, link, LUMP, nb, pair, row, said } from './paycalc-check-parts.js';
+import { act, box, claimWords, daysOn, face, had, hads, lead, link, LUMP, nb, pair, row, said } from './paycalc-check-parts.js';
 
 /** @typedef {import('./paycalc-check.js').CheckView} CheckView */
 /** @typedef {import('./paycalc-check-html.js').CheckFacts} CheckFacts */
@@ -16,34 +19,46 @@ import { act, box, claimWords, face, had, hads, lead, link, LUMP, nb, pair, row,
 /** Hours, whichever way they are out. @param {number} mins */
 const much = mins => said(Math.abs(mins));
 const strong = (/** @type {string} */ s) => `<strong>${s}</strong>`;
+/** A payslip by its date, in one piece. */
+const slip = (/** @type {string} */ s) => strong(nb(s));
 const nameIt = (/** @type {string} */ cat) => (cat === 'hpp' ? LUMP.hpp : HOURS_LABELS[cat]);
 const once = (/** @type {string[]} */ xs) => [...new Set(xs)];
 
-/** The folded card's line while an earlier payslip's hours are to be looked for on this one. @param {string[]} cats */
-export function lookLine(cats) {
-  const names = once(cats.map(nameIt));
-  return `Got this payslip? See if your ${listWords(names)} ${cats.every(c => c === 'hpp') ? 'is on it' : `${names.length > 1 ? 'were' : 'was'} put right`}`;
+/** The folded card's line while an earlier payslip's hours are to be looked for on this one: what, and from which. More than one thing is that payslip put right, or it is three lines on a phone.
+ *  @param {Pick<Owed, 'cat'|'mins'|'payslip'>[]} items */
+export function lookLine(items) {
+  const [o] = items, slips = once(items.map(x => x.payslip));
+  return `Got this payslip? See if it ${items.length === 1 && o.mins > 0 ? `has the ${nameIt(o.cat)} missing from ${nb(o.payslip)}` : `puts your ${listWords(slips.map(nb))} ${slips.length > 1 ? 'ones' : 'one'} right`}`;
+}
+/** When it was worked, and how much of it was there. @param {Owed} o @param {CheckFacts['owedWeeks']} owedWeeks */
+function workedOn(o, owedWeeks) {
+  const days = daysOn(owedWeeks(o) ?? [], o.own).replace(/(\w+) (\d+) (\w+)/g, (_, ...d) => nb(d.slice(0, 3).join(' ')));
+  if (!o.shown) return days && `You worked it on ${days}.`;
+  return `It showed ${said(o.shown)}, and you worked ${said(o.own)}${days && ` (${days})`}.`;
 }
 
-/** What each earlier payslip got wrong. @param {Owed[]} items */
-function wasOut(items) {
+/** What each earlier payslip got wrong. @param {Owed[]} items @param {CheckFacts['owedWeeks']} owedWeeks */
+function wasOut(items, owedWeeks) {
   const slips = once(items.map(o => o.payslip)), short = items.every(o => o.mins > 0), over = items.every(o => o.mins < 0);
   const chips = items.map(o => had(o.cat, `${HOURS_LABELS[o.cat]} ${much(o.mins)}${short || over ? '' : o.mins > 0 ? ' short' : ' too many'}${slips.length > 1 ? `, ${o.payslip}` : ''}`));
-  return `<p>Your ${listWords(slips.map(strong))} ${slips.length > 1 ? 'payslips' : 'payslip'} ${short ? `${slips.length > 1 ? 'were' : 'was'} short of:` : over ? 'paid too much of:' : 'had different hours for:'}</p>${hads(chips)}`;
+  const days = items.map(o => ({ o, on: items.length > 1 ? daysOn(owedWeeks(o) ?? [], o.own) : workedOn(o, owedWeeks) })).filter(d => d.on);
+  return `<p>When you checked your ${listWords(slips.map(slip))} ${slips.length > 1 ? 'payslips, they' : 'payslip, it'} ${short ? `${slips.length > 1 ? 'were' : 'was'} short of:` : over ? 'paid too much of:' : 'had different hours for:'}</p>${hads(chips)}`
+    + (days.length ? `<p class="pck-hint">${days.map(d => (items.length > 1 ? `${HOURS_LABELS[d.o.cat]}: ${d.on}.` : d.on)).join(' ')}</p>` : '');
 }
 
 /** The question an earlier payslip leaves for this one. @param {CheckView} view @param {CheckFacts} facts @param {boolean} looked neither figure was theirs */
-export function owedHtml({ owed }, { kind, looked: money, premium }, looked) {
+export function owedHtml({ owed }, { kind, looked: money, premium, owedWeeks }, looked) {
   const { pick, look, undecided } = owed;
   if (pick) {
     const at = PLACE[pick.k][kind], where = kind ? `It’s ${at[0].toLowerCase()}${at.slice(1)}` : at.replace(/^Or /, 'It could be called ').replace('NET PAY', nb('NET PAY'));
-    return `<div class="pck-tile" tabindex="-1"><h3 aria-level="4">${premium ? 'Was' : 'First, was'} this put right?</h3>${wasOut(undecided)}<p>Which of these is ${strong(nameOf(pick.k, kind))} on this one? ${where}.</p>`
+    return `<div class="pck-tile" tabindex="-1"><h3 aria-level="4">${premium ? 'Was' : 'First, was'} this put right?</h3>${wasOut(undecided, owedWeeks)}<p>Which of these is ${strong(nameOf(pick.k, kind))} on this one? ${where}.</p>`
       + `${pair(act('owed-all', fmt(pick.all), undecided.length > 1 ? 'All put right' : 'Put right'), act('owed-none', fmt(pick.none), 'Not yet'))}<p class="pck-hint">${pick.k === 'bank' ? 'Up to £2' : 'A few pence'} out is normal rounding.</p></div>`;
   }
   if (!look) return '';
-  if (look.cat === 'hpp') return `<div class="pck-tile" data-line="hpp" tabindex="-1"><h3 aria-level="4">First, your ${LUMP.hpp}</h3><p>It wasn’t on your ${strong(look.payslip)} payslip. If it’s on this one, what does it say?</p>${box(`${nameOf('hpp', '')} on your payslip (£)`, { none: 'nohpp' })}</div>`;
+  if (look.cat === 'hpp') return `<div class="pck-tile" data-line="hpp" tabindex="-1"><h3 aria-level="4">First, your ${LUMP.hpp}</h3><p>It wasn’t on your ${slip(look.payslip)} payslip when you checked it. If it’s on this one, what does it say?</p>${box(`${nameOf('hpp', '')} on your payslip (£)`, { none: 'nohpp' })}</div>`;
   const back = look.mins < 0, name = fullNameOf(look.cat, kind), hours = `${much(look.mins)} from ${look.payslip}`;
-  return lead(`${looked ? 'Then look' : 'Look'} for ${back ? 'the hours taken back' : 'the missing hours'} on this one. They could have a line of their own${back ? ', as a minus, or be taken off another' : ', or be added to another'}.`)
+  const from = looked ? '' : `When you checked your ${slip(look.payslip)} payslip, it ${back ? 'paid too much of' : 'was short of'} ${HOURS_LABELS[look.cat]}. ${workedOn(look, owedWeeks)} `.replace(/ +/g, ' ');
+  return lead(`${from}${looked ? 'Then look' : 'Look'} for ${back ? 'the hours taken back' : 'the missing hours'} on this one. They could have a line of their own${back ? ', as a minus, or be taken off another' : ', or be added to another'}.`)
     + `<ul class="pck-list" role="list">${row(look.cat, null, ' pck-line--now')}<div class="pck-row">${face(null, name, `<span class="pck-chip">${hours}</span>`, fmt(money))}</div>`
     + `<div class="pck-seg" role="group" aria-label="${name}, ${hours}. Is it on this payslip?"><button type="button" data-do="there">It’s there</button><button type="button" data-do="notthere">It’s not there</button></div></li></ul>`;
 }
@@ -55,10 +70,10 @@ export function owedLinks({ owed: { pick, look, undecided } }, begun) {
 }
 
 /** What of it this payslip has. @param {CheckView} view @returns {string[]} */
-export const rightedWords = ({ owed }) => owed.righted.map(({ cat, mins, here }) => {
-  if (cat === 'hpp') return `Your ${LUMP.hpp} is on this payslip: ${strong(fmt(here / 100))}.`;
-  const all = here === mins, kindOf = mins > 0 ? 'missing' : 'extra';
-  return `${all ? `The ${kindOf} ${strong(much(here))}` : `${strong(much(here))} of the ${kindOf} ${much(mins)}`} of ${HOURS_LABELS[cat]} ${mins > 0 ? 'is' : 'has been taken back'} on this payslip.`;
+export const rightedWords = ({ owed }) => owed.righted.map(({ cat, mins, here, payslip }) => {
+  if (cat === 'hpp') return `The ${LUMP.hpp} missing from your ${nb(payslip)} payslip is on this one: ${strong(fmt(here / 100))}.`;
+  const part = here === mins ? '' : `${strong(much(here))} of `, all = part ? much(mins) : strong(much(mins)), name = HOURS_LABELS[cat];
+  return `${part}${part ? 'the' : 'The'} ${mins > 0 ? `${all} of ${name} missing from your ${nb(payslip)} payslip is` : `extra ${all} of ${name} from your ${nb(payslip)} payslip has been taken back`} on this one.`;
 });
 /** Why this payslip pays more than the page, or less: the hours stay on the payslip they were worked on. @param {CheckFacts} facts */
 export function whyMore({ mine, own }) {
@@ -70,13 +85,13 @@ export function whyMore({ mine, own }) {
 export function owingHtml({ owed: { owing }, step, halfway, disputes }, named, rest = false) {
   if (!owing.length) return '';
   const words = owing.map(({ cat, mins, left, payslip }) => {
-    if (cat === 'hpp') return `Your ${LUMP.hpp} wasn’t on your ${payslip} payslip, and it isn’t on this one.`;
+    if (cat === 'hpp') return `The ${LUMP.hpp} missing from your ${nb(payslip)} payslip isn’t on this one either.`;
     const it = `${strong(much(left))}${named ? ` of ${HOURS_LABELS[cat]}` : ''}`;
-    if (left !== mins) return `${it} ${mins > 0 ? 'is still missing' : 'is still to be taken back'} from ${payslip}.`;
-    return mins > 0 ? `The ${it} missing from ${payslip} isn’t on this payslip either.` : `The extra ${it} from ${payslip} hasn’t been taken back on this payslip.`;
+    if (left !== mins) return `${it} ${mins > 0 ? 'is still missing' : 'is still to be taken back'} from your ${nb(payslip)} payslip.`;
+    return mins > 0 ? `The ${it} missing from your ${nb(payslip)} payslip isn’t on this one either.` : `The extra ${it} from your ${nb(payslip)} payslip hasn’t been taken back on this one.`;
   });
   const unseen = owing.find(o => o.unseen)?.unseen, ending = rest && !disputes.length ? (step === 'done' ? ' The rest of it matches.' : halfway ? ' The rest of your pay before tax matches.' : '') : '';
-  return `<p>${words.join(' ')}${ending}</p>` + (unseen ? `<p>It could be on your ${strong(unseen.payslip)} payslip, which hasn’t been checked here. Look there before you ask.</p>${act('unseen', 'Open that payslip')}` : '');
+  return `<p>${words.join(' ')}${ending}</p>` + (unseen ? `<p>It could be on your ${slip(unseen.payslip)} payslip, which hasn’t been checked here. Look there before you ask.</p>${act('unseen', 'Open that payslip')}` : '');
 }
 /** The same in the note to copy, a payslip at a time. @param {CheckView} view @param {CheckFacts} facts @returns {string[]} */
 export function owingNotes({ owed: { owing } }, facts) {
@@ -92,7 +107,7 @@ export function owingNotes({ owed: { owing } }, facts) {
 
 /** What later payslips put right of this one's, all of it or some. @param {CheckView} view @param {CheckFacts} facts @returns {string[]} */
 export const sinceWords = ({ settled }, { since }) => Object.entries(since).filter(([k]) => k !== 'hpp' || settled.includes(k)).map(([k, { mins, payslips }]) => {
-  const on = `on your ${listWords(payslips)} payslip${payslips.length > 1 ? 's' : ''}.`;
+  const on = `on your ${listWords(payslips.map(nb))} payslip${payslips.length > 1 ? 's' : ''}.`;
   if (k === 'hpp') return `Your ${LUMP.hpp} is ${on}`;
   return `${settled.includes(k) ? `The ${mins > 0 ? 'missing' : 'extra'} ${strong(much(mins))} of` : `${strong(much(mins))} of the ${mins > 0 ? 'missing' : 'extra'}`} ${HOURS_LABELS[k]} ${mins > 0 ? 'is' : 'was taken back'} ${on}`;
 });

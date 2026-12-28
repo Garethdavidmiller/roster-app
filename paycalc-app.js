@@ -174,6 +174,7 @@ export function init() {
     /** Read a payslip's recorded shift changes in the background. Display-only: it re-fills the gold fields and the
      *  £, and saves nothing. @param {import('./paycalc-periods.js').Period} p @param {string} name */
     const _readRecordedChanges = (p, name) => {
+        _earlierAsked.clear();   // one that failed is asked for again with it
         _calendarAsked = refreshFromCalendarInBackground(p, name, {
           calculate, touchedSinceFetch: () => _touchedSinceFetch, loadWasCorrupt: _saving.loadWasCorrupt });
     };
@@ -223,7 +224,7 @@ export function init() {
       const session2 = getSession();
 
       // Before the hint renders.
-      resetOverrides(session2?.name ? 'checking' : 'base-only'); _earlierAsked.clear();
+      resetOverrides(session2?.name ? 'checking' : 'base-only');
 
       // Collapse the day list before updateRosterHint, so the later refresh doesn't re-close it.
       const _dayListEl    = document.getElementById('rosterDayList');
@@ -274,12 +275,13 @@ export function init() {
       if (v) setDisclosure('hoursShowMore', 'hoursExtra', true);   // never money added in a closed fold
       autosave();
     }, goTo: goToPayslip, agree: (num, cat) => { const back = agreeWithPayslip(num, cat); calculate(); return back && (() => { back(); calculate(); }); } });
-    /** An earlier payslip's days, for the note about what it is still owed: its recorded changes are read once the page's own have been. @param {number} num */
+    /** An earlier payslip's days, for what it is still owed: its recorded changes are read once the page's own are IN HAND. The first reads of a visit go out before the sign-in is back and are refused, and only the page's own is asked for again. @param {number} num */
     const _daysOf = (num) => {
       const p = periodByNum(num), member = getLoggedMember();
       if (!p || !member) return null;
       if (getOverridesFetchState(p) === 'loaded') return getRosterSuggestion(p, member)?.days ?? [];
-      if (!_earlierAsked.has(num)) { _earlierAsked.add(num); _calendarAsked.then(() => fetchOverridesForPeriod(p, member.name)).then(state => { if (state === 'loaded') calculate(); }); }
+      const own = viewedPeriod();
+      if (own && getOverridesFetchState(own) === 'loaded' && !_earlierAsked.has(num)) { _earlierAsked.add(num); fetchOverridesForPeriod(p, member.name).then(state => { if (state === 'loaded') calculate(); }); }
       return null;
     };
     const _priceAndPaint = createCalculate({

@@ -603,6 +603,7 @@ describe('what is to be asked about is kept', () => {
     test('opened again it is said first, over the first question, and its line is asked no more; the next payslip’s folded card says it too', () => {
         const slip = figures({ rdw: 0 }), check = checkFrom({ rdw: 0 }), v = view(slip, check);
         assert.match(words(checkHtml(v, facts({ weeks: () => null }), check)), /^Ask Resources or your manager about Rest Day Working .* Copy this note This payslip can’t be changed now, so it should be put right on your next one, 15 January\. This check will ask you about it then\. Is this the same on yours\?/);
+        assert.doesNotMatch(words(checkHtml(v, facts({ weeks: () => null, next: '' }), check)), /next one|ask you about it then/, 'too old to be asked about on it');
         assert.equal(headOf(v, check, false, {}).state, 'ask');
         const on = say(check, slip, 'diff', 'diff');
         assert.deepEqual([on.rows.find(r => r.line.k === 'rdw')?.answer, on.now], ['diff', 'basic']);

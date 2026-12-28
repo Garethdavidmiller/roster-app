@@ -41,11 +41,12 @@ test('paycalc: hours December was short of are asked about on January’s paysli
     await page.clock.setFixedTime(new Date('2027-01-12T09:00:00Z'));
     await page.evaluate(o => { for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); }, Object.fromEntries(Object.entries(YTD_15_JAN).map(([k, v]) => [pc + k, v])));   // December's own Year to Date figures, copied across
     await page.goto('/paycalc.html?payday=2027-01-15');
-    await expect(hint(page)).toHaveText('Got this payslip? See if your Rest Day Working was put right');
+    await expect(hint(page)).toHaveText('Got this payslip? See if it has the Rest Day Working missing from 18 December');
     await expect(check(page)).toHaveAttribute('data-state', 'todo');
     const janNet = await net();
     await openCheck(page);
     await expect(check(page).locator('.pck-had .pck-chip')).toHaveText(['Rest Day Working 8h']);
+    await expect(check(page).locator('.pck-tile'), 'a month on: which payslip, that they said so, and the day').toContainText(/When you checked your 18\sDecember payslip, it was short of:.*You worked it on Thu\s3\sDec\./);
     expect(await offered(page, 'none'), 'without them it is the page’s own estimate').toBe(janNet);
     // The other figure, worked out by the page itself: the same payslip with eight more hours of rest days on it.
     const all = await offered(page, 'all');
@@ -53,7 +54,7 @@ test('paycalc: hours December was short of are asked about on January’s paysli
     expect(await net()).toBe(all);
     await page.locator('#rdwH').fill('0');
     await walkCheck(page, 'owed-all');
-    await expect(check(page).locator('.pck-tile--ok')).toContainText('The missing 8h of Rest Day Working is on this payslip.');
+    await expect(check(page).locator('.pck-tile--ok')).toContainText('The 8h of Rest Day Working missing from your 18 December payslip is on this one.');
     await expect(check(page).locator('.pck-tile--ok'), 'what a screen reader hears next').toBeFocused();
     await expect(check(page)).toContainText(`It pays £${(all - janNet).toFixed(2)} more than this page’s estimate`);
     await expect(hint(page)).toHaveText('✓ It matches');
@@ -78,7 +79,8 @@ test('paycalc: not on January’s either — the note says which day they were w
     await walkCheck(page, 'owed-none');
     await expect(page.locator('#payCheckNote')).toHaveText('Hello. I’ve checked my 15 January payslip, and it doesn’t put my 18 December one right. That one shows nothing for RDW 1.25, and I worked 8h of Rest Day Working (Thu 3 Dec). Could you look into it, please?');
     await expect(page.locator('#payCheckNote')).not.toContainText('£');
-    await expect(check(page).locator('.pck-tile--ask')).toContainText('The 8h missing from 18 December isn’t on this payslip either. The rest of it matches.');
+    await expect(check(page).locator('.pck-tile--ask'), 'the calendar’s day came after the note was drawn: the reader is still on it').toBeFocused();
+    await expect(check(page).locator('.pck-tile--ask')).toContainText('The 8h missing from your 18 December payslip isn’t on this one either. The rest of it matches.');
     await expect(check(page).locator('.pck-tile--ok'), 'still short, it is no all-clear').toHaveCount(0);
     await expect(check(page)).toContainText('your next one, 12 February.');
     expect((await stored(60)).askAbout).toBe('2026-12-18/rdw:0');
@@ -88,7 +90,7 @@ test('paycalc: not on January’s either — the note says which day they were w
     await expect(hint(page)).toHaveText('Ask Resources or your manager about Rest Day Working');
     await page.clock.setFixedTime(new Date('2027-02-13T09:00:00Z'));
     await page.goto('/paycalc.html?payday=2027-02-12');
-    await expect(hint(page)).toHaveText('Got this payslip? See if your Rest Day Working was put right');
+    await expect(hint(page)).toHaveText('Got this payslip? See if it has the Rest Day Working missing from 18 December');
     await walkCheck(page, (await page.locator('#payCheck [data-do="owed-all"]').count()) ? 'owed-all' : 'S');
     await expect(check(page)).toContainText('It’s been put right');
     await page.locator('#prevBtn').click();
@@ -129,8 +131,8 @@ test('paycalc: neither figure — the line is looked for by its own £, and the 
     expect((await stored(60)).askAbout).toBe('hours 2026-12-18/rdw:300');
     await expect(check(page)).toContainText('Only 5h of the missing Rest Day Working is counted now');
     await walkCheck(page, 'S');
-    await expect(check(page).locator('.pck-tile--ask')).toContainText('3h is still missing from 18 December.');
-    await expect(check(page).locator('.pck-tile--ask')).toContainText('5h of the missing 8h of Rest Day Working is on this payslip.');
+    await expect(check(page).locator('.pck-tile--ask')).toContainText('3h is still missing from your 18 December payslip.');
+    await expect(check(page).locator('.pck-tile--ask')).toContainText('5h of the 8h of Rest Day Working missing from your 18 December payslip is on this one.');
     await expect(page.locator('#payCheckNote')).toContainText('and I worked 8h of Rest Day Working (Thu 3 Dec), so 3h is still missing. Could you');
     expect(errors).toHaveLength(0);
 });
@@ -171,20 +173,20 @@ test('paycalc: with no Year to Date figures the two figures are the pay before t
     await expect(check(page)).toContainText('Which of these is Pay And Allowance Totals on this one?');
     await expect(check(page)).toContainText('A few pence out is normal rounding.');
     await walkCheck(page, 'owed-all');
-    await expect(check(page).locator('.pck-tile--ok')).toContainText('The missing 8h of Rest Day Working is on this payslip.');
+    await expect(check(page).locator('.pck-tile--ok')).toContainText('The 8h of Rest Day Working missing from your 18 December payslip is on this one.');
     await expect(hint(page)).toHaveText('✓ Your pay before tax matches');
 });
 
 test('paycalc: January’s premium that was not there is looked for on February’s by its own £, and January says where it was put right', async ({ page }) => {
     const errors = collectFatalErrors(page), { pc, stored } = await openJanuary(page, { p59: savedHours(), clock: '2027-02-13T09:00:00Z', payday: '2027-02-12',
         own: { askAbout: 'hours hpp:0' }, seed: { ...variedPayslips(37, 49), p61: savedHours({ satH: 0, otH: 0, otM: 0, rdwH: 0 }) } });
-    await expect(hint(page)).toHaveText('Got this payslip? See if your Holiday Pay Premium is on it');
+    await expect(hint(page)).toHaveText('Got this payslip? See if it has the Holiday Pay Premium missing from 15 January');
     await openCheck(page);
-    await expect(check(page)).toContainText('It wasn’t on your 15 January payslip. If it’s on this one, what does it say?');
+    await expect(check(page)).toContainText('It wasn’t on your 15 January payslip when you checked it. If it’s on this one, what does it say?');
     await walkCheck(page, '=240 premium');
     await expect(check(page)).toContainText('Your Holiday Pay Premium is £240.00. Undo');
     await walkCheck(page, 'S');
-    await expect(check(page).locator('.pck-tile--ok')).toContainText('Your Holiday Pay Premium is on this payslip: £240.00.');
+    await expect(check(page).locator('.pck-tile--ok')).toContainText('The Holiday Pay Premium missing from your 15 January payslip is on this one: £240.00.');
     expect((await stored(61)).askAbout).toBe('2027-01-15/hpp:24000');
     expect(await page.evaluate(k => localStorage.getItem(k), `${pc}hpp_actual_2025_26`), 'the page’s own record of it is January’s card’s').toBeNull();
     await page.locator('#prevBtn').click();

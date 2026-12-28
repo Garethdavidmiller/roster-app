@@ -11,7 +11,7 @@ import { formatISO, MONTH_NAMES } from './date-format.js';
 import { lsGetChecked } from './ls.js';
 import { paySetVerified } from './paycalc-store.js';
 import { fdShort } from './paycalc-format.js';
-import { getPeriods, payslipCanBeChecked, payslipMayBeInHand, payslipToCheck, todaysVisiblePeriodNum } from './paycalc-periods.js';
+import { getPeriods, payslipCanBeChecked, payslipMayBeInHand, payslipToCheck, putRightOn, todaysVisiblePeriodNum } from './paycalc-periods.js';
 import { isPeriodPriced } from './paycalc-grade-setting.js';
 import { readPayslipHpp, savedRowHours } from './paycalc-hpp-reads.js';
 import { parseSavedPeriod, periodKey, readSavedPeriod } from './paycalc-migrations.js';
@@ -26,6 +26,9 @@ const A_YEAR = 12;
 
 /** A payslip as a sentence names it: "18 December". @param {Period} p */
 export const payslipName = p => `${p.payday.getDate()} ${MONTH_NAMES[p.payday.getMonth()]}`;
+
+/** The payslip a mistake found on `p` now is put right on, which asks about it: "15 January"; '' for one too old to be asked about there. @param {Period} p */
+export function nextToAsk(p) { const next = putRightOn(); return next && next.num - p.num <= A_YEAR ? payslipName(next) : ''; }
 
 /** One stored payslip's check, or null where storage refused it. @param {Period} p @returns {SavedCheck|null} */
 function savedCheck(p) {
@@ -51,7 +54,7 @@ export function otherPayslips(p) {
 }
 
 /** The last payslip, still to be checked or asked about, when `p` is today's and not yet in hand (`payslipToCheck` says why).
- *  @param {Period} p @returns {{ num: number, day: string, ask: string[], owed: string[] }|null}
+ *  @param {Period} p @returns {{ num: number, day: string, ask: string[], owed: import('./paycalc-check-owed.js').Owed[] }|null}
  *    ask — the lines to ask about; owed — an earlier payslip's, to be looked for on it */
 export function lastToCheck(p) {
   const due = payslipMayBeInHand(p) || p.num !== todaysVisiblePeriodNum() ? null : payslipToCheck();
@@ -62,7 +65,7 @@ export function lastToCheck(p) {
   const still = owed.filter(o => { const here = saved?.ask.late[o.id]; return here !== undefined && (o.cat === 'hpp' ? !here : here !== o.mins); });
   const ask = [...new Set([...own, ...still.map(o => o.cat)])];
   // Its take-home kept is a match; its pay before tax alone, an end too. Something to ask about is said until the week is out.
-  return ask.length || !saved?.matched ? { num: due.num, day: fdShort(due.payday), ask, owed: owed.filter(o => !(o.id in (saved?.ask.late ?? {}))).map(o => o.cat) } : null;
+  return ask.length || !saved?.matched ? { num: due.num, day: fdShort(due.payday), ask, owed: owed.filter(o => !(o.id in (saved?.ask.late ?? {}))) } : null;
 }
 
 /**

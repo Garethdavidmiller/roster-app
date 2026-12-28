@@ -32,7 +32,7 @@ import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, unre
 /** @typedef {import('./paycalc-check.js').CheckFigures} CheckFigures */
 /**
  * What a pass hands the check.
- * @typedef {{ key: string, inHand: boolean, day: string, due: boolean, last: { num: number, day: string, ask: string[], owed: string[] }|null, payslip: string, next: string, figuresOn: (slip: Record<string, number>, late?: Record<string, number>) => CheckFigures,
+ * @typedef {{ key: string, inHand: boolean, day: string, due: boolean, last: { num: number, day: string, ask: string[], owed: import('./paycalc-check-owed.js').Owed[] }|null, payslip: string, next: string, figuresOn: (slip: Record<string, number>, late?: Record<string, number>) => CheckFigures,
  *   owed: import('./paycalc-check-owed.js').Owed[]|null, since: ReturnType<typeof import('./paycalc-check-owed.js').putRight>, daysOf: (num: number) => Parameters<typeof calendarWeeks>[0]|null,
  *   hasBh: boolean, hasBox: boolean, premium: import('./paycalc-check.js').CheckPremium, hasBp: boolean, rough: boolean, code: string, recognised: boolean, ytd: { copy: string, from: string, next: boolean },
  *   lumps: { k: 'hpp'|'bp', amount: number }[], days: Parameters<typeof calendarWeeks>[0]|null }} CheckPass
@@ -199,6 +199,19 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
   const bringIn = () => body.querySelector('.pck-line--now, .pck-list ~ .pck-tile, .pck-tile')?.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
   /** @type {ReturnType<typeof setTimeout>|undefined} */ let typed;
 
+  /** Put the focus on `el`, which may be words. @param {HTMLElement|null|undefined} el */
+  function comeTo(el) {
+    if (el && !el.matches('a, button, input, [tabindex]')) el.tabIndex = -1;
+    el?.focus({ preventScroll: true });
+  }
+  /** The way back to where the focus is, for a redraw nobody asked for: the calendar's days come a moment after the words they go in. @returns {(() => void)|null} */
+  function placeKept() {
+    const at = document.activeElement;
+    if (!at || !body?.contains(at)) return null;
+    const { id, outerHTML: was } = at, words = at.matches('.pck-line--now') ? '.pck-line--now' : '.pck-tile';
+    return () => comeTo(id ? byId(id) : [...body.querySelectorAll('button')].find(b => b.outerHTML === was) ?? body.querySelector(words));
+  }
+
   /** Draw the check, moving the focus to the first of `focus` it now has. @param {string[]} [focus] */
   function draw(focus) {
     if (!pass || !root || !body) return;
@@ -214,15 +227,18 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     drawHead(pass.day, headOf(last.view, check, pass.due, pass.since));
     const html = checkHtml(last.view, last.facts, check);
     if (html !== drawn) {
-      const typing = document.activeElement?.id === 'payCheckIn';
+      const back = focus ? null : placeKept();
       body.innerHTML = drawn = html; drawnWhich = '';
       const box = /** @type {HTMLInputElement|null} */ (byId('payCheckIn'));
-      if (box) { box.value = draft; if (typing && !focus) box.focus({ preventScroll: true }); }
+      if (box) box.value = draft;
+      back?.();
     }
     drawWhich();
     if (!focus) return;
     const finger = matchMedia('(pointer: coarse)').matches;
-    /** @type {HTMLElement|undefined} */ (focus.map(s => /** @type {HTMLElement|null} */ (body.querySelector(s))).find(el => el && !(finger && el.matches('input'))) ?? undefined)?.focus({ preventScroll: true });
+    // Not a box under a finger: its keyboard would cover the question. The line itself, then, or the focus falls to the top of the page and a phone's screen reader with it.
+    const to = focus.map(s => /** @type {HTMLElement|null} */ (body.querySelector(s))).find(el => el && !(finger && el.matches('input'))) ?? /** @type {HTMLElement|null} */ (body.querySelector('.pck-line--now, .pck-tile'));
+    comeTo(to);
     bringIn();
   }
 

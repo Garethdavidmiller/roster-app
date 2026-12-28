@@ -1,7 +1,8 @@
 // @ts-check
 /**
  * paycalc-check-owed.js — "Check Your Payslip", what it REMEMBERS: hours an earlier payslip was said to be short of, asked about on the next one,
- * or January's missing hours paid in February look like a mistake in February's. PURE: paycalc-check-saved.js reads and writes the stored payslips.
+ * or January's missing hours paid in February look like a mistake in February's. The next is where they come: a payslip arrives on the Wednesday, too
+ * late to change the Friday's money (owner, 28 Dec 2026). PURE: paycalc-check-saved.js reads and writes the stored payslips.
  *
  * 1. THE HOURS STAY ON THE PAYSLIP THEY WERE WORKED ON. Paid late they are counted in this check alone, never in this page's estimate, or the
  *    year so far and the Holiday Pay Premium would count them twice. So the end says why the payslip pays more than the page.

@@ -31,7 +31,7 @@ import { nameOf, fullNameOf, PLACE, codePlace, isWeekly, whatOf } from './paycal
  *   inScheme: boolean, loanOff: boolean,
  *   weeks: (cat: string) => CalendarWeek[]|null,
  * }} CheckFacts
- *   payslip — its payday, "18 December"; next — the same for the one a mistake is put right on, '' where it isn't known; kind — which of the two payslips it is, '' until said; mine — the estimate on this page's own hours (no premium, where the payslip has none), with what this payslip has of an earlier one's; own — without it; late — those minutes, by line;
+ *   payslip — its payday, "18 December"; next — the same for the one a mistake is put right on, '' where it won't be asked about there; kind — which of the two payslips it is, '' until said; mine — the estimate on this page's own hours (no premium, where the payslip has none), with what this payslip has of an earlier one's; own — without it; late — those minutes, by line;
  *   looked — the £ of the earlier hours being looked for; since — what later payslips put right of this one's; owedWeeks — the calendar's days for an earlier payslip's line; ytd — the payslip whose Year to Date
  *   figures would bring this estimate closer (`copy`), and the one those in use came from (`from`), '' for none; `next`:
  *   this payslip's own can bring the NEXT one closer; lumps — money
@@ -230,7 +230,7 @@ function askHtml(view, facts, check, more = '') {
   return `<div class="pck-tile pck-tile--ask" tabindex="-1"><h3 aria-level="4">${askLine(about)}</h3>`
     + (list.length ? `<p>${each.join(' ')} ${Math.abs(gap) < 0.005 ? 'It comes to the same pay' : `That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank`}${only ? ', and it’s the only difference' : ''}.</p>` : '')
     + (view.disputes.includes('hpp') ? `<p>Your ${LUMP.hpp} isn’t on your payslip, and it’s paid each January. This page’s estimate of it is <strong>${fmt(facts.premium?.estimate ?? 0)}</strong>, before tax.</p>` : '') + owingHtml(view, about.length > 1, alone) + off.map(o => `<p>${o}</p>`).join('')
-    + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}${calendarBehind(view, facts, check)}${more}<p class="pck-hint">This payslip can’t be changed now, so it should be put right on your next one${facts.next ? `, ${facts.next}` : ''}. This check will ask you about it then.</p></div>`;
+    + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}${calendarBehind(view, facts, check)}${more}${facts.next ? `<p class="pck-hint">This payslip can’t be changed now, so it should be put right on your next one, ${nb(facts.next)}. This check will ask you about it then.</p>` : ''}</div>`;
 }
 
 /** Money this payslip should carry and the estimate leaves out: offered before the first question, or the two can never match. */
@@ -257,9 +257,9 @@ export function headOf(view, check, due, since) {
   if (view.settled.length) return { state: 'ok', hint: settledLine(view, since) };
   const paid = view.halfway || (view.step === 'lines' && view.half === 'ded' && !view.now && (check.extra === 'else' || view.rows.some(r => r.answer === 'diff')));
   if (paid || view.step === 'done') return { state: 'ok', hint: `✓ ${paid ? PAY_MATCHES : 'It matches'}` };
-  return { state: due ? 'todo' : '', hint: undecided.length && (view.step === 'owed' || view.step === 'hpp') ? lookLine(undecided.map(o => o.cat)) : TO_CHECK };
+  return { state: due ? 'todo' : '', hint: undecided.length && (view.step === 'owed' || view.step === 'hpp') ? lookLine(undecided) : TO_CHECK };
 }
-/** The same for the last payslip, on the next one's page. @param {{ ask: string[], owed: string[] }} last what is kept of it to ask about, and what an earlier one's to look for @returns {ReturnType<typeof headOf>} */
+/** The same for the last payslip, on the next one's page. @param {{ ask: string[], owed: Parameters<typeof lookLine>[0] }} last what is kept of it to ask about, and what an earlier one's to look for @returns {ReturnType<typeof headOf>} */
 export const headOfLast = ({ ask, owed }) => (ask.length ? { state: 'ask', hint: askLine(ask) } : { state: 'todo', hint: owed.length ? lookLine(owed) : TO_CHECK });
 
 /** How far out still counts as the same. */

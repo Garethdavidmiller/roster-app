@@ -44,6 +44,9 @@ export const minsIn = weeks => weeks.reduce((n, w) => n + w.mins, 0);
 /** Whether the calendar's hours are the hours on this page: only then can it say which lines to look for. @param {CalendarWeek[]} weeks @param {number|null} hours */
 export const agrees = (weeks, hours) => weeks.length > 0 && minsIn(weeks) === Math.round((hours ?? 0) * 60);
 
+/** The days an hours line was worked, in words: only where the calendar's hours are the hours claimed, or they would argue with the figure beside them. @param {CalendarWeek[]} weeks @param {number} mins */
+export const daysOn = (weeks, mins) => (agrees(weeks, mins / 60) ? listWords(weeks.flatMap(w => w.days).map(day => formatWeekdayDate(day))) : '');
+
 /** Who puts a payslip right (owner, 27 Dec 2026). */
 export const WHO = 'Resources or your manager';
 /** @type {Record<'hpp'|'bp', string>} */
@@ -54,8 +57,7 @@ export const LUMP = { hpp: 'Holiday Pay Premium', bp: 'pay rise back pay' };
  * @param {{ line: string, name: string, theirs: number, mine: number, plain: boolean, weeks: CalendarWeek[] }} d  minutes; `plain`: that payslip prints no hours
  */
 export function claimWords({ line, name, theirs, mine, plain, weeks }) {
-  // The dates only where the calendar's hours are the hours claimed, or they would argue with the figure beside them.
-  const days = agrees(weeks, mine / 60) ? weeks.flatMap(w => w.days).map(day => formatWeekdayDate(day)) : [];
+  const days = daysOn(weeks, mine);
   const shows = theirs <= 0 ? `shows nothing for ${line}` : plain ? `pays me for ${fmtHrsMins(theirs / 60)} of ${line}` : `shows ${dec(theirs / 60)} hours for ${line}`;
-  return `${shows}, and I worked ${mine > 0 ? `${fmtHrsMins(mine / 60)} of` : 'no'} ${name}${days.length ? ` (${listWords(days)})` : ''}`;
+  return `${shows}, and I worked ${mine > 0 ? `${fmtHrsMins(mine / 60)} of` : 'no'} ${name}${days ? ` (${days})` : ''}`;
 }

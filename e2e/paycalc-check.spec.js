@@ -699,6 +699,8 @@ test('paycalc: what is half typed survives the page being worked out again, and 
     await open(page);
     await walkCheck(page, 'DDSSS D');
     const box = page.locator('#payCheckIn');
+    if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) await expect(page.locator('#payCheck .pck-line--now:focus, #payCheck .pck-line--now :focus'), 'a phone’s keyboard waits to be asked for, and its screen reader is not sent to the top of the page').toHaveCount(1);
+    else await expect(box).toBeFocused();
     await box.click();
     await box.pressSequentially('8.');
     await page.evaluate(() => { /** @type {HTMLElement} */ (document.getElementById('sunM')).dispatchEvent(new Event('input', { bubbles: true })); });   // the page worked out again
