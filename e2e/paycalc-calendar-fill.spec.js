@@ -8,7 +8,7 @@
  * payroll figure from being written beside one.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMember, clickInView, isTouchProject, scaleText, pastDoubleTap } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, clickInView, isTouchProject, scaleText, pastDoubleTap, waitForPageAtRest } from './helpers.js';
 import { PAY_2026_27_DAY, openReturning, openInvented, payPageReady, poundsOf } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
@@ -960,7 +960,9 @@ test('paycalc: the calendar rows are one table — names, hours, day counts and 
 test('paycalc: at larger text the calendar box cuts nothing — the days list and the Boxing Day banner', async ({ page }) => {
     await openJanuary(page, 375);
     for (const k of [1, 1.5, 2]) {
-        if (k !== 1) { await page.setViewportSize({ width: 375, height: 900 }); await page.reload(); await payPageReady(page); }
+        // From the top, and once still: Safari put the reloaded page back where it had been, 26px, in the middle of the press (28 Dec 2026).
+        if (k !== 1) { await page.setViewportSize({ width: 375, height: 900 }); await page.evaluate(() => scrollTo(0, 0)); await page.reload(); await payPageReady(page); }
+        await waitForPageAtRest(page);
         await page.locator('#rosterDaysToggle').click();
         await expect(page.locator('.roster-day-row').first()).toBeVisible();
         if (k !== 1) await scaleText(page, k);

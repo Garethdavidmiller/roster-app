@@ -322,13 +322,13 @@ test('About: the Print button\'s emoji stays hidden from a screen reader, in bot
     await page.goto('/index.html');
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 20_000 });
     const btn = page.locator('#lightboxPrintBtn');
-    for (const [view, words, hint] of [['the month', 'Print this calendar', 'Prints the month on screen'],
+    for (const [view, words, hint] of [['the month', 'Print this calendar', /Prints the month on screen/],
                                        ['Team Week View', 'Print this week’s roster', /A4 landscape/]]) {
         if (view === 'Team Week View') await page.locator('#teamViewBtn').click();
         await openAbout(page);
         await expect(page.locator('#iconLightbox')).toHaveClass(/\bopen\b/);
-        await expect(btn, `${view}: the button's name is its words, without the emoji's`).toHaveAccessibleName(words);
-        await expect(btn, `${view}: and its hint is said after it, not as part of it`).toHaveAccessibleDescription(hint);
+        // All the words that can be seen, hint included, as a Travel row's: voice control is told what is read, and axe holds them equal.
+        await expect(btn, `${view}: the button's name is its words, without the emoji's`).toHaveAccessibleName(new RegExp(`^${words} .*${hint.source}`));
         await expect(btn.locator('span[aria-hidden="true"]'), `${view}: the emoji keeps its own hidden span`).toHaveText('🖨️');
         await expect(page.locator('#lightboxPrintHint')).toHaveText(hint);
         await page.locator('#iconLightboxClose').click();

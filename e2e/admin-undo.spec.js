@@ -150,14 +150,14 @@ test('the Undo waits for a reader: past its ten seconds it goes at the next pres
     await expect(page.getByRole('button', { name: /^Undo/ }), 'out of the keyboard\'s way').toHaveCount(0);
 });
 
-/** Edges, once ten frames running agree. By FRAMES, not by the clock: a busy Safari draws so few that 400ms on, the message had
- *  not begun to rise (28 Dec 2026). @param {import('@playwright/test').Page} page @param {string} sel */
+/** Edges, once nothing moves. A slide that has not BEGUN is as still as one that is over, and a busy Safari held the message 20px low
+ *  for ten frames after it was shown (28 Dec 2026): so ten frames agree AND the browser has no slide left to run. @param {import('@playwright/test').Page} page @param {string} sel */
 const edges = (page, sel) => page.locator(sel).evaluate(async (el) => {
     for (let same = 0, was = ''; ;) {
         await new Promise(done => requestAnimationFrame(done));
         const { left, right, top, bottom } = el.getBoundingClientRect(), now = [left, right, top, bottom].join();
         same = now === was ? same + 1 : 0; was = now;
-        if (same >= 10) return { left, right, top, bottom };
+        if (same >= 10 && !el.getAnimations().some(x => x.playState === 'running')) return { left, right, top, bottom };
     }
 });
 
@@ -205,6 +205,7 @@ test('the next change takes the foot: the Undo goes as the Unsaved bar rises', a
 test('an Undo held up by the signal keeps its size, and "Still sending" stands clear of it', async ({ page }) => {
     await open(page);
     await saveAbsent(page);
+    await expect(undo(page)).toBeVisible();
     const before = await edges(page, '#saveToast'), button = await edges(page, '.toast-act');
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });
     await press(undo(page));
