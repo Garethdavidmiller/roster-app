@@ -32,8 +32,34 @@ const HPP_WHEN_TIP = 'It is paid as a <strong>single lump sum on the first Janua
 
 /** @typedef {{ icon: string, html: string, kind?: string }} HelpItem */
 /** @typedef {{ heading?: string, items: HelpItem[] }} HelpSection */
-/** @type {Record<string, { title: string, sections: HelpSection[] }>} */
+/** @type {Record<string, { title: string, icon?: string, guide?: { href: string, label: string }, sections: HelpSection[] }>} */
 export const HELP_CONTENT = {
+  // THE WHOLE PAGE, IN A MINUTE (owner, 28 Dec 2026): what it is, the steps to a figure, how near that figure comes, and the
+  // way to the guide. What one card needs is that card's own panel, below; what a thing IS, and means, is the guide's.
+  page: {
+    title: 'Pay Calculator',
+    icon: '💷',
+    guide: { href: './paycalc-guide.html', label: 'Pay Calculator Guide' },
+    sections: [
+      { heading: 'What it does', items: [
+        { icon: '🏦', html: 'Works out your <strong>take-home pay</strong> for one payslip: what should reach your bank after your pension, tax, National Insurance and any student loan. Each payslip covers four weeks.' },
+        { icon: '🧾', html: 'It’s an <strong>estimate</strong>. Your payslip is the official figure.' },
+      ]},
+      { heading: 'How to get your figure', items: [
+        { icon: '1️⃣', html: 'Check <strong>Your Settings</strong> against your payslip: your grade, tax code, pension and student loan. Do it once a tax year, or when your tax code changes.' },
+        { icon: '2️⃣', html: 'Choose the payslip. The page opens on the one you’re working towards now.' },
+        { icon: '3️⃣', html: 'Add the hours that pay extra: Saturdays, Sundays, bank holidays, overtime and rest days worked. <strong>Fill from calendar</strong> does most of it. Your contracted hours are in already.' },
+        { icon: '4️⃣', html: 'Read your <strong>estimated take-home</strong>. When the payslip arrives, <strong>Check Your Payslip</strong> compares the two with you.' },
+      ]},
+      // The £2 is the payslip check's own "same" (paycalc-check.js), which is payroll's rounding.
+      { heading: 'How close it comes', items: [
+        { icon: '🎯', html: 'Usually <strong>within about £2</strong>, with the right settings, every hour in, and the <strong>Year to Date</strong> figures from the payslip before.' },
+        { icon: '⚖️', html: 'Without those figures the tax is rougher, most of all after an unusually high or low payslip.' },
+        { icon: '🏖️', html: 'January’s payslip also carries your <strong>Holiday Pay Premium</strong>. This page can only estimate that until the payslip arrives, so expect a bigger gap.' },
+        { icon: '🔎', html: 'It counts only what it’s told. A shift left out, or a correction your payslip makes, is a difference you’ll see.' },
+      ]},
+    ],
+  },
   hours: {
     title: 'Your Hours This Period',
     sections: [
@@ -49,7 +75,7 @@ export const HELP_CONTENT = {
       ]},
       { heading: 'Filling from your calendar', items: [
         { icon: '🗓️', html: 'If your name is in the roster, the <strong>From your calendar</strong> box at the top of this card shows your special shifts for the payslip — Saturday, Sunday, bank holiday, Bank Holiday Overtime, overtime, Rest Day Working (RDW) and Boxing Day.' },
-        { icon: '💾', html: 'Its figures appear in the boxes in gold and count in this estimate straight away, but they are <strong>not saved</strong> yet — <strong>Suggested, not saved</strong> marks them.<ul><li><strong>Fill from calendar</strong>, selecting one of its rows, or typing anything on the payslip saves them.</li><li>Only saved figures count in <strong>This tax year so far</strong>, the Holiday Pay Premium and back pay.</li><li>With values already in, the button reads <strong>Replace with calendar values</strong>: it overwrites them, which can’t be undone.</li></ul>' },
+        { icon: '💾', html: 'Its figures appear in the boxes in gold and count in this estimate straight away, but they are <strong>not saved</strong> yet — <strong>Suggested, not saved</strong> marks them.<ul><li><strong>Fill from calendar</strong>, selecting one of its rows, or typing anything on the payslip saves them.</li><li>Only saved figures count in <strong>This tax year so far</strong>, the Holiday Pay Premium and back pay.</li><li>With values already in, the button reads <strong>Replace with calendar values</strong>: it overwrites them, which can’t be undone. When every figure already matches, there is no button.</li></ul>' },
         // A weekday rest day recorded as an ordinary shift is the ONE swap never guessed; a Saturday or bank holiday
         // swap is predicted, and weekday RDW records are counted (invariant 11).
         { icon: '🔍', html: 'When you’re online, the counts include the shift changes on your calendar — from the weekly roster, or recorded on the Admin page — not just your usual shift pattern.' },
@@ -104,7 +130,7 @@ export const HELP_CONTENT = {
         // Say when the figures are NOT used, a code ending W1/M1/X or a misfit (invariant 18), as the chip does.
         { icon: '📌', html: 'The card records <strong>which payslip</strong> the figures came from (it assumes the last payslip already paid — if you copied from a different one, even one about to be paid, choose it).<ul><li>They are used on the payslip <strong>right after</strong> that one only, and a line under its Income Tax says what they changed: usually about the same, and often pounds on a payslip that carries the Holiday Pay Premium or back pay.</li><li>Every other payslip is worked out on its own, as above.</li></ul>' },
         { icon: '⚠️', html: 'They are <strong>not used</strong>:<ul><li>when your tax code ends in W1, M1 or X (each payslip is then taxed on its own), or</li><li>when they don’t fit the tax code in Your Settings — usually because that code differs from the one on the same payslip, or the figures came from a different payslip.</li></ul>The card then reads “not in use” and says why.' },
-        { icon: '🏖️', html: 'Your <strong>Taxable Pay</strong> has a second job: it is what the Holiday Pay Premium’s rough estimate reads. <strong>For the premium</strong>, on the card, says whether your premium uses it.' },
+        { icon: '🏖️', html: 'Your <strong>Taxable Pay</strong> has a second job: it is what the Holiday Pay Premium’s rough estimate reads. <strong>For the premium</strong>, on the card, says whether your premium uses it, on every payslip of that tax year.' },
         { icon: '🏖️', html: 'January payslip with your <strong>Holiday Pay Premium</strong> on it? Enter the confirmed figure in the Holiday Pay Premium card.' },
       ]},
     ],
@@ -121,7 +147,7 @@ export const HELP_CONTENT = {
       ]},
       { heading: 'Using the card', items: [
         // The three labels are the card's own (paycalc.html, #hppModeRow).
-        { icon: '🧮', html: `<strong>Where should the estimate come from?</strong> Each year has its own choice; until you make one, a year that has finished with no hours entered here uses the rough estimate.<ul><li><strong>From your payslips in the calculator</strong> is the most accurate — it adds up the hours you’ve entered, as long as your overtime is in them.</li><li><strong>Rough estimate from your Year to Date pay</strong> suits a year with no hours entered here. It is ${HPP_PERCENT} of the part of the Taxable Pay on your Year to Date Figures card above the basic pay and London Allowance you’d expect, after pension.</li><li>That Taxable Pay also holds the premium paid that January, for the year before, so the card asks for it and takes it out first.</li><li><strong>Enter the figure yourself</strong> if you already know it.</li></ul>` },
+        { icon: '🧮', html: `<strong>Where should the estimate come from?</strong> Each year has its own choice; until you make one, a year that has finished with no hours entered here uses the rough estimate.<ul><li><strong>From your payslips in the calculator</strong> is the most accurate — it adds up the hours you’ve entered, as long as your overtime is in them.</li><li><strong>Rough estimate from your Year to Date pay</strong> suits a year with no hours entered here. It is ${HPP_PERCENT} of the part of the Taxable Pay on your Year to Date Figures card above the basic pay and London Allowance you’d expect, after pension.</li><li>That Taxable Pay also holds the premium paid that January, for the year before, so the card asks for it and takes it out first.</li><li>Year to Date figures empty for that year? Once its last payslip can be in your hand, the card takes the Taxable Pay itself.</li><li><strong>Enter the figure yourself</strong> if you already know it.</li></ul>` },
         { icon: '🟢', html: 'On the January payslip that carries it, a <strong>green note</strong> shows the estimated premium. It isn’t added to your take-home until you tick <strong>“Add this to this payslip’s take-home estimate”</strong> on the note.' },
         { icon: '✅', html: 'The card leads with the premium your next January payslip carries, and names its year; the year after it is behind its own button.' },
         { icon: '🧾', html: 'Once that payslip arrives, type its <strong>Holiday Pay Premium</strong> under “When your payslip arrives” — the estimate stays beside it, with the difference.' },

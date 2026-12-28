@@ -27,7 +27,7 @@ test.describe('the glossary', () => {
         await expect(page.locator('#tipsLbBody')).toContainText(GLOSSARY[0].line);
         await expect(panel.getByRole('heading', { level: 2 }), 'headings, which a screen reader goes by').toHaveText(GLOSSARY_TITLE);
         await expect(panel.getByRole('heading', { level: 3 })).toHaveText([...new Set(GLOSSARY.map(g => g.group))]);
-        await expect(page.locator('#tipsLbBody .tips-lb-glossary'), 'the glossary does not link to itself').toHaveCount(0);
+        await expect(page.locator('#tipsLbBody [data-glossary]'), 'the glossary does not link to itself').toHaveCount(0);
         await expect(page.locator('.nav-panel.open, .nav-panel[aria-hidden="false"]'), 'the drawer has closed').toHaveCount(0);
         await page.goBack();
         await expect(panel).not.toHaveClass(/open/);
@@ -66,7 +66,7 @@ test.describe('the glossary', () => {
         await page.goto('/settings.html');
         await openCardTips(page, 'password');
         await expect(page.locator('#tipsLbTitle')).toHaveText('Password');
-        await expect(page.locator('#tipsLbBody .tips-lb-glossary')).toHaveCount(0);
+        await expect(page.locator('#tipsLbBody [data-glossary]')).toHaveCount(0);
         await page.locator('#tipsLightboxClose').click();
         await expect(page.locator('#tipsLightbox')).not.toHaveClass(/open/);
 
@@ -74,7 +74,7 @@ test.describe('the glossary', () => {
         await expect(page.locator('#nlStatus .nl-counts')).toBeVisible();
         // "The weeks" says Spare and RDW.
         await page.locator('.btn-card-tips[data-card="weeks"]').click();
-        const link = page.locator('#tipsLbBody .tips-lb-glossary');
+        const link = page.locator('#tipsLbBody [data-glossary]');
         await expect(link).toHaveText(/What these words mean›$/);
         await link.click();
         await expect(page.locator('#tipsLbTitle')).toHaveText(GLOSSARY_TITLE);

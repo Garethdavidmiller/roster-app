@@ -488,6 +488,13 @@ The owner: "stay as is", all five (27 Dec: an audit undid the third; put back). 
 - A longer turn on a worked weekday is suggested as overtime.
 - A shift is priced wholly on the day it starts.
 
+## The Pay Calculator Guide stays a page, and the Pay page has a ? of its own (owner, 28 Dec 2026)
+
+Asked: should the guide be a `?` box at the top right of Pay, like the others? **Both, each for its own job.** The `?` beside
+"Pay Calculator" is a minute's read: what the page does, four steps to a figure, how close it comes. The guide stays a page
+because it is read before a first sign-in, printed, searched from the menu and linked to by section, and a box can do none of
+those. What it gave up is what the cards' own `?` panels already said (4,750 words to about 3,900): `.claude/rules/guide-pages.md`.
+
 ## Choices once filed as limitations (moved from KNOWN_LIMITATIONS.md, 19 and 24 Dec 2026)
 
 - **Two card-collapse systems — owner decision.** The Pay Calculator's cards animate open (`.collapsible-body`, a `max-height`

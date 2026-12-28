@@ -91,6 +91,17 @@ describe('paycalc-help.js — HELP_CONTENT', () => {
         assert.deepEqual(bare, [], 'a section with no heading, or one too long to be a heading');
     });
 
+    // The page's own ? (owner, 28 Dec 2026): it promises what the payslip check allows, and ends at a guide that exists.
+    test('the page\'s own panel promises the payslip check\'s own margin, and leads to the guide', () => {
+        const margin = /ROOM = Object\.freeze\(\{ bank: (\d+),/.exec(readFileSync('paycalc-check.js', 'utf8'))?.[1];
+        assert.ok(margin, 'premise: the check\'s margin was found');
+        assert.match(helpItems(HELP_CONTENT.page).join(' '), new RegExp(`within about £${margin}<`));
+        assert.equal(HELP_CONTENT.page.guide.href, './paycalc-guide.html');
+        assert.ok(existsSync(HELP_CONTENT.page.guide.href));
+        assert.match(readFileSync('paycalc-guide.html', 'utf8'), new RegExp(`<title>[^<]*Pay Calculator`));
+        assert.ok(html.includes('data-card="page" aria-label="Help: Pay Calculator">?</button>'));
+    });
+
     test('the page opens its ? buttons through the shared panel, and carries that panel\'s markup', () => {
         const src = readFileSync('paycalc-lightboxes.js', 'utf8');
         const called = (/** @type {string} */ name) => new RegExp(`\\b${name}\\s+as\\s+([\\w$]+)`).exec(src)?.[1] ?? name;   // under the name it is imported by
