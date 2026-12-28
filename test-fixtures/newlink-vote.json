@@ -1,0 +1,45 @@
+{
+    "_": "What the December 2026 vote was decided on, worked out by the vote's own tooling before it was archived (28 Dec 2026): git show 923ab7927:docs/links-26/tooling/what-it-means-data.mjs. A RECORD: nothing here is recomputed, and no roster or pay change may move it. Read by the newlink-*.test.mjs files.",
+    "figures": {
+        "Today": {"weekendsYear": "10", "run": "7 (up to 9)", "rest": "12h 30m", "closerWk": "8h 40m", "ff": "4 (up to 5)", "late23": "39", "sat": "26", "block": "2", "blockUpTo": "3", "oneTurn": "7 of 16", "shortYear": "26", "closerSat": "9h 10m", "closerSun": "8h 55m", "hours": "35h", "daysYear": "219.0", "leaveFour": "14", "earlyYear": "88", "avgEarly": "7h 59m", "open0620": "62", "lateYear": "88", "leaveBest": "30", "long34": 13, "singles": 10, "swapPounds": 930},
+        "Balanced V6": {"weekendsYear": "12", "run": "5 (up to 10)", "rest": "14h 20m", "closerWk": "8h 10m", "ff": "0 (up to 4)", "late23": "42", "sat": "28", "block": "3", "blockUpTo": "5", "oneTurn": "7 of 21", "shortYear": "20", "closerSat": "8h 40m–8h 55m", "closerSun": "8h 10m", "hours": "35h", "daysYear": "218.6", "leaveFour": "14", "earlyYear": "84", "avgEarly": "8h 06m", "open0620": "50", "lateYear": "94", "leaveBest": "30", "long34": 6, "singles": 22, "swapPounds": 630, "sundayLoss": 200, "noOtGain": 140}
+    },
+    "weekdayTrainsByHour": {"0": 27, "5": 5, "6": 69, "7": 107, "8": 127, "9": 122, "10": 95, "11": 85, "12": 75, "13": 84, "14": 79, "15": 87, "16": 105, "17": 140, "18": 138, "19": 107, "20": 90, "21": 73, "22": 75, "23": 66},
+    "fatigue": {
+        "MB-26-V6": {"warnings": 4, "over55": "present"},
+        "LC-26-T10": {"warnings": 0, "over55": "clear"},
+        "MG-26-T8": {"warnings": 1, "over55": "present"}
+    },
+    "packSha256": {
+        "presentations/Balanced-V6-for-colleagues.pdf": "205cb5728a7929f121f3e93690f1a87c54127fdbd2b5ea821d7b8ba35d327d6a",
+        "30-days-off/balanced/Balanced-V6-MB-26-V6-1818a1c2.pdf": "bed6c3b6a87e20e646bf67e479cc38a4e59de84ddc1da40934cfa5692fa1b5c7",
+        "presentations/Level-Crossing-for-colleagues.pdf": "1f17206c979a19f6e206118ddfb6c34ac9261bc07002fbb1b407c665ccbc45be",
+        "30-days-off/Level-Crossing-LC-26-T10-32241e32.pdf": "2b0f304eec78cfc1cbd515f5072ffdb488104dbb2693c684b03f27b56fce588e",
+        "presentations/Middle-Ground-for-colleagues.pdf": "04e0eef4544406eb54291708a7299ce0ee9ed44a846b50321f3de0dfd9771f78",
+        "30-days-off/Middle-Ground-MG-26-T8-20668ac9.pdf": "7e113f298e9c005b45a4cf67f7bcdea777e1445ae13b8d145c17044a6c28b646",
+        "links-26-shortlist-at-a-glance.pdf": "71634165e3db2ab2fe76630b2dbcba4aa31251596af86f0aa4c3d6816254a245",
+        "links-26-rules.pdf": "168796e37aa05e91a830d982e693e073cf637c575d09ab7d7fffe07d4f221872"
+    },
+    "todaysLinkSunToSat": {
+        "1": "SPARE SPARE SPARE SPARE SPARE SPARE SPARE",
+        "2": "14:30-23:25 15:15-23:55 15:15-23:55 15:15-23:55 15:15-23:55 RD RD",
+        "3": "RD RD 06:20-14:20 06:20-14:20 06:20-14:20 06:20-14:20 06:20-14:00",
+        "4": "07:15-15:45 RD 06:20-14:20 06:20-14:20 RD RD 14:45-23:55",
+        "5": "14:30-23:25 14:00-22:30 14:00-22:30 14:00-22:30 14:00-22:30 15:15-23:55 RD",
+        "6": "RD 06:20-14:20 08:00-16:30 08:00-16:30 08:00-16:30 08:00-16:30 RD",
+        "7": "SPARE SPARE SPARE SPARE SPARE SPARE SPARE",
+        "8": "07:15-15:45 06:20-13:45 RD RD 13:30-22:00 14:00-22:30 13:30-21:00",
+        "9": "RD 11:00-19:30 11:00-19:30 11:00-19:30 11:00-19:30 11:00-19:30 RD",
+        "10": "RD RD 15:15-23:55 15:15-23:55 15:15-23:55 15:15-23:55 14:45-23:55",
+        "11": "RD 08:00-16:30 13:30-22:00 RD RD 06:20-13:35 06:20-14:50",
+        "12": "SPARE SPARE SPARE SPARE SPARE SPARE SPARE",
+        "13": "RD RD 14:00-22:30 14:00-22:30 14:00-22:30 14:00-22:30 14:30-22:00",
+        "14": "14:30-23:25 14:00-22:30 RD RD RD 08:00-16:30 06:20-14:50",
+        "15": "07:15-15:45 06:20-13:35 06:20-13:35 06:20-13:35 06:20-13:35 RD RD",
+        "16": "RD 08:00-16:30 08:00-16:30 08:00-16:30 RD RD RD",
+        "17": "SPARE SPARE SPARE SPARE SPARE SPARE SPARE",
+        "18": "13:00-21:00 15:15-23:55 RD RD 06:20-14:20 06:20-14:20 06:20-14:50",
+        "19": "RD RD 06:20-13:45 06:20-13:45 06:20-13:45 06:20-13:45 12:00-20:00",
+        "20": "08:30-16:30 06:20-14:20 RD RD 08:00-16:30 13:30-22:00 14:30-22:00"
+    }
+}

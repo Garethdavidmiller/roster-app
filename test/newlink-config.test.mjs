@@ -99,8 +99,7 @@ test('the chosen design is one of the shortlist, by its name on the page — and
     }
 });
 
-// newlink-pack/ holds copies of the originals under docs/ (which Firebase never serves), held equal here, and the only PDFs
-// the deploy carries.
+// newlink-pack/ holds the files staff were handed at the vote, and the only PDFs the deploy carries.
 test('the pack is served from newlink-pack/ on Firebase\'s second address: outside the installed app, so a phone opens it with Done', () => {
     assert.equal(PACK_BASE, 'https://myb-roster.firebaseapp.com/newlink-pack/');
     for (const f of PACK) {
@@ -114,15 +113,10 @@ test('the pack is served from newlink-pack/ on Firebase\'s second address: outsi
 /** Every PDF outside docs/ (scripts/repo-files.mjs: git's index, or the files on disk in an unpacked ZIP). */
 const pdfsOutsideDocs = () => repoFiles(fileURLToPath(REPO_ROOT_URL)).filter(f => f.endsWith('.pdf') && !f.startsWith('docs/'));
 
-test('newlink-pack/ is the pack and nothing else, each file byte-for-byte its original under docs/links-26/', () => {
+test('newlink-pack/ is the pack and nothing else', () => {   // each file's own bytes: newlink-data.test.mjs
     const served = pdfsOutsideDocs();
     assert.deepEqual(served.sort(), PACK.map(f => `newlink-pack/${f.path}`).sort(),
         'firebase.json no longer skips PDFs, so every tracked one outside docs/ is deployed: it must be a pack file');
-    for (const f of PACK) {
-        const copy = readFileSync(new URL(`newlink-pack/${f.path}`, REPO_ROOT_URL));
-        assert.ok(copy.equals(readFileSync(new URL(`docs/links-26/${f.path}`, REPO_ROOT_URL))),
-            `newlink-pack/${f.path} differs from docs/links-26/${f.path}: copy the new one across`);
-    }
 });
 
 test('the film: about the chosen design, its files served, its parts where its captions say, its voice credited', () => {
@@ -156,10 +150,9 @@ test('the new link starts on the pack\'s day — not with the timetable, which c
     // When the day is agreed the setting changes (newlink-config.js → START_DAY), so the rule held is the pack's copy, not
     // today's value.
     assert.ok(TIMETABLE_STARTS < START_DAY, 'the new link follows the timetable');
-    // ONE START, PAGE AND PACK: the sheets, the read-me and the decks say docs/links-26/tooling/link.mjs → LINK_STARTS
-    const pack = /^export const LINK_STARTS = '([^']+)';$/m.exec(readFileSync(new URL('./docs/links-26/tooling/link.mjs', REPO_ROOT_URL), 'utf8'))?.[1];
-    assert.ok(pack, 'link.mjs states when the new link starts');
-    assert.equal(startsWords(STARTS)?.replace(/^(in|on) /, ''), pack, 'the page says the start the pack says');
+    // ONE START, PAGE AND PACK: the sheets, the presentations and the film all say January 2027, and none can be redrawn here.
+    // A day in that month agrees with them. Another month does not: tell the owner before changing this line.
+    assert.match(String(startsWords(STARTS)), /\bJanuary 2027$/, 'the page says a start the pack does not');
 });
 
 // START_DAY and START_DAY_CONFIRMED are the setting; this page's month-or-day and the Selector's qualifier follow from them.

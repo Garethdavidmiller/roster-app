@@ -275,12 +275,9 @@ test('every module has its own FILE_INDEX row, not just a mention', () => {
 const OWNED_COUNTS = [
     // Scoped tightly: a pattern that matched any "N-day" figure once flagged three unrelated windows with three owners, and
     // a guard that cries wolf gets an exemption list, which is how a guard stops guarding.
-    ['MAX_CONSECUTIVE_WORKED_DAYS', 'docs/links-26/maths/link-designer-limits.js',
+    ['MAX_DAYS_IN_A_ROW', 'admin-shift-rules.js',
         /\blimit of (\d+) consecutive\b/gi,
-        'the consecutive-day limit is owned by link-designer-limits.js'],
-    ['CONTRACTED_HOURS_PER_WEEK', 'docs/links-26/maths/link-designer-design.js',
-        /\bcontracted (?:week|hours) of (\d+)\b/gi,
-        'the contracted week is owned by link-designer-design.js'],
+        'the consecutive-day limit is owned by admin-shift-rules.js'],
 ];
 
 /** The docs a staff member or a session actually reads. Plans record history and are exempt. */
@@ -324,8 +321,7 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS
     // PAYCALC_BACKPAY.md joined 29 Nov 2026, the day its sections were split out of PAYCALC_REFERENCE.md.
     './docs/PAYCALC_BACKPAY.md',
     // What the owner reads away from the code, monthly or once a year, so a dead name there is met by nobody in passing
-    // (audit, 24 Dec 2026), and the skills. Out on purpose: SECURITY_RELEASE_PLAN names functions not written yet, and the
-    // two links folders are kept as they were.
+    // (audit, 24 Dec 2026), and the skills. Out on purpose: SECURITY_RELEASE_PLAN names functions not written yet.
     ...['OWNER_GUIDE', 'MAINTENANCE_CALENDAR', 'RECOVERY_RUNBOOK', 'VALIDATION_REGISTER', 'OTHER_DAYS', 'PHONE_RELEASE_CHECKLIST',
         'A11Y_BASELINE', 'BRASS_PLAN', 'LATENCY', 'AL_WORKBOOK', 'GUIDE_SOURCES'].map(n => `./docs/${n}.md`),
     ...['al-workbook', 'leaver', 'new-notice', 'new-starter'].map(n => `./.claude/skills/${n}/SKILL.md`),
@@ -675,7 +671,6 @@ test('the count patterns still match something somewhere — guard the guard', (
     // checked against text that SHOULD trip it.
     const fixtures = [
         'against a limit of 13 consecutive worked days',
-        'a contracted week of 35 hours',
     ];
     OWNED_COUNTS.forEach(([name, , re], i) => {
         re.lastIndex = 0;
@@ -1142,14 +1137,6 @@ test('every functions/ module and both security rules files load an area rule fi
 /** Files whose own pointers are not checked: records of the past, and this file's examples. */
 const POINTERS_AS_WRITTEN = /^docs\/archive\/|(?:^|\/)HISTORY\.md$|^test\/doc-parity\.test\.mjs$/;
 
-/**
- * A record DELETED from a folder whose own files still cite it by name, with the README that says where git keeps
- * it. Only that folder's files may, and only while the README names the commit.
- */
-const IN_GIT = [{ folder: 'docs/links-26/', name: 'HISTORY.md', saidIn: 'docs/links-26/README.md' }];
-const keptInGit = (/** @type {string} */ from, /** @type {string} */ name) => IN_GIT.some(g =>
-    g.name === name && from.startsWith(g.folder) && new RegExp(`git show [0-9a-f]{7,40}:${g.folder}${name}`).test(read(g.saidIn)));
-
 /** Text compared the way a reader would: no markdown emphasis, one kind of quote, one space. */
 const pointerText = (/** @type {string} */ s) => s
     .replace(/^[ \t]*(?:>|\/\/|\*(?!\*)|#)[ \t]?/gm, ' ')
@@ -1196,7 +1183,6 @@ test('every X.md → "Heading" pointer names words that file still holds — liv
             seen++;
             const name = file.slice(file.lastIndexOf('/') + 1);
             const homes = byName.get(name) ?? [];
-            if (!homes.length && keptInGit(f, name)) continue;
             if (!homes.length) { dangling.push(`${f}: ${file} → "${quote}" — no such document`); continue; }
             // A SERVED file must land on a LIVE document: it cannot be re-pointed without a version bump, and the
             // archive is not the authority, so a section it cites keeps a stub under its heading when it moves.

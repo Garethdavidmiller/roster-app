@@ -2,10 +2,9 @@
 /**
  * newlink-data.js — FROZEN AT THE VOTE (Balanced V6, 8 Dec 2026). Do not edit by hand.
  *
- * Generated on 8 Dec 2026 (v28.42, commit 4107b7bbd) from the vote's pack by docs/links-26/tooling/newlink-data.mjs, with
- * today's link and the CEA rate as they stood then (docs/links-26/tooling/frozen-inputs.json). It is a record: nothing in the
- * app recomputes it, so a pay award or an edit to the live roster leaves it as it is. newlink-data.test.mjs pins its data by
- * digest; `node docs/links-26/tooling/newlink-data.mjs --check` still reproduces it byte for byte.
+ * Generated on 8 Dec 2026 (v28.42, commit 4107b7bbd) from the vote's pack, with today's link and the CEA rate as they stood
+ * then. It is a record: nothing in the app recomputes it, so a pay award or an edit to the live roster leaves it as it is.
+ * newlink-data.test.mjs pins its data by digest. What generated it is in git: docs/archive/README.md.
  *
  * The figures and sentences the New CEA Link page (newlink.html) presents: the three shortlisted proposals against today's
  * link, for six ways of working the roster, and where the three differ — the same figures as the pack's
@@ -18,7 +17,7 @@
 /** @typedef {{ text: string, best: boolean }} Cell  one figure; `best`: the best of the three for that person, however small the lead */
 /** @typedef {{ label: string, cells: Cell[] }} Row  cells in COLUMNS order */
 /** @typedef {{ id: string, icon: string, chip: string, who: string, gist: string, rows: Row[] }} Persona */
-/** @typedef {{ design: string|null, label: string, path: string, pages: number }} PackFile  path is under docs/links-26/ */
+/** @typedef {{ design: string|null, label: string, path: string, pages: number }} PackFile  path is under newlink-pack/ */
 /** @typedef {{ design: string, better: string[], worse: string[] }} Differ  what one proposal does better, and worse, than the other two */
 
 /** @template T @param {T} o @returns {T} */
