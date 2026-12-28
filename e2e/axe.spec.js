@@ -86,12 +86,16 @@ async function scan(page, { pageWaivers = [], exclude = [], include = [] } = {})
     // closing overlay (`.visible` without `.open`) never satisfies it, so the wait is bounded and runs on.
     await page.waitForFunction(() => [...document.querySelectorAll('.lb-overlay.visible')]
         .every(o => o.classList.contains('open')), null, { timeout: 3_000 }).catch(() => {});
-    await page.evaluate(() => Promise.race([
-        Promise.all(document.getAnimations()
-            .filter(a => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition)
-            .map(a => a.finished.catch(() => {}))),
-        new Promise(r => setTimeout(r, 3_000)),
-    ]));
+    // …AND ASKED AGAIN UNTIL NONE IS LEFT (28 Dec 2026). A fade turned round part-way is CANCELLED and a new one starts from
+    // where it stood: waited for once, the cancelled one counted as finished, and WebKit in CI measured "Read roster" as
+    // navy words on a ground still 94% navy, on its way back to pale.
+    await page.evaluate(async () => {
+        const until = performance.now() + 3_000;
+        const fading = () => document.getAnimations().filter(a => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition);
+        for (let now = fading(); now.length && performance.now() < until; now = fading()) {
+            await Promise.race([Promise.allSettled(now.map(a => a.finished)), new Promise(r => setTimeout(r, until - performance.now()))]);
+        }
+    });
     let builder = new AxeBuilder({ page }).options({
         runOnly: { type: 'tag', values: WCAG_TAGS },
         rules: { ...Object.fromEntries(ALSO.map(r => [r, { enabled: true }])), ...Object.fromEntries([...GLOBAL_WAIVERS, ...pageWaivers].map(r => [r, { enabled: false }])) },
