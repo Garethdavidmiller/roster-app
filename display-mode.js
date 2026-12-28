@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * display-mode.js — what the app is running in: an installed home-screen app (`isStandalone`) and an iPhone or iPad
- * (`isIOS`). The ONE copy of each platform test.
+ * display-mode.js — what the app is running in: an installed home-screen app (`isStandalone`), an iPhone or iPad
+ * (`isIOS`), a tab it can be installed from (`canInstall`). The ONE copy of each platform test.
  *
  * No imports, nothing at load. Each answer is read at the CALL, never cached: a page can be added to the home screen
  * while open. Neither ever throws; a platform that cannot answer reads as a browser tab, not on iOS.
@@ -38,4 +38,13 @@ export function isIOS() {
         return /iPad|iPhone|iPod/.test(ua)
             || ((nav.platform === 'MacIntel' || /Macintosh/.test(ua)) && nav.maxTouchPoints > 1);
     } catch { return false; }
+}
+
+/**
+ * True where Settings can have an install to offer: a tab on an iPhone, which says the taps, or in a browser that hands
+ * pages its own offer. Elsewhere (Firefox, Safari on a Mac) there is no card to send anybody to.
+ * @returns {boolean}
+ */
+export function canInstall() {
+    try { return !isStandalone() && (isIOS() || 'onbeforeinstallprompt' in win()); } catch { return false; }
 }

@@ -30,7 +30,7 @@ import { sessionReady, reconcileExpiredIdentity } from './session.js';
 import { signOutAndLeave, onReturnToPage, onNewDay } from './page-session.js';
 import { startPage } from './page-start.js';
 import { navGatesFor, rolesFor } from './auth-policy.js';
-import { initCardCollapse, isPlainClick } from './overlay.js';
+import { initCardCollapse, isPlainClick, landOnPlace } from './overlay.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { CARD_TIPS } from './newlink-tips.js';
@@ -117,6 +117,7 @@ function start(member, admitted) {
     const cards = Object.fromEntries(CARDS.map(id => [id, initCardCollapse(`${id}ToggleHeader`, `${id}Body`, `${id}Chevron`)]));
     wireChoices(cards);
     wirePack(wireFilm());
+    landOnPlace();
     markPageReady();
     // The status speaks of TODAY, and iOS keeps an installed app resident for days, so it is drawn again whenever
     // the page comes back, and when the date turns.

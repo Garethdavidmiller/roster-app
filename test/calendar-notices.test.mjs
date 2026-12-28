@@ -265,7 +265,7 @@ describe('the install notice: one ask at a time, in this browser\'s own words', 
         assert.deepEqual([installCalls, page.opened, page.flags], [['yield', 'release'], [], []]);
     });
     test('what the browser can do is asked as it opens, and what the gate saw stands if it stops answering', async () => {
-        for (const [then, says] of [[{ how: 'prompt' }, /Install the app/], [null, /Tap Share, then Add to Home Screen/]]) {
+        for (const [then, says] of [[{ how: 'prompt' }, /Install the app/], [null, /Tap Share .* Tap Add to Home Screen/]]) {
             await open({ answered, on: { how: 'ios' } });
             access.decide(); await drain();
             route = then;

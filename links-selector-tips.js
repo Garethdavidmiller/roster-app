@@ -35,6 +35,7 @@ function selectorTips(now) {
     const ask = preferenceAsk(now);   // '' after its last day
     return {
         title: 'How to read the Links Selector',
+        icon: '🗓️',
         sections: [
             { heading: 'What it is', items: [
                 { icon: '🗓️', html: `The <strong>new CEA link</strong>, ${proposalDisplayName(chosenProposal())}, drawn on dates the way the Calendar draws your roster, so you can see what your months will look like.` },
@@ -44,7 +45,7 @@ function selectorTips(now) {
             ] },
             { heading: 'How to use it', items: [
                 { icon: '1️⃣', html: started ? `Choose the <strong>week</strong> you started on, on ${START_WORDS}, or any other to see it.`
-                    : `Choose the <strong>week</strong> you’d start on, from ${START_WORDS}${startQualifier()}. ${WEEK_WHY} Who starts on which week is decided later, so try a few.${ask && ` ${ask}`}` },
+                    : `Choose the <strong>week</strong> you’d start on, from ${START_WORDS}${startQualifier()}. ${WEEK_WHY}<ul><li>Who starts on which week is decided later, so try a few.</li>${ask && `<li>${ask}</li>`}</ul>` },
                 { icon: '⬇️', html: `Each Sunday you move on to the next week, and after week ${ROTATING_LINES} comes week 1. Swipe, or use the ‹ › arrows beside the month, or tap the month’s name to choose one.` },
                 { icon: '👆', html: 'Select a day to see its shift, its week and what it means. The 🚩 button goes back to the month the link starts.' },
                 { icon: '🔗', html: 'In a browser, the page’s address keeps your choice: a colleague you send it to opens the same week and month. <strong>With mine</strong> shows them their own roster.' },
@@ -52,16 +53,17 @@ function selectorTips(now) {
             { heading: 'What the days show', items: [
                 { icon: '⬜', html: started ? 'Days before the link started show the roster you worked then, where you had one, quietly inside a dashed edge.'
                     : 'Days before the link starts show your roster today, where you have one, quietly inside a dashed edge: you work it until then.' },
-                { icon: '📋', html: `A <strong>cover week</strong> shows as Spare: ${COVER_WEEK_WORDS}` },
-                { icon: '💼', html: SUNDAY_OVERTIME_WORDS },
-                { icon: '🎄', html: 'On Christmas Day and Boxing Day, a day you’d be due at work is annual leave that doesn’t come off the&nbsp;allowance.' },
+                { icon: '📋', kind: 'spare', html: `A <strong>cover week</strong> shows as Spare: ${COVER_WEEK_WORDS}` },
+                { icon: '💼', kind: 'rdw', html: SUNDAY_OVERTIME_WORDS },
+                { icon: '🎄', kind: 'al', html: 'On Christmas Day and Boxing Day, a day you’d be due at work is annual leave that doesn’t come off the&nbsp;allowance.' },
                 { icon: '🚫', html: 'No leave, absence or changed shift is shown: only the link itself.' },
             ] },
             { heading: 'The totals', items: [
-                { icon: '🔢', html: 'Under each month, and each year, is what it adds up to: <strong>earlies, lates, rest days and full weekends off</strong>, then nights, spare days, Sunday shifts and Christmas leave where there are any. In With mine they are rows at the bottom, one number for each column.' },
+                { icon: '🔢', html: 'Under each month, and each year, is what it adds up to: <strong>earlies, lates, rest days and full weekends off</strong>, then nights, spare days, Sunday shifts and Christmas leave where there are any.' },
+                { icon: '👤', html: 'In <strong>With mine</strong> they are rows at the bottom, one number for each column.' },
                 { icon: '🛋️', html: 'A <strong>full weekend off</strong> is a Saturday and the Sunday after it, both rest days.' },
-                { icon: '💼', html: 'Sunday shifts are counted on their own, because they are overtime, not among the earlies and lates.' },
-                { icon: '📋', html: 'Every day of a cover week counts as a spare day, though only four of them become shifts, set nearer the time.' },
+                { icon: '💼', kind: 'rdw', html: 'Sunday shifts are counted on their own, because they are overtime, not among the earlies and lates.' },
+                { icon: '📋', kind: 'spare', html: 'Every day of a cover week counts as a spare day, though only four of them become shifts, set nearer the time.' },
                 { icon: '🔍', html: 'They count only the week you chose to start on, and only the days from the start of the link, so try a few weeks.' },
             ] },
             { heading: 'Other ways to see it', items: [

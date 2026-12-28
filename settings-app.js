@@ -14,7 +14,7 @@ import { initNotificationsCard } from './notif-card.js';
 import { getSession, sessionReady, reconcileExpiredIdentity } from './session.js';
 import { navGatesFor } from './auth-policy.js';
 import { startPage } from './page-start.js';
-import { initCardCollapse, confirmDialog } from './overlay.js';
+import { initCardCollapse, confirmDialog, landOnPlace } from './overlay.js';
 import { goToCard } from './card-collapse.js';
 import { refusePrintKey } from './print-notice.js';
 import { summarise, shouldOpen } from './settings-status.js';
@@ -195,6 +195,7 @@ export function init() {
         // The drawer holds Sign out, so it comes BEFORE the cards, whatever a card does.
         wireNavPanel();
         initApp();
+        landOnPlace();   // a card the menu's search named
         // Usable from here: the cards are wired. The sign-in timing ends here too (perf-reporter.js).
         markPageReady();
     }

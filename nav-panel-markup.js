@@ -12,8 +12,8 @@
  *     nav-guide-fold.js silently stops wiring;
  *   · no comment goes inside the template: it is a string, so every page would download it and add it to the drawer;
  *   · "Latest", not "Today" (a weekly circular and a monthly newsletter) nor "Information" (every row is);
- *   · Reference folds TWO siblings, the search zone and the guide list, so its `aria-controls` names both;
- *   · its count is worked out, never typed, and shows only while folded (shared-nav.css): closed, "Reference ▾" alone
+ *   · the search box is the drawer's FIRST thing (28 Dec 2026): it searches the whole app, not the guides alone;
+ *   · Reference's count is worked out, never typed, and shows only while folded (shared-nav.css): closed, "Reference ▾" alone
  *     reads as a section that failed to draw. The + 2 are the glossary and App Notices.
  */
 
@@ -120,6 +120,13 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
                         aria-label="Close navigation menu">✕</button>
             </div>
             <div class="nav-panel-body">
+                <div id="navGuideSearchZone" class="nav-gs" role="search">
+                    <div class="nav-gs-box"><input id="navGuideSearchInput" class="picker-search-input" type="search"
+                           enterkeyhint="search" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none"
+                           placeholder="Search the app…" aria-label="Search the app and its guides"></div>
+                    <div class="nav-gs-status" id="navGuideSearchStatus" role="status"></div>
+                    <div id="navGuideSearchResults" class="nav-gs-results" hidden></div>
+                </div>
                 <ul class="nav-panel-pills" role="list" aria-label="Pages">${pills}</ul>
                 <div class="nav-panel-section">
                     <p class="nav-panel-section-heading" id="navLatestHeading">Latest</p>
@@ -131,18 +138,11 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
                 </div>
                 <div class="nav-panel-section">
                     <button type="button" class="nav-panel-guides-toggle" id="navGuidesToggle"
-                            aria-expanded="true" aria-controls="navGuideSearchZone navGuidesList">
+                            aria-expanded="true" aria-controls="navGuidesList">
                         <span class="nav-panel-guides-heading" id="navGuidesHeading">Reference</span>
                         <span class="nav-panel-guides-count" aria-hidden="true">${NAV_GUIDES.length + 2}</span>
                         <span class="disclosure-arrow" aria-hidden="true">▾</span>
                     </button>
-                    <div id="navGuideSearchZone">
-                        <div class="nav-gs-box"><input id="navGuideSearchInput" class="picker-search-input" type="search"
-                               enterkeyhint="search" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none"
-                               placeholder="Search the guides…" aria-label="Search all the guides"></div>
-                        <div class="nav-gs-status" id="navGuideSearchStatus" role="status"></div>
-                        <ul class="nav-panel-links nav-panel-guides-list" id="navGuideSearchResults" role="list" aria-label="Matches" hidden></ul>
-                    </div>
                     <ul class="nav-panel-links nav-panel-guides-list" id="navGuidesList" role="list" aria-labelledby="navGuidesHeading">
                         ${guideLinks}
                     </ul>
@@ -163,7 +163,7 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
             <div class="lb-content" id="navNoticesContent">
                 <button type="button" id="navNoticesClose" class="lb-close" aria-label="Close">✕</button>
                 <div class="nav-info-title" role="heading" aria-level="2"><span class="sp-ptile" aria-hidden="true">📣</span> App Notices</div>
-                <p class="nav-notices-intro" id="navNoticesIntro">The notices this app has shown on this phone or computer, newest first. Each stays for up to six&nbsp;months.</p>
+                <p class="nav-notices-intro" id="navNoticesIntro">Kept on this device for up to six&nbsp;months</p>
                 <div id="navNoticesList" class="nav-notices-list" tabindex="0" role="group" aria-label="Notices shown on this device"></div>
                 <div id="navNoticesEmpty" class="nav-notices-empty" hidden>Nothing here yet. When the app shows you a notice on this phone or computer, it stays here for up to six&nbsp;months.</div>
             </div>

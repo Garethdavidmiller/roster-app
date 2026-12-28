@@ -211,6 +211,7 @@
   <link rel="modulepreload" href="./storage-utils.js">
   <link rel="modulepreload" href="./sw-register.js">
   <link rel="modulepreload" href="./tips-lightbox.js">
+  <link rel="modulepreload" href="./tips-render.js">
   <link rel="modulepreload" href="./two-tap.js">
   <link rel="modulepreload" href="./unsaved-work.js">
   <link rel="modulepreload" href="./upload-commit.js">
@@ -1345,14 +1346,13 @@
     </div>
     <div class="lightbox-privacy">Pay data is saved in this browser on this device — the app never sends it to a server.</div>
     <!-- Print, then the link rows, then Report a bug: the order every About panel keeps. -->
-    <div class="lightbox-print-wrap">
-      <!-- Not "Print this page": the print stylesheet builds a sheet of its own (the result, the hours, the settings used)
-           and drops everything else. -->
-      <button type="button" id="lightboxPrintBtn" class="lightbox-print-btn"><span aria-hidden="true">🖨️</span> Print pay estimate</button>
-      <span id="lightboxPrintHint" class="lightbox-print-hint">Prints the estimate, hours entered and settings used</span>
+    <div class="travel-lb-list lightbox-rows">
+        <!-- Not "Print this page": the print stylesheet builds a sheet of its own (the result, the hours, the settings used)
+             and drops everything else. -->
+        <button type="button" id="lightboxPrintBtn" class="travel-link lightbox-print-btn"><span class="sp-ptile" aria-hidden="true">🖨️</span><span class="travel-text"><span id="lightboxPrintName" class="travel-name">Print pay estimate</span> <span id="lightboxPrintHint" class="travel-sub">Prints the estimate, hours entered and settings used</span></span></button>
+        <a href="./paycalc-guide.html" class="travel-link lightbox-bug-link"><span class="sp-ptile" aria-hidden="true" data-page="pay">💷</span><span class="travel-name">Pay Calculator Guide</span><span class="travel-out" aria-hidden="true">›</span></a>
+        <a href="#" class="travel-link lightbox-bug-link" id="bugReportLink"><span class="sp-ptile" aria-hidden="true">🐛</span><span class="travel-name">Report a bug</span></a>
     </div>
-    <a href="./paycalc-guide.html" class="lightbox-bug-link"><span aria-hidden="true">💷</span> Pay Calculator Guide</a>
-    <a id="bugReportLink" class="lightbox-bug-link" href="#"><span aria-hidden="true">🐛</span> Report a bug</a>
   </div>
 </div>
 

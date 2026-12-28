@@ -152,7 +152,7 @@ test('the limit keeps the BEST results, not the first ones in the index', () => 
     assert.deepEqual(r.slice(1).map(x => x.id), ['b0', 'b1', 'b2', 'b3'], 'ties keep index order');
 });
 
-// A result row already leads with its GUIDE's emoji (nav-guide-search.js), so a heading's own read twice:
+// A result stands under its GUIDE's emoji and name (nav-search.js), so a heading's own read twice:
 // "🇪🇺 📋 Can International Rail book it?" (28 Nov 2026). Run over the REAL index, so every leading emoji the
 // guides ship — a flag, a pictograph with its variation selector — is covered, not only the fixture's.
 test('a result title leaves out its heading\'s leading emoji — the row leads with the guide\'s', async () => {
@@ -183,15 +183,4 @@ test('a claim-level state passes through as `claim`, and the evidence is untouch
     assert.deepEqual(searchGuideIndex(idx, 'gold')[0].claim, [], 'a unit with no `c` (an older index, a card marker) has none');
     r.claim.push('tampered');
     assert.deepEqual(idx[0].c, ['conflict'], 'a result cannot reach back into the index');
-});
-
-// THE COUNT IS THE WHOLE COUNT (guides check, 16 Dec 2026). The drawer draws eight rows, and said "8 matches" for any query
-// with more — read out through the live region as the whole answer.
-test('the drawer\'s count says how many of how many when the rows are capped', async () => {
-    const { searchStatusText } = await import('../nav-guide-search.js');
-    assert.equal(searchStatusText(0, 0), 'No matches in the guides — try a different word');
-    assert.equal(searchStatusText(1, 1), '1 match');
-    assert.equal(searchStatusText(3, 3), '3 matches');
-    assert.equal(searchStatusText(8, 23), '8 of 23 matches');
-    assert.equal(searchStatusText(8, 8), '8 matches');
 });

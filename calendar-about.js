@@ -37,7 +37,7 @@ export function initCalendarAbout({ isTeamViewMode, sessionName, accessType, isF
     const calendarTips  = document.getElementById('calendarTips');
     const teamViewTips  = document.getElementById('teamViewTips');
     const teamViewBadge = document.getElementById('teamViewBadge');
-    const printBtn      = document.getElementById('lightboxPrintBtn');
+    const printName     = document.getElementById('lightboxPrintName');
     const printHint     = document.getElementById('lightboxPrintHint');
 
     const about = initAboutLightbox({
@@ -50,8 +50,7 @@ export function initCalendarAbout({ isTeamViewMode, sessionName, accessType, isF
             if (calendarTips)  calendarTips.hidden  = inTeam;
             if (teamViewTips)  teamViewTips.hidden  = !inTeam;
             if (teamViewBadge) teamViewBadge.hidden = !inTeam;
-            // innerHTML, not textContent: the emoji must keep its aria-hidden span, or a screen reader says "printer".
-            if (printBtn)  printBtn.innerHTML    = '<span aria-hidden="true">🖨️</span> ' + (inTeam ? 'Print this week’s roster' : 'Print this calendar');
+            if (printName) printName.textContent = inTeam ? 'Print this week’s roster' : 'Print this calendar';
             if (printHint) printHint.textContent = inTeam ? 'Prints in A4 landscape — select landscape in your print settings if needed' : 'Prints the month on screen';
         },
         // The paper follows the open VIEW (`applyTeamPrintPage`), so Ctrl+P and AirPrint print the same as this button.

@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — what the app cannot do today, and why
 
-*Last updated: December 2026 — v31.50 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.60 · Updated every 0.10 version*
 
 These are known, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -112,7 +112,7 @@ background content (used today only on in-page regions, never behind a dialog).
 
 The ‹ › arrows above the iPhone keyboard move focus between text fields with no key event, so a Tab trap never sees them. Every
 `createLightbox` dialog pulls such focus back (`_guardFocus`, `overlay-focus.js`); the drawer, its two lightboxes and the Huddle viewer
-have their own traps and no guard, so the arrows can leave *Search the guides* for a field behind it. **Not built yet.** Device check:
+have their own traps and no guard, so the arrows can leave *Search the app* for a field behind it. **Not built yet.** Device check:
 `PHONE_RELEASE_CHECKLIST.md` → iPhone B.
 
 ### On an iPhone, reloading a guide opened at a heading goes back to that heading

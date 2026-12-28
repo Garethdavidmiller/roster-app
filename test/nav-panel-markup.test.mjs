@@ -166,10 +166,18 @@ test('Reference: every guide with its line, counted for when it is folded — th
         'the Glossary row names the panel it opens, so a reader knows where they have arrived');
     assert.ok(rows.at(-1).querySelector('.nav-panel-link--notices'), 'App Notices is not the last row');
     assert.equal($('#navGuidesToggle').getAttribute('aria-expanded'), 'true', 'Reference starts folded away');
-    // The fold names BOTH things it folds, and each is on the page under that id (nav-guide-fold.js hides the two).
-    const folds = String($('#navGuidesToggle').getAttribute('aria-controls')).split(' ');
-    assert.deepEqual(folds, ['navGuideSearchZone', 'navGuidesList']);
-    assert.deepEqual(folds.map(id => !!doc.getElementById(id)), [true, true], 'the toggle says it controls something that is not there');
+    assert.equal($('#navGuidesToggle').getAttribute('aria-controls'), 'navGuidesList');
+});
+
+test('the search is the first thing under the menu\'s head, for everybody, and is not in the Reference it once folded with', () => {
+    for (const who of ['Q. Examplar', null]) {
+        injectNavPanel('calendar', who, signOut, ALL_GATES);
+        const zone = $('#navGuideSearchZone');
+        assert.equal($('.nav-panel-body').firstElementChild, zone, `${who ?? 'signed out'}: something stands above the search`);
+        assert.equal(zone.getAttribute('role'), 'search');
+        assert.equal(zone.closest('.nav-panel-section'), null);
+        assert.equal($('#navGuideSearchInput').getAttribute('aria-label'), 'Search the app and its guides');
+    }
 });
 
 test('a member\'s footer: their name and initials badge on its colour, the bell where push works, and Sign out', () => {

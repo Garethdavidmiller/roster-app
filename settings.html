@@ -154,6 +154,7 @@
   <link rel="modulepreload" href="./storage-utils.js">
   <link rel="modulepreload" href="./sw-register.js">
   <link rel="modulepreload" href="./tips-lightbox.js">
+  <link rel="modulepreload" href="./tips-render.js">
   <link rel="modulepreload" href="./two-tap.js">
   <link rel="modulepreload" href="./typed-since.js">
   <link rel="modulepreload" href="./unsaved-work.js">
@@ -190,8 +191,10 @@
             <div id="lightboxUpdateStatus" class="lightbox-status"></div>
             <div class="lightbox-badge"><span class="badge-glyph" aria-hidden="true">⚙️</span> Settings</div>
         </div>
-        <a href="./" class="lightbox-bug-link"><span aria-hidden="true">📅</span> Calendar</a>
-        <a id="bugReportLink" class="lightbox-bug-link" href="#"><span aria-hidden="true">🐛</span> Report a bug</a>
+        <div class="travel-lb-list lightbox-rows">
+            <a href="./" class="travel-link lightbox-bug-link"><span class="sp-ptile" aria-hidden="true" data-page="calendar">📅</span><span class="travel-name">Calendar</span><span class="travel-out" aria-hidden="true">›</span></a>
+            <a href="#" class="travel-link lightbox-bug-link" id="bugReportLink"><span class="sp-ptile" aria-hidden="true">🐛</span><span class="travel-name">Report a bug</span></a>
+        </div>
     </div>
 </div>
 
@@ -386,7 +389,7 @@
                  the browser or the position. -->
             <!-- WHAT THE INSTALL COSTS ON AN iPHONE: its own storage, so one sign-in there, and pay figures left behind. The first step
                  carries them across, and shows only where this device holds some (settings-install-card.js). -->
-            <ol class="install-steps" id="installSteps" hidden>
+            <ol class="step-list" id="installSteps" hidden>
                 <li id="installStepPay" hidden>Copy your Pay Calculator figures first, with 💾&nbsp;<strong>Move Your Pay Data</strong> on the Pay page — the Home Screen app starts without them.</li>
                 <li>Opened this from an email or a chat? Open it in <strong>Safari</strong> first — those apps cannot add it.</li>
                 <li>Tap <strong>Share</strong> (a square with an arrow pointing up) — on iOS 26 or later it is under <strong>•••</strong>.</li>

@@ -958,10 +958,11 @@ test('the nav drawer shows NO footer while the Calendar is locked', async ({ pag
     await expect(page.locator('#navNotifBell')).toHaveCount(0);
 });
 
-// ONE TAB NEVER LEAVES THE DRAWER FROM ITS SEARCH BOX (18 Nov 2026). The drawer's Tab trap counted links and buttons
-// and not the guide search box, so here — a drawer with no footer — a search that matched nothing made the box the
-// last stop Tab could reach, and one Tab from it walked out of the drawer onto the locked page behind.
-test('locked: with the guide search matching nothing, Tab from its box stays in the drawer', async ({ page }) => {
+// ONE TAB NEVER LEAVES THE DRAWER (18 Nov 2026). The drawer's Tab trap counted links and buttons and not the search box,
+// so here — a drawer with no footer — a search that matched nothing made the box the last stop Tab could reach, and one
+// Tab from it walked out of the drawer onto the locked page behind. Nothing found offers words to try today, so from the
+// box Tab goes to them, and round the whole menu it comes back.
+test('locked: with the search matching nothing, Tab from its box stays in the drawer', async ({ page }) => {
     await drawerAsDialog(page);   // the Tab trap is the drawer's, a dialog's; a computer's rail traps nothing
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock')).toBeVisible();
@@ -971,12 +972,13 @@ test('locked: with the guide search matching nothing, Tab from its box stays in 
     const input = page.locator('#navGuideSearchInput');
     await input.click();                                         // the first focus loads the search
     await input.fill('zzzqxv');
-    await expect(page.locator('#navGuideSearchStatus')).toHaveText('No matches in the guides — try a different word');
+    await expect(page.locator('#navGuideSearchStatus')).toHaveText('Nothing found for zzzqxv. Try one of the words below, or a page in the menu.');
     await input.press('Tab');
-    expect(await page.evaluate(() => !!document.getElementById('navPanel')?.contains(document.activeElement)),
-        'one Tab from the box left the drawer').toBe(true);
+    await expect(page.locator('.nav-gs-try').first(), 'Tab from the box did not reach the words to try').toBeFocused();
     await page.keyboard.press('Shift+Tab');
-    await expect(input, 'and Shift+Tab comes back round to it').toBeFocused();
+    await expect(input, 'and Shift+Tab comes back to it').toBeFocused();
+    const inside = () => page.evaluate(() => !!document.getElementById('navPanel')?.contains(document.activeElement));
+    for (let i = 0; i < 30; i++) { await page.keyboard.press('Tab'); expect(await inside(), `Tab ${i + 1} left the drawer`).toBe(true); }
 });
 
 // A SESSION WHOSE ACCOUNT HAS GONE GETS NO BELL (v25.06, whole-app review). The footer is there (the

@@ -30,7 +30,7 @@ mock.module(R + 'firebase-client.js', { namedExports: {
     auth: {}, onAuthStateChanged: (/** @type {any} */ _auth, /** @type {(u: any) => void} */ cb) => { authListeners.add(cb); return () => { authListeners.delete(cb); }; } } });
 mock.module(R + 'notif.js', { namedExports: { notifSupported: () => true, peekNotifState: () => peek(),
     enableNotifications: (/** @type {any} */ o) => enable(o), disableNotifications: () => disable(), releaseDevicePush: async () => {}, onPagesMirror: () => mirror } });
-mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {}, pushEntry() {}, suppressNextPop() {}, pinCloseButton() {},
+mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {}, pushEntry() {}, suppressNextPop() {}, pinCloseButton() {}, openPlaceHere() {},
     registerPopInterceptor() {}, whenHistorySettled: (fn) => fn(), watchScrollFade: () => () => {}, closeOnBackdropTap() {}, arriving() {}, isPlainClick: () => true, confirmDialog: async () => true } });
 installMemoryStorage();   // the real ls.js, over empty memory storage
 mock.module(R + 'usage-reporter.js', { namedExports: { recordUsage() {}, recordOpen() {} } });

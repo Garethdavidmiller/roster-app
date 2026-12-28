@@ -191,6 +191,7 @@
     <link rel="modulepreload" href="./sw-register.js">
     <link rel="modulepreload" href="./team-overlap.js">
     <link rel="modulepreload" href="./tips-lightbox.js">
+    <link rel="modulepreload" href="./tips-render.js">
     <link rel="modulepreload" href="./travel-sheet.js">
     <link rel="modulepreload" href="./unsaved-work.js">
     <link rel="modulepreload" href="./upload-commit.js">
@@ -253,12 +254,11 @@
                 <!-- Team View's tips are its ? panel's alone (calendar-tips.js). -->
                 <div class="lightbox-tip"><span>Select <strong>?</strong> beside the grade tabs for Team Week View’s tips and colour key</span></div>
             </div>
-            <div class="lightbox-print-wrap">
-                <button type="button" id="lightboxPrintBtn" class="lightbox-print-btn"><span aria-hidden="true">🖨️</span> Print this calendar</button>
-                <span id="lightboxPrintHint" class="lightbox-print-hint">Prints the month on screen</span>
+            <div class="travel-lb-list lightbox-rows">
+                <button type="button" id="lightboxPrintBtn" class="travel-link lightbox-print-btn"><span class="sp-ptile" aria-hidden="true">🖨️</span><span class="travel-text"><span id="lightboxPrintName" class="travel-name">Print this calendar</span> <span id="lightboxPrintHint" class="travel-sub">Prints the month on screen</span></span></button>
+                <a href="./staff-guide.html" class="travel-link lightbox-bug-link"><span class="sp-ptile" aria-hidden="true" data-page="doc">📘</span><span class="travel-name">Staff &amp; Admin Guide</span><span class="travel-out" aria-hidden="true">›</span></a>
+                <a href="#" class="travel-link lightbox-bug-link" id="bugReportLink"><span class="sp-ptile" aria-hidden="true">🐛</span><span class="travel-name">Report a bug</span></a>
             </div>
-            <a href="./staff-guide.html" class="lightbox-bug-link"><span aria-hidden="true">📘</span> Staff &amp; Admin Guide</a>
-            <a id="bugReportLink" class="lightbox-bug-link" href="#"><span aria-hidden="true">🐛</span> Report a bug</a>
         </div>
     </div>
 
@@ -554,7 +554,7 @@
     <!-- THE BAR along the foot: the Calendar's five actions, each of which OPENS something (owner). The way back to today is
          not one of them: it is the 📍 line in the heading. Every button's aria-label is its name, so the icons change
          nothing spoken. On a computer it is a dock below the month (shared-cards.css → THE DOCK KEEPS ITS PLACE). -->
-    <nav class="sp-bar" aria-label="Calendar actions"><button type="button" id="teamViewBtn" class="team-btn"  aria-label="Switch to Team Week View"><span class="btn-ico" aria-hidden="true">👥</span> Team</button><button type="button" id="alBtn" class="al-btn" aria-label="AL — view annual leave balance"><span class="btn-ico" aria-hidden="true">🏖️</span> AL</button><button type="button" id="travelBtn" class="travel-btn" aria-haspopup="dialog" aria-label="Travel — live trains and the Tube, on other websites"><span class="btn-ico" aria-hidden="true">🚆</span> Travel</button><button type="button" id="adminBtn" class="admin-btn" aria-label="Go to Admin"><span class="btn-ico" aria-hidden="true">📝</span> Admin</button><button type="button" id="payBtn" class="pay-btn" aria-label="Pay Calculator"><span class="btn-ico" aria-hidden="true">💷</span> Pay</button></nav>
+    <nav class="sp-bar" aria-label="Calendar actions"><button type="button" id="teamViewBtn" class="team-btn" data-place="team" aria-label="Switch to Team Week View"><span class="btn-ico" aria-hidden="true">👥</span> Team</button><button type="button" id="alBtn" class="al-btn" data-place="leave" aria-label="AL — view annual leave balance"><span class="btn-ico" aria-hidden="true">🏖️</span> AL</button><button type="button" id="travelBtn" class="travel-btn" aria-haspopup="dialog" aria-label="Travel — live trains and the Tube, on other websites"><span class="btn-ico" aria-hidden="true">🚆</span> Travel</button><button type="button" id="adminBtn" class="admin-btn" aria-label="Go to Admin"><span class="btn-ico" aria-hidden="true">📝</span> Admin</button><button type="button" id="payBtn" class="pay-btn" aria-label="Pay Calculator"><span class="btn-ico" aria-hidden="true">💷</span> Pay</button></nav>
 
     <script type="module" src="./calendar-app.js"></script>
 

@@ -1,13 +1,10 @@
 // @lane unit
 /**
- * nav-guide-fold.test.mjs — the drawer's guide list follows the Reference fold, query or none.
+ * nav-guide-fold.test.mjs — the drawer's guide list follows the Reference fold, and the search box is never left dead.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/nav-guide-fold.test.mjs   (part of `npm run test:unit`)
  *
- * Reference folded while a search was showing, then the drawer closed and reopened: the reopen clears
- * the query, and `render()` un-hid the full guide list beneath a heading still marked folded — every
- * guide visible and reachable by Tab under a collapsed arrow (review, 21 Nov 2026). It drives the REAL
- * `initNavPanel` and `initGuideSearch` on a small fake DOM whose `hidden` and `class` setters fire the
- * MutationObservers the two modules rely on.
+ * It drives the REAL `initNavPanel` on a small fake DOM whose `hidden` and `class` setters fire the MutationObservers
+ * the modules rely on.
  */
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,7 +21,7 @@ mock.module(R + 'firebase-client.js', { namedExports: {
 mock.module(R + 'notif.js', { namedExports: { notifSupported: () => false, peekNotifState: async () => 'off-default',
     enableNotifications: async () => 'on', disableNotifications: async () => 'off-default', releaseDevicePush: async () => {}, onPagesMirror: () => false } });
 mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {}, pushEntry() {}, suppressNextPop() {}, pinCloseButton() {},
-    registerPopInterceptor() {}, whenHistorySettled: (fn) => fn(), watchScrollFade: () => () => {}, closeOnBackdropTap() {}, arriving() {}, isPlainClick: () => true, confirmDialog: async () => true } });
+    registerPopInterceptor() {}, whenHistorySettled: (fn) => fn(), watchScrollFade: () => () => {}, closeOnBackdropTap() {}, arriving() {}, openPlaceHere() {}, hasPlace: () => true, isPlainClick: () => true, confirmDialog: async () => true } });
 installMemoryStorage();   // the real ls.js, over empty memory storage
 mock.module(R + 'usage-reporter.js', { namedExports: { recordUsage() {}, recordOpen() {} } });
 
@@ -57,38 +54,23 @@ globalThis.location = location;
 globalThis.history = { pushState() {}, back() {}, state: null };
 
 const { initNavPanel } = await import(R + 'nav-panel.js');
-const { initGuideSearch } = await import(R + 'nav-guide-search.js');
-const { wireGuideFold } = await import(R + 'nav-guide-fold.js');
+const { wireSearchBox } = await import(R + 'nav-guide-fold.js');
 
-test('fold Reference with a query, close and reopen the drawer', () => {
+test('the Reference fold hides its list, says so, and brings it back — a search in between leaves it alone', () => {
     initNavPanel({ currentPage: 'admin', memberName: 'A. Test', onSignOut() {} });
     const toggle = document.getElementById('navGuidesToggle');
     toggle.setAttribute('aria-expanded', 'true');      // as injectNavPanel renders it
-    const input = document.getElementById('navGuideSearchInput');
     const list = document.getElementById('navGuidesList');
-    const panel = document.getElementById('navPanel');
-    initGuideSearch({ guides: [{ icon: 'x', label: 'Railcard Guide', url: './railcard-guide.html', openId: 'guide-railcard' }] });
-    document.getElementById('navMenuBtn').on.click();   // open (class change → observer records wasOpen)
-    input.value = 'railcard'; input.on.input();
-    assert.equal(list.hidden, true, 'results replace the static list');
-    toggle.on.click();                                   // fold Reference
-    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
-    assert.equal(list.hidden, true, 'folded: list hidden');
-    document.getElementById('navPanelClose').on.click(); // close
-    document.getElementById('navMenuBtn').on.click();   // reopen → the observer clears the query
-    assert.equal(toggle.getAttribute('aria-expanded'), 'false', 'premise: still folded after the reopen');
-    assert.equal(list.hidden, true, 'the static list stays hidden under a folded Reference heading');
-    // CONTROL: unfolding shows it again — the fix follows the fold, it does not pin the list shut.
     toggle.on.click();
-    assert.equal(list.hidden, false, 'unfolded: the list is back');
-    // The heading SAYS it is open again, and folding with NO query hides the list too (test audit, 22 Dec 2026):
-    // every fold above had a query behind it, so a fold that hid the list only while searching passed, and so
-    // did a heading left saying "collapsed" over a list on screen.
-    assert.equal(toggle.getAttribute('aria-expanded'), 'true', 'unfolded, and the heading still says collapsed');
-    assert.equal(document.getElementById('navGuideSearchResults').dataset.gsActive === '1', false, 'premise: no search is showing now');
+    assert.deepEqual([toggle.getAttribute('aria-expanded'), list.hidden], ['false', true], 'folded: the list is still on screen, or the heading says it is open');
+    // Folded, the menu closed and opened again: still folded. The search once un-hid the whole list beneath a folded
+    // heading as it cleared itself (review, 21 Nov 2026); it no longer touches the list at all.
+    document.getElementById('navMenuBtn').on.click();
+    document.getElementById('navPanelClose').on.click();
+    document.getElementById('navMenuBtn').on.click();
+    assert.deepEqual([toggle.getAttribute('aria-expanded'), list.hidden], ['false', true], 'the list came back under a folded heading');
     toggle.on.click();
-    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
-    assert.equal(list.hidden, true, 'folded with no query: the list is still on screen');
+    assert.deepEqual([toggle.getAttribute('aria-expanded'), list.hidden], ['true', false], 'unfolded, and the heading still says collapsed, or the list is gone');
 });
 
 // Its first try failed on a page with no signal, and the box then stayed dead until the page was reloaded (whole-app audit, 22 Dec 2026).
@@ -101,7 +83,7 @@ test('the search module, when it could not load, is asked for again on the next 
         if (id === 'navGuideSearchResults') { asked += 1; if (!signal) throw new Error('no signal'); }
         return real(id);
     };
-    wireGuideFold();
+    wireSearchBox({ gates: { isAdmin: false, canOpenNewlink: true, canOpenSelector: true, isNotOtherStaff: true }, currentPage: 'admin', openHere() {} });
     const visit = async () => { asked = 0; real('navGuideSearchInput').on.focus(); for (let i = 0; i < 60 && !asked; i++) await new Promise(r => setTimeout(r, 5)); return asked > 0; };
     assert.equal(await visit(), true, 'premise: the first visit asks for the search');
     assert.match(real('navGuideSearchStatus').textContent, /unavailable/, 'a search that could not start said nothing');

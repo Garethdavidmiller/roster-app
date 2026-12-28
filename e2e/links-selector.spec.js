@@ -958,7 +958,7 @@ test.describe('links selector', () => {
             await expect(page.locator('#selectorPrintChoice')).not.toContainText('yet');
         }
         await page.locator('#selectorNoteBox .btn-card-tips').click();
-        await expect(page.locator('#tipsLightbox')).toContainText('The new link has started.');
+        await expect(page.locator('#tipsLightbox')).toContainText('The new link has started');
         await expect(page.locator('#tipsLightbox')).not.toContainText(/roster yet|decided later|until the new link starts/);
     });
 
@@ -1079,7 +1079,7 @@ test.describe('links selector — the first visit', () => {
         const panel = page.locator('#tipsLightbox');
         await expect(panel).toBeVisible();
         await expect(page.locator('#tipsLbTitle')).toHaveText('How to read the Links Selector');
-        await expect(panel).toContainText('Not on your roster yet.');
+        await expect(panel).toContainText('Not on your roster yet');
         await expect(panel).toContainText(`Sunday 17 January 2027${startQualifier()}`);
         expect(await page.evaluate((key) => localStorage.getItem(key), WELCOME_KEY)).toBe('1');
         await page.locator('#tipsLightboxClose').click();

@@ -163,6 +163,7 @@
   <link rel="modulepreload" href="./sw-register.js">
   <link rel="modulepreload" href="./team-overlap.js">
   <link rel="modulepreload" href="./tips-lightbox.js">
+  <link rel="modulepreload" href="./tips-render.js">
   <link rel="modulepreload" href="./two-tap.js">
   <link rel="modulepreload" href="./unsaved-work.js">
   <link rel="modulepreload" href="./upload-commit.js">
@@ -213,11 +214,13 @@
             <div class="lightbox-tip keyboard-only"><span>Go to today’s month (before the link starts, its first month)</span><span class="lightbox-tip-key">T</span></div>
             <div class="lightbox-tip keyboard-only"><span>Print</span><span class="lightbox-tip-key">P</span></div>
         </div>
-        <a href="./" class="lightbox-bug-link"><span aria-hidden="true">📅</span> Calendar</a>
-        <!-- The new link in words and figures: the page this one puts on dates.
-             Everybody this page admits may open it (auth-policy.js: the two pages share one audience). -->
-        <a href="./newlink.html" class="lightbox-bug-link" id="selectorNewlinkLink"><span aria-hidden="true">🔁</span> <span id="selectorNewlinkWords">Read about the new link on New CEA Link</span></a>
-        <a id="bugReportLink" class="lightbox-bug-link" href="#"><span aria-hidden="true">🐛</span> Report a bug</a>
+        <div class="travel-lb-list lightbox-rows">
+            <a href="./" class="travel-link lightbox-bug-link"><span class="sp-ptile" aria-hidden="true" data-page="calendar">📅</span><span class="travel-name">Calendar</span><span class="travel-out" aria-hidden="true">›</span></a>
+            <!-- The new link in words and figures: the page this one puts on dates.
+                 Everybody this page admits may open it (auth-policy.js: the two pages share one audience). -->
+            <a href="./newlink.html" class="travel-link lightbox-bug-link" id="selectorNewlinkLink"><span class="sp-ptile" aria-hidden="true" data-page="newlink">🔁</span><span class="travel-name" id="selectorNewlinkWords">Read about the new link on New CEA Link</span><span class="travel-out" aria-hidden="true">›</span></a>
+            <a href="#" class="travel-link lightbox-bug-link" id="bugReportLink"><span class="sp-ptile" aria-hidden="true">🐛</span><span class="travel-name">Report a bug</span></a>
+        </div>
     </div>
 </div>
 

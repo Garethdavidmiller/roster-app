@@ -18,14 +18,15 @@ const RE_READ_WITHIN_MIN = (2 * STALE_MONTH_MS) / 60_000;
 export const CARD_TIPS = {
     'team-week': {
         title: 'Team Week View',
+        icon: '👥',
         sections: [
             {
                 heading: 'Moving around',
                 items: [
-                    { icon: '↔️', html: 'If the week is wider than your screen, swipe or scroll the table sideways to see all 7 days' },
-                    { icon: '📅', html: 'Select the <strong>arrows</strong> either side of the dates to move a week at a time, or the <strong>dates</strong> themselves to choose a week' },
-                    { icon: '👥', html: 'Select <strong>CEA</strong>, <strong>CES</strong> or <strong>Dispatcher</strong> to switch grade (CEA: Customer Experience Ambassador · CES: Customer Experience Supervisor)' },
-                    { icon: '📍', html: 'On another week, select <strong>📍 Back to this week</strong> under the dates to return' },
+                    { icon: '↔️', html: 'If the week is wider than your screen, swipe or scroll the table sideways to see all 7 days.' },
+                    { icon: '📅', html: 'Select the <strong>arrows</strong> either side of the dates to move a week at a time, or the <strong>dates</strong> themselves to choose a week.' },
+                    { icon: '👥', html: 'Select <strong>CEA</strong>, <strong>CES</strong> or <strong>Dispatcher</strong> to switch grade (CEA: Customer Experience Ambassador · CES: Customer Experience Supervisor).' },
+                    { icon: '📍', html: 'On another week, select <strong>📍 Back to this week</strong> under the dates to return.' },
                 ],
             },
             {
@@ -34,7 +35,7 @@ export const CARD_TIPS = {
                     // The panel offers it for a colleague's day too, so it is "the shift", not "yours". The dates
                     // are `onWithOffered`'s and the four forms `togetherWords`'s; calendar-team-onwith.test.mjs
                     // holds this line to them (owner decision).
-                    { icon: '👥', html: '<strong>Who’s on with me</strong> (from a day’s panel, today to three weeks ahead, and Boxing Day) lists, by grade, colleagues whose shifts overlap the shift. <strong>until 15:00</strong> — they leave at 15:00; <strong>from 22:30</strong> — they arrive then; <strong>10:00–14:00</strong> — they are on for that part of the shift only; <strong>whole shift</strong> — on for all of it.' },
+                    { icon: '👥', html: '<strong>Who’s on with me</strong> (from a day’s panel, today to three weeks ahead, and Boxing Day) lists, by grade, colleagues whose shifts overlap the shift.<ul><li><strong>until 15:00</strong> — they leave at 15:00.</li><li><strong>from 22:30</strong> — they arrive then.</li><li><strong>10:00–14:00</strong> — they are on for that part of the shift only.</li><li><strong>whole shift</strong> — on for all of it.</li></ul>' },
                 ],
             },
             {

@@ -105,7 +105,7 @@ test('a deleted leave booking comes back in one press, and a later save takes th
 async function undoSpot(page, words) {
     await expect(page.locator('#saveToast.visible')).toContainText(words);
     await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(1);
-    await page.waitForTimeout(400);   // the message has slid into place
+    await edges(page, '#saveToast');   // the message has slid into place
     const box = await undo(page).boundingBox();
     return { right: Math.round((box?.x ?? 0) + (box?.width ?? 0)), bottom: Math.round((box?.y ?? 0) + (box?.height ?? 0)), height: Math.round(box?.height ?? 0) };
 }
@@ -150,8 +150,16 @@ test('the Undo waits for a reader: past its ten seconds it goes at the next pres
     await expect(page.getByRole('button', { name: /^Undo/ }), 'out of the keyboard\'s way').toHaveCount(0);
 });
 
-/** Edges, once nothing is moving. @param {import('@playwright/test').Page} page @param {string} sel */
-const edges = async (page, sel) => { await page.waitForTimeout(400); return page.locator(sel).evaluate(el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }); };
+/** Edges, once nothing moves. A slide that has not BEGUN is as still as one that is over, and a busy Safari held the message 20px low
+ *  for ten frames after it was shown (28 Dec 2026): so ten frames agree AND the browser has no slide left to run. @param {import('@playwright/test').Page} page @param {string} sel */
+const edges = (page, sel) => page.locator(sel).evaluate(async (el) => {
+    for (let same = 0, was = ''; ;) {
+        await new Promise(done => requestAnimationFrame(done));
+        const { left, right, top, bottom } = el.getBoundingClientRect(), now = [left, right, top, bottom].join();
+        same = now === was ? same + 1 : 0; was = now;
+        if (same >= 10 && !el.getAnimations().some(x => x.playState === 'running')) return { left, right, top, bottom };
+    }
+});
 
 test('the waiting Undo covers nothing at the end of the page, and stands under the middle of the page beside the menu', async ({ page }) => {
     await open(page);
@@ -194,15 +202,20 @@ test('the next change takes the foot: the Undo goes as the Unsaved bar rises', a
     await expect(undo(page)).toHaveCount(0);
 });
 
+/** The same in whole pixels, for "it has not moved": Safari can answer with a finished slide's last drawn frame, a sixth of a pixel short. */
+const spotOf = async (/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ sel) =>
+    Object.fromEntries(Object.entries(await edges(page, sel)).map(([side, at]) => [side, Math.round(at)]));
+
 test('an Undo held up by the signal keeps its size, and "Still sending" stands clear of it', async ({ page }) => {
     await open(page);
     await saveAbsent(page);
-    const before = await edges(page, '#saveToast'), button = await edges(page, '.toast-act');
+    await expect(undo(page)).toBeVisible();
+    const before = await spotOf(page, '#saveToast'), button = await spotOf(page, '.toast-act');
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });
     await press(undo(page));
     await expect(page.locator('.toast-act')).toHaveText('…');
-    expect(await edges(page, '#saveToast'), 'the message moved as the Undo was pressed').toEqual(before);
-    expect((await edges(page, '.toast-act')).right).toBe(button.right);
+    expect(await spotOf(page, '#saveToast'), 'the message moved as the Undo was pressed').toEqual(before);
+    expect((await spotOf(page, '.toast-act')).right).toBe(button.right);
     await expect(page.locator('#slowSaveNotice')).toBeVisible({ timeout: 12000 });
     expect((await edges(page, '#slowSaveNotice')).bottom, 'one message is drawn over the other').toBeLessThanOrEqual((await edges(page, '#saveToast')).top);
     await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseTx());

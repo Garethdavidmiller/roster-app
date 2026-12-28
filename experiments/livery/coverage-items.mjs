@@ -50,6 +50,8 @@ export const ITEMS = [
     ['calendar-photo', 'Calendar: a history notice\'s photo viewer (shown directly)', async p => { await calendar(p); await show(p, 'photoViewerLb'); await wait(p); }],
     ['menu', 'The ☰ menu (the rail on a computer)', async p => { await calendar(p); await menu(p); }],
     ['menu-notices', 'Menu → App Notices', async p => { await calendar(p); await menu(p); await tap(p, '.nav-panel-link--notices'); }],
+    ['menu-glossary', 'Menu → Glossary', async p => { await calendar(p); await menu(p); await tap(p, '.nav-panel-link--glossary'); }],
+    ['menu-glossary-none', 'Menu → Glossary: a search that finds nothing', async p => { await calendar(p); await menu(p); await tap(p, '.nav-panel-link--glossary'); await p.locator('.tips-lb-top .picker-search-input').fill('zebra'); await wait(p, 300); }],
     // ── Admin ──
     ['admin-name-sheet', 'Admin: the member picker', async p => { await admin(p); await tap(p, '#fieldMemberTrigger'); }],
     ['admin-week-picker', 'Admin: the week (date picker)', async p => { await admin(p); await tap(p, '#weekNavLabel'); }],

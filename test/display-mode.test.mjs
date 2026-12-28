@@ -9,7 +9,7 @@
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { isStandalone, isIOS } from '../display-mode.js';
+import { isStandalone, isIOS, canInstall } from '../display-mode.js';
 
 const ROOT = new URL('../', import.meta.url);
 const g = /** @type {any} */ (globalThis);
@@ -50,6 +50,18 @@ describe('isIOS', () => {
         assert.equal(isIOS(), false);
     });
     test('Android is not', () => { device({}); assert.equal(isIOS(), false); });
+});
+
+test('there is an install to offer in a tab on an iPhone, and where the browser hands pages its offer: not elsewhere, nor once installed', () => {
+    device({ ua: 'iPhone' }); assert.equal(canInstall(), true);
+    device({ ua: 'iPhone', navStandalone: true }); assert.equal(canInstall(), false);
+    device({}); assert.equal(canInstall(), false, 'Firefox has no offer, so Settings has no card');
+    try {
+        g.onbeforeinstallprompt = null; if (g.window) g.window.onbeforeinstallprompt = null;
+        assert.equal(canInstall(), true);
+        device({ standaloneQuery: true }); if (g.window) g.window.onbeforeinstallprompt = null;
+        assert.equal(canInstall(), false);
+    } finally { delete g.onbeforeinstallprompt; if (g.window) delete g.window.onbeforeinstallprompt; }
 });
 
 test('no app module keeps a standalone test of its own', () => {

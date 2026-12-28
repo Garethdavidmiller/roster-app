@@ -356,12 +356,7 @@ body.lb-open #stickyTotal { display: none !important; }
     font-weight: 700;
 }
 
-/* The About panel's link rows (a guide, Report a bug). */
-.lightbox-bug-link {
-    transition: background var(--dur-med), color var(--dur-med);
-}
-
-/* Its `display: flex` (shared-cards.css) out-specifies the `hidden` attribute, so a hidden row would be drawn
+/* An About row's `display: flex` (`.travel-link`, shared-nav.css) out-specifies the `hidden` attribute, so a hidden row would be drawn
    for everyone. Found by page-visibility-parity.test.mjs. */
 .lightbox-bug-link[hidden] { display: none !important; }
 
@@ -908,22 +903,3 @@ body.lb-open #stickyTotal { display: none !important; }
    hidden showed anyway. */
 .touch-only[hidden] { display: none; }
 
-/* The About panel's Print group: its button and its caption, drawn as one row in the Satin block (shared-cards.css). */
-.lightbox-print-wrap {
-    width: 100%;
-    align-items: center;
-}
-.lightbox-print-btn {
-    font-family: inherit;
-    cursor: pointer;
-    touch-action: manipulation;
-    transition: background var(--dur-med);
-}
-/* 44px rows on touch, by line-height (a flex row drops the space after an emoji), which grows with larger text: a name on two lines overlapped. */
-@media (pointer: coarse) { .lightbox-bug-link { line-height: max(18px, 1.28em); } }
-.lightbox-print-hint {
-    text-wrap: balance;   /* Pay's "…hours entered and / settings used": two even lines, not a short tail */
-    color: var(--text-mid);
-    font-size: var(--type-small);
-    text-align: left;
-}

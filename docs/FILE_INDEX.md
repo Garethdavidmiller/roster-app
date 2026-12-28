@@ -104,6 +104,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | Pay's storage keys and migrations / every write | `paycalc-migrations.js` / `paycalc-store.js` |
 | Pay's About, `?` wiring, decimal converter | `paycalc-lightboxes.js` |
 | The menu drawer | `nav-panel.js` · what it lists `nav-destinations.js` · its HTML `nav-panel-markup.js` · its lightboxes `nav-drawer-lightboxes.js` · document rows `nav-latest-doc.js` · the bell `nav-bell.js` · the Reference fold `nav-guide-fold.js` |
+| The menu's search: what it finds / how it matches / how it looks | `nav-places.js` (a new card is one entry) / `nav-search-match.js`, and `guide-search.js` for the guides / `nav-search.js` |
 | Whether the ☰ menu offers the Newsletter | `newsletter-recency.js` |
 | Who may read and write what | `firestore.rules` · `storage.rules` |
 | Shared CSS | `shared.css` and its parts |
@@ -193,20 +194,22 @@ roster-app/
 ├── doc-viewer-common.js ← what those two viewers share
 ├── nav-panel.js ← the drawer's coordinator: open and close, history, clicks, sign-out
 ├── nav-panel-markup.js ← the drawer's HTML
+├── nav-places.js ← where the menu's search can take you, as data: each card, its page and the everyday words for it
 ├── nav-drawer-lightboxes.js ← the drawer's info panel and App Notices. **Never createLightbox**
 ├── nav-latest-doc.js ← the drawer's document rows: open the latest issue in one tap
 ├── nav-bell.js ← the drawer footer's notification bell
-├── nav-guide-fold.js ← the drawer's Reference fold and guide search's lazy load
+├── nav-guide-fold.js ← the drawer's Reference fold, and the search's lazy load
 ├── nav-rail.js ← the drawer as a RAIL beside a wide page
 ├── nav-destinations.js ← the drawer's destinations and pill gates, as data
+├── nav-search-match.js ← what a typed word leads to: the menu search's pure rules
+├── nav-search.js ← the menu's search, drawn: a screen, a guide, or the answer itself
 ├── admin-day-change.js ← each staged day's before → after, beside Save and in the receipt
 ├── doc-dates.js ← the ☰ menu's date beside each document
 ├── newsletter-recency.js ← whether the ☰ menu offers the Newsletter (issue under six weeks old)
 ├── notice-archive.js ← the App Notices archive's rules
 ├── notice-photo-viewer.js ← a notice's photo, whole, on a tap
-├── guide-search.js ← cross-guide search's pure rules, and the one tokeniser
+├── guide-search.js ← the guides' half of the menu's search, and the one tokeniser
 ├── guide-index.js ← GENERATED search index: `npm run generate:copies` with any guide-content change
-├── nav-guide-search.js ← the drawer's guide search box, lazy-loaded
 ├── install-prompt.js ← the "add to home screen" strip, and `installRoute`
 ├── mirror-move-words.js ← the main address (`MAIN_ADDRESS`); mirror-gate.js holds the other copy
 ├── old-address.js ← who arrived through the closed Pages address
@@ -234,6 +237,7 @@ roster-app/
 ├── about-lightbox.js ← the About panel, and `wireHeaderLogo`
 ├── role-card.js ← the "not for you" card a page draws at run time
 ├── tips-lightbox.js ← the shared `?` Tips panel; each page keeps its words
+├── tips-render.js ← what a `?` panel is made of, as HTML: a section is one white card, a tip one row of it.
 ├── glossary.js ← the Glossary's roster words, and which `?` panels link to them
 ├── login-overlay.js ← the shared in-place sign-in, modal or inline
 ├── login-core.js ← the sign-in card's DOM-free rules
@@ -686,7 +690,10 @@ roster-app/
 │   ├── newsletter-recency.test.mjs ← the six-week rule
 │   ├── nav-panel.test.mjs ← the drawer and its lightboxes, sign-out order, Back
 │   ├── nav-bell.test.mjs ← the bell under racing answers
-│   ├── nav-guide-fold.test.mjs ← the list follows the fold
+│   ├── nav-guide-fold.test.mjs ← the list follows the fold; the search loads on the box's first focus
+│   ├── nav-places.test.mjs ← every place the menu's search offers is real, and every card has one
+│   ├── nav-search-match.test.mjs ← everyday phrases, and where each must lead
+│   ├── place-landing.test.mjs ← arriving at a place: opened, pressed or brought, never shut
 │   ├── about-markup-parity.test.mjs ← every page's About markup carries the ids about-lightbox.js reads
 │   ├── about-lightbox.test.mjs ← the update line, bug report, Print, header logo
 │   ├── sw-register.test.mjs ← registration and update reloads
@@ -915,6 +922,7 @@ roster-app/
 │   ├── lightbox-transform-parity.test.mjs ← **the lightbox animation must not be frozen by SPECIFICITY**
 │   ├── auth-plan-parity.test.mjs ← the security plan written once, its table and phase list agreeing
 │   ├── tips-content.test.mjs ← every page's tips in the shape their renderer needs
+│   ├── tips-render.test.mjs ← how a tip becomes a row, and no run of words over 45
 │   ├── glossary.test.mjs ← the words, and which panels link to them
 │   ├── changed-specs.test.mjs ← which browser tests a pull request changed (scripts/changed-specs.mjs)
 │   ├── tests-for.test.mjs ← `npm run test:for` reads the right tests, pages and lanes out of the code
@@ -935,6 +943,7 @@ roster-app/
 │   ├── calendar-swipe-redraw.spec.js ← the swipe, redraws, and focus across a rebuilt grid
 │   ├── calendar-notices.spec.js ← the install strip and one-time notices, in order
 │   ├── calendar-drawer-guides.spec.js ← the drawer, guide links and search, the bug report
+│   ├── menu-search.spec.js ← the menu's search used: landing, unsaved work, Back, the keyboard, who is offered what
 │   ├── nav-drawer-look.spec.js ← the menu's one left edge, one column of names, and its row while a document opens
 │   ├── nav-drawer-swipe.spec.js ← the drawer slid closed by a finger
 │   ├── calendar-member-picker.spec.js ← the name picker, and iPhone focus and touch
@@ -1278,14 +1287,14 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-team-view.js` — `initTeamView`
 - `calendar-team-week.js` — `getSunday` · `weekStartForMonth` · `weekAfterDateChange` · `getTeamWeekDates` · `teamWeekLabelPieces` · `formatTeamWeekLabel`
 - `calendar-tips.js` — `CARD_TIPS`
-- `card-collapse.js` — `scrollMotion` · `goToAnswer` · `initCardCollapse` · `markFoldedRows` · `goToCard` · `openCard` · `openCardNamedByHash`
+- `card-collapse.js` — `scrollMotion` · `goToAnswer` · `initCardCollapse` · `markFoldedRows` · `goToCard` · `openCard` · `placeOnPage` · `bringsPlace` · `hasPlace` · `openPlaceHere` · `landOnPlace` · `openCardNamedByHash`
 - `christmas-leave.js` — `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `isChristmasWorkRecord` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `dayShown` · `resolveDayShift` · `dayKindOn` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasDueLine` · `boxingDayWorkedLine` · `christmasLeaveLine`
 - `claim-retry.js` — `isClaimRetryable` · `isAccessFailure` · `runWithClaimRetry` · `* from ./write-gate.js` · `* from ./own-writes.js` · `NO_SERVER_CODES` · `saveFailureMessage` · `failureAdvice` · `writeFailureLine` · `abandonOnSignOut` · `runWatchedClaimRetry` · `watchIdentityLoss`
 - `client-errors.js` — `ERROR_CAPS` · `shouldReport` · `CLIENT_ERROR_RETENTION_MS` · `isResolvedErrorExpired` · `expiredResolvedIds` · `orderClientErrors` · `DIAGNOSTIC_PREFIX` · `isDiagnosticEntry` · `capUnresolvedErrors` · `groupClientErrors` · `groupSeenLine` · `isMidLoadUpdateError` · `errorContext` · `parseErrorContext` · `errorPageId` · `deviceLabel`
 - `clock-input.js` — `isClockTime` · `formatClockInput` · `finaliseClockInput` · `noteClockBoxBefore` · `shapeClockBox` · `shapeClockBoxInPlace` · `settleClockBox` · `clockTextStatus` · `readClockBox` · `timePairError` · `composeTimedValue`
 - `date-format.js` — `DAY_NAMES` · `DAY_NAMES_FULL` · `MONTH_ABB` · `MONTH_NAMES` · `NO_DATE` · `formatDayMonth` · `formatDayMonthYear` · `formatWeekdayDate` · `printedStamp` · `londonClock` · `formatClock` · `londonDate` · `formatISO` · `parseISODate` · `isSunday` · `sundayOf` · `msToNewDay` · `isSameDay`
 - `date-picker.js` — `monthCells` · `openDatePicker` · `initDatePickers`
-- `display-mode.js` — `isStandalone` · `isIOS`
+- `display-mode.js` — `isStandalone` · `isIOS` · `canInstall`
 - `doc-dates.js` — `DOC_DATE_KEYS` · `recordDocDate` · `noteUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `huddleReplaceQuestion` · `docDate` · `HUDDLE_FORM_KEY` · `recordHuddleForm` · `huddleOpensAsFile` · `docDateLabel` · `checkLatest`
 - `doc-retention.js` — `pruneOldDocs`
 - `doc-upload.js` — `MAX_UPLOAD_MB` · `docUploadInFlight` · `isPdfFile` · `initDocUploadCard`
@@ -1302,7 +1311,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `fip-guide.js` — none
 - `firebase-client.js` — `db` · `collection` · `query` · `where` · `orderBy` · `limit` · `getDocs` · `getDocsFromCache` · `getDoc` · `onSnapshot` · `setDoc` · `deleteDoc` · `doc` · `serverTimestamp` · `writeBatch` · `runTransaction` · `COLLECTIONS` · `isSafeStorageUrl` · `resolveDocumentOpenUrl` · `auth` · `authBootstrap` · `authReady` · `currentUserAfterBoot` · `signInWithEmailAndPassword` · `signOut` · `onAuthStateChanged` · `withClaimRetry` · `writeWithClaimRetry` · `whenOwnWritesSent` · `whenOwnWritesSentFor` · `normaliseSurname` · `nameToEmail` · `uploadHuddle` · `uploadCircular` · `uploadNewsletter` · `getLatestCircular` · `getLatestNewsletter` · `getLatestHuddle` · `getHuddleFiledOn` · `subscribeToLatestHuddle` · `currentAuthUid` · `savePushSubscription` · `deletePushSubscription` · `getStaffContact` · `saveStaffContact` · `deleteStaffContact` · `getAllStaffContacts` · `getPasswordStatus` · `probeResetAtMs` · `savePasswordSetAt` · `getAllPasswordStatus` · `reauthenticateWithPassword` · `changeOwnPassword` · `resetMemberPassword` · `issueRecoveryCode` · `redeemRecoveryCode` · `getAccountSetupGaps` · `requestPasswordReset` · `fetchSignedDocumentUrl` · `getSignInStats` · `getResetRequests` · `clearResetRequest` · `trustedNow` · `logClientError` · `getClientErrors` · `resolveClientError` · `recordPageView` · `recordActiveAccount` · `recordPerfSample` · `getPerfStats` · `getUsageStats`
 - `function-url.js` — `FUNCTIONS_BASE` · `functionUrl`
-- `glossary.js` — `GLOSSARY_GROUPS` · `GLOSSARY` · `glossaryLabel` · `GLOSSARY_TITLE` · `mentionsGlossaryTerm`
+- `glossary.js` — `GLOSSARY_GROUPS` · `GLOSSARY` · `glossaryLabel` · `findInGlossary` · `GLOSSARY_TITLE` · `mentionsGlossaryTerm`
 - `guide-back.js` — none
 - `guide-chips.js` — none
 - `guide-index.js` — `GUIDE_INDEX`
@@ -1331,12 +1340,14 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-bell.js` — `wireNavBell`
 - `nav-destinations.js` — `NAV_PAGES` · `pageName` · `NAV_INFORMATION` · `NAV_TRAVEL_SITES` · `NAV_GUIDES` · `SECTION_MODS` · `PILL_GATES` · `visiblePills`
 - `nav-drawer-lightboxes.js` — `FOCUS_DELAY_MS` · `createDrawerLightboxes`
-- `nav-guide-fold.js` — `wireGuideFold`
-- `nav-guide-search.js` — `searchStatusText` · `initGuideSearch`
+- `nav-guide-fold.js` — `wireGuideFold` · `wireSearchBox`
 - `nav-latest-doc.js` — `createLatestDocOpener`
 - `nav-panel-markup.js` — `injectNavPanel`
 - `nav-panel.js` — `resetNavPanel` · `initNavPanel`
+- `nav-places.js` — `PAGE_WORDS` · `NAV_PLACES` · `MENU_ROWS` · `MENU_BUTTONS` · `placesFor` · `inOrder`
 - `nav-rail.js` — `isNavRail` · `menuStands` · `setNavRail`
+- `nav-search-match.js` — `FILLER` · `readQuery` · `stem` · `matchPlaces` · `matchGlossary` · `paydayAnswer` · `slipsApart` · `searchApp` · `searchStatusText`
+- `nav-search.js` — `EXAMPLES` · `initNavSearch`
 - `newlink-app.js` — `init`
 - `newlink-boot.js` — none
 - `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `linkStarted` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `PREFERENCE_TO` · `PREFERENCE_LAST_DAY` · `CHOSEN` · `pageLine` · `FOR_WHOM` · `refusalWords` · `chosenProposal` · `PACK_BASE` · `FILM`
@@ -1382,7 +1393,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `overlay-history.js` — `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf`
 - `overlay-panel-scroll.js` — `watchScrollFade` · `pinCloseButton`
 - `overlay-tap.js` — `ONE_GESTURE_MS` · `noteOpened` · `notePress` · `isSameGesture` · `isPlainClick` · `arriving` · `closeOnBackdropTap`
-- `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `closeOnBackdropTap` · `noteOpened` · `arriving` · `isPlainClick` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
+- `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `openPlaceHere` · `placeOnPage` · `hasPlace` · `bringsPlace` · `landOnPlace` · `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `closeOnBackdropTap` · `noteOpened` · `arriving` · `isPlainClick` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
 - `override-compare.js` — `sameOverrideRecord` · `keptRecord` · `sameKeptRecord` · `overrideFromSnapshot`
 - `override-id.js` — `manualOverrideId`
 - `override-utils.js` — `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `OTHER_DAY_KINDS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `CLOCK_RANGE` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `christmasDayName` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `ROSTER_IMPORT` · `isRosterImport` · `shouldReplaceOverride` · `winnersByDate` · `withOutrankedManualCopies` · `withoutOutrankedImports` · `reconcileRangeIntoCache` · `shiftISODate` · `computePeriodDeleteIds` · `isTimeRange` · `findTimeRange` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `RDW_PREFIX` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`
@@ -1436,7 +1447,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-pension-setting.js` — `timelineFrom` · `getPensionTimeline` · `savePensionTimeline` · `isPensionOptedOut` · `applyPensionOptOutUI` · `buildPensionFromSelect` · `joinerDefaultPension` · `periodDefaultPension` · `wirePensionControls` · `getPensionDefault`
 - `paycalc-pension.js` — `parsePensionTimeline` · `pensionTimelineReadable` · `serialisePensionTimeline` · `isOptedOutAt` · `withPensionChange` · `withOptOutStartAt` · `optOutStartRefusedBy` · `withRejoinAt` · `optOutStartsAt` · `migrateLegacyOptOut`
 - `paycalc-period-merge.js` — `PERIOD_UNITS` · `planPeriodSave` · `formChangedSince` · `fieldsOfUnits` · `unitValueText` · `periodSaveQuestion`
-- `paycalc-periods.js` — `CONFIG` · `getPeriods` · `periodByNum` · `payslipPeriodNum` · `computeEarliestVisiblePNum` · `payslipsShownTo` · `setEarliestVisiblePeriod` · `_firstEmployed` · `getEarliestVisiblePNum` · `visiblePeriods` · `isTaxYearVisible` · `todaysPeriodNum` · `currentTaxYear` · `taxYearBegun` · `currentPeriodNum` · `viewedPeriod` · `hasBoxingDay` · `bhsForYear` · `hasBankHoliday` · `updateBhRows` · `_setSelectPeriod` · `appendPayslipOptions` · `offerRecordedPayslip` · `_populatePeriodSelect` · `periodLinkMissNote` · `periodPaidInMonth` · `buildPeriodSelect` · `_todayAt` · `payslipMayBeInHand` · `payslipCanBeChecked` · `payslipToCheck` · `buildBackPayPeriodSelect` · `updateTyTabs` · `taxYearTabTarget` · `todaysVisiblePeriodNum` · `jumpToTaxYear` · `prevPeriod` · `nextPeriod`
+- `paycalc-periods.js` — `CONFIG` · `getPeriods` · `periodByNum` · `payslipPeriodNum` · `computeEarliestVisiblePNum` · `payslipsShownTo` · `setEarliestVisiblePeriod` · `_firstEmployed` · `getEarliestVisiblePNum` · `visiblePeriods` · `isTaxYearVisible` · `todaysPeriodNum` · `currentTaxYear` · `taxYearBegun` · `currentPeriodNum` · `viewedPeriod` · `hasBoxingDay` · `bhsForYear` · `hasBankHoliday` · `updateBhRows` · `_setSelectPeriod` · `appendPayslipOptions` · `offerRecordedPayslip` · `_populatePeriodSelect` · `periodLinkMissNote` · `periodPaidInMonth` · `buildPeriodSelect` · `_todayAt` · `payslipMayBeInHand` · `payslipCanBeChecked` · `lastPayslip` · `payslipToCheck` · `buildBackPayPeriodSelect` · `updateTyTabs` · `taxYearTabTarget` · `todaysVisiblePeriodNum` · `jumpToTaxYear` · `prevPeriod` · `nextPeriod`
 - `paycalc-price-and-paint.js` — `createCalculate`
 - `paycalc-restore-note.js` — `dropHeld` · `holdBefore` · `noteRestored` · `restoreNoteFor`
 - `paycalc-result-headline.js` — `headlineLabels` · `renderResultHeadline` · `renderUnpricedPayslip` · `renderYtdLine` · `wireYtdLine`
@@ -1499,6 +1510,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `loadStartEpoch` · `updateCausedLoad` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
 - `tips-lightbox.js` — `openGlossary` · `initTipsLightbox`
+- `tips-render.js` — `nameOfTip` · `tipsHtml`
 - `travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `openTravelSheet` · `initTravelSheet` · `_resetTravelSheetForTest`
 - `two-tap.js` — `whenLeft` · `sayArmed` · `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`

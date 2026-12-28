@@ -116,7 +116,7 @@ const windowFaults = (box) => {
 const RECORD = [{ id: 'greatCentralNotice', title: 'The Great Central Railway', section: 'Calendar', date: '15 Sep 2026', body: 'Some words about the station.' }];
 for (const [what, state, root] of [['About', 'calendar-about', '#iconLightbox'], ['App Notices', 'menu-notices', '#navNoticesLightbox'],
     ['the week chooser', 'admin-week-picker', '#datePickerLightbox'], ['the month chooser', 'calendar-month-sheet', '#monthJumpOverlay'],
-    ['Travel', 'calendar-travel', '#travelSheet'], ['a ? panel', 'admin-tips', '#tipsLightbox'], ['signing in with a code', 'settings-signin-code', '#loginOverlay'],
+    ['Travel', 'calendar-travel', '#travelSheet'], ['a ? panel', 'admin-tips', '#tipsLightbox'], ['the Glossary', 'menu-glossary', '#tipsLightbox'], ['signing in with a code', 'settings-signin-code', '#loginOverlay'],
     ['a question with a tick box', 'ops-code-question', '.dialog-lb-content'], ['a question with a long list', 'pay-replace-question', '.dialog-lb-content']]) {   // the menu at 2×: nav-drawer-look.spec.js
     test(`larger text: ${what}, whole and clear of its buttons`, async ({ page }) => {
         await page.clock.setFixedTime(new Date(2026, 8, 20, 9, 0));   // inside the record's six months

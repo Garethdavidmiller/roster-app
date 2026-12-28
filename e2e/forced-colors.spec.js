@@ -686,6 +686,30 @@ test.describe('Windows High Contrast — the Calendar', () => {
         expect(leaveEdge, `the leave sheet has ${leaveEdge} px of edge under forced colours`).toBeGreaterThan(200);
     });
 
+    test('the menu\'s panels: About, App Notices and the Glossary each keep their edge, and so does the card in each', async ({ page }, info) => {
+        await seedMemberSession(page);
+        await seedCalendarMember(page);
+        await page.addInitScript(() => localStorage.setItem('myb_app_notices', JSON.stringify([{ id: 'beatles-2026', title: 'A title', section: 'History', date: '16 Dec 2026', body: 'Its words.', archivedAt: Date.now() }])));
+        await page.clock.setFixedTime(new Date('2026-12-16T09:00:00Z'));
+        await page.emulateMedia({ forcedColors: 'active' });
+        await page.goto('/');
+        await expectForced(page);
+        await expect(page.locator('.calendar-day.today')).toBeVisible();
+        for (const [way, panel, card] of [['#navPanelBrand', '#iconLightboxContent', '.lightbox-rows'], ['.nav-panel-link--notices', '#navNoticesContent', '.notices-item'], ['.nav-panel-link--glossary', '#tipsLightboxContent', '.tips-lb-list']]) {
+            if (isTouchProject(info)) await page.locator('#navMenuBtn').click();
+            await page.locator(way).click();
+            const box = page.locator(panel);
+            await expect(box).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+            await stillPage(page);
+            for (const [what, sel] of [[box, panel], [box.locator(card).first(), card]]) {
+                const edge = await drawnBy(page, /** @type {import('@playwright/test').Locator} */ (what), `${panel}${sel === panel ? '' : ` ${sel}`} { border-style: none !important; }`);
+                expect(edge, `${sel} has ${edge} px of edge under forced colours — it stands on the page with none`).toBeGreaterThan(200);
+            }
+            await page.keyboard.press('Escape');
+            await expect(box).toBeHidden();
+        }
+    });
+
     test('Your Period in Numbers: the chosen tab is ringed, and a figure still awaited is not shown', async ({ page }) => {
         await page.clock.setFixedTime(new Date(2026, 10, 24, 9, 0));   // four days after a payday, in its month
         await seedMemberSession(page, 'G. Miller');

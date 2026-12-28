@@ -233,11 +233,11 @@ describe('the install notice, on every browser', () => {
     const filed = m => installNoticeFor(INSTALL, m).record.body;
     test('one tap where the browser offers it; else the way there, and what to do if it is there already', () => {
         assert.match(say({ how: 'prompt', pay: true, old: null }), /cleared\. Install the app$/);
-        assert.match(say({ how: 'menu', pay: true, old: null }), /Open your browser’s menu and look for Install or Add to Home screen\. Already on your home screen\? Open it from there instead\.$/);
+        assert.match(say({ how: 'menu', pay: true, old: null }), /Open your browser’s menu\. Look for Install or Add to Home screen\. Already on your home screen\? Open it from there instead\.$/);
     });
     test('an iPhone: where Share is, Safari first, where notifications work, and what stays behind', () => {
         const ios = say({ how: 'ios', pay: true, old: null });
-        for (const said of [/Tap Share, then Add to Home Screen — on iOS 26 or later, Share is under •••\. Already there\? Open it from your home screen: notifications work only there\./,
+        for (const said of [/Tap Share — on iOS 26 or later, it is under •••\. Tap Add to Home Screen\. Already there\? Open it from your home screen: notifications work only there\./,
             /From an email or a chat\? Open it in Safari first: those apps cannot add it\./,
             /keeps its own storage: you sign in there once, and Pay Calculator figures saved in this browser stay behind — copy them first with 💾 Move Your Pay Data on the Pay page\.$/]) assert.match(ios, said);
         assert.match(read('paycalc.html'), /Move Your Pay Data/);

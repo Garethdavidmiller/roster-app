@@ -20,14 +20,16 @@ export const CARD_TIPS = {
                 { icon: '1️⃣', html: 'Choose a <strong>name</strong> and a <strong>week</strong> at the top.', adminOnly: true },
                 { icon: '1️⃣', html: 'Select the <strong>week</strong> at the top, using the arrows or the date picker.', staffOnly: true },
                 // THE WORDS DESCRIBE WHAT THE SCREEN DRAWS (owner decision): a reader compares them with the row.
-                { icon: '2️⃣', html: 'Tick a day, then choose its type (a day with a saved change shows its types already). The row takes the colour of what it will become — teal for leave, and so on — to show it is ready to save; select <strong>Save changes</strong> when you have finished.' },
-                { icon: '🔁', html: '<strong>Base roster</strong> is the usual pattern for that day, before any change. A changed day keeps showing it on the right, so you can compare the two.' },
+                { icon: '2️⃣', html: 'Tick a day, then choose its type (a day with a saved change shows its types already). The row takes the colour of what it will become (teal for leave), to show it is ready to save.' },
+                { icon: '3️⃣', html: 'Select <strong>Save changes</strong> when you have finished.' },
+                { icon: '🔁', html: '<strong>Base roster</strong> — the usual pattern for that day, before any change. A changed day keeps showing it on the right, so you can compare the two.' },
                 { icon: '☑️', html: 'A ticked day with no type yet is shaded lightly, and saves nothing until it has one.' },
                 // Three of the six pills are off on a Sunday, and Other offers Spare alone there; 25 and 26 December
                 // have no Other pill (admin-day-pills.js). admin-day-pills.test.mjs holds these words to the row.
-                { icon: '🗓️', html: 'A <strong>Sunday</strong> offers only <strong>RDW</strong>, <strong>Rest Day</strong> and, under <strong>Other</strong>, <strong>Spare</strong>. Sundays are not contracted, so leave and absence cannot be recorded on one and a worked Sunday is always RDW. <strong>Christmas Day</strong> and <strong>Boxing Day</strong> can’t be an Other day (training, meetings and the rest) or a Spare turn.' },
+                { icon: '🗓️', html: 'A <strong>Sunday</strong> offers only <strong>RDW</strong>, <strong>Rest Day</strong> and, under <strong>Other</strong>, <strong>Spare</strong>. Sundays are not contracted, so leave and absence cannot be recorded on one and a worked Sunday is always RDW.' },
+                { icon: '🎄', html: '<strong>Christmas Day</strong> and <strong>Boxing Day</strong> can’t be an Other day (training, meetings and the rest) or a Spare turn.' },
                 { icon: '🎨', html: 'A row already carrying a change shows <strong>Saved</strong> beside its date. Saving over one replaces what was there, so check those rows before you save.' },
-                { icon: '⏰', html: 'A change is not saved if it leaves less than <strong>' + LIMIT_WORDS.rest + '</strong> between two shifts, puts somebody at work more than <strong>' + LIMIT_WORDS.run + '</strong>, or makes a night longer than <strong>' + LIMIT_WORDS.shift + '</strong> because the clocks go back in October. Spare days with no shift yet are not counted.' },
+                { icon: '⏰', html: 'A change is not saved if it:<ul><li>leaves less than <strong>' + LIMIT_WORDS.rest + '</strong> between two shifts,</li><li>puts somebody at work more than <strong>' + LIMIT_WORDS.run + '</strong>, or</li><li>makes a night longer than <strong>' + LIMIT_WORDS.shift + '</strong> because the clocks go back in October.</li></ul>Spare days with no shift yet are not counted.' },
                 // Owner decision: only the master admin may override (admin-week-save-flow.js).
                 { icon: '⚠️', html: 'If a change like that is right, only ' + CONFIG.MASTER_ADMIN + ' can save it, with <strong>Override and save</strong>: anybody else needs to ask. A shift longer than <strong>' + LIMIT_WORDS.shift + '</strong> by the clock can’t be saved by anybody.' },
                 // Owner decision: a tick chooses a day for Apply, and never removes anything.
@@ -39,20 +41,21 @@ export const CARD_TIPS = {
                 { icon: '1️⃣', html: 'Open <strong>Apply to multiple days at once</strong>, above the days. Then use <strong>Mon–Fri</strong>, <strong>Working days</strong> or <strong>All 7</strong> — or tick the days you want individually.' },
                 { icon: '2️⃣', html: 'Pick a type, and add a start and end time if it needs one.' },
                 // The button names the type's full LABEL (admin-bulk-bar.js), never "AL".
-                { icon: '3️⃣', html: 'Select the <strong>Apply</strong> button under the pills — once you have picked a type it names it, so it reads <em>Apply “Annual Leave” to ticked days</em> — then <strong>Save changes</strong>.' },
+                { icon: '3️⃣', html: 'Select the <strong>Apply</strong> button under the pills, which names the type (<em>Apply “Annual Leave” to ticked days</em>), then <strong>Save changes</strong>.' },
                 { icon: 'ℹ️', html: 'Until a day is ticked and a type is chosen, <strong>Apply</strong> is greyed out, and the line under it says which is still missing.' },
-                { icon: '🏖️', html: 'For a run of annual leave or absence, use the two cards beside this one (below it on a phone). They record a whole date range in one go, so you do not have to tick days here.' },
+                { icon: '🏖️', kind: 'al', html: 'For a run of annual leave or absence, use the two cards beside this one (below it on a phone): each records a whole date range in one go.' },
             ]},
             { heading: 'What each type means', items: [
-                { icon: '🏖️', html: '<strong>AL</strong> — annual leave. <strong>Absent</strong> — away for any reason; only the dates are saved, never the reason.' },
+                { icon: '🏖️', kind: 'al', html: '<strong>AL</strong> — annual leave.' },
+                { icon: '🪑', kind: 'sick', html: '<strong>Absent</strong> — away for any reason; only the dates are saved, never the reason.' },
                 // Owner decision: one warning, one accept, and an unaccepted day is not saved.
                 { icon: '⚠️', html: '<strong>AL on a rest day</strong> — the row warns that leave there uses a leave day. Select <strong>Use a leave day</strong> to record it; until you do, that day is not saved.' },
                 { icon: '📅', html: '<strong>Shift</strong> — a confirmed working shift. Use it to confirm a Spare week, change shift times, or record an agreed swap with a colleague.' },
-                { icon: '💼', html: '<strong>RDW</strong> — Rest Day Working. Use it when somebody works a full shift on their rest day.' },
-                { icon: '✏️', html: '<strong>Rest Day</strong> — puts a working day back to a rest day.' },
+                { icon: '💼', kind: 'rdw', html: '<strong>RDW</strong> — Rest Day Working. Use it when somebody works a full shift on their rest day.' },
+                { icon: '🏠', html: '<strong>Rest Day</strong> — puts a working day back to a rest day.' },
                 // All six flavours and Spare: one left out is one nobody knows exists.
-                { icon: '🏷️', html: '<strong>Other</strong> — open the pill to choose: training, induction, assessment, team day, union, meeting, or <strong>Spare</strong> (a Spare day: on standby, shift not yet assigned).' },
-                { icon: '⏱️', html: 'On an <strong>Other</strong> day that falls on a rest day, <strong>Pay as Rest Day Working (RDW)</strong> is always ticked and cannot be unticked. On a day they were rostered to work, tick it yourself to pay the day as Rest Day Working. Add times if you know them; leave them blank and it pays as the day underneath, or eight hours on a rest day.' },
+                { icon: '🏷️', kind: 'other', html: '<strong>Other</strong> — open the pill to choose: training, induction, assessment, team day, union, meeting, or <strong>Spare</strong> (a Spare day: on standby, shift not yet assigned).' },
+                { icon: '⏱️', kind: 'other', html: '<strong>How an Other day pays</strong> — as the day underneath, unless <strong>Pay as Rest Day Working (RDW)</strong> is ticked.<ul><li>On a rest day it is always ticked, and cannot be unticked.</li><li>On a day they were rostered to work, tick it yourself to pay the day as Rest Day Working.</li><li>Add times if you know them. Left blank, it pays as the day underneath, or eight hours on a rest day.</li></ul>' },
             ]},
         ],
     },
@@ -64,25 +67,25 @@ export const CARD_TIPS = {
                 { icon: '🤝', html: 'This records leave that has <strong>already been agreed</strong>. It does not ask for it.', adminOnly: true },
                 { icon: '🤝', html: 'Agree the leave with <strong>your manager</strong> first, as usual. This records it and keeps your balance. It does not ask for it.', staffOnly: true },
                 // Owner decision: the range skips every rest day and asks nothing; leave on one is Change a Shift's.
-                { icon: '🏖️', html: 'Choose the <strong>name at the top of the page</strong>, then a date range. Sundays never use a leave day. A <strong>rest day</strong> in the range is skipped: nothing is recorded there. If the member swapped a working day onto a rest day and is on leave on it, record that day in <strong>Change a Shift</strong>.', adminOnly: true },
-                { icon: '🏖️', html: 'Select a date range. Sundays never use a leave day. A <strong>rest day</strong> in the range is skipped: nothing is recorded there. If you swapped a working day onto a rest day and are on leave on it, record that day in <strong>Change a Shift</strong>.', staffOnly: true },
+                { icon: '🏖️', html: 'Choose the <strong>name at the top of the page</strong>, then a date range.<ul><li>Sundays never use a leave day.</li><li>A <strong>rest day</strong> in the range is skipped: nothing is recorded there.</li><li>If the member swapped a working day onto a rest day and is on leave on it, record that day in <strong>Change a Shift</strong>.</li></ul>', adminOnly: true },
+                { icon: '🏖️', html: 'Select a date range.<ul><li>Sundays never use a leave day.</li><li>A <strong>rest day</strong> in the range is skipped: nothing is recorded there.</li><li>If you swapped a working day onto a rest day and are on leave on it, record that day in <strong>Change a Shift</strong>.</li></ul>', staffOnly: true },
                 // The preview is a COUNT and a span: never invite a check of what is not on screen.
-                { icon: '👀', html: 'Before you save you are told <strong>how many days of leave</strong> the range uses and the dates it spans. Sundays and rest days are never in that count, and each rest day skipped is named. Check the number against what you meant to book.' },
+                { icon: '👀', html: 'Before you save you are told <strong>how many days of leave</strong> the range uses and the dates it spans. Sundays and rest days are never in that count, and each rest day skipped is named.' },
                 // `rangeSundayCorrections` and `rangeWorkedSundays` (admin-al-projection.js), named on the preview.
                 { icon: '📅', html: 'If the base roster has a shift or a <strong>Spare</strong> day on a Sunday in the range, that Sunday is set as a rest day, and you are told. One already saved as worked stays as it is.' },
                 // Owner decision: a Spare week (CEA and CES) uses at most four days of leave (SPARE_WEEK_MAX_DAYS,
                 // al-entitlement.js), counted on the week as rostered, so days since given shifts are in the four
                 // too.
-                { icon: '📋', html: 'A <strong>Spare</strong> day — on standby, shift not yet assigned — uses one day of leave. For a CEA or CES a Spare week never uses more than <strong>4</strong>: a whole Spare week off uses 4 days, not 6, and a fifth or sixth day in that week uses none — even when the roster has since given some of its days a shift. A Dispatcher’s Spare days use one each.' },
-                { icon: '⚠️', html: 'If the booking would take somebody past their allowance for the year you are told, and asked to confirm. It does not stop you — sometimes that is the right answer.' },
-                { icon: '🗓️', html: 'Leave in <strong>January</strong> comes out of that year’s allowance. When some is booked, a <strong>Which year’s allowance</strong> panel appears under the Record button, and a day can come out of the year before instead, while that year still has days left.' },
+                { icon: '📋', kind: 'spare', html: 'A <strong>Spare</strong> day — on standby, shift not yet assigned — uses one day of leave.<ul><li><strong>CEA and CES:</strong> a Spare week never uses more than <strong>4</strong>. A whole Spare week off uses 4 days, not 6, even when the roster has since given some of its days a shift.</li><li><strong>Dispatchers:</strong> Spare days use one each.</li></ul>' },
+                { icon: '⚠️', html: 'If the booking would take somebody past their allowance for the year you are told, and asked to confirm. It does not stop you.' },
+                { icon: '🗓️', html: 'Leave in <strong>January</strong> comes out of that year’s allowance. Once some is booked, <strong>Which year’s allowance</strong> appears under the Record button: a day can come out of the year before instead, while that year still has days left.' },
                 // The range skips both days UNLESS work is recorded there: `isWorkingDate` counts a saved RDW or
                 // Shift, and leave over it is written. A member due at work is shown on leave at no cost from 2026
                 // (christmas-leave.js); a Spare week's are rest days; a worked Boxing Day earns a day in lieu, taken
                 // from 27 December where that December needs it and otherwise in the NEXT year's allowance (owner
                 // decision; boxingDayLieuYear, al-entitlement.js), and leave over that day takes it back.
-                { icon: '🎄', html: '<strong>Christmas Day</strong> and <strong>Boxing Day</strong> are skipped, because the station is closed, unless work is recorded on the day. From 2026, unless the day is a Sunday, which is never contracted, somebody whose pattern has them at work on either day is shown on leave there automatically, and it costs nothing. In a Spare week both are rest days.' },
-                { icon: '➕', html: 'Working <strong>Boxing Day</strong> when the pattern had them at work earns one day of leave in lieu, unless the day is a Sunday. It can be taken from <strong>27 December</strong>: leave later that December that the year’s allowance cannot cover uses it, and otherwise it is added to the <strong>next</strong> year’s allowance. Leave booked over that worked day takes the day back.' },
+                { icon: '🎄', kind: 'al', html: '<strong>Christmas Day</strong> and <strong>Boxing Day</strong> are skipped, because the station is closed, unless work is recorded on the day.<ul><li>From 2026, unless the day is a Sunday, which is never contracted, somebody whose pattern has them at work on either day is shown on leave there automatically, and it costs nothing.</li><li>In a Spare week both are rest days.</li></ul>' },
+                { icon: '➕', kind: 'al', html: 'Working <strong>Boxing Day</strong> when the pattern had them at work earns one day of leave in lieu, unless the day is a Sunday.<ul><li>It can be taken from <strong>27 December</strong>: leave later that December that the year’s allowance cannot cover uses it.</li><li>Otherwise it is added to the <strong>next</strong> year’s allowance.</li><li>Leave booked over that worked day takes the day back.</li></ul>' },
             ]},
         ],
     },
@@ -91,11 +94,11 @@ export const CARD_TIPS = {
         sections: [
             { heading: 'What to use it for', items: [
                 // Who is told depends on the absence (owner, 26 Dec 2026). "Unwell", never "sickness" (staff-copy.md).
-                { icon: '📣', html: 'Recording an absence here does <strong>not</strong> report it, so do that first. If you’re unwell, or need domestic or emergency leave, report it to the <strong>absence line</strong>. For a hospital appointment, ask <strong>your manager</strong>.', staffOnly: true },
-                { icon: '📣', html: 'Recording an absence here does <strong>not</strong> report it. Being unwell, domestic leave and emergency leave go to the <strong>absence line</strong>; a hospital appointment is granted by a <strong>manager</strong>.', adminOnly: true },
+                { icon: '📣', html: 'Recording an absence here does <strong>not</strong> report it, so do that first.<ul><li>If you’re unwell, or need domestic or emergency leave, report it to the <strong>absence line</strong>.</li><li>For a hospital appointment, ask <strong>your manager</strong>.</li></ul>', staffOnly: true },
+                { icon: '📣', html: 'Recording an absence here does <strong>not</strong> report it.<ul><li>Being unwell, domestic leave and emergency leave go to the <strong>absence line</strong>.</li><li>A hospital appointment is granted by a <strong>manager</strong>.</li></ul>', adminOnly: true },
                 { icon: '🗓️', html: '<strong>Any kind of absence</strong>, for up to a year at a time.' },
                 { icon: '👨‍👩‍👧', html: 'Being unwell, a hospital appointment, a family or domestic emergency, caring for a relative — it is all the same entry here.' },
-                { icon: '🪑', html: 'You never say why. Only the dates are saved; the reason is not recorded anywhere in the app.' },
+                { icon: '🪑', kind: 'sick', html: 'You never say why. Only the dates are saved; the reason is not recorded anywhere in the app.' },
             ]},
             { heading: 'Good to know', items: [
                 // admin-sick.js + admin-al-projection.js: a Sunday is skipped only where the roster already rests it;
@@ -104,9 +107,9 @@ export const CARD_TIPS = {
                 // worked Boxing Day goes back to leave or rest (`isChristmasWorkRecord`; owner). The preview names
                 // each.
                 { icon: '📅', html: 'Pick a start and end date. Rest days, <strong>Christmas Day</strong> and <strong>Boxing Day</strong>, and any day before the person joined (their start date) are skipped for you.' },
-                { icon: '🗓️', html: 'A Sunday is never recorded as absence. Where the base roster has a shift or a Spare day on a Sunday in the range, that Sunday is set as a rest day instead. A Sunday already saved as worked, by hand or from the weekly roster, stays as it is: change it in <strong>Change a Shift</strong> if it won’t be worked.' },
-                { icon: '💼', html: 'A rest day already holding Rest Day Working or leave is usually left as it is: an absence there would not show on the calendar. Leave on a rest day that used a leave day does become absent.' },
-                { icon: '🎄', html: 'Somebody down to work <strong>Boxing Day</strong> who can’t come in: record the absence and the day goes back to Annual Leave, or to a rest day if they weren’t due in. Any day of leave in lieu they earned by working it is taken back.' },
+                { icon: '🗓️', html: 'A Sunday is never recorded as absence.<ul><li>Where the base roster has a shift or a Spare day on a Sunday in the range, that Sunday is set as a rest day instead.</li><li>A Sunday already saved as worked, by hand or from the weekly roster, stays as it is: change it in <strong>Change a Shift</strong> if it won’t be worked.</li></ul>' },
+                { icon: '💼', kind: 'rdw', html: 'A rest day already holding Rest Day Working or leave is usually left as it is: an absence there would not show on the calendar. Leave on a rest day that used a leave day does become absent.' },
+                { icon: '🎄', kind: 'al', html: 'Somebody down to work <strong>Boxing Day</strong> who can’t come in: record the absence.<ul><li>The day goes back to Annual Leave, or to a rest day if they weren’t due in.</li><li>Any day of leave in lieu they earned by working it is taken back.</li></ul>' },
                 { icon: '👀', html: 'Before you save, the preview counts the days it skips and names any that need a look.' },
                 // Never "everybody": the Calendar needs a sign-in.
                 { icon: '👁️', html: 'An absence shows on the calendar as 🪑 <strong>Absent</strong> and every colleague can see it, the same as annual leave. What they cannot see is why.' },
@@ -133,8 +136,8 @@ export const CARD_TIPS = {
                 { icon: '🗑️', html: 'Select <strong>✕</strong> (Delete), then again to confirm. That day then goes back to its <strong>Weekly roster</strong> entry if it has one, otherwise to the usual pattern.' },
             ]},
             { heading: 'Where a change came from', adminOnly: true, items: [
-                { icon: '📋', html: 'Entries marked <strong>Weekly roster</strong> came in from a roster PDF the admin uploaded. A later upload of the same week replaces them, because the PDF is the source for those days: in the admin’s review they arrive already ticked.' },
-                { icon: '✍️', html: 'Everything else was saved here by hand, or by the admin in Operations (leave from the clerks’ sheet, or moved to a new line). If a later upload disagrees with one of those, it is flagged in the review for the admin to decide, rather than replaced.' },
+                { icon: '📋', html: '<strong>Weekly roster</strong> — from a roster PDF the admin uploaded. A later upload of the same week replaces it, because the PDF is the source for those days: in the admin’s review they arrive already ticked.' },
+                { icon: '✍️', html: 'Everything else was saved here by hand, or by the admin in Operations (leave from the clerks’ sheet, or moved to a new line).<ul><li>A later upload never replaces one of those by itself: where they disagree it is flagged in the review, for the admin to decide.</li></ul>' },
             ]},
         ],
     },
