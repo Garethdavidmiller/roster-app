@@ -861,7 +861,7 @@ export function init() {
         // Loads the SELECTED MEMBER only. Drawn FIRST, so the week says "Loading…" while it reads.
         renderWeekGrid();
         loadOverrides().then(_offerDraft).catch((err) => console.error('[Admin] The unsaved-changes offer failed:', err))
-            .finally(() => { showLeaveNotice({ member: currentUser, openLeaveCard: () => {
+            .finally(() => { showLeaveNotice({ member: currentUser, dayAsked: _dayAsked.date, openLeaveCard: () => {
                 // It asks about the reader's OWN leave; an admin's card opens on whoever they last chose.
                 if (currentUser && fieldMember.value !== currentUser) showInChangeAShift(currentUser, fieldDate.value);
                 _landOn('#book-annual-leave');

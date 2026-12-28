@@ -95,7 +95,7 @@ test('admin: the ✕ answers the notice', async ({ page }) => {
     expect(await page.evaluate(k => localStorage.getItem(k), DONE)).toBe('1');
 });
 
-test('admin: the notice waits, unflagged, for a set-password step or a list a link opened', async ({ page }) => {
+test('admin: the notice waits, unflagged, for a set-password step, a list a link opened or a day the reader came to change', async ({ page }) => {
     await openAdmin(page, { ownPassword: false });
     await settled(page);
     await expect(notice(page)).toBeHidden();
@@ -104,8 +104,12 @@ test('admin: the notice waits, unflagged, for a set-password step or a list a li
     await page.goto('/admin.html?x=1#alBookedBox');
     await settled(page);
     await expect(notice(page)).toBeHidden();
+    await page.goto('/admin.html?change=2027-01-21');
+    await expect(page.locator('.day-row.asked')).toBeVisible();
+    await settled(page);
+    await expect(notice(page), 'it opened over the day').toBeHidden();
     await page.goto('/admin.html?x=2#book-annual-leave');
-    await expect(notice(page), 'premise: only those two were holding it').toBeVisible();
+    await expect(notice(page), 'premise: only those three were holding it').toBeVisible();
 });
 
 test('admin: the notice runs through 31 January 2027 and stops', async ({ page }) => {

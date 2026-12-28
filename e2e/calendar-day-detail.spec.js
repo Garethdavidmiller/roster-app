@@ -562,7 +562,7 @@ test('day detail: a January leave day moved to last year\'s allowance says so, a
     await expect(page.locator('#alLbTaken')).toHaveText('1');
 });
 
-test('day detail: an annual-leave day offers the leave dates, and no other day does', async ({ page }) => {
+test('day detail: an annual-leave day offers the leave dates, and an ordinary day only "Change this day"', async ({ page }) => {
     // SIGNED IN, ON THEIR OWN CALENDAR — the only state the action is offered in (v23.04). This test is
     // about the AL rule; the identity rule has its own test below.
     // `seedMemberSession`, not `seedSession` — `decideAccess` rule 1 wants a restored FIREBASE USER
@@ -611,8 +611,7 @@ test('day detail: an annual-leave day offers the leave dates, and no other day d
     await page.locator('.calendar-day:not(.other-month)').nth(otherIdx).click();
     await expect(leave).toBeHidden();
     await expect(leave).toHaveCSS('display', 'none');
-    // AND THE LIST GOES WITH THEM: one that outlived its rows would draw an empty white box under the day, on the COMMON day.
-    await expect(page.locator('#dayDetailActions')).toHaveCSS('display', 'none');
+    await expect(page.locator('#dayDetailActions > :visible')).toHaveText([/Change this day$/]);
 });
 
 // ─── A PERSONAL ACTION MUST BELONG TO SOMEBODY (v23.04) ─────────────────────────────────────────
@@ -898,9 +897,11 @@ test('day detail: a COLLEAGUE’s day cannot be changed from the Calendar', asyn
     await seedMemberSession(page, me.name);
     await page.addInitScript((n) => localStorage.setItem('myb_roster_selected_member', n), them.name);
     await page.goto('/');
-    await page.locator('.calendar-day:not(.other-month)').nth(9).click();
+    // A day with nothing else to offer either: the list goes with its rows, or it would draw an empty white box under the day.
+    await page.locator('.calendar-day:not(.other-month)[data-detail-shift-value="RD"]:not([data-payday-iso]):not([data-cutoff-iso])').first().click();
     await expect(page.locator('#dayDetailContent')).toBeVisible();
     await expect(page.locator('#dayDetailEditBtn')).toHaveCSS('display', 'none');
+    await expect(page.locator('#dayDetailActions')).toHaveCSS('display', 'none');
 });
 
 // AND IT MUST ARRIVE: the Absence card open, the list's own fold open, the list pinned to the year of the day tapped,

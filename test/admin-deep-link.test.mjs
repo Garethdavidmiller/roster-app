@@ -27,6 +27,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { resolveDeepLink, NESTED_DEEP_LINKS, createDeepLinkLanding, createDayArrival, CARD_SCROLL_IN_FLIGHT_MS } from '../admin-deep-link.js';
+import { domFrom } from './fake-dom.mjs';
 
 /**
  * The smallest document that can answer the two questions this module asks of one: find an element
@@ -312,8 +313,8 @@ describe('a day to change (`?change=`)', () => {
     function arrive(search) {
         /** @type {string[]} */ const opened = [], /** @type {string[]} */ addresses = [];
         const win = { location: { search, pathname: '/admin.html' }, history: { state: { n: 1 }, replaceState: (/** @type {any} */ st, /** @type {string} */ _t, /** @type {string} */ url) => addresses.push(`${st.n} ${url}`) } };
-        const arrival = createDayArrival(/** @type {any} */ (win), (row) => opened.push(/** @type {any} */ (row).day));
-        const grid = (/** @type {string[]} */ ...days) => /** @type {any} */ ({ querySelector: (/** @type {string} */ sel) => { const d = days.find(x => sel === `.day-row[data-date="${x}"]`); return d ? { day: d } : null; } });
+        const arrival = createDayArrival(/** @type {any} */ (win), (row) => opened.push(/** @type {string} */ (row.dataset.date)));
+        const grid = (/** @type {string[]} */ ...days) => /** @type {any} */ (domFrom(days.map(d => `<div class="day-row" data-date="${d}"></div>`).join('')).document);
         return { arrival, opened, addresses, grid };
     }
 
@@ -349,7 +350,7 @@ describe('a day to change (`?change=`)', () => {
 
     test('an address the browser will not rewrite still opens the day', () => {
         const { arrival, opened, grid } = arrive(`?change=${DAY}`);
-        const blocked = createDayArrival(/** @type {any} */ ({ location: { search: `?change=${DAY}`, pathname: '/' }, history: { state: null, replaceState() { throw new Error('SecurityError'); } } }), (row) => opened.push(/** @type {any} */ (row).day));
+        const blocked = createDayArrival(/** @type {any} */ ({ location: { search: `?change=${DAY}`, pathname: '/' }, history: { state: null, replaceState() { throw new Error('SecurityError'); } } }), (row) => opened.push(/** @type {string} */ (row.dataset.date)));
         blocked.settle(grid(DAY), { date: DAY, own: true });
         assert.deepEqual(opened, [DAY]);
         assert.equal(arrival.date, DAY);
