@@ -281,7 +281,7 @@ test.describe('install notice — on an iPhone', () => {
         await page.goto('/');
         const notice = page.locator('#installNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(notice).toContainText('on iOS 26 or later, Share is under •••');
+        await expect(notice).toContainText('on iOS 26 or later, it is under •••');
         await expect(notice).toContainText('Open it in Safari first');
         await expect(notice).toContainText('sign in there once');
         await expect(notice).toContainText('Move Your Pay Data');

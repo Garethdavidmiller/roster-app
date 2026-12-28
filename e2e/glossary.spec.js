@@ -114,8 +114,14 @@ test.describe('the glossary', () => {
         await expect(words).toHaveCount(GLOSSARY.length);
         await page.keyboard.press('Escape');
         await expect(page.locator('#tipsLightbox'), 'the second closes the panel').not.toHaveClass(/open/);
-        await page.locator('#navMenuBtn').click({ timeout: 1500 }).catch(() => {});   // the rail has none on a computer
-        await page.locator('.nav-panel-link--glossary').click();
-        await expect(box, 'and it opens empty the next time').toHaveValue('');
+        // Closed with a word still in the box, it opens empty and whole the next time.
+        const open = async () => { if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click(); await page.locator('.nav-panel-link--glossary').click(); };
+        await open();
+        await box.fill('rdw');
+        await page.locator('#tipsLightboxClose').click();
+        await expect(page.locator('#tipsLightbox')).toBeHidden();
+        await open();
+        await expect(box).toHaveValue('');
+        await expect(words).toHaveCount(GLOSSARY.length);
     });
 });

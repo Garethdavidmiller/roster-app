@@ -328,6 +328,7 @@ test('About: the Print button\'s emoji stays hidden from a screen reader, in bot
         await openAbout(page);
         await expect(page.locator('#iconLightbox')).toHaveClass(/\bopen\b/);
         await expect(btn, `${view}: the button's name is its words, without the emoji's`).toHaveAccessibleName(words);
+        await expect(btn, `${view}: and its hint is said after it, not as part of it`).toHaveAccessibleDescription(hint);
         await expect(btn.locator('span[aria-hidden="true"]'), `${view}: the emoji keeps its own hidden span`).toHaveText('🖨️');
         await expect(page.locator('#lightboxPrintHint')).toHaveText(hint);
         await page.locator('#iconLightboxClose').click();

@@ -37,7 +37,7 @@ export function initCalendarAbout({ isTeamViewMode, sessionName, accessType, isF
     const calendarTips  = document.getElementById('calendarTips');
     const teamViewTips  = document.getElementById('teamViewTips');
     const teamViewBadge = document.getElementById('teamViewBadge');
-    const printName     = document.querySelector('#lightboxPrintBtn .travel-name');
+    const printName     = document.getElementById('lightboxPrintName');
     const printHint     = document.getElementById('lightboxPrintHint');
 
     const about = initAboutLightbox({

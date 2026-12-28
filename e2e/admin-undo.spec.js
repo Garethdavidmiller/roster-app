@@ -4,7 +4,7 @@
  * written, what the page then says, and the times it must not happen. The rules alone: test/admin-undo.test.mjs.
  */
 import { test, expect } from './fixtures.js';
-import { seedMemberSession, seedMember, waitForReadsToLand } from './helpers.js';
+import { seedMemberSession, seedMember, waitForReadsToLand, atRest } from './helpers.js';
 
 const NAME = 'G. Miller', DAY = '2027-01-12', ID = `m_${DAY}_G.%20Miller`;
 const LEAVE = ['2027-02-09', '2027-02-10', '2027-02-11'];
@@ -151,7 +151,7 @@ test('the Undo waits for a reader: past its ten seconds it goes at the next pres
 });
 
 /** Edges, once nothing is moving. @param {import('@playwright/test').Page} page @param {string} sel */
-const edges = async (page, sel) => { await page.waitForTimeout(400); return page.locator(sel).evaluate(el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }); };
+const edges = async (page, sel) => { await atRest(page); return page.locator(sel).evaluate(el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }); };
 
 test('the waiting Undo covers nothing at the end of the page, and stands under the middle of the page beside the menu', async ({ page }) => {
     await open(page);
