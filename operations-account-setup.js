@@ -51,7 +51,7 @@ const sentenceOf = (err) => `${String(/** @type {{ message?: unknown }|null} */ 
  */
 function leaverPushLines({ disabledLeaverPushRemoved: n = 0, leaverPushFailed = 0 }) {
     const lines = n > 0 ? [`🔕 Notifications switched off on ${n} device${n !== 1 ? 's' : ''} of leavers disabled earlier`] : [];
-    if (leaverPushFailed > 0) lines.push('⚠️ A leaver’s notifications couldn’t be switched off. Run Set up accounts again with the leavers box ticked.');
+    if (leaverPushFailed > 0) lines.push('⚠ A leaver’s notifications couldn’t be switched off. Run Set up accounts again with the leavers box ticked.');
     return lines;
 }
 
@@ -66,7 +66,7 @@ function runLines(data, appended, previewLabels) {
             confirmSkipped = [], notPreviewed = [] } = data;
     /** @type {[string[], string, string?][]}  the names, the line's opening, and what follows them */
     const named = [
-        [created, '✅ Created'],
+        [created, '✓ Created'],
         // A re-run's "already existed" list is the whole roster again, so an appended part leaves it out.
         [appended ? [] : skipped, '⏭️ Already existed'],
         // Reset to the default password and signed out everywhere: an account the server never stamped, or a
@@ -81,7 +81,7 @@ function runLines(data, appended, previewLabels) {
         // functions/account-lifecycle.js). The two it left alone are named. An older server sends neither.
         [confirmSkipped.map(/** @param {string} uid */ uid => previewLabels.get(uid) || uid),
             '⏭️ Not disabled — no longer found as a leaver since the preview'],
-        [notPreviewed, '⚠️ Not disabled — not in the preview you confirmed',
+        [notPreviewed, '⚠ Not disabled — not in the preview you confirmed',
             ' — select Set up accounts again with the leavers box ticked to preview them.'],
     ];
     const lines = named.filter(([names]) => names.length)
@@ -89,10 +89,20 @@ function runLines(data, appended, previewLabels) {
     lines.push(...leaverPushLines(data));
     if (failed.length) lines.push(`❌ Failed (${failed.length}): ${failed.join(', ')}`);
     // A FLAG on an otherwise-200 response — surface it.
-    if (data.orphanSweepFailed) lines.push('⚠️ The leaver check failed — leavers were not disabled. Run Set up accounts again.');
+    if (data.orphanSweepFailed) lines.push('⚠ The leaver check failed — leavers were not disabled. Run Set up accounts again.');
     if (!lines.length && !data.orphanDryRun) lines.push('Nothing to do — all accounts already up to date.');
     return lines;
 }
+
+/** What a result line's opening mark means, for its colour (Satin §3.4). The other lines say what happened, and stay plain.
+ *  @type {Record<string, string>} */
+const LINE_TONES = { '✓': 'done', '⚠': 'todo', '❌': 'failed' };
+
+/** One line of the result, in the colour of what it says. @param {string} text */
+const resultLine = (text) => {
+    const tone = LINE_TONES[text.split(' ')[0]];
+    return `<p class="auth-result-line"${tone ? ` data-tone="${tone}"` : ''}>${escapeHtml(text)}</p>`;
+};
 
 /**
  * A preview's leavers by uid. The confirm sends the uids back, so it disables what is listed here and nothing else.
@@ -340,7 +350,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             // There is NO unauthenticated bootstrap path: without the claim this call is refused (403), and the
             // Firebase console CANNOT set one — RECOVERY_RUNBOOK.md → "Restoring a lost admin claim". Say so plainly.
             if (!tokenResult.claims.admin) {
-                resultEl.innerHTML = `<p class="auth-result-info"><span aria-hidden="true">⚠️</span> Your sign-in on this device doesn’t have admin access, so nothing was sent. Sign out, sign back in and try again. If it still says this, tell ${CONFIG.MASTER_ADMIN}: the way back is “Restoring a lost admin claim” in RECOVERY_RUNBOOK.md.</p>`;
+                resultEl.innerHTML = `<p class="auth-result-line" data-tone="todo"><span aria-hidden="true">⚠</span> Your sign-in on this device doesn’t have admin access, so nothing was sent. Sign out, sign back in and try again. If it still says this, tell ${CONFIG.MASTER_ADMIN}: the way back is “Restoring a lost admin claim” in RECOVERY_RUNBOOK.md.</p>`;
                 return;   // or the fetch below 403s and the catch overwrites this guidance
             }
 
@@ -422,7 +432,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                         // look first.
                         const again = /** @type {{ unknown?: boolean }} */ (e)?.unknown ? '' : ' Select Confirm to try again.';
                         lastFailure = Object.assign(document.createElement('p'), { className: 'auth-result-error' });
-                        setStatus(lastFailure, `⚠️ ${sentenceOf(e)}${again}`);
+                        setStatus(lastFailure, `⚠ ${sentenceOf(e)}${again}`);
                         offerReload(lastFailure);
                         resultEl.append(lastFailure);
                         confirmBtn.disabled = false;
@@ -443,7 +453,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             const renderResult = (data, afterConfirm = null) => {
                 const { orphanSweepFailed = false, orphanDryRun = false, orphansToDisable = [], orphanUids = [] } = data;
                 const lines = runLines(data, !!afterConfirm, previewLabels);
-                const html = lines.map(l => `<p class="auth-result-line">${escapeHtml(l)}</p>`).join('');
+                const html = lines.map(resultLine).join('');
                 if (afterConfirm) { afterConfirm.remove(); resultEl.insertAdjacentHTML('beforeend', html); }
                 else resultEl.innerHTML = html;
 
@@ -453,7 +463,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                         offerConfirm(orphansToDisable);
                     } else if (!orphanSweepFailed) {
                         // Not after a FAILED check: "none" is not known then.
-                        resultEl.insertAdjacentHTML('beforeend', '<p class="auth-result-line">✓ No leaver accounts to disable.</p>');
+                        resultEl.insertAdjacentHTML('beforeend', resultLine('✓ No leaver accounts to disable.'));
                     }
                 }
             };
@@ -464,7 +474,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             // Re-audit, so the block above states what is true AFTER the run.
             loadGaps().catch(() => {});
         } catch (err) {
-            resultEl.innerHTML = `<p class="auth-result-error"><span aria-hidden="true">⚠️</span> ${escapeHtml(sentenceOf(err))}</p>`;
+            resultEl.innerHTML = `<p class="auth-result-error"><span aria-hidden="true">⚠</span> ${escapeHtml(sentenceOf(err))}</p>`;
             offerReload(resultEl.lastElementChild);
             console.error('[authSetup]', err);
         } finally {

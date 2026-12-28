@@ -135,6 +135,7 @@ export function forgetReview() { _memory = emptyMemory(); }
 export function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
+    if (tag === 'ul') n.setAttribute('role', 'list');   // drawn with no bullets, and an iPhone reads it as a list only by its role
     if (text !== undefined) n.textContent = text;
     return n;
 }

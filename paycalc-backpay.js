@@ -173,8 +173,8 @@ export function prefillBackPay() {
     // OLD is the prior year's rate from AWARD_RATES (payslip-confirmed), never the mutable GRADES default, else the
     // settled rate; NEW is not yet known, so it is left for "Pay rise %" or manual entry.
     const award = awardRatesFor(_grade, ty.label);
-    if (!oldRateEl.value && award && award.pre != null) oldRateEl.value = award.pre.toFixed(2);
-    if (!oldRateEl.value)   oldRateEl.value   = settledRate(_grade, ty).toFixed(2);
+    // UNROUNDED, as the lock pass writes it: £21.49 for £21.486 is 56p a payslip off the rise.
+    if (!oldRateEl.value) oldRateEl.value = fmtRate(award?.pre ?? settledRate(_grade, ty)).slice(1);
     if (!oldLondonEl.value) oldLondonEl.value = ty.londonAllow.toFixed(2);
     // Default "Pay rise %" to THIS year's offered award, when on record.
     const pctEl = /** @type {HTMLInputElement | null} */ (document.getElementById('bpRisePct'));
@@ -507,7 +507,7 @@ function _calcBackPay() {
   // No usable hourly-rate pair: the London arrears alone must not pose as the lump (invariant 1). The story says what to
   // do; the notice says only why no figure shows.
   const londonAlone = 'the London Allowance part alone would leave out most of your lump sum';
-  if (bothRates) return noLump(pass, 'rate-order', `⚠️ No figure yet: the new rate must be higher than the old one${rates.hasLondon ? `, and ${londonAlone}` : ''}.`);
+  if (bothRates) return noLump(pass, 'rate-order', `⚠ No figure yet: the new rate must be higher than the old one${rates.hasLondon ? `, and ${londonAlone}` : ''}.`);
   return rates.hasLondon ? noLump(pass, 'needs-rate', `ℹ️ No figure yet: ${londonAlone}.`) : noLump(pass, 'rates-unknown');
 }
 

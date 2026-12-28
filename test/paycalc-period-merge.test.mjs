@@ -127,6 +127,22 @@ describe('two tabs — the three-way merge', () => {
     });
 });
 
+describe('two tabs — what is to be asked about, and what matched', () => {
+    const plan = (/** @type {object} */ theirs, /** @type {object} */ mine) => planPeriodSave({ base: { raw: '{}' }, diskRaw: JSON.stringify(theirs), form: { ...emptyPeriodData(), pension: null, ...mine } });
+    test('the same line with different hours on the payslip is asked about, and each side says its own', () => {
+        const p = plan({ askAbout: 'hours rdw:0' }, { askAbout: 'hours rdw:240' });
+        assert.equal(p.kind, 'conflict');
+        assert.match(periodSaveQuestion(p).message, /Rest Day Working \(it shows 0 hrs\) in the other tab, Rest Day Working \(it shows 4 hrs\) on this screen/);
+    });
+    test('a difference the question has no words for is not asked: this screen\'s stands', () => {
+        for (const [field, theirs, mine] of [['askAbout', 'hours rdw:0', 'plain rdw:0'], ['askAbout', 'hours ot:60 rdw:0', 'hours rdw:0 ot:60'], ['matched', 'bank:9.00 ni:1.00', 'ni:1.00 bank:9.00']]) {
+            const p = plan({ [field]: theirs }, { [field]: mine });
+            assert.equal(p.kind, 'write', `${field}: ${theirs} beside ${mine}`);
+            assert.equal(/** @type {any} */ (p).data[field], mine);
+        }
+    });
+});
+
 describe('a clear, and damage, made in another tab', () => {
     test('a payslip cleared elsewhere is asked about — neither resurrected nor merged half-back', () => {
         const was = period({ satH: 8 });
@@ -195,7 +211,7 @@ describe('the question — plain UK English, naming the row and both figures', (
             [['peer', '2 days', 'none'], ['noSpecialHours', 'ticked', 'not ticked'], ['slSkip', 'ticked', 'not ticked'], ['otherAdj', '£2.00', 'none'],
                 ...['pension', 'actualNet', 'actualGross', 'actualPension', 'actualTax', 'actualNi'].map(id => [id, '£2.00', '£0.00']), ['askAbout', 'nothing', 'nothing'], ['matched', 'nothing', 'nothing']]);
         const ask = /** @type {any} */ (PERIOD_UNITS.find(u => u.id === 'askAbout'));
-        assert.deepEqual(['hours rdw:0 ot:300', 'hpp:0', null].map(askAbout => unitValueText(ask, { askAbout })), ['Rest Day Working and Overtime', 'your Holiday Pay Premium', 'nothing']);
+        assert.deepEqual(['hours rdw:0 ot:330', 'hpp:0', null].map(askAbout => unitValueText(ask, { askAbout })), ['Overtime (it shows 5 hrs 30 mins) and Rest Day Working (it shows 0 hrs)', 'your Holiday Pay Premium', 'nothing']);
         const matched = /** @type {any} */ (PERIOD_UNITS.find(u => u.id === 'matched'));
         assert.equal(unitValueText(matched, { matched: 'bank:3301.93 total:4000.00 pension:151.86 tax:412.20 ni:209.80' }),
             'take-home at £3,301.93, pay before tax at £4,000.00, pension at £151.86, tax at £412.20 and National Insurance at £209.80', 'every one the check keeps, by name');

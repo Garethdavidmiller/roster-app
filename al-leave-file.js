@@ -212,7 +212,8 @@ export function isChristmasIso(iso) {
 }
 
 /**
- * Whole days from the clerks' last save (its LONDON day) to `todayStr`, or null when the file does not know it.
+ * Whole days from the clerks' last save (its LONDON day) to `todayStr`, below 0 when that day is still to come, or null
+ * when the file does not know it.
  * @param {{ source?: { clerksLastSaved?: string|null } }} file
  * @param {string} todayStr `YYYY-MM-DD`
  * @returns {number|null}

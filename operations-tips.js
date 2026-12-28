@@ -188,7 +188,7 @@ export const CARD_TIPS = {
                 // Settings is open to ANY named user (`auth-policy.js`: `requireNamed`, no role), Management
                 // included.
                 { icon: '⚙️', html: 'Anyone who can sign in can add their own email in <span role="img" aria-label="Menu">☰</span> →&nbsp;<strong>Settings →&nbsp;Work Email</strong> — the Management grade included.' },
-                { icon: '📝', html: 'You can do it on anyone’s behalf here — <strong>Set email</strong> or <strong>Edit email</strong> to enter one, and a separate <strong>Remove email</strong> button to clear it. ' },
+                { icon: '📝', html: 'You can do it on anyone’s behalf here — <strong>Set email</strong> or <strong>Edit email</strong> to enter one, and a separate <strong>Remove email</strong> button to clear it.' },
             ]},
             { heading: 'When somebody can’t get in', items: [
                 { icon: '🎟️', html: '<strong>Give a code</strong> makes a <strong>one-time code</strong>: ten letters and numbers that let that one person choose a new password.<ul><li>Read it to them in person or on the phone.</li><li>On the sign-in card they choose their name, then <strong>“I have a code from the admin”</strong>.</li></ul>' },

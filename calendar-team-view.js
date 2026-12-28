@@ -45,7 +45,7 @@ function withheldRow(display, people) {
     if (display !== 'unavailable' && display !== 'loading') return '';
     const failed = display === 'unavailable';
     return `<tr><td colspan="8" class="tv-pending"><div class="calendar-pending${failed ? ' calendar-pending--failed' : ''}" role="${failed ? 'alert' : 'status'}">`
-        + `<div class="cp-ghost tv-ghost" aria-hidden="true">${`<span class="tv-ghost-name"></span>${'<span class="cp-d"></span>'.repeat(7)}`.repeat(people)}</div>`
+        + `<div class="cp-ghost tv-ghost" aria-hidden="true">${`<span class="tv-ghost-name"></span>${'<span class="tv-ghost-day"></span>'.repeat(7)}`.repeat(people)}</div>`
         + `<div class="cp-card">${withheldWords(display, 'week')}${failed ? '<button type="button" class="calendar-pending-retry" id="tvRetry">Try again</button>' : ''}</div></div></td></tr>`;
 }
 

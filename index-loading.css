@@ -18,10 +18,6 @@
             animation: none;
             cursor: pointer;
         }
-        .sync-chip-error:focus-visible {
-            outline: 2px solid var(--error-banner);
-            outline-offset: 2px;
-        }
         @keyframes sync-pulse {
             0%, 100% { opacity: 0.7; }
             50%       { opacity: 1;   }
@@ -87,10 +83,6 @@
             font: inherit;
             text-decoration: underline;
             cursor: pointer;
-        }
-        .calendar-stale-retry:focus-visible {
-            outline: 2px solid var(--error-banner);
-            outline-offset: 2px;
         }
         /* 24px is a fine pointer's target; a thumb gets 44px from an invisible expander, so the chip's
            own line does not grow. */
@@ -198,15 +190,16 @@
             .cp-ghost { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
             .cp-ghost > .cp-h { height: 18px; display: grid; place-items: center; }
             .cp-ghost > .cp-h::before { content: ''; width: 22px; height: 6px; border-radius: 3px; background: color-mix(in oklab, var(--primary-blue) 8%, var(--surface)); }
-            .cp-ghost > .cp-d { min-height: 70px; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 3.5%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 9%, var(--surface)); }
+            .cp-ghost > .cp-d { min-height: 70px; border-radius: 10px; }
+            .cp-ghost > :is(.cp-d, .tv-ghost-day) { background: color-mix(in oklab, var(--primary-blue) 3.5%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 9%, var(--surface)); }
             .cp-ghost > .cp-d.cp-out { background: none; box-shadow: none; }
-            .calendar-pending--failed .cp-ghost > .cp-d:not(.cp-out) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+            .calendar-pending--failed .cp-ghost > :is(.cp-d:not(.cp-out), .tv-ghost-day) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
             @media (max-width: 359px) {
                 .cp-ghost { gap: 3px; }
             }
             /* Team View's week, empty: a name's bar and seven cells to a line, and the card at its top, where a short screen shows it. */
             .tv-ghost { grid-template-columns: 88px repeat(7, minmax(0, 1fr)); gap: 2px; }
-            .tv-ghost > .cp-d { min-height: 19px; border-radius: 7px; }
+            .tv-ghost > .tv-ghost-day { min-height: calc(var(--type-badge) * 1.25 + 6px); border-radius: 7px; }   /* a real cell's line and padding: a class of its own, for the month's days (`.cp-d`) grow with the screen */
             .tv-ghost > .tv-ghost-name { align-self: center; width: 62px; height: 6px; margin-left: 8px; border-radius: 3px; background: color-mix(in oklab, var(--primary-blue) 8%, var(--surface)); }
             .tv-pending { padding: 0; }
             .tv-pending .cp-card { align-self: start; margin-top: 40px; }
@@ -310,7 +303,7 @@
         /* The member's own stored roster, drawn in the lock slot while the sign-in check runs
            (calendar-snapshot.js). It stands where `#calendarDisplay` will, so it takes that element's
            card edge; it is inert (no handlers) and is replaced by the live grid on the grant. */
-        .cal-snapshot { border-radius: var(--radius-lg); overflow: hidden; }
+        .cal-snapshot { border-radius: var(--radius-panel); overflow: hidden; }
         /* Under the no-connection card it can stay up for a whole journey, so what it cannot do is not drawn: its arrows and
            pickers are copies (calendar-month-head.js). Not before that card: they would come and go on every open. */
         .container:has(> #calendarNoConnection) > #calendarSnapshot .sp-ghost:is([data-slot="prev"], [data-slot="next"]) { visibility: hidden; }

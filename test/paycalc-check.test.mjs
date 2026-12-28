@@ -512,6 +512,9 @@ describe('a January payslip asks for its premium first', () => {
         const none = { premium: { estimate: 0, actual: null } }, check = Object.assign(newCheck(), { slip: { hpp: 0 } }), v = sayOn(none, check, f, 'same');
         assert.deepEqual(v.disputes, []);
         assert.match(words(checkHtml(v, facts({ mine: f, ...none }), check)), /^✓ Your payslip matches There’s no Holiday Pay Premium on it\. It’s paid each January for overtime and rest days in the tax year before, so if you worked any, ask Resources or your manager\./);
+        // …and beside hours to ask about: found on the way, it is in the ending whichever way the check ends.
+        const short = Object.assign(newCheck(), { slip: { hpp: 0, ot: 180 } }), asks = sayOn(none, short, figures({ ot: 3 }), 'same');
+        assert.match(words(checkHtml(asks, facts({ mine: f, ...none }), short)), /^Ask Resources or your manager about Overtime .* in your bank\. There’s no Holiday Pay Premium on it\./);
     });
     test('the premium recorded later is on the payslip after all', () => {
         const check = Object.assign(newCheck(), { slip: { hpp: 0, rdw: 0 } });

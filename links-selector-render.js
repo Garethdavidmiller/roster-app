@@ -43,7 +43,7 @@ import { christmasDayName } from './override-utils.js';
  * @returns {string} HTML
  */
 function totalsList(totals) {
-    return `<ul class="sel-totals-list">${totalsWords(totals).map(t =>
+    return `<ul class="sel-totals-list" role="list">${totalsWords(totals).map(t =>
         `<li class="sel-total sel-total--${t.key}"><span class="sel-total-ico" aria-hidden="true">${t.icon}</span>`
         + `${countOverWord(t.words)}</li>`).join('')}</ul>`;
 }

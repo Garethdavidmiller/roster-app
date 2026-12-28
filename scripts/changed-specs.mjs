@@ -88,13 +88,12 @@ export function testsToRun(source, changed, testLines) {
     return [...run].sort((a, b) => a - b);
 }
 
-/** Where each file's tests start, and how many each line writes, from the runner's own list. @param {string[]} files
+/** A spec computer Safari always runs. It is asked for with the changed ones, so that a list this can no longer read is not taken for "nothing changed". */
+const SURE = 'e2e/auth.spec.js';
+
+/** Where each file's tests start, and how many each line writes, from the runner's own list. @param {any} json
  *  @returns {Map<string, Map<number, number>>} */
-function _listTests(files) {
-    const json = JSON.parse(execFileSync('npx', ['playwright', 'test', '-c', 'playwright.webkit.mjs', '--project=webkit', '--list', '--reporter=json',
-        '--pass-with-no-tests', ...files]   // a file no computer-Safari test comes from (csp, visual, live…) is not an error
-       ,
-        { encoding: 'utf8', maxBuffer: 1 << 28 }));
+export function testsListed(json) {
     /** @type {Map<string, Map<number, number>>} */
     const at = new Map();
     const walk = (/** @type {any} */ suite) => {
@@ -105,6 +104,7 @@ function _listTests(files) {
         for (const inner of suite.suites ?? []) walk(inner);
     };
     for (const suite of json.suites ?? []) walk(suite);
+    if (!at.has(SURE)) throw new Error(`Playwright's list does not hold ${SURE}, so no changed test could be found in it either`);
     return at;
 }
 
@@ -113,7 +113,9 @@ function main(base) {
     const diff = execFileSync('git', ['diff', '-U0', '--no-color', '--diff-filter=d', base, 'HEAD', '--', 'e2e/*.spec.js'], { encoding: 'utf8', maxBuffer: 1 << 28 });
     const changed = changedLines(diff);
     if (!changed.size) { console.error('No browser test changed.'); return; }
-    const listed = _listTests([...changed.keys()]), args = [];
+    // A changed file no computer-Safari test comes from (csp, visual, live…) is not in the list, and is not an error.
+    const listed = testsListed(JSON.parse(execFileSync('npx', ['playwright', 'test', '-c', 'playwright.webkit.mjs', '--project=webkit', '--list', '--reporter=json',
+        SURE, ...changed.keys()], { encoding: 'utf8', maxBuffer: 1 << 28 }))), args = [];
     let count = 0;
     for (const [file, lines] of changed) {
         const at = listed.get(file);

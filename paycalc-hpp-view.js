@@ -149,10 +149,10 @@ function _warnings(r, isLead, now) {
   const s = r.hours.skipped.length;   // named, or the member must open every payslip of the year to find it
   if (s && r.choice !== 'exact' && !r.hasActual) {
     const advice = skippedAdvice({ unread: r.hours.unread, damaged: s - r.hours.unread });
-    html += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${s} saved payslip${s > 1 ? 's' : ''} (${fdList(r.hours.skipped.map(n => /** @type {Period} */ (periodByNum(n)).payday))}), so ${r.choice === 'ytd' ? 'this may be too high' : r.hours.pCount ? 'this may be too low' : 'no premium could be calculated'} — ${advice}.</span>`;
+    html += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠</span> Couldn’t read ${s} saved payslip${s > 1 ? 's' : ''} (${fdList(r.hours.skipped.map(n => /** @type {Period} */ (periodByNum(n)).payday))}), so ${r.choice === 'ytd' ? 'this may be too high' : r.hours.pCount ? 'this may be too low' : 'no premium could be calculated'} — ${advice}.</span>`;
   }
   if (r.damaged) {
-    html += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved choice of where this figure comes from couldn’t be read, so this shows the estimate from your hours. ${r.stored > 0
+    html += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠</span> Your saved choice of where this figure comes from couldn’t be read, so this shows the estimate from your hours. ${r.stored > 0
       ? `Your saved figure of ${fmt(r.stored)} stays in use until you choose an option below.`
       : 'Choose an option below to keep one.'}</span>`;
   } else if (isLead && _incomplete(r)) {

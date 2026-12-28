@@ -182,12 +182,11 @@
 /* A ticked box nobody can untick needs to say why, on screen. */
 .roster-entry-lock { color: var(--text-light); font-size: var(--type-badge); }
 @media (hover: hover) and (pointer: fine) {
-    /* A type pill and a swap answer keep their own colour under the pointer and take a faint tint of
-       it, as Admin's do (a fade would cost the words their contrast) — a navy repaint would make the
-       idle AL pill look like a different type. */
-    .roster-entry-pill:not(.is-on):not(:disabled):hover,
-    .roster-entry-swap-btn:not(.is-on):hover { background: color-mix(in srgb, currentColor 8%, white); }
-    .roster-entry-flavour:not(.is-on):hover { color: var(--primary-blue); }
+    /* Each its own colour a shade deeper, as Admin's: a type pill and a kind of Other day in their kind, an answer in navy.
+       Held by e2e/operations-drawing.spec.js → "an entry made by hand". */
+    .roster-entry-pill:not(.is-on):not(:disabled):hover { background: color-mix(in oklab, var(--k) 20%, white); }
+    .roster-entry-swap-btn:not(.is-on):hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+    .roster-entry-flavour:not(.is-on):hover { background: color-mix(in oklab, var(--other) 18%, white); }
 }
 
 /* Reach the PDF from the review. Deliberately quiet — it is a reference, not an action,

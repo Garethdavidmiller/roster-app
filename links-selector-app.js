@@ -53,7 +53,7 @@ import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { christmasDueLine } from './christmas-leave.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { CARD_TIPS } from './links-selector-tips.js';
-import { formatISO, formatDayMonth, formatDayMonthYear, formatClock, printedStamp } from './date-format.js';
+import { formatISO, formatDayMonth, formatDayMonthYear, printedNow } from './date-format.js';
 import { proposalDisplayName } from './newlink-proposals.js';
 import { STARTS, linkStarted, chosenProposal, startQualifier, refusalWords } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
@@ -356,10 +356,9 @@ function runSelector(member, tips) {
     }
     /** The printed masthead's words (links-selector.html → #selectorPrintChoice). */
     function stampPrint() {
-        const now = new Date();
         const what = view === YEAR_VIEW ? `${caption()} (${proposal.ref}), the year ${year}` : `${caption()} (${proposal.ref})`;
         const not = startedNow() ? 'the new link' : view === MINE_VIEW ? 'the new link is not on your roster yet' : 'the new link, not on your roster yet';
-        el('selectorPrintChoice').textContent = `${what} · starting in week ${line}${startedNow() ? '' : `, from ${formatDayMonthYear(startDay)}${startQualifier()}`} · ${not} · ${printedStamp(now, formatClock(now))}`;
+        el('selectorPrintChoice').textContent = `${what} · starting in week ${line}${startedNow() ? '' : `, from ${formatDayMonthYear(startDay)}${startQualifier()}`} · ${not} · ${printedNow()}`;
         refreshPrintMasthead();   // told now, not a frame later
     }
     // THE CALENDAR'S KEY RULE (calendar-legend.js), handed this page's month. No member is drawn, so "member" is an

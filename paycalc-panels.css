@@ -313,10 +313,9 @@
       box-shadow: none;
   }
   .fill-roster-btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
-  /* Nothing fillable: the button says so and refuses — an enabled no-op reads as a broken control. */
 
-  /* ── A DISABLED FIELD MUST LOOK DISABLED: the HPP "confirmed amount" box (`disabled` until the January
-     payslip exists) takes the read-only rate's faint fill and muted ink — ONE look for "you cannot edit this".
+  /* ── A DISABLED FIELD MUST LOOK DISABLED: the pension once opted out, and any box whose saved figure could not be
+     read, take the read-only rate's faint fill and muted ink — ONE look for "you cannot edit this".
      -webkit-text-fill-color because iOS Safari otherwise fades the value past legibility. */
   input:not([type="checkbox"]):not([type="radio"]):disabled, .pfx input:not([type="checkbox"]):not([type="radio"]):disabled { color: var(--text-mid);
     -webkit-text-fill-color: var(--text-mid); opacity: 1;
@@ -337,8 +336,4 @@
   @container (max-width: 20em) {
     .roster-day-shift { white-space: normal; }   /* "14:30-" / "23:25" before it ever runs past the box */
     .roster-day-chip  { grid-column: 1 / -1; justify-self: start; }
-  }
-  .roster-view-link { align-self: stretch;   /* left-aligned like the lines round it, not centred on a phone */
-    /* The prose link's recipe, underlined at rest (5 Dec 2026): a phone never hovers, so it was the one text link on
-       the page without one. Hover thickens the line instead. */ text-underline-offset: 2px;
   }

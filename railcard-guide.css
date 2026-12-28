@@ -2,7 +2,7 @@
 
 :root {
     /* The palette is guide-shell.css's, one set for every guide. This page's own: */
-    --navy-tag-bg: #e2e7f0;  /* paper's light-navy fill: the Chiltern-sourced pill, the follows-the-ticket cutoff */
+    --navy-tag-bg: #e2e7f0;  /* paper's light-navy fill: the follows-the-ticket cut-off */
 }
 
 /* Shell chrome (* reset, .page-header, .btn-back, .btn-pdf, print)
@@ -121,6 +121,7 @@ body {
 .rc-cutoff.red   { color: var(--red); }
 .rc-sub {
     display: block;
+    font-weight: 400;   /* under a green "Any time", which is bold */
     color: var(--light);
     margin-top: 1px;
 }
@@ -326,7 +327,6 @@ div.check {
     /* .chip-bar print-hide is in guide-shell.css (shared) */
     .content { max-width: none; padding: 0 6px; }
     .rc, .gotcha, .check-item, .digital, .weekend-note { break-inside: avoid; }
-    .rc { box-shadow: none; }
     .gotcha, .check-item { padding-block: 5px; }
     .pt-row { padding-block: 4px; }
     .section { break-after: avoid; }
@@ -468,7 +468,7 @@ div.check {
 
 /* On the page, not in a card, it needs a card of its own, as every other gotcha sits in one. */
 .gotcha--wide { display: block; margin-top: 8px; border-bottom: none; }
-@media print { .gotcha--wide { background: var(--white); border-radius: 12px; box-shadow: none; } }
+@media print { .gotcha--wide { background: var(--white); border-radius: 12px; } }
 
 /* ── Print: the operational layer must survive monochrome ────────────────────────────────────
    A printed copy is the one most likely to be read at a barrier, and every status on this page is

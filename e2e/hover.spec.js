@@ -176,6 +176,8 @@ test('Pay: the payslip picker, the words that act and a card\'s arrow answer the
     await page.locator('#clearBtn').click();
     await expect(page.locator('#clearBtn.confirming')).toBeVisible();
     await expectHovers(page, ['#clearBtn.confirming']);
+    await page.evaluate(() => document.getElementById('actualsLightbox')?.classList.add('visible', 'open'));
+    await expectHovers(page, ['#actualsClear']);   // a quiet act that destroys: every page's
 });
 
 test('the Links Selector: the line picker, the way to New CEA Link, the start and the views answer the pointer; the view on show keeps its look', async ({ page }) => {
@@ -192,7 +194,7 @@ test('the Links Selector: the line picker, the way to New CEA Link, the start an
 
 // WHAT THE FIRST AUDIT LEFT SILENT (laptop and desktop audit, 27 Dec 2026): each named screen of satin-states.js was hovered,
 // one of every kind of control, and these answered with nothing. Two sheets had a rule that a heavier one out-ranked.
-for (const [state, acts, chosen] of /** @type {[string, string[], string[]?][]} */ ([
+for (const [state, acts] of /** @type {[string, string[]][]} */ ([
     ['calendar-next-month', ['.back-now']],
     ['calendar-sync-failed', ['.sync-chip-error']],
     ['calendar-signin', ['#loginGradeTrigger', '#loginCard .login-pw-toggle', '.pwf-escape:visible']],
@@ -207,10 +209,11 @@ for (const [state, acts, chosen] of /** @type {[string, string[], string[]?][]} 
     ['ops-review', ['.roster-choice-btn--enter', '.roster-tick:not(.off)']],
     ['hard-accounts', ['.email-filter-row > .fieldpick', '.acct-fold:has(.email-set-form) .btn-acct-code']],
     ['ops-account-open', ['.btn-acct-code:visible', '.email-set-btn:visible']],
-    ['pay-all-open', ['#gradeSelectTrigger', '#studentLoanTrigger', '#ytdSrcSelectTrigger']],
-    ['moved', ['.mm-go']], ['moved-pay', ['.mm-go', '.mm-pay-go']],
-    ['hard-al-sheet', ['.al-sheet-group-head', '.al-sheet-person-head:not(.al-sheet-person-head--plain)']],
+    ['pay-all-open', ['#gradeSelectTrigger', '#studentLoanTrigger', '#ytdSrcSelectTrigger', '.pt-paste-fold > summary', '#hppBackPayLink']],
+    ['moved', ['.mm-go']], ['moved-pay', ['.mm-go', '.mm-pay-go']], ['pay-check-premium', ['#hppBannerViewLink']],
+    ['admin-saved', ['.save-receipt > summary']],
+    ['hard-al-sheet', ['.al-sheet-more > summary', '.al-sheet-group-head', '.al-sheet-person-head:not(.al-sheet-person-head--plain)']],
 ])) test(`${state}: ${acts.join(', ')} answer the pointer`, async ({ page }) => {
     await STATES[state](page);
-    await expectHovers(page, acts, chosen);
+    await expectHovers(page, acts);
 });

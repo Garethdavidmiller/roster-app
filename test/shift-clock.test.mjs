@@ -11,6 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -90,5 +91,15 @@ test('a TEST_NOW that is not a date stops the run, rather than testing at the re
         assert.notEqual(r.status, 0, `"${now}"`);
         assert.doesNotMatch(r.out, /ran/);
         assert.ok(r.err.includes(`shift-clock: TEST_NOW is not a date: ${now}`), r.err);
+    }
+});
+
+test('every test step of the weekly run loads the moved clock AND is given its date: without the date it would run at today\'s, and pass', () => {
+    const steps = readFileSync(new URL('.github/workflows/date-ahead.yml', REPO_ROOT_URL), 'utf8').split(/^ +- (?=name:|uses:|run:)/m)
+        .filter(step => /^ *run: npm (test|run test)/m.test(step));
+    assert.equal(steps.length, 2, 'the unit and hygiene step, and the Functions one');
+    for (const step of steps) {
+        assert.match(step, /^ +TEST_NOW: \$\{\{ steps\.date\.outputs\.now \}\}$/m, step.split('\n')[0]);
+        assert.match(step, /^ +NODE_OPTIONS: --import \$\{\{ github\.workspace \}\}\/scripts\/shift-clock\.mjs$/m, step.split('\n')[0]);
     }
 });

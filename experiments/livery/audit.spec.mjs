@@ -79,7 +79,7 @@ const measure = page => page.evaluate(({ CORNERS, CIRCLES, TYPE, FIGURE, WEIGHTS
     }
     const flat = m => Object.entries(m).map(([k, v]) => `${k}: ${[...v].slice(0, 5).join(' ')}${v.size > 5 ? ` +${v.size - 5}` : ''}`);
     // The masthead and the titles, for comparing one page with the next.
-    const head = document.querySelector('.sp-mast, .app-header, header');
+    const head = document.querySelector('.app-header, header');
     const hr = head?.getBoundingClientRect();
     const titles = [...document.querySelectorAll('h1, h2, .month-year, .lightbox-app-name, .tips-lb-title, .nav-info-title, .dialog-title')]
         .filter(e => shown(e)).slice(0, 6).map(e => `${label(e).slice(0, 22)} ${getComputedStyle(e).fontSize}/${getComputedStyle(e).fontWeight}`);

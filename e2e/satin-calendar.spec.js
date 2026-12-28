@@ -530,11 +530,30 @@ for (const [state, setup, role] of /** @type {const} */ ([['checking', { docsDel
         await expect(week.locator('h2')).toHaveText(state === 'checking' ? 'Checking this week' : 'Couldn’t check this week');
         expect(await look('.tv-pending .cp-card'), 'the week\'s card is drawn its own way').toEqual(month);
         const people = teamMembers.filter(m => !m.hidden && m.role === 'CEA').length;
-        await expect(week.locator('.tv-ghost[aria-hidden="true"] > .cp-d'), 'a line of seven for each').toHaveCount(people * 7);
+        await expect(week.locator('.tv-ghost[aria-hidden="true"] > .tv-ghost-day'), 'a line of seven for each').toHaveCount(people * 7);
         expect(await week.locator('.tv-ghost').evaluate(g => g.textContent), 'nothing in it can be read').toBe('');
         expect((await week.locator('.cp-card').boundingBox())?.y ?? 999, 'the message is in view without a scroll').toBeLessThan(420);
     });
 }
+
+// On a tablet and a computer each empty line was a month's day, 66 to 123px, over a week whose lines are 22 (28 Dec 2026).
+test('satin: a Team week\'s empty lines are as tall as its real ones, from a phone to a monitor', async ({ page }) => {
+    await calendarAt(page, 390, 844, { failGetDocs: true });
+    await page.locator('#teamViewBtn').click();
+    const heights = async (/** @type {string} */ sel) => {
+        /** @type {number[]} */ const out = [];
+        for (const [width, height] of [[390, 844], [820, 1180], [1180, 820], [1280, 800], [1920, 1080]]) {
+            await page.setViewportSize({ width, height });
+            out.push((await page.locator(sel).first().boundingBox())?.height ?? 0);
+        }
+        return out;
+    };
+    const ghost = await heights('.tv-ghost > .tv-ghost-day');
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.failGetDocs = false; });
+    await page.locator('#tvRetry').click();
+    const real = await heights('.team-table tbody td.tv-cell');
+    ghost.forEach((h, i) => expect(Math.abs(h - real[i]), `size ${i}: ${h}px for ${real[i]}px`).toBeLessThanOrEqual(3));
+});
 
 test('satin: the week\'s arrows stand where the month\'s do, from a phone to a monitor', async ({ page }) => {
     await calendarAt(page, 390, 844);

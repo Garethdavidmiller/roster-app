@@ -10,7 +10,7 @@
  *
  *     npm run test:for                     what this branch changed since main, work not yet committed included
  *     npm run test:for -- index-team.css   for these files instead
- *     npm run -s test:for -- --first       only the first command, for a script
+ *     npm run -s test:for -- --first       only the commands to run first, one a line, for a script
  *
  * FIRST, AND THEN THE REST. Most releases touch a file every page loads, and "run it all" is no answer. FIRST is what has
  * caught such faults: every SWEEP (a spec that walks five pages or more, looking for one kind of fault) and the dozen specs
@@ -224,7 +224,8 @@ async function main(argv) {
     if (missing.length) { console.error(`Not in this repository: ${missing.join(', ')}. Give each file's path from its root.`); process.exit(2); }
     const { changed, version, comments } = changes(given, (await import('acorn')).parse);
     const { own, first, rest, lanes, pages } = testsFor(changed), command = (/** @type {string[]} */ specs, near = pages) => `${near.length && near.length < PAGES.length ? `E2E_PAGES=${near.join(',')} ` : ''}npx playwright test ${specs.join(' ')}`;
-    if (argv.includes('--first')) { if (first.length) console.log(command(first)); return; }
+    // With nothing first, the rest is what there is to run: a script told nothing would run nothing, and call it a pass.
+    if (argv.includes('--first')) { const next = first.length ? first : rest; if (own.length) console.log(command(own, [])); if (next.length) console.log(command(next)); return; }
     console.log(`${changed.size} file${changed.size === 1 ? '' : 's'} changed${version.length ? `, and the version number in ${version.join(' and ')}` : ''}${comments.length ? `, and comments alone in ${comments.join(', ')}` : ''}.\n`);
     console.log('Always:   npm run check');
     for (const [run, why] of lanes) console.log(`Also:     npm run ${run}   (${why})`);

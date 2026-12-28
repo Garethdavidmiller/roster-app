@@ -4,7 +4,7 @@
  * by `npm run test:for` (scripts/tests-for.mjs). A sweep walks every page, and this is what makes it worth running before a
  * push. Unset, as it is on GitHub, nothing here does anything.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { closesAt } from '../scripts/changed-specs.mjs';
 
 /**
@@ -21,10 +21,18 @@ export function leavesOut(want, url, source, line) {
     return !want.some(p => body.includes(p) || (p === 'index.html' && /["'`]\/(?=["'`?#])/.test(body)));
 }
 
+/** The pages E2E_PAGES names. A name that is no page ("setings.html") is refused: every test would skip, and the run pass.
+ *  @param {string} [said] */
+export function wantedPages(said = process.env.E2E_PAGES) {
+    const want = (said ?? '').split(',').filter(Boolean), none = want.filter(p => !p.endsWith('.html') || !existsSync(new URL(`../${p}`, import.meta.url)));
+    if (none.length) throw new Error(`E2E_PAGES names no page of the app: "${none.join('", "')}". Give file names with commas between: index.html,paycalc.html`);
+    return want;
+}
+
 /** Make `page` keep to E2E_PAGES. @param {import('@playwright/test').Page} page @param {import('@playwright/test').TestInfo} info */
 export function keepToChangedPages(page, info) {
-    const want = process.env.E2E_PAGES?.split(',').filter(Boolean);
-    if (!want?.length) return;
+    const want = wantedPages();
+    if (!want.length) return;
     const goto = page.goto.bind(page);
     let first = true;
     page.goto = async (url, options) => {

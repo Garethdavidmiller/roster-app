@@ -560,6 +560,7 @@ describe('the age of the clerks’ copy', () => {
         const f = sample();
         assert.equal(leaveFileAgeDays(f, '2026-11-14'), 8);
         assert.equal(leaveFileAgeDays(f, '2026-11-06'), 0);
+        assert.equal(leaveFileAgeDays(f, '2026-11-05'), -1, 'a day still to come is below 0, never today');
         assert.equal(leaveFileAgeDays({ source: { clerksLastSaved: null } }, '2026-11-14'), null);
         assert.equal(leaveFileAgeDays(f, 'today'), null);
         // A save time that is not an instant — a bare day, or a time no clock shows — is not known: never an age.

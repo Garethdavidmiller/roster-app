@@ -169,5 +169,5 @@ export function gridPreviewHtml({ saveCount, delCount, memberName, changes, left
     // The wrapper is a <div>: a list inside a <span> is invalid HTML.
     return { sig: `${writes}|${delCount}|${waiting}|${memberName}|${dayLines}`,
         html: `<span aria-hidden="true">🗓️</span> <div>${lead}`
-            + (dayLines ? `<ul class="grid-preview-days">${dayLines}</ul>` : '') + '</div>' };
+            + (dayLines ? `<ul class="grid-preview-days" role="list">${dayLines}</ul>` : '') + '</div>' };
 }

@@ -7,7 +7,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import '../test-fixtures/firebase-in-node.mjs';
 import { nameOfTip, tipsHtml } from '../tips-render.js';
 
@@ -90,4 +90,21 @@ test('no run of words in any help panel is over 45: past that it is written as p
     const long = (await everyTip()).flatMap(({ html, at }) => nameOfTip(html).text.split(/<\/?(?:ul|li)>/).map(said)
         .filter(run => run.split(/\s+/).length > 45).map(run => `${at}: ${run.split(/\s+/).length} words — ${run.slice(0, 60)}…`));
     assert.deepEqual(long, []);
+});
+
+// The same rule everywhere: with `list-style: none`, an iPhone's VoiceOver stops calling it a list, so nobody hears how many
+// steps there are. The class is what a sheet takes the bullets off; the role is in the page.
+test('a list drawn without bullets says it is one, on every page and in everything a script draws', () => {
+    const root = new URL('../', import.meta.url), files = readdirSync(root);
+    const read = (/** @type {string} */ f) => readFileSync(new URL(f, root), 'utf8').replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '');
+    const plain = new Set(files.filter(f => f.endsWith('.css'))
+        .flatMap(f => [...read(f).matchAll(/([^{}]+)\{[^{}]*list-style: none/g)].flatMap(m => [...m[1].matchAll(/\.([\w-]+)/g)].map(c => c[1]))));
+    const bare = [], held = [];
+    for (const f of files.filter(n => /\.(?:html|js)$/.test(n))) {
+        for (const [tag, cls] of read(f).matchAll(/<[uo]l class="([^"]+)"[^>]*>/g)) if (cls.split(' ').some(c => plain.has(c))) (tag.includes('role="list"') ? held : bare).push(`${f} ${tag}`);
+    }
+    assert.ok(held.length > 40, `premise: ${held.length} lists`);
+    assert.deepEqual(bare, []);
+    // …and the points inside a tip, which the panel writes for whoever wrote the tip.
+    assert.match(tipsHtml([{ items: [{ icon: '📄', html: 'How it opens:<ul><li>One</li></ul>' }] }], false), /How it opens:<ul role="list"><li>One/);
 });

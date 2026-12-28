@@ -8,7 +8,7 @@
  * payroll figure from being written beside one.
  */
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMember, waitForReadsToLand } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, waitForReadsToLand, crowdedText } from './helpers.js';
 import { LONG_SERVING, LONG_SERVING_PC, poundsOf, walkCheck } from './paycalc-helpers.js';
 
 // THE PAYSLIP IN HAND (v24.87): a colleague held her 23 Oct 2026 payslip on the 22nd and found nothing to check it with — it
@@ -94,6 +94,7 @@ test('paycalc: with Year to Date figures in use, a tax that differs names the pa
     });
     await page.goto('/paycalc.html?payday=2026-10-23');
     await expect(page.locator('#ytdStatusChip')).toHaveText('✓ in use');
+    expect(await crowdedText(page, '#payslipCard'), 'the status is not printed over the year').toEqual([]);   // it was, wherever the tags stand beside their titles (28 Dec 2026)
     const check = page.locator('#payCheck');
     await walkCheck(page, 'DS D codeyes');
     await expect(check).toContainText('This estimate counts your Year to Date figures as copied from your 25 Sep payslip, so check they came from that one.');

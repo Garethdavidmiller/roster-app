@@ -197,6 +197,7 @@ export function createAttentionStrip({ container, onJump }) {
             head.append(glyph, ' Needs attention');
             list = document.createElement('ul');
             list.className = 'attn-items';
+            list.setAttribute('role', 'list');
             host.append(head, list);
         }
 

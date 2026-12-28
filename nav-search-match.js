@@ -45,7 +45,10 @@ export function readQuery(query) {
     const text = String(query ?? '');
     // Two words that are one thing: "in" and "out" are otherwise little words.
     const joined = text.replace(/\b(?:sign|log)(?:ing|ed)?[\s-]*(?:me )?(?:in|on)\b/gi, 'signin').replace(/\b(?:sign|log)(?:ing|ed)?[\s-]*(?:me )?(?:out|off)\b/gi, 'signout')
-        .replace(/\bpay[\s-]+days?\b|\bwhen\b.*\bpaid\b/gi, 'payday').replace(/\bcut[\s-]+offs?\b/gi, 'cutoff');
+        .replace(/\bpay[\s-]+da(?:y|te)s?\b/gi, 'payday').replace(/\bcut[\s-]+offs?\b/gi, 'cutoff')
+        // "When do I get paid" is payday. "When is HPP paid" is about HPP, whose own day it is not.
+        .replace(/\bwhen\b(.*)\bpaid\b/gi, (said, between) => (foldWords(between).every(w => w.length < 2 || FILLER.has(w) || w === 'next' || w === 'last') ? 'payday' : said))
+        .replace(/\bnot work(?:ing|s)?\b/gi, 'broken');
     const all = [...new Set(foldWords(joined).filter(w => w.length > 1))];
     const asksMeaning = ASKS_MEANING.test(text);
     const about = all.filter(w => !FILLER.has(w) && !(asksMeaning && MEANING_WORDS.has(w)));
@@ -112,7 +115,7 @@ const longDay = (/** @type {Date} */ d, /** @type {Date} */ today) => d.toLocale
  * "When is payday", answered. @param {string[]} words @param {Date} today
  * @returns {{ title: string, line: string }|null}
  */
-export function paydayAnswer(words, today) {
+function paydayAnswer(words, today) {
     const cut = words.includes('cutoff');
     if (!cut && !words.includes('payday') && !words.includes('paydays')) return null;
     const iso = formatISO(today), y = today.getFullYear();
@@ -189,12 +192,13 @@ export function searchApp({ query, places, index, glossary, today, paid = true }
     }
 
     const typing = !/\s$/.test(query);
+    const meaningOf = (/** @type {import('./glossary.js').GlossaryEntry} */ e) => ({ icon: e.icon, kind: e.kind ?? '', title: e.full ? `${e.term} — ${e.full}` : e.term, line: e.line });
     const run = (/** @type {string[]} */ ws) => {
         const entry = matchGlossary(glossary, ws, asksMeaning);
         const pay = !asksMeaning && paid ? paydayAnswer(ws, today) : null;
         const found = matchPlaces(places, ws);
         return {
-            answer: pay ? { icon: '💷', kind: 'pay', ...pay } : entry ? { icon: entry.icon, kind: entry.kind ?? '', title: entry.full ? `${entry.term} — ${entry.full}` : entry.term, line: entry.line } : null,
+            answer: pay ? { icon: '💷', kind: 'pay', ...pay } : entry ? meaningOf(entry) : null,
             places: found.filter(p => found[0].missed === p.missed),
             // One word over in a longer question is let go ("change my shift to a late").
             full: found.some(p => !p.missed || (ws.length > 2 && p.missed === 1)),
@@ -203,9 +207,12 @@ export function searchApp({ query, places, index, glossary, today, paid = true }
     };
     const first = run(words);
     if (first.answer || first.full || first.guides.length) return { ...first, places: first.full ? first.places : [], said: '', active: true };
+    // A word no screen or guide has, in one glossary entry's name: "bilingual".
+    const named = glossary.filter(e => { const own = foldWords(`${e.term} ${e.full ?? ''}`); return words.every((w, i) => own.some(o => (typing && i === words.length - 1 ? o.startsWith(w) : o === w))); });
+    if (named.length === 1) return { ...none, answer: meaningOf(named[0]), active: true };
     // Rule 4. Every word the app itself uses: the places' first, so a slip lands on a screen before a guide.
-    const known = [...new Set([...places.flatMap(p => foldWords(`${p.title} ${p.words}`)), ...glossary.flatMap(e => foldWords(`${e.term} ${e.full ?? ''}`)), ...index.flatMap(u => u.tt.split(' '))])];
-    const bodies = new Set(index.flatMap(u => u.k.split(' ')));
+    const known = [...new Set([...places.flatMap(p => foldWords(`${p.title} ${p.words}`)), ...glossary.flatMap(e => foldWords(`${e.term} ${e.full ?? ''}`)), ...index.flatMap(u => u.tt.split(' '))])].filter(w => !FILLER.has(w));
+    const bodies = new Set(index.flatMap(u => u.k.split(' ')).filter(w => !FILLER.has(w)));
     // A word the app has with another ending is looked for as the app has it: the guides are matched by whole words ("printing", print).
     const own = new Set([...known, ...bodies]), byStem = new Map([...own].sort((a, b) => b.length - a.length).map(k => [stem(k), k]));
     const fixed = words.map((w, i) => { const last = typing && i === words.length - 1; return own.has(w) || (last && known.some(k => k.startsWith(w))) ? w : byStem.get(stem(w)) ?? meantWord(w, known, last); });
@@ -217,7 +224,11 @@ export function searchApp({ query, places, index, glossary, today, paid = true }
     // Words that are each known, but never together: the places two of them are about, else what one of them names.
     const about = kept.length ? kept : words, close = matchPlaces(places, about);
     const near = (close.some(p => about.length - p.missed > 1) ? close.filter(p => about.length - p.missed > 1) : close.filter(p => p.named)).slice(0, 3);
-    return { ...none, places: near, said: near.length ? '…' : '', active: true };
+    if (near.length || kept.length < 2) return { ...none, places: near, said: near.length ? '…' : '', active: true };
+    // …else one of them by itself, said to be: a screen before a guide, then the word fewest parts of the guides are about. A word
+    // only some guide's small print has is not one: "meal break" is not the ferry that serves meals.
+    const [one] = kept.filter(w => known.includes(w)).map(w => ({ w, ...run([w]) })).filter(r => r.full || r.guides.length).sort((a, b) => Number(b.full) - Number(a.full) || a.guides.length - b.guides.length);
+    return one ? { answer: one.answer, places: one.full ? one.places : [], guides: one.guides, said: one.w, active: true } : { ...none, active: true };
 }
 
 /**

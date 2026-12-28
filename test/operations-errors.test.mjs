@@ -19,6 +19,7 @@
  */
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom, installDom } from './fake-dom.mjs';
 
 /** @type {Array<{ resolve: (v: any) => void, reject: (e: any) => void }>} */
 const reads = [];
@@ -317,4 +318,40 @@ test('a row\'s Resolve never hands "Resolve all shown" back while it is sending,
         await rowB.click();
         assert.deepEqual([allBtn.disabled, allBtn.textContent], [true, '2 not confirmed'], 'still off: the write gate would refuse it');
     } finally { holdRow = null; }
+});
+
+// The slow save people leave the tab for: every return reads the list again, so the row that was pressed has left the
+// page when the answer comes. Said on it, the admin was told nothing, and a resolved entry was still shown waiting.
+test('a Resolve that answers after a return to the tab drew the list again is answered on the row on the page now', async () => {
+    const { document: page } = domFrom('<div id="errorLogContent"></div><span id="errorLogCountChip"></span>');
+    const restore = installDom(page);
+    const $ = (/** @type {string} */ sel) => /** @type {any} */ (page.querySelector(sel));
+    /** Press, come back to the tab (which reads the list again), then the answer. @param {string} button @param {Error|null} answer */
+    const lateAnswer = async (button, answer) => {
+        await load({ errors: [entry('a', 'first fault'), entry('b', 'second fault')] });
+        /** @type {() => void} */ let settle = () => {};
+        holdRow = new Promise((r, j) => { settle = () => (answer ? j(answer) : r(undefined)); });
+        const old = $(button);
+        old.click();
+        holdRow = null;
+        await load({ errors: [entry('a', 'first fault'), entry('b', 'second fault')] });
+        assert.equal(old.isConnected, false, 'premise: the pressed button has left the page');
+        reads.length = 0;
+        settle(); await flush(); await flush();
+    };
+    try {
+        for (const [button, row] of [['.error-resolve-btn', '[data-row="a"]'], ['.error-resolve-all-btn', '[data-row="toolbar"]']]) {
+            await lateAnswer(button, new Error('refused'));
+            assert.match($(`${row} [role="alert"]`)?.textContent ?? '', /resolve/, `${button}: a refusal is said`);
+            assert.equal($(button).disabled, false, `${button}: and can be tried again`);
+            await lateAnswer(button, Object.assign(new Error('no answer'), { code: UNCONFIRMED_CODE }));
+            assert.match($(`${row} [role="alert"]`)?.textContent ?? '', /./, `${button}: so is an outcome nobody knows`);
+            assert.equal($(button).disabled, true, `${button}: which the write gate would refuse again`);
+        }
+        await lateAnswer('.error-resolve-btn', null);
+        assert.equal(reads.length, 1, 'one that landed reads the list again, or it is still shown waiting');
+        reads[0].resolve({ errors: [entry('b', 'second fault')] }); await flush();
+        assert.equal($('[data-row="a"]'), null);
+        assert.equal($('[role="status"]').textContent, 'Error from A. Member marked resolved');
+    } finally { holdRow = null; restore(); }
 });

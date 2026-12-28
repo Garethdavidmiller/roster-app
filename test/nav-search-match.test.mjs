@@ -31,33 +31,34 @@ const where = p => p && (p.id ?? p.href.replace(/^\.\//, '').replace('.html', ''
 for (const [to, phrases] of /** @type {[string, string][]} */ ([
     ['#leave', 'leave | annual leave | al | how many days leave do i have left | holidays left | leave remaining | anual leave'],
     ['#team', 'team | who is working today | whos on with me | who is on tomorrow | whos on late'],
-    ['calendar', 'calendar | my roster | rota | xmas | what shift am i on tomorrow | calender'],
+    ['calendar', 'calendar | my roster | rota | xmas | what shift am i on tomorrow | calender | next week | boxing day'],
     ['admin#book-annual-leave', 'book leave | book holiday | day off | record my leave | how do i book time off'],
     ['admin#record-sick-days', 'sick | im ill | off sick | call in sick | ring in sick | absence | i was off sick yesterday | my child is ill'],
-    ['admin#change-shift', 'swap shift | change my shift | overtime | rdw | mutual | training day | i swapped with someone | wrong shift showing | finish time changed | overtme'],
-    ['admin#overridesCard', 'delete a change | saved changes | undo | cancel my holiday'],
+    ['admin#change-shift', 'swap shift | change my shift | overtime | rdw | mutual | swap with a colleague | training day | i swapped with someone | wrong shift showing | finish time changed | overtme | ot | record overtime | record training | extra shift | work sunday'],
+    ['admin#overridesCard', 'delete a change | saved changes | undo | cancel my holiday | delete sickness'],
     ['settings#passwordCard', 'password | change my password | how do i change my password | reset password | whats my password | pasword'],
     ['settings#notificationsCard', 'notifications | turn on alerts | stop notifications | phone not buzzing | notifcations'],
     ['settings#contactCard', 'my email | email address'],
     ['settings#deviceCard', 'install | put app on home screen'],
     ['settings', 'settings'],
-    ['paycalc', 'pay | wages | salary | take home pay | how much will i get paid'],
-    ['paycalc#payCheck', 'payslip | check my payslip | why is my pay wrong'],
-    ['paycalc#settingsCard', 'tax code | student loan'],
-    ['paycalc#hppCard', 'holiday pay | hpp'],
-    ['paycalc#backPayCard', 'back pay | pay rise'],
+    ['paycalc', 'pay | wages | salary | take home pay | how much will i get paid | gross pay | paycalc | when is overtime paid'],
+    ['paycalc#payCheck', 'payslip | check my payslip | why is my pay wrong | my payslip is short'],
+    ['paycalc#settingsCard', 'tax code | student loan | plan 2 | emergency tax'],
+    ['paycalc#hoursCard', 'boxing day pay | bank holiday pay | sunday pay'],
+    ['paycalc#hppCard', 'holiday pay | hpp | when is hpp paid'],
+    ['paycalc#backPayCard', 'back pay | pay rise | when is back pay paid'],
     ['paycalc#decimalConverterCard', 'minutes to decimal'],
     ['newlink', 'new link | balanced v6 | fatigue | my preferred week'],
     ['links-selector', 'links selector'],
     ['huddle', 'huddle | todays huddle | tomorrows huddle | daily brief | huddel'],
     ['circular', 'circular | weekly circular'],
     ['newsletter', 'newsletter'],
-    ['travel', 'trains | train times | next train to aylesbury | delays | any delays today | tube | jubilee line | is the bakerloo running'],
+    ['travel', 'trains | train times | next train to aylesbury | delays | any delays today | tube | jubilee line | is the bakerloo running | departures | arrivals | departure board | plan a journey'],
     ['glossary', 'glossary'],
     ['notices', 'old notices'],
-    ['guide-staff', 'user guide'],
+    ['guide-staff', 'user guide | new starter'],
     ['#navSignOutBtn', 'sign out | log out | log me out'],
-    ['#navPanelBrand', 'bug | report a problem | app not working | which version'],
+    ['#navPanelBrand', 'bug | report a problem | app not working | not working | which version'],
 ])) {
     test(`"${phrases.split(' | ')[0]}" and the like lead to ${to}`, () => {
         for (const q of phrases.split(' | ')) assert.equal(where(ask(q).places[0]), to, `"${q}"`);
@@ -81,10 +82,13 @@ test('a railway word is answered, and the screens still follow', () => {
 });
 
 test('payday and the cut-off are worked out, in words, for somebody the app can price', () => {
-    for (const q of ['when is payday', 'next pay day', 'when do i get paid', 'payday']) assert.match(ask(q).answer?.title ?? '', /payday/i, `"${q}"`);
+    for (const q of ['when is payday', 'next pay day', 'when do i get paid', 'payday', 'pay date', 'pay dates 2027']) assert.match(ask(q).answer?.title ?? '', /payday/i, `"${q}"`);
     assert.match(ask('pay cut off').answer?.title ?? '', /cut-off/i);
     assert.match(`${ask('when is payday').answer?.title} ${ask('when is payday').answer?.line}`, /Friday 15 January 2027|Friday \d+ January 2027/);
     assert.equal(ask('when is payday', { ...EVERYBODY, isNotOtherStaff: false }, false).answer, null, 'an Other Staff login is not paid by these dates');
+    // Only "when am I paid" is payday: another thing's day is not answered with it (check, 28 Dec 2026).
+    for (const q of ['when am i next paid', 'when will we get paid']) assert.match(ask(q).answer?.title ?? '', /payday/i, `"${q}"`);
+    for (const q of ['when is hpp paid', 'when is back pay paid', 'when is overtime paid']) assert.equal(ask(q).answer, null, `"${q}" was answered with payday`);
 });
 
 test('a misspelling is looked for as the word it is near, and SAID to be', () => {
@@ -93,6 +97,8 @@ test('a misspelling is looked for as the word it is near, and SAID to be', () =>
     assert.deepEqual([slipsApart('huddel', 'huddle') <= 2, slipsApart('leave', 'leave')], [true, 0]);
     // A short word is never "corrected": "tax" is not "taxi", and "al" is not "all".
     assert.equal(ask('xyz').said, '');
+    // …and nothing is corrected into a little word: "theme" is not "them".
+    assert.deepEqual([ask('theme').said, ask('theme').guides.length], ['', 0]);
     // Four letters with one WRONG are another word (28 Dec 2026: "dark mode" showed results for "code", "bike" for the Bakerloo)…
     for (const q of ['dark mode', 'bike', 'font']) assert.deepEqual([ask(q).said, ask(q).places.length, ask(q).guides.length], ['', 0, 0], `"${q}"`);
     // …while two swapped, or one missed, is still a slip.
@@ -107,6 +113,12 @@ test('words known apart but never together: the nearest is offered, and said to 
     const found = ask('book off work tomorrow please');
     assert.equal(found.said, '…');
     assert.ok(found.places.length > 0 && found.places.length <= 3, `${found.places.length} "nearest" places`);
+});
+
+test('one word the app knows is never a dead end because of the word beside it, and it says which was looked for', () => {
+    for (const [q, said, to] of [['version number', 'version', '#navPanelBrand'], ['roster is wrong', 'wrong', 'admin#change-shift'], ['delay repay', 'delay', 'travel'], ['week 15', 'week', 'calendar']]) assert.deepEqual([ask(q).said, where(ask(q).places[0])], [said, to], `"${q}"`);
+    // Not a word only a guide's small print has: "meals" is a ferry's.
+    assert.deepEqual([ask('meal break').said, ask('meal break').guides.length], ['', 0]);
 });
 
 test('nothing at all is nothing at all: no answer, no place, no guide, and nothing said', () => {
@@ -173,4 +185,11 @@ test('one word over in a longer question is an answer, not "nothing matches all 
 test('a question answered in full is not padded out with places that answer half of it', () => {
     assert.deepEqual(ask('change a shift').places.map(where), ['admin#change-shift']);
     assert.ok(ask('shift').places.length > 1, 'premise: more than one place is about a shift');
+});
+
+test('every word of a glossary entry\'s name leads somewhere: "bilingual" is in no screen and no guide', () => {
+    for (const q of ['bilingual', 'bilingu', 'bilingual contract']) assert.match(ask(q).answer?.title ?? '', /^Bilingual contract/, q);
+    assert.equal(ask('bilingual ').said, '', 'it was found, not guessed at');
+    const lost = GLOSSARY.flatMap(e => e.term.split(/[\s,()/-]+/)).filter(w => w.length > 1).filter(w => { const r = ask(w); return !r.answer && !r.places.length && !r.guides.length; });
+    assert.deepEqual(lost, []);
 });

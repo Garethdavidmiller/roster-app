@@ -11,6 +11,7 @@
 import { test, expect } from './fixtures.js';
 import { atRest, seedCalendarMember, seedMemberSession, suppressCalendarNotices } from './helpers.js';
 import { openReturning } from './paycalc-helpers.js';
+import { STATES } from './satin-states.js';
 
 /** What the browser makes of a held control that shows nothing, for the failure to say: iPhone's engine runs only on CI.
  *  @param {import('@playwright/test').Locator} c */
@@ -27,7 +28,7 @@ async function pressEach(page) {
     await page.evaluate(() => addEventListener('mousedown', e => { /** @type {any} */ (window).__pressed = e.target; }, true));
     const count = await page.evaluate(() => {
         const seen = new Set(); let n = 0;
-        for (const e of document.querySelectorAll('button, a[href], summary, [role="button"], [role="gridcell"][tabindex]')) {
+        for (const e of document.querySelectorAll('button, a[href], summary, [role="button"], [role="gridcell"][tabindex], .huddle-file-label')) {
             const r = e.getBoundingClientRect();
             if (r.width < 4 || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
             if (e.matches(':disabled, [aria-disabled="true"], .other-month') || getComputedStyle(e).pointerEvents === 'none') continue;
@@ -51,7 +52,7 @@ async function pressEach(page) {
                 const r = e.getBoundingClientRect();
                 for (const [fx, fy] of [[.5, .5], [.2, .5], [.8, .5], [.5, .2], [.5, .8]]) {
                     const x = r.left + r.width * fx, y = r.top + r.height * fy; const hit = document.elementFromPoint(x, y);
-                    if (hit && (hit === e || e.contains(hit)) && hit.closest('button, a[href], summary, [role="button"], [role="gridcell"]') === e) return { x, y };
+                    if (hit && (hit === e || e.contains(hit)) && hit.closest('button, a[href], summary, [role="button"], [role="gridcell"], .huddle-file-label') === e) return { x, y };
                 }
                 return null;   // under a bar, or wholly covered by its own inner control
             });
@@ -80,6 +81,9 @@ const PAGES = [
     ['Admin', 8, async page => { await seedMemberSession(page); await page.goto('/admin.html'); await expect(page.locator('.day-row').first()).toBeVisible(); }],
     ['Settings', 5, async page => { await seedMemberSession(page); await page.goto('/settings.html'); await expect(page.locator('#contactCard')).toBeVisible(); }],
     ['the Pay Calculator', 10, async page => { await openReturning(page); }],
+    ['Operations, a file card open', 5, async page => { await STATES['ops-huddle-date'](page); await page.keyboard.press('Escape'); await expect(page.locator('#huddleUploadCard .huddle-file-label')).toBeVisible(); }],
+    ['a mistyped address', 1, async page => { await STATES['not-found'](page); }],
+    ['the old address', 2, async page => { await STATES['moved-pay'](page); }],
     ['a guide', 4, async page => { await page.goto('/staff-guide.html'); await expect(page.locator('.chip').first()).toBeVisible(); }],
 ];
 for (const [name, least, open] of PAGES) test(`${name}: every control answers while it is held`, async ({ page }) => {

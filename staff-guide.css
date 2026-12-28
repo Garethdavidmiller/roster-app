@@ -208,7 +208,7 @@
     .feature-label { margin: 0 5px 0 0; padding: 1px 7px 1px 1px; gap: 4px; font-size: 10.5px; line-height: 1.2; border-radius: 5px; vertical-align: baseline; }
     .feature-ico { width: 14px; height: 14px; border-radius: 4px; font-size: 9px; }
     .badge-grid, .nav-grid, .feature-row, .install-grid { gap: 3px; }
-    .badge-item, .nav-tip, .feature-card, .install-card { padding: 2px 7px; border-radius: 6px; box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+    .badge-item, .nav-tip, .feature-card, .install-card { padding: 2px 7px; border-radius: 6px; break-inside: avoid; page-break-inside: avoid; }
     .markers { gap: 4px; }
 }
 

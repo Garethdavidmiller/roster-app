@@ -266,7 +266,9 @@
 #authSetupResult       { margin-top: 14px; font-size: var(--type-label); }
 #authSetupResult:empty { margin-top: 0; }
 .auth-result-line  { margin: 0 0 6px; }
-.auth-result-info  { color: var(--primary-blue); }
+.auth-result-line[data-tone="done"]   { color: var(--success-text); }
+.auth-result-line[data-tone="todo"]   { color: var(--orange-text); }
+.auth-result-line[data-tone="failed"] { color: var(--error-text); }
 .auth-result-error { margin: 8px 0 0; color: var(--error-text); }
 
 /* Warning shown when the admin sign-in couldn't be confirmed. Prepended into .container, a grid:

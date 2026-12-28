@@ -67,7 +67,6 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 @media print { .card {
     background: var(--white);
     border-radius: 12px;
-    box-shadow: none;
     border: 1px solid var(--border);
 } }
 .card-pad { padding: 14px 16px; }

@@ -112,7 +112,7 @@ for (const w of SWEEP) for (const [name] of PAGES) {
         await open(page, name);
         save(`sweep ${w} ${name}`, await page.evaluate(() => ({ hScroll: Math.max(0, document.documentElement.scrollWidth - innerWidth),
             rail: document.body.classList.contains('sp-rail'),
-            dock: !!document.querySelector('body.spbar .sp-bar') && getComputedStyle(/** @type {Element} */ (document.querySelector('.sp-bar'))).position !== 'fixed' })));
+            dock: !!document.querySelector('.sp-bar') && getComputedStyle(/** @type {Element} */ (document.querySelector('.sp-bar'))).position !== 'fixed' })));
         await ctx.close();
     });
 }
@@ -160,11 +160,11 @@ for (const [label, w, h] of /** @type {const} */ ([['1280x650', 1280, 650], ['14
         const ctx = await browser.newContext({ viewport: { width: w, height: h } }); const page = await appTab(ctx);
         await open(page, 'pay');
         const before = await page.locator('#netDisplay').textContent();
-        const field = page.locator('#hoursSection input, .hours-row input, input[id^="sat"], input[type="number"]').first();
+        const field = page.locator('.hours-row input, input[id^="sat"], input[type="number"]').first();
         await field.scrollIntoViewIfNeeded(); await field.click(); await field.fill('8'); await page.keyboard.press('Tab'); await page.waitForTimeout(700);
         const r = await page.evaluate(() => {
             const vis = (/** @type {Element|null} */ e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), inView: b.top >= 0 && b.bottom <= innerHeight }; };
-            const totals = [...document.querySelectorAll('#netDisplay, .pc-bar, .sp-paybar, [class*="take-home"], #stickyNet, .net-bar')].filter(e => e.checkVisibility());
+            const totals = [...document.querySelectorAll('#netDisplay, [class*="take-home"], #stickyTotal')].filter(e => e.checkVisibility());
             return { field: vis(document.activeElement?.previousElementSibling ?? document.activeElement), totals: totals.map(t => ({ el: `${t.tagName.toLowerCase()}#${t.id}.${[...t.classList].slice(0, 2).join('.')}`, ...vis(t) })) };
         });
         r.netBefore = before; r.netAfter = await page.locator('#netDisplay').textContent();

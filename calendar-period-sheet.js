@@ -75,7 +75,7 @@ const SHEET_HTML = `
                 </div>
                 <div id="periodSheetFigures">
                 <div class="pn-bar" id="periodSheetBar" aria-hidden="true"></div>
-                <ul class="pn-counts" id="periodSheetCounts" aria-label="Days of each kind"></ul>
+                <ul class="pn-counts" role="list" id="periodSheetCounts" aria-label="Days of each kind"></ul>
                 <p class="pn-note" id="periodSheetUntimed" hidden></p>
                 <p class="pn-note" id="periodSheetChristmas" hidden></p>
                 <h3 class="pn-sub" id="periodSheetEach"></h3>
@@ -90,7 +90,7 @@ const SHEET_HTML = `
             </div>
             <p class="pn-empty" id="periodSheetEmpty" hidden>You hadn’t started by these dates, so there is nothing to count.</p>
             <p class="pn-failed" id="periodSheetFailed" role="status"></p>
-            <button type="button" class="btn-action btn-secondary card-retry-btn pn-retry" id="periodSheetRetry" data-retry hidden>Try again</button>
+            <button type="button" class="btn-action btn-secondary card-retry-btn" id="periodSheetRetry" data-retry hidden>Try again</button>
             <div class="al-lb-actions pn-foot"><a class="al-lb-link pn-pay" id="periodSheetPay"><span class="sp-tile" aria-hidden="true">💷</span>Pay estimate</a></div>
         </div>
     </div>`;
@@ -162,10 +162,16 @@ function read(failedToo = true) {
     const slip = shownSlip();
     if (!slip) { if (!year) void readYear(); return; }
     for (const { y, m, key } of monthsOf(slip)) {
-        if (firstLoadHolds(y, m)) continue;
+        // Asked for again already: joining that read would call it over (it answers at once), and its answer draws whichever tab is open.
+        if (firstLoadHolds(y, m) || retrying.has(key)) continue;
         if (knowledgeOf(key) === 'error') { if (!failedToo) continue; retrying.add(key); }   // asked again: waited for, not called failed
-        void ensureOverridesCached(y, m, monthLanded).then(() => { if (retrying.delete(key)) draw(); });
+        ask(y, m, key);
     }
+}
+
+/** Ask for a month: `monthLanded` draws its answer, and its re-ask is over either way. @param {number} y @param {number} m @param {string} key */
+function ask(y, m, key) {
+    void ensureOverridesCached(y, m, monthLanded).then(() => { if (retrying.delete(key)) draw(); });
 }
 
 /** A month this sheet asked for has settled, well or badly. ONE identity: the Calendar keeps its waiters by it. */
@@ -214,8 +220,8 @@ function retry() {
         if (knowledgeOf(key) === 'authoritative' || firstLoadHolds(y, m)) continue;
         clearFetchedMonth(key);
         retrying.add(key);
+        ask(y, m, key);
     }
-    read();
     draw();
 }
 

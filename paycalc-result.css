@@ -160,7 +160,7 @@
     }
     .bd-row .b-lbl { color: var(--text-light); flex: 1; }
     /* A breakdown line that is a note, not a figure (a loan not deducted, tax from Year to Date figures). */
-    .bd-row .b-lbl.bd-note-lbl { font-style: italic; color: var(--text-light); }
+    .bd-row .b-lbl.bd-note-lbl { color: var(--text-light); }
     .bd-row .b-val {
       color: var(--text-mid); font-weight: 600; white-space: nowrap;
       font-variant-numeric: tabular-nums;

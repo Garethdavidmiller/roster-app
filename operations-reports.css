@@ -214,7 +214,7 @@
 }
 
 /* ── The "why some are slower" breakdown ────────────────────────────────────────────────────────
-   FOUR columns — label | bar | % over 1s | loads — under a header row, so each figure is bare and
+   FOUR columns — label | bar | quick | opens — under a header row, so each figure is bare and
    comparable down the list. The % carries the emphasis; the sample size is muted, there only to stop
    a four-load group being read as a finding. */
 .speed-row--why { grid-template-columns: minmax(76px, 27%) minmax(0, 1fr) minmax(5ch, auto) minmax(5ch, auto); }
@@ -534,7 +534,8 @@
     /* THE DATE BESIDE "Choose file" FROM 360px (operations.md). A 360px phone gives the well's row 306px; the widest
        short date ("Wed 20 May 2026") is 172px where the emoji are Noto's (Android, and Windows through the app's own
        set) and the gap 8, so the button may take 126. A 28px tile (the card titles' own), 6px between it and the words,
-       and 6px at each end: 124px, 2px to spare. responsive.spec.js holds it at 360, 375 and 393. */
+       and 6px at each end: 124px, 2px to spare. More after the words stacks the two at 360, and at 1024 and 1412 where
+       three cards share a row (tried, 28 Dec 2026). responsive.spec.js holds it at 360, 375 and 393, and the 2px. */
     .huddle-row .huddle-file-label::before { content: '📎'; content: '📎' / ''; display: grid; place-items: center; flex: none; width: max(28px, 1.3em); height: max(28px, 1.3em); border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
     .huddle-row .date-trigger { border: 0; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
     #huddleUploadCard .huddle-file-chosen, #circularUploadCard .huddle-file-chosen, #newsletterUploadCard .huddle-file-chosen, #rosterUploadForm .huddle-file-chosen { margin-top: 8px; }

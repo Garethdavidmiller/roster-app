@@ -121,6 +121,7 @@ test('a colleague’s own word finds what the guides call something else', async
     const found = (/** @type {string} */ q) => searchGuideIndex(GUIDE_INDEX, q).map(r => r.title);
     for (const q of ['sick', 'sic', 'off sick', 'bereavement']) assert.equal(found(q)[0], 'Leave & absence', q);
     for (const q of ['log in', 'logout', 'locked out', 'forgot password', 'recovery code']) assert.ok(found(q).includes('Signing in'), q);
+    assert.deepEqual(found('mutual exchange'), found('mutual'), 'the railway’s own name for a swap');
     const words = new Set(GUIDE_INDEX.flatMap(u => `${u.tt} ${u.k}`.split(' ')));
     for (const [typed, means] of Object.entries(ALSO_MEANS)) {
         assert.ok(found(typed).length, `"${typed}" still finds nothing`);

@@ -55,6 +55,9 @@ function makeEl(/** @type {string} */ id) {
         appendChild(/** @type {any} */ c) { if (c) kids.push(c); return c; },
         insertAdjacentHTML(/** @type {string} */ _where, /** @type {string} */ html) { this.innerHTML += html; },
         scrollIntoView() {},
+        /** @type {Record<string, string>} */ _attrs: {},
+        setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this._attrs[k] = String(v); },
+        getAttribute(/** @type {string} */ k) { return this._attrs[k] ?? null; },
         /** What the platform's `click()` does: nothing on a DISABLED control (HTML), else every listener,
          *  synchronously — "Save anyway" presses Save this way (block N). */
         click() { if (node.disabled) return; for (const fn of node._on.click ?? []) fn({}); },
@@ -193,7 +196,7 @@ function wire(/** @type {any} */ over = {}) {
     // `getElementById` returning null is what the real page would never do.
     for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
     const sel = memberSelect(over.member ?? MEMBER);
-    const calls = /** @type {Record<string, any[]>} */ ({ checked: [], asked: [], afterSave: [], showSuccess: [], jump: [] });
+    const calls = /** @type {Record<string, any[]>} */ ({ checked: [], asked: [], afterSave: [], atFoot: [], jump: [] });
     const section = createRangeBookingSection({
         prefix: 'al',
         memberSelect: sel,
@@ -209,12 +212,11 @@ function wire(/** @type {any} */ over = {}) {
         project: (/** @type {any} */ { dates }) => ({ writing: dates.filter((/** @type {string} */ d) => !_restDays.has(d)) }),
         renderReady: () => '<p>ready</p>',
         successFeedback: (/** @type {number} */ n, /** @type {string} */ m) => `✓ Recorded ${n} days for ${m}`,
-        successToast: (/** @type {number} */ n, /** @type {string} */ m) => `Recorded ${n} days for ${m}`,
         getCurrentUser: over.getCurrentUser ?? (() => 'A. Admin'),
         overageFor: (/** @type {any} */ ctx) => { calls.checked.push(ctx); return over.overage ?? null; },
         showALConfirm: (/** @type {any} */ q) => { calls.asked.push(q); },
         afterSave: () => { calls.afterSave.push(true); },
-        showSuccess: (/** @type {string} */ t) => { calls.showSuccess.push(t); },
+        offerUndo: (/** @type {string} */ line, /** @type {any} */ _landed, /** @type {string} */ said) => { calls.atFoot.push([line, said]); },
         showInChangeAShift: (/** @type {string} */ m, /** @type {string} */ d) => { calls.jump.push([m, d]); },
         ...(over.cfg ?? {}),
     });
@@ -566,7 +568,8 @@ describe('what the admin is told', () => {
         assert.equal(fb.className, 'feedback success');
         assert.match(fb.textContent, /3/);
         assert.match(fb.textContent, new RegExp(MEMBER.replace('.', '\\.')));
-        assert.equal(calls.showSuccess.length, 1, 'the bottom toast must fire too');
+        assert.deepEqual(calls.atFoot, [['alFeedback', fb.textContent]], 'the foot says it too, with its Undo');
+        assert.equal(fb.getAttribute('aria-live'), 'off', 'and it is heard from there, once');
         assert.equal(calls.afterSave.length, 1, 'the AL banner and boxes must be refreshed');
         assert.deepEqual(calls.jump[0], [MEMBER, '2026-10-05'], 'Change a Shift jumps to what was recorded');
     });
@@ -615,7 +618,8 @@ describe('what the admin is told', () => {
         await save();
         assert.equal(calls.afterSave.length, 0);
         assert.equal(calls.jump.length, 0);
-        assert.equal(calls.showSuccess.length, 0);
+        assert.equal(calls.atFoot.length, 0);
+        assert.equal(el('alFeedback').getAttribute('aria-live'), 'polite', 'a refusal is only on the card, so it is heard there');
     });
 });
 
@@ -687,6 +691,7 @@ describe('the receipt names the rest days it left alone', () => {
         assert.match(fb.textContent, new RegExp(`${rest} — rest day — no leave needed, nothing to record`),
             "the skipped day must be named, in the week grid's own words");
         assert.doesNotMatch(fb.textContent, new RegExp(`${work} — rest day`), 'the recorded day is not a rest day');
+        assert.equal(fb.getAttribute('aria-live'), 'polite', 'the foot names no days, so a screen reader hears them here');
     });
 
     // Audit, 24 Dec 2026: a range replaced an absence, a training day or booked leave with no word, before or after.
@@ -893,7 +898,7 @@ describe('H. the Sunday a range sets as a rest day is named in the preview and t
         alMember: memberSelect(name), sickMember: memberSelect(name),
         syncMemberDisplay() {}, syncSickMemberDisplay() {}, populateMemberDropdown() {},
         updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {},
-        getCurrentUser: () => 'A. Admin', showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {},
+        getCurrentUser: () => 'A. Admin', showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {},
     });
     const open = (/** @type {string} */ prefix, /** @type {string} */ from, /** @type {string} */ to) => {
         el(prefix + 'From').value = from; el(prefix + 'To').value = to;
@@ -1023,7 +1028,7 @@ describe('L. days that already hold leave are counted apart from the new ones', 
         alMember: memberSelect(name), syncMemberDisplay() {}, populateMemberDropdown() {},
         updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {},
         getCurrentUser: () => 'A. Admin', showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {},
-        showSuccess: (/** @type {string} */ t) => { toasts.push(t); },
+        offerUndo: (/** @type {string} */ _line, /** @type {any} */ _landed, /** @type {string} */ said) => { toasts.push(said); },
     });
     /** The card wired for `m`, the first three days already annual leave, the five on screen. */
     const book = (/** @type {any} */ m, /** @type {string[]} */ days) => {
@@ -1054,7 +1059,7 @@ describe('L. days that already hold leave are counted apart from the new ones', 
         _record = async () => ({ workingCount: 5, sundayCount: 0 });
         await save();
         assert.equal(el('alFeedback').textContent, `✓ Recorded 2 new days of Annual Leave for ${m.name} (3 already booked)`);
-        assert.deepEqual(toasts, [`Recorded 2 new days of Annual Leave for ${m.name} (3 already booked)`]);
+        assert.deepEqual(toasts, [`✓ Recorded 2 new days of Annual Leave for ${m.name} (3 already booked)`]);
     });
 
     test('a writer that wrote other days than the plan is reported by its own count alone', async () => {
@@ -1074,7 +1079,7 @@ describe('M. the Absence card names a day before the start date and the Christma
     const deps = (/** @type {string} */ name) => ({
         sickMember: memberSelect(name), syncSickMemberDisplay() {}, populateMemberDropdown() {},
         updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, getCurrentUser: () => 'A. Admin',
-        showInChangeAShift() {}, showSuccess() {}, showALConfirm() {}, hideALConfirm() {},
+        showInChangeAShift() {}, showALConfirm() {}, hideALConfirm() {},
     });
     /** The Absence card for `name` with `from`–`to` on screen; its preview. */
     const preview = (/** @type {string} */ name, /** @type {string} */ from, /** @type {string} */ to) => {
@@ -1121,7 +1126,7 @@ describe('M. the Absence card names a day before the start date and the Christma
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(/** @type {any} */ (joiner).name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {} }));
         el('alFrom').value = off(-2); el('alTo').value = off(6);
         for (const fn of el('alTo')._on.change ?? []) fn();
         const html = el('alPreview').innerHTML;
@@ -1187,7 +1192,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         const card = initALSection(/** @type {any} */ ({ alMember: memberSelect(m.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm: (/** @type {any} */ q) => { confirms.push(q); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+            showALConfirm: (/** @type {any} */ q) => { confirms.push(q); }, hideALConfirm() {}, showInChangeAShift() {} }));
         el('alFrom').value = work; el('alTo').value = rest;
         for (const fn of el('alTo')._on.change ?? []) fn();
         await save();
@@ -1229,7 +1234,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(m.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm: (/** @type {any} */ q) => { confirms.push(q); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+            showALConfirm: (/** @type {any} */ q) => { confirms.push(q); }, hideALConfirm() {}, showInChangeAShift() {} }));
         el('alFrom').value = day; el('alTo').value = day;
         for (const fn of el('alTo')._on.change ?? []) fn();
         await save();
@@ -1255,7 +1260,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(m.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, refreshLeaveViews() { refreshed++; }, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {} }));
         el('alFrom').value = day; el('alTo').value = day;
         for (const fn of el('alTo')._on.change ?? []) fn();
         await save();
@@ -1266,7 +1271,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         for (const id of ['sickFrom', 'sickTo', 'sickPreview', 'sickSaveBtn', 'sickFeedback']) el(id);
         initSickSection(/** @type {any} */ ({ sickMember: memberSelect(m.name), syncSickMemberDisplay() {}, populateMemberDropdown() {},
             updateSickBookedBox() {}, refreshLeaveViews() { refreshed++; }, getCurrentUser: () => 'A. Admin', showInChangeAShift() {},
-            showSuccess() {}, showALConfirm() {}, hideALConfirm() {} }));
+            showALConfirm() {}, hideALConfirm() {} }));
         const [absent] = workdays(m, new Date(2027, 6, 1), 1);
         el('sickFrom').value = absent; el('sickTo').value = absent;
         for (const fn of el('sickTo')._on.change ?? []) fn();
@@ -1285,7 +1290,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         for (const id of ['sickFrom', 'sickTo', 'sickPreview', 'sickSaveBtn', 'sickFeedback']) el(id);
         initSickSection(/** @type {any} */ ({ sickMember: memberSelect(p.name), syncSickMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, getCurrentUser: () => 'A. Admin', showInChangeAShift() {},
-            showSuccess() {}, showALConfirm: (/** @type {any} */ q) => { confirms.push(q); }, hideALConfirm() {} }));
+            showALConfirm: (/** @type {any} */ q) => { confirms.push(q); }, hideALConfirm() {} }));
         el('sickFrom').value = worked.date; el('sickTo').value = worked.date;
         for (const fn of el('sickTo')._on.change ?? []) fn();
         for (const fn of el('sickSaveBtn')._on.click ?? []) await fn({});
@@ -1332,7 +1337,7 @@ describe('O. the Absence card names a rest day it leaves as it is, and records n
         for (const id of ['sickFrom', 'sickTo', 'sickPreview', 'sickSaveBtn', 'sickFeedback']) el(id);
         initSickSection(/** @type {any} */ ({ sickMember: memberSelect(m.name), syncSickMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, getCurrentUser: () => 'A. Admin', showInChangeAShift() {},
-            showSuccess() {}, showALConfirm() {}, hideALConfirm() {} }));
+            showALConfirm() {}, hideALConfirm() {} }));
         el('sickFrom').value = from; el('sickTo').value = to;
         for (const fn of el('sickTo')._on.change ?? []) fn();
         return el('sickPreview').innerHTML;
@@ -1419,7 +1424,7 @@ describe('P. the Spare line and the receipt say what the booking charges', () =>
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(QS.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {} }));
         el('alFrom').value = from; el('alTo').value = to;
         for (const fn of el('alTo')._on.change ?? []) fn();
         return el('alPreview').innerHTML;
@@ -1492,7 +1497,7 @@ describe('Q. the Spare line follows the grade held on the booked days', () => {
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(QD.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {} }));
         el('alFrom').value = week[0]; el('alTo').value = week[5];
         for (const fn of el('alTo')._on.change ?? []) fn();
         const html = el('alPreview').innerHTML;
@@ -1519,7 +1524,7 @@ describe('Q. leave over a worked Boxing Day: the receipt gives the preview’s c
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(QB.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {} }));
         el('alFrom').value = from; el('alTo').value = to;
         for (const fn of el('alTo')._on.change ?? []) fn();
         const preview = el('alPreview').innerHTML;
@@ -1575,7 +1580,7 @@ describe("R. a Dispatcher’s worked bank holiday: the receipt counts the day on
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(QR.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {} }));
         el('alFrom').value = BH; el('alTo').value = BH;
         for (const fn of el('alTo')._on.change ?? []) fn();
         const preview = el('alPreview').innerHTML;
@@ -1627,7 +1632,7 @@ describe('S. the leave card’s preview and receipt name the same skipped days, 
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(QS.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {} }));
         el('alFrom').value = W.days[0]; el('alTo').value = W.days[6];
         for (const fn of el('alTo')._on.change ?? []) fn();
         const preview = el('alPreview').innerHTML;
@@ -1665,7 +1670,7 @@ describe('S2. both range cards name a Sunday left worked, and say what to do abo
         for (const id of ['From', 'To', 'Preview', 'SaveBtn', 'Feedback']) el(prefix + id);
         const deps = { syncMemberDisplay() {}, syncSickMemberDisplay() {}, populateMemberDropdown() {}, updateALBanner() {}, updateALBookedBox() {},
             updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin', showALConfirm() {}, hideALConfirm() {},
-            showInChangeAShift() {}, showSuccess() {} };
+            showInChangeAShift() {} };
         if (prefix === 'al') initALSection(/** @type {any} */ ({ ...deps, alMember: memberSelect(QW.name) }));
         else initSickSection(/** @type {any} */ ({ ...deps, sickMember: memberSelect(QW.name) }));
         el(prefix + 'From').value = SUN; el(prefix + 'To').value = MON;
@@ -1713,7 +1718,7 @@ describe('T. the leave card on an allowance the page has not got', () => {
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(QT.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm: (/** @type {any} */ q) => { asks.push(q); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {}, allowance }));
+            showALConfirm: (/** @type {any} */ q) => { asks.push(q); }, hideALConfirm() {}, showInChangeAShift() {}, allowance }));
         el('alFrom').value = day; el('alTo').value = day;
         for (const fn of el('alTo')._on.change ?? []) fn();
         _record = async () => ({ workingCount: 1, sundayCount: 0 });
@@ -1914,7 +1919,7 @@ describe('V. the real cards, when the range or the month on show changes', () =>
     const deps = () => ({ alMember: memberSelect(MEMBER), sickMember: memberSelect(MEMBER), syncMemberDisplay() {}, syncSickMemberDisplay() {},
         populateMemberDropdown() {}, updateALBanner: note('banner'), updateALBookedBox: note('leave list'),
         updateSickBookedBox: note('absence list'), refreshLeaveViews: note('everything'), setALPickerYear: note('year'), getCurrentUser: () => 'A. Admin',
-        showALConfirm() {}, hideALConfirm: note('hide'), showInChangeAShift() {}, showSuccess() {} });
+        showALConfirm() {}, hideALConfirm: note('hide'), showInChangeAShift() {} });
     const wired = (/** @type {string} */ prefix, /** @type {(d: any) => any} */ init) => {
         for (const id of ['From', 'To', 'Preview', 'SaveBtn', 'Feedback']) el(prefix + id);
         init(deps());
@@ -2000,7 +2005,7 @@ describe('X. the leave card names Christmas, and says what each year pays for a 
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(QN.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {} }));
         el('alFrom').value = from; el('alTo').value = to;
         for (const fn of el('alTo')._on.change ?? []) fn();
         return el('alPreview').innerHTML;

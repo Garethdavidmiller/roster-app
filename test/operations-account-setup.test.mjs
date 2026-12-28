@@ -400,7 +400,7 @@ describe('the leaver confirm is tied to the preview the admin read', () => {
             { created: [], skipped: [], disabled: ['X. Gone'], confirmSkipped: ['u2'], notPreviewed: ['Z. New'] }]);
         assert.match(text, /🚫 Disabled leavers \(1\): X\. Gone/);
         assert.match(text, /⏭️ Not disabled — no longer found as a leaver since the preview \(1\): Y\. Gone/);
-        assert.match(text, /⚠️ Not disabled — not in the preview you confirmed \(1\): Z\. New — select Set up accounts again with the leavers box ticked to preview them\./);
+        assert.match(text, /⚠ Not disabled — not in the preview you confirmed \(1\): Z\. New — select Set up accounts again with the leavers box ticked to preview them\./);
     });
 
     test('a preview from an older server (no uids) confirms with an EMPTY list — never "everyone it finds"', async () => {
@@ -700,9 +700,9 @@ describe('a run tells the page, and a failed one says why in words', () => {
 // connection" for every failure, a lost admin claim's 403 and a 500 included.
 describe('a run nobody knows the end of says it may have run, in words', () => {
     for (const [what, reply, lead] of /** @type {Array<[string, any, RegExp]>} */ ([
-        ['Chrome’s dropped connection', new TypeError('Failed to fetch'), /^⚠️ The connection dropped — account setup may still have run\./],
-        ['Safari’s dropped connection', new TypeError('Load failed'), /^⚠️ The connection dropped — account setup may still have run\./],
-        ['a 200 whose body cannot be read', new SyntaxError('Unexpected end of JSON input'), /^⚠️ The server’s answer couldn’t be read — account setup may still have run\./],
+        ['Chrome’s dropped connection', new TypeError('Failed to fetch'), /^⚠ The connection dropped — account setup may still have run\./],
+        ['Safari’s dropped connection', new TypeError('Load failed'), /^⚠ The connection dropped — account setup may still have run\./],
+        ['a 200 whose body cannot be read', new SyntaxError('Unexpected end of JSON input'), /^⚠ The server’s answer couldn’t be read — account setup may still have run\./],
     ])) {
         test(`${what}: may still have run, and what to read before running it again`, async () => {
             const w = await wire(CLEAN);
@@ -726,7 +726,7 @@ describe('a run nobody knows the end of says it may have run, in words', () => {
         await confirm.fire('click'); await drain();
         const text = els.authSetupResult.textContent;
         // Its next step is to LOOK, alone: "press Confirm to try again" beside it said the opposite (18 Dec 2026).
-        assert.match(text, /⚠️ The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\.(Reload the page)?$/);
+        assert.match(text, /⚠ The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\.(Reload the page)?$/);
         assert.doesNotMatch(text, /Load failed|\.\s*—|Confirm to try again/);
         assert.equal(confirm.disabled, false);
         assert.equal(confirm.textContent, 'Confirm — disable 1 leaver');
@@ -767,7 +767,30 @@ test('a confirm that fails asks Account status for nothing', async () => {
     await confirmButton().fire('click'); await drain();
     assert.equal(runs.length, 1);
     // Answered, so nothing ran: pressing again is the next step.
-    assert.match(els.authSetupResult.textContent, /⚠️ Couldn’t set up the accounts: x\. Select Confirm to try again\.$/);
+    assert.match(els.authSetupResult.textContent, /⚠ Couldn’t set up the accounts: x\. Select Confirm to try again\.$/);
+});
+
+test('…but a gateway’s 5xx settles nothing, so the Confirm is not offered again beside "look first"', async () => {
+    await wire(CLEAN);
+    els.authSetupOrphans.checked = true;
+    _setupReply = [{ created: [], skipped: [], orphanDryRun: true, orphansToDisable: ['X. Gone'], orphanUids: ['u1'] }, { status: 502, body: '' }];
+    await els.authSetupBtn.fire('click'); await drain();
+    await confirmButton().fire('click'); await drain();
+    assert.match(els.authSetupResult.textContent, /account setup may still have run\. Reload the page and read the check/);
+    assert.doesNotMatch(els.authSetupResult.textContent, /Confirm to try again/);
+});
+
+// The answer to a preview carries `orphanDryRun` even when the leaver check failed (functions/auth-endpoints.js), with
+// nobody to disable. "No leaver accounts to disable" beside it would be believed about a leaver whose login still works.
+test('a preview whose leaver check FAILED never says there is no leaver to disable', async () => {
+    for (const [failed, none] of [[true, false], [false, true]]) {
+        await wire(CLEAN);
+        els.authSetupOrphans.checked = true;
+        _setupReply = { created: [], skipped: [], orphanDryRun: true, orphansToDisable: [], orphanUids: [], ...(failed ? { orphanSweepFailed: true } : {}) };
+        await els.authSetupBtn.fire('click'); await drain();
+        assert.equal(/No leaver accounts to disable/.test(els.authSetupResult.textContent), none);
+        assert.equal(/The leaver check failed/.test(els.authSetupResult.textContent), failed);
+    }
 });
 
 describe('a check that could not answer says why, and blames the connection only when it was', () => {
@@ -807,4 +830,12 @@ test('an earlier check that FAILS after a later one answered draws nothing, and 
     assert.match(gaps.textContent, /B\. Toexample/, '"Couldn’t check" was painted over the answer after it');
     assert.equal(withdrawals.length, 0, 'and the strip lost counts the later check had just given it');
     assert.deepEqual(reported.at(-1), { setUp: 2, leavers: 1 });
+});
+
+test('each line of a run wears the colour of what it says: done, needs doing, failed (Satin §3.4)', async () => {
+    await wire(CLEAN);
+    _setupReply = { created: ['A. New'], skipped: ['B. Old'], failed: ['C. Lost'], orphanSweepFailed: true };
+    await els.authSetupBtn.fire('click'); await drain();
+    const lines = [...els.authSetupResult.innerHTML.matchAll(/<p class="auth-result-line"(?: data-tone="(\w+)")?>(\S+) (\w+)/g)].map(m => [m[3], m[1] ?? 'plain']);
+    assert.deepEqual(lines, [['Created', 'done'], ['Already', 'plain'], ['Failed', 'failed'], ['The', 'todo']]);
 });

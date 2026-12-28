@@ -120,6 +120,16 @@ describe('another tab on the same payslip', () => {
         assert.equal(box('satH').value, says === false ? '5' : '9');
     });
 
+    for (const mine of [true, false]) test(`answered (${mine ? 'this screen’s' : 'the other tab’s'}) once another payslip is open: neither payslip takes the other’s figures`, async () => {
+        _ls.set(periodKey(NOV), JSON.stringify({ sunH: 3 }));
+        elsewhere({ satH: 5 }); answer = mine;
+        type({ satH: '9' });
+        show(NOV);
+        await settle();
+        assert.deepEqual([asked.length, box('satH').value, box('sunH').value], [1, '', '3'], 'November’s boxes took October’s figures');
+        assert.deepEqual([kept(OCT, 'satH'), kept(OCT, 'sunH'), kept(NOV, 'satH'), kept(NOV, 'sunH')], ['5', '6', '', '3']);
+    });
+
     test('changed a third time while it asks: asked afresh, never written over; and unread then, nothing is', async () => {
         elsewhere({ satH: 5 }); answer = true;
         type({ satH: '9' });

@@ -42,7 +42,7 @@ const TRAVEL_SHEET_HTML = `
             <h2 class="travel-lb-title" id="travelSheetTitle">Travel</h2>
             <p class="travel-lb-intro">Live trains and the&nbsp;Tube, in new tabs</p>
             <p class="travel-lb-offline note-box note-box--amber" id="travelSheetOffline" hidden>You’re offline. These websites need a connection.</p>
-            <ul class="travel-lb-list" id="travelSheetList"></ul>
+            <ul class="travel-lb-list" role="list" id="travelSheetList"></ul>
         </div>
     </div>`;
 

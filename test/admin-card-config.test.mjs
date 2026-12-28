@@ -50,7 +50,7 @@ function sickCfg(/** @type {any} */ allowance = undefined) {
     initSickSection(/** @type {any} */ ({
         sickMember: select('F. Fixture'), syncSickMemberDisplay: noop, populateMemberDropdown: noop,
         updateALBanner: noop, updateALBookedBox: noop, updateSickBookedBox: noop, refreshLeaveViews: noop,
-        getCurrentUser: () => 'A. Admin', showInChangeAShift: noop, showSuccess: noop,
+        getCurrentUser: () => 'A. Admin', showInChangeAShift: noop,
         showALConfirm: noop, hideALConfirm: noop, allowance,
     }));
     return _cfgs[0];
@@ -63,7 +63,7 @@ function alCfg(/** @type {any} */ allowance = undefined) {
         alMember: select('F. Fixture'), syncMemberDisplay: noop, populateMemberDropdown: noop,
         updateALBanner: noop, updateALBookedBox: noop, updateSickBookedBox: noop, refreshLeaveViews: noop, setALPickerYear: noop,
         getCurrentUser: () => 'A. Admin', showALConfirm: noop, hideALConfirm: noop,
-        showInChangeAShift: noop, showSuccess: noop, allowance,
+        showInChangeAShift: noop, allowance,
     }));
     return _cfgs[0];
 }

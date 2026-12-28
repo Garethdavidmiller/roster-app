@@ -631,6 +631,22 @@ describe('a year flagged as accepted opens with its own offered percentage, or n
             delete TY.rateUnconfirmed;
         }
     });
+
+    // The rate before the NEXT award is one paid to a tenth of a penny (VAL-PAY-012): at £21.49 each payslip's rise is 56p short.
+    test('the old rate opens at what is PAID, never at the rounded rate a payslip prints', () => {
+        const record = /** @type {any} */ (awardRatesFor('cea', TY.label)), was = record.pre;
+        TY.rateUnconfirmed = true;
+        try {
+            openCard();
+            for (const [pre, shown] of [[21.486, '21.486'], [null, String(record.rate)]]) {
+                record.pre = pre; els.oldRate.value = '';
+                prefillBackPay();
+                assert.equal(els.oldRate.value, shown, pre == null ? 'no rate before it on record: the settled one' : 'the record’s own');
+            }
+        } finally {
+            record.pre = was; delete TY.rateUnconfirmed;
+        }
+    });
 });
 
 // VIEWING IS NOT ENTERING (paycalc-2-6). Every recompute used to save the card, so merely opening the page wrote
@@ -1289,7 +1305,7 @@ describe('the order warning is for a London pair typed the wrong way round, and 
     test('EQUAL rates are no rise, so the London part alone is never the lump; a blank or equal London pair adds nothing', () => {
         const same = typed(['21.00', '21.00', '270.00', '280.00']);
         assert.deepEqual([same.bpAmount, same.state], [0, 'rate-order'], 'the London arrears alone were offered as the lump');
-        assert.equal(els.backPayNotice.textContent, '⚠️ No figure yet: the new rate must be higher than the old one, and the London Allowance part alone would leave out most of your lump sum.');
+        assert.equal(els.backPayNotice.textContent, '⚠ No figure yet: the new rate must be higher than the old one, and the London Allowance part alone would leave out most of your lump sum.');
         typed(['21.00', '21.00', '280.00', '270.00']);
         assert.equal(els.bpOrderWarn.style.display, 'none', 'no lump is priced, so nothing was left out of one');
         const rateOnly = expectedLump({ rates: { rateDiff: 1, londonDiff: 0 } }).total;
@@ -1751,7 +1767,7 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
         els.oldLondon.value = els.newLondon.value = '';
         assert.equal(calcBackPay().state, 'rate-order');
         assert.match(els.bpAwardScope.innerHTML, /Check the two hourly rates below/);
-        assert.equal(els.backPayNotice.textContent, '⚠️ No figure yet: the new rate must be higher than the old one.');
+        assert.equal(els.backPayNotice.textContent, '⚠ No figure yet: the new rate must be higher than the old one.');
         assert.equal(els.backPayRows.innerHTML, '', 'the earlier lump’s £ stayed under "no figure yet"');
     }));
     test('…and a decided award, whose payslip is on record, still hides it', (t) => {
