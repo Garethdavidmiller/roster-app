@@ -191,6 +191,7 @@
     <link rel="modulepreload" href="./sw-register.js">
     <link rel="modulepreload" href="./team-overlap.js">
     <link rel="modulepreload" href="./tips-lightbox.js">
+    <link rel="modulepreload" href="./tips-render.js">
     <link rel="modulepreload" href="./travel-sheet.js">
     <link rel="modulepreload" href="./unsaved-work.js">
     <link rel="modulepreload" href="./upload-commit.js">
@@ -253,12 +254,11 @@
                 <!-- Team View's tips are its ? panel's alone (calendar-tips.js). -->
                 <div class="lightbox-tip"><span>Select <strong>?</strong> beside the grade tabs for Team Week View’s tips and colour key</span></div>
             </div>
-            <div class="lightbox-print-wrap">
-                <button type="button" id="lightboxPrintBtn" class="lightbox-print-btn"><span aria-hidden="true">🖨️</span> Print this calendar</button>
-                <span id="lightboxPrintHint" class="lightbox-print-hint">Prints the month on screen</span>
+            <div class="travel-lb-list lightbox-rows">
+                <button type="button" id="lightboxPrintBtn" class="travel-link lightbox-print-btn"><span class="sp-ptile" aria-hidden="true">🖨️</span><span class="travel-text"><span class="travel-name">Print this calendar</span> <span id="lightboxPrintHint" class="travel-sub">Prints the month on screen</span></span></button>
+                <a href="./staff-guide.html" class="travel-link lightbox-bug-link"><span class="sp-ptile" aria-hidden="true" data-page="doc">📘</span><span class="travel-name">Staff &amp; Admin Guide</span><span class="travel-out" aria-hidden="true">›</span></a>
+                <a href="#" class="travel-link lightbox-bug-link" id="bugReportLink"><span class="sp-ptile" aria-hidden="true">🐛</span><span class="travel-name">Report a bug</span></a>
             </div>
-            <a href="./staff-guide.html" class="lightbox-bug-link"><span aria-hidden="true">📘</span> Staff &amp; Admin Guide</a>
-            <a id="bugReportLink" class="lightbox-bug-link" href="#"><span aria-hidden="true">🐛</span> Report a bug</a>
         </div>
     </div>
 

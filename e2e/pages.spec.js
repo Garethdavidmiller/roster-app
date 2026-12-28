@@ -1049,7 +1049,7 @@ test('App Notices: a stored record is shown as text, never run, and its date in 
     await expect(page.locator('#navNoticesList img, #navNoticesList script, #navNoticesList b')).toHaveCount(0);
     expect(await page.evaluate(() => /** @type {any} */ (window).__ran ?? null)).toBeNull();
     await expect(page.locator('#navNoticesList .notices-item-date')).toHaveText('16 November 2026');
-    await expect(page.locator('.nav-notices-intro'), 'the panel says what it is for, and whose list it is').toContainText('on this phone or computer');
+    await expect(page.locator('.nav-notices-intro'), 'the panel says what it is for, and whose list it is').toContainText('On this device');
 });
 
 // A TIPS TITLE STAYS CLEAR OF ITS ✕ (whole-app review, Nov 2026). The picker sheet's head reserves room for its ✕ and

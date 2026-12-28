@@ -19,8 +19,9 @@
 import { COVER_WEEK_WORDS } from './shift-words.js';
 
 /**
- * @typedef {{ term: string, full?: string, group: string, kind?: string, icon: string, line: string, match?: ReadonlyArray<RegExp> }} GlossaryEntry
+ * @typedef {{ term: string, full?: string, group: string, kind?: string, icon: string, line: string, also?: string, match?: ReadonlyArray<RegExp> }} GlossaryEntry
  *   kind — the kind of day it is (`.pn-k--<kind>`, shared-header.css), or `pay` or `travel`: its colour; none for a plain word
+ *   also — words somebody might type for it, never shown
  *   match — how the word is written where it is used, for `mentionsGlossaryTerm`; none for a word that is not looked for
  */
 
@@ -46,7 +47,7 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     { group: 'Days on your calendar', term: 'Overtime', icon: '\u23f1\ufe0f', kind: 'ot', line: 'Extra hours on a day you were already due in; a whole shift on a rest day or a Sunday is Rest Day Working instead.', match: [/\bovertime\b/i] },
     { group: 'Days on your calendar', term: 'AL', full: 'Annual Leave', icon: '\ud83c\udfd6\ufe0f', kind: 'al', line: 'A day of holiday taken from your yearly\u00a0allowance.', match: [/\bAL\b/, /\bannual leave\b/i] },
     // "Absent", never "sick" (CLAUDE.md): the reason is never stored, and the line says so.
-    { group: 'Days on your calendar', term: 'Absent', icon: '\ud83e\ude91', kind: 'sick', line: 'A day recorded as away from work, for any reason; the app keeps the day, never the reason.', match: [/\bAbsent\b/] },
+    { group: 'Days on your calendar', term: 'Absent', icon: '\ud83e\ude91', kind: 'sick', line: 'A day recorded as away from work, for any reason; the app keeps the day, never the reason.', also: 'sick unwell ill', match: [/\bAbsent\b/] },
     // Not every Spare day is worked: a CEA or CES Spare week is four shifts, set nearer the time (newlink-tips.js). A
     // Dispatcher's Spare days are not counted that way.
     { group: 'Days on your calendar', term: 'Spare', icon: '\ud83d\udccb', kind: 'spare', line: 'On standby: your shift for that day is set nearer the time; a CEA or CES Spare week works four of its days.', match: [/\bSpare\b/] },
@@ -97,6 +98,24 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
 
 /** How an entry's word is shown: the short form with what it stands for, "RD — Rest day". @param {GlossaryEntry} e */
 export const glossaryLabel = (e) => e.full ? `${e.term} \u2014 ${e.full}` : e.term;
+
+/** @param {string} s */
+const words = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/**
+ * The words a reader's typing finds: `named` where every word typed begins a word of the entry's own name, `mentioned`
+ * where its meaning is needed too. "al" is Annual Leave first, then the entries that speak of an allowance.
+ * @param {string} typed @returns {{ named: GlossaryEntry[], mentioned: GlossaryEntry[] }}
+ */
+export function findInGlossary(typed) {
+    const asked = words(typed);
+    const has = (/** @type {string} */ text) => { const said = words(text); return asked.length > 0 && asked.every(w => said.some(s => s.startsWith(w))); };
+    const isNamed = (/** @type {GlossaryEntry} */ e) => has(`${e.term} ${e.full ?? ''} ${e.also ?? ''}`);
+    return {
+        named: GLOSSARY.filter(isNamed),
+        mentioned: GLOSSARY.filter(e => !isNamed(e) && has(`${e.term} ${e.full ?? ''} ${e.also ?? ''} ${e.line}`)),
+    };
+}
 
 /** The panel's title — the drawer row's words, with no emoji: it is the dialog's name, read out. */
 export const GLOSSARY_TITLE = 'Glossary';

@@ -90,7 +90,7 @@ function headHtml(n) {
             + `<div class="notice-date">Posted ${posted}</div></div><div class="notice-ornament" aria-hidden="true">${ORNAMENTS[n.look]}</div>`;
     }
     return `<div class="notice-head"><span class="sp-ptile" aria-hidden="true" data-page="${n.tile}">${n.badge}</span>${title}`
-        + `<div class="notice-date" data-section="${attr(section)}">Posted ${whole(posted)}${n.series ? ` <span class="notice-series">· ${whole(n.series)}</span>` : ''}</div></div>`;
+        + `<div class="notice-date"><span class="notice-section">${section}${n.series ? ` <span class="notice-series">· ${whole(n.series)}</span>` : ''}</span> Posted ${whole(posted)}</div></div>`;
 }
 
 /** The card's HTML: everything inside its overlay. @param {Notice} n @returns {string} */
@@ -101,7 +101,7 @@ export function noticeCardHtml(n) {
     const look = n.look ? ` notice-lb-content--season notice-lb-content--${n.look}` : n.photo ? ' notice-lb-content--photo' : '';
     return `<div id="${id}Content" class="lb-content notice-lb-content${look}">`
         + `<button id="${id}Close" class="lb-close" type="button" aria-label="Close">✕</button>${headHtml(n)}`
-        + `<div class="notice-main">${n.photo ? photoHtml(n.photo) : ''}${n.words.map(w => (w.startsWith('<div') ? w : `<p class="notice-body">${w}</p>`)).join('')}`
+        + `<div class="notice-main">${n.photo ? photoHtml(n.photo) : ''}${n.words.map(w => (/^<(?:div|ol)/.test(w) ? w : `<p class="notice-body">${w}</p>`)).join('')}`
         + `${n.greeting ? `<p class="notice-greeting">${n.greeting}</p>` : ''}</div>${act}</div>`;
 }
 

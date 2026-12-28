@@ -15,7 +15,7 @@
 /** @typedef {{ how: 'prompt'|'ios'|'menu', pay: boolean, old: { pay: boolean }|null }} InstallMoment
  *   `old`: came in through the old address (old-address.js), and whether pay figures were left there */
 
-/** The card's paragraphs. @param {InstallMoment} m @returns {string[]} */
+/** The card's paragraphs, its steps a numbered list. @param {InstallMoment} m @returns {string[]} */
 function words({ how, pay, old }) {
     const say = [];
     if (old) {
@@ -27,12 +27,13 @@ function words({ how, pay, old }) {
         say.push(`The roster works better from your home screen: one tap opens it full screen${pay ? ', and the pay figures you save in the home screen app are far less likely to be cleared' : ''}.`);
     }
     if (how === 'ios') {
-        say.push('Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong> — on iOS&nbsp;26 or later, Share is under <strong>•••</strong>. Already there? Open it from your home screen: notifications work only there.');
+        say.push('<ol class="step-list" role="list"><li>Tap <strong>Share</strong> — on iOS&nbsp;26 or later, it is under <strong>•••</strong>.</li><li>Tap <strong>Add to Home Screen</strong>.</li></ol>');
+        say.push('Already there? Open it from your home screen: notifications work only there.');
         if (!old) say.push('From an email or a chat? Open it in <strong>Safari</strong> first: those apps cannot add it.');
         say.push(`The home screen app keeps its own storage: you sign in there once${pay && !old ? ', and Pay Calculator figures saved in this browser stay behind — copy them first with 💾&nbsp;<strong>Move Your Pay Data</strong> on the Pay page' : ''}.`);
     }
     if (how === 'menu') {
-        say.push('Open your browser’s menu and look for <strong>Install</strong> or <strong>Add to Home screen</strong>.');
+        say.push('<ol class="step-list" role="list"><li>Open your browser’s menu.</li><li>Look for <strong>Install</strong> or <strong>Add to Home screen</strong>.</li></ol>');
         say.push('Already on your home screen? Open it from there instead.');
     }
     return say;

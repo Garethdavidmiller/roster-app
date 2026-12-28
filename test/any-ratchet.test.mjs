@@ -149,7 +149,6 @@ const ANY_CEILINGS = {
     'settings-password-card.js':          1,
     'slow-save.js':                       1,
     'sw-register.js':                     2,
-    'tips-lightbox.js':                   2,
     'two-tap.js':                         2,
     'unsaved-draft.js':                   3,
     'functions/account-lifecycle.js':     3,

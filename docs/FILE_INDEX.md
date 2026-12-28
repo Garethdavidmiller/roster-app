@@ -237,6 +237,7 @@ roster-app/
 ├── about-lightbox.js ← the About panel, and `wireHeaderLogo`
 ├── role-card.js ← the "not for you" card a page draws at run time
 ├── tips-lightbox.js ← the shared `?` Tips panel; each page keeps its words
+├── tips-render.js ← what a `?` panel is made of, as HTML: a section is one white card, a tip one row of it.
 ├── glossary.js ← the Glossary's roster words, and which `?` panels link to them
 ├── login-overlay.js ← the shared in-place sign-in, modal or inline
 ├── login-core.js ← the sign-in card's DOM-free rules
@@ -921,6 +922,7 @@ roster-app/
 │   ├── lightbox-transform-parity.test.mjs ← **the lightbox animation must not be frozen by SPECIFICITY**
 │   ├── auth-plan-parity.test.mjs ← the security plan written once, its table and phase list agreeing
 │   ├── tips-content.test.mjs ← every page's tips in the shape their renderer needs
+│   ├── tips-render.test.mjs ← how a tip becomes a row, and no run of words over 45
 │   ├── glossary.test.mjs ← the words, and which panels link to them
 │   ├── changed-specs.test.mjs ← which browser tests a pull request changed (scripts/changed-specs.mjs)
 │   ├── tests-for.test.mjs ← `npm run test:for` reads the right tests, pages and lanes out of the code
@@ -1309,7 +1311,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `fip-guide.js` — none
 - `firebase-client.js` — `db` · `collection` · `query` · `where` · `orderBy` · `limit` · `getDocs` · `getDocsFromCache` · `getDoc` · `onSnapshot` · `setDoc` · `deleteDoc` · `doc` · `serverTimestamp` · `writeBatch` · `runTransaction` · `COLLECTIONS` · `isSafeStorageUrl` · `resolveDocumentOpenUrl` · `auth` · `authBootstrap` · `authReady` · `currentUserAfterBoot` · `signInWithEmailAndPassword` · `signOut` · `onAuthStateChanged` · `withClaimRetry` · `writeWithClaimRetry` · `whenOwnWritesSent` · `whenOwnWritesSentFor` · `normaliseSurname` · `nameToEmail` · `uploadHuddle` · `uploadCircular` · `uploadNewsletter` · `getLatestCircular` · `getLatestNewsletter` · `getLatestHuddle` · `getHuddleFiledOn` · `subscribeToLatestHuddle` · `currentAuthUid` · `savePushSubscription` · `deletePushSubscription` · `getStaffContact` · `saveStaffContact` · `deleteStaffContact` · `getAllStaffContacts` · `getPasswordStatus` · `probeResetAtMs` · `savePasswordSetAt` · `getAllPasswordStatus` · `reauthenticateWithPassword` · `changeOwnPassword` · `resetMemberPassword` · `issueRecoveryCode` · `redeemRecoveryCode` · `getAccountSetupGaps` · `requestPasswordReset` · `fetchSignedDocumentUrl` · `getSignInStats` · `getResetRequests` · `clearResetRequest` · `trustedNow` · `logClientError` · `getClientErrors` · `resolveClientError` · `recordPageView` · `recordActiveAccount` · `recordPerfSample` · `getPerfStats` · `getUsageStats`
 - `function-url.js` — `FUNCTIONS_BASE` · `functionUrl`
-- `glossary.js` — `GLOSSARY_GROUPS` · `GLOSSARY` · `glossaryLabel` · `GLOSSARY_TITLE` · `mentionsGlossaryTerm`
+- `glossary.js` — `GLOSSARY_GROUPS` · `GLOSSARY` · `glossaryLabel` · `findInGlossary` · `GLOSSARY_TITLE` · `mentionsGlossaryTerm`
 - `guide-back.js` — none
 - `guide-chips.js` — none
 - `guide-index.js` — `GUIDE_INDEX`
@@ -1508,6 +1510,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `loadStartEpoch` · `updateCausedLoad` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
 - `tips-lightbox.js` — `openGlossary` · `initTipsLightbox`
+- `tips-render.js` — `nameOfTip` · `tipsHtml`
 - `travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `openTravelSheet` · `initTravelSheet` · `_resetTravelSheetForTest`
 - `two-tap.js` — `whenLeft` · `sayArmed` · `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`

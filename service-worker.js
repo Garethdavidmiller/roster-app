@@ -447,6 +447,7 @@ const APP_FILES = [
     'sw-register.js',
     'team-overlap.js',
     'tips-lightbox.js',
+    'tips-render.js',
     'travel-sheet.js',
     'two-tap.js',
     'typed-since.js',
