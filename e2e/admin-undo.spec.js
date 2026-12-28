@@ -101,16 +101,21 @@ test('a deleted leave booking comes back in one press, and a later save takes th
     expect(back).toEqual(LEAVE.map(d => [d, 'annual_leave']));
 });
 
+/** WHERE THE MESSAGE STANDS IS MEASURED WITH ITS SLIDE OFF. Safari can hold a slide partway for half a second and say nothing is moving, so
+ *  no wait is long enough: one test read the message 20px low, another 10px (28 Dec 2026). That it then appears in place is
+ *  admin-layout.spec.js's. @param {import('@playwright/test').Page} page */
+const still = (page) => page.emulateMedia({ reducedMotion: 'reduce' });
+
 /** Where the Undo is, and that it is the only one. @param {import('@playwright/test').Page} page @param {string} words */
 async function undoSpot(page, words) {
     await expect(page.locator('#saveToast.visible')).toContainText(words);
     await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(1);
-    await page.waitForTimeout(400);   // the message has slid into place
-    const box = await undo(page).boundingBox();
-    return { right: Math.round((box?.x ?? 0) + (box?.width ?? 0)), bottom: Math.round((box?.y ?? 0) + (box?.height ?? 0)), height: Math.round(box?.height ?? 0) };
+    const { right, top, bottom } = await edges(page, '#saveToast.visible .toast-act');
+    return { right: Math.round(right), bottom: Math.round(bottom), height: Math.round(bottom - top) };
 }
 
 test('the Undo is the same button in the same place after a save, a booking and each kind of delete', async ({ page }) => {
+    await still(page);
     await open(page);
     await saveAbsent(page);
     const spot = await undoSpot(page, '1 change saved');
@@ -150,8 +155,7 @@ test('the Undo waits for a reader: past its ten seconds it goes at the next pres
     await expect(page.getByRole('button', { name: /^Undo/ }), 'out of the keyboard\'s way').toHaveCount(0);
 });
 
-/** Edges, once it has stopped: ten frames that agree, and no animation waiting to begin. Safari can hold one back for half a second while
- *  the frame before it is drawn, and a wait of 400ms measured the message 20px low (28 Dec 2026). @param {import('@playwright/test').Page} page @param {string} sel */
+/** Edges, once ten frames agree and nothing is animating. @param {import('@playwright/test').Page} page @param {string} sel */
 const edges = (page, sel) => page.locator(sel).evaluate(async (el) => {
     for (let same = 0, was = ''; ;) {
         await new Promise(done => requestAnimationFrame(done));
@@ -162,6 +166,7 @@ const edges = (page, sel) => page.locator(sel).evaluate(async (el) => {
 });
 
 test('the waiting Undo covers nothing at the end of the page, and stands under the middle of the page beside the menu', async ({ page }) => {
+    await still(page);
     await open(page);
     await page.locator('#overridesCard [aria-expanded="false"]').first().click();
     const bin = page.locator('#overrideTableBody .btn-delete').first();
@@ -254,6 +259,7 @@ test('the next change takes the foot: the Undo goes as the Unsaved bar rises', a
 });
 
 test('an Undo held up by the signal keeps its size, and "Still sending" stands clear of it', async ({ page }) => {
+    await still(page);
     await open(page);
     await saveAbsent(page);
     const before = await edges(page, '#saveToast'), button = await edges(page, '.toast-act');
