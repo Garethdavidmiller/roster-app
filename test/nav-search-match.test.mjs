@@ -31,9 +31,9 @@ const where = p => p && (p.id ?? p.href.replace(/^\.\//, '').replace('.html', ''
 for (const [to, phrases] of /** @type {[string, string][]} */ ([
     ['#leave', 'leave | annual leave | al | how many days leave do i have left | holidays left | leave remaining | anual leave'],
     ['#team', 'team | who is working today | whos on with me | who is on tomorrow | whos on late'],
-    ['calendar', 'calendar | my roster | rota | what shift am i on tomorrow | calender'],
+    ['calendar', 'calendar | my roster | rota | xmas | what shift am i on tomorrow | calender'],
     ['admin#book-annual-leave', 'book leave | book holiday | day off | record my leave | how do i book time off'],
-    ['admin#record-sick-days', 'sick | im ill | off sick | absence | i was off sick yesterday | my child is ill'],
+    ['admin#record-sick-days', 'sick | im ill | off sick | call in sick | ring in sick | absence | i was off sick yesterday | my child is ill'],
     ['admin#change-shift', 'swap shift | change my shift | overtime | rdw | mutual | training day | i swapped with someone | wrong shift showing | finish time changed | overtme'],
     ['admin#overridesCard', 'delete a change | saved changes | undo | cancel my holiday'],
     ['settings#passwordCard', 'password | change my password | how do i change my password | reset password | whats my password | pasword'],
@@ -93,6 +93,14 @@ test('a misspelling is looked for as the word it is near, and SAID to be', () =>
     assert.deepEqual([slipsApart('huddel', 'huddle') <= 2, slipsApart('leave', 'leave')], [true, 0]);
     // A short word is never "corrected": "tax" is not "taxi", and "al" is not "all".
     assert.equal(ask('xyz').said, '');
+    // Four letters with one WRONG are another word (28 Dec 2026: "dark mode" showed results for "code", "bike" for the Bakerloo)…
+    for (const q of ['dark mode', 'bike', 'font']) assert.deepEqual([ask(q).said, ask(q).places.length, ask(q).guides.length], ['', 0, 0], `"${q}"`);
+    // …while two swapped, or one missed, is still a slip.
+    for (const [q, meant] of [['swpa', 'swap'], ['taem', 'team'], ['shft', 'shift']]) assert.equal(ask(q).said, meant);
+});
+
+test('a word the app has with another ending is found: "printing" is "print", and it says so', () => {
+    for (const [q, as] of [['printing', 'print'], ['claiming', 'claim']]) { assert.equal(ask(q).said, as); assert.ok(ask(q).guides.length, `"${q}" finds nothing`); }
 });
 
 test('words known apart but never together: the nearest is offered, and said to be the nearest', () => {

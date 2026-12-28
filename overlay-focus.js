@@ -1,10 +1,12 @@
 // @ts-check
 /**
- * overlay-focus.js — Where keyboard focus may go while an overlay is open: the Tab trap (`trapFocus`), the guard for
- * focus moves no key reports (`_guardFocus`), and the paint-order helpers it shares with the dialogs.
+ * overlay-focus.js — What a reader can reach while an overlay is open: the page behind it is put out of reach
+ * (`holdPageBehind`), and the keyboard is kept in: the Tab trap (`trapFocus`), the guard for focus moves no key reports
+ * (`_guardFocus`), and the paint-order helpers it shares with the dialogs.
  *
- * overlay.js re-exports `trapFocus`; only overlay.js imports the underscored helpers. No module state and no imports:
- * which overlay is TOPMOST is the history stack's answer (overlay-history.js), handed to `_guardFocus` as `isTop`.
+ * overlay.js re-exports `trapFocus` and `holdPageBehind`; only overlay.js imports the underscored helpers. No imports.
+ * Its one piece of state is what is holding the page back. For the keyboard, which overlay is TOPMOST is the history
+ * stack's answer (overlay-history.js), handed to `_guardFocus` as `isTop`.
  */
 
 /**
@@ -85,4 +87,73 @@ export function _guardFocus(overlay, panel, isTop) {
     };
     document.addEventListener('focusin', onFocusIn, true);
     return () => document.removeEventListener('focusin', onFocusIn, true);
+}
+
+// ── THE PAGE BEHIND IS OUT OF REACH ── A Tab trap holds a keyboard, not a screen reader: a swipe on VoiceOver or
+// TalkBack walked out of a dialog into the page under it, `aria-modal` or not. So while a modal surface is open, what is
+// beside it is `inert`: nothing there can be read, focused or pressed. IT MUST NEVER OUTLAST THE SURFACE, or the page is
+// dead: every close lets go BEFORE it hands focus back (an inert control refuses focus), and a surface that left without
+// letting go (removed, or hidden) is let go of on the next press or key (`letGoOfTheGone`).
+
+/** @typedef {{ surface: HTMLElement, companions: Element[] }} Modal */
+/** The modal surfaces open now, in the order they opened. @type {Modal[]} */
+let _modals = [];
+/** What THIS module made inert; an element another module holds is left to it. @type {HTMLElement[]} */
+let _heldBack = [];
+let _watching = false;
+
+/** On screen, and not hidden from a screen reader? @param {Element} el */
+const _showing = (el) => el.isConnected && el.getAttribute('aria-hidden') !== 'true' && el.getClientRects().length > 0;
+/** Does `b` paint above `a`: by layer, then by document order (4: FOLLOWING)? @param {Element} a @param {Element} b */
+const _paintsAbove = (a, b) => _zOf(b) > _zOf(a) || (_zOf(b) === _zOf(a) && !!(a.compareDocumentPosition(b) & 4));
+
+/** Must this stay reachable beside an open surface: a line that only announces, or a modal nobody registered (the splash's)?
+ *  @param {Element} el */
+const _spared = (el) => (el.matches('[aria-live],[role="status"],[role="alert"]') && !el.querySelector('a,button,input'))
+    || (el.matches('[aria-modal="true"]') && !_modals.some(m => m.surface === el) && _showing(el));
+
+/** Hold back everything beside the topmost open surface, and nothing else. Worked out afresh each time. */
+function _settleBehind() {
+    for (const el of _heldBack) el.inert = false;
+    _heldBack = [];
+    const open = _modals.filter(m => _showing(m.surface));
+    if (!open.length) return;
+    const top = open.reduce((a, b) => (_paintsAbove(a.surface, b.surface) ? b : a));
+    for (let node = /** @type {HTMLElement} */ (top.surface); node !== document.body && node.parentElement; node = node.parentElement) {
+        for (const el of /** @type {HTMLElement[]} */ (Array.from(node.parentElement.children))) {
+            if (el === node || el.inert || top.companions.includes(el) || _spared(el)) continue;
+            el.inert = true;
+            _heldBack.push(el);
+        }
+    }
+}
+
+/** Let go for a surface that went without saying so. */
+export function letGoOfTheGone() {
+    if (_modals.every(m => _showing(m.surface))) return;
+    _modals = _modals.filter(m => _showing(m.surface));
+    _settleBehind();
+}
+
+/**
+ * Put the page behind an open modal surface out of reach. Call once it is on screen.
+ * @param {Element} surface the dialog: a `.lb-overlay`, the drawer, the sign-in card
+ * @param {...Element} companions what belongs to it but stands beside it (the drawer's backdrop, which is tapped to close)
+ * @returns {() => void} lets the page back; safe to call twice. CALL IT BEFORE FOCUS GOES BACK
+ */
+export function holdPageBehind(surface, ...companions) {
+    if (!surface.isConnected) return () => {};
+    if (!_watching) {
+        _watching = true;
+        for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, letGoOfTheGone, true);
+        window.addEventListener('pageshow', letGoOfTheGone);
+    }
+    /** @type {Modal} */ const mine = { surface: /** @type {HTMLElement} */ (surface), companions };
+    _modals.push(mine);
+    _settleBehind();
+    return () => {
+        if (!_modals.includes(mine)) return;
+        _modals = _modals.filter(m => m !== mine);
+        _settleBehind();
+    };
 }

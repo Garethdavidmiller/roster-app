@@ -31,7 +31,7 @@ export const CARD_TIPS = {
         title: 'Daily Huddle',
         sections: [{ items: [
             // The three documents need a sign-in (owner decision; calendar-doc-access.js).
-            { icon: '📋', html: 'Upload the day’s Huddle briefing. Staff open it from ☰ →&nbsp;<strong>Daily Huddle</strong>, once they have signed in.' },
+            { icon: '📋', html: 'Upload the day’s Huddle briefing. Staff open it from <span role="img" aria-label="Menu">☰</span> →&nbsp;<strong>Daily Huddle</strong>, once they have signed in.' },
             { icon: '📅', html: 'Set the date to the day the Huddle is <strong>for</strong> — tomorrow’s, for one sent the evening before.' },
             { icon: '📄', html: 'How it opens:<ul><li><strong>PDF</strong> — in the browser.</li><li><strong>Word (.docx)</strong> — inside the app; one too large to convert, or uploaded while the converter couldn’t be reached, opens in Microsoft’s Word viewer instead.</li></ul>' },
             // functions/documents.js: a hand upload notifies on CREATE only, and only when its date is the latest.
@@ -43,7 +43,7 @@ export const CARD_TIPS = {
     'weekly-circular': {
         title: 'Weekly Retail Circular',
         sections: [{ items: [
-            { icon: '📰', html: 'Upload the Weekly Retail Circular (PDF or Word) — staff open it from <strong>☰ →&nbsp;Weekly Retail Circular</strong>, once they have signed in.' },
+            { icon: '📰', html: 'Upload the Weekly Retail Circular (PDF or Word) — staff open it from <strong><span role="img" aria-label="Menu">☰</span> →&nbsp;Weekly Retail Circular</strong>, once they have signed in.' },
             { icon: '🔄', html: 'Uploading a new file for the same date replaces the previous one, and does not notify staff again. The first upload for a date notifies staff only if it is the newest; an older date is filed quietly.' },
             { icon: '📅', html: 'Set the date to <strong>the day it was issued</strong> — usually a Friday. The picker will not accept a future date, so a circular covering next week is still filed under the day it arrived.' },
         ]}],
@@ -51,8 +51,8 @@ export const CARD_TIPS = {
     'newsletter': {
         title: 'Marylebone Newsletter',
         sections: [{ items: [
-            { icon: '🗞️', html: 'Upload the latest Marylebone Newsletter (PDF or Word) — staff open it from <strong>☰ →&nbsp;Marylebone Newsletter</strong>, once they have signed in.' },
-            { icon: '⏳', html: 'The ☰ button offers each issue for <strong>six weeks</strong> from its date, then hides until the next upload, so an old issue is never offered as the latest.' },
+            { icon: '🗞️', html: 'Upload the latest Marylebone Newsletter (PDF or Word) — staff open it from <strong><span role="img" aria-label="Menu">☰</span> →&nbsp;Marylebone Newsletter</strong>, once they have signed in.' },
+            { icon: '⏳', html: 'The <span role="img" aria-label="Menu">☰</span> button offers each issue for <strong>six weeks</strong> from its date, then hides until the next upload, so an old issue is never offered as the latest.' },
             { icon: '🔄', html: 'Uploading a new file for the same date replaces the previous one, and does not notify staff again. The first upload for a date notifies staff only if it is the newest; an older date is filed quietly.' },
             { icon: '📅', html: 'Set the date to the issue date of the newsletter — the six weeks are counted from it.' },
         ]}],
@@ -180,14 +180,14 @@ export const CARD_TIPS = {
         sections: [
             { heading: 'What it shows', items: [
                 { icon: '📧', html: 'Each person’s <strong>work email</strong> — the address if they’ve added one, or “No work email” if not. It is for <strong>account recovery</strong>. Self-service recovery isn’t available yet, so nothing uses it today.' },
-                { icon: '🔑', html: 'Their <strong>password</strong> — either <strong>✓ Own</strong> (they’ve set their own in ☰ →&nbsp;Settings →&nbsp;Password) or <strong>Default</strong> (still the first one, their surname, which anybody could guess).' },
+                { icon: '🔑', html: 'Their <strong>password</strong> — either <strong>✓ Own</strong> (they’ve set their own in <span role="img" aria-label="Menu">☰</span> →&nbsp;Settings →&nbsp;Password) or <strong>Default</strong> (still the first one, their surname, which anybody could guess).' },
                 { icon: '👆', html: 'Select a <strong>name</strong> to open that person’s buttons. Select it again to close them.' },
                 { icon: '🔒', html: 'Each person sees only their <strong>own</strong> email; as admin you see everyone’s. Use the <strong>grade filter</strong> to track each grade.' },
             ]},
             { heading: 'Work email', items: [
                 // Settings is open to ANY named user (`auth-policy.js`: `requireNamed`, no role), Management
                 // included.
-                { icon: '⚙️', html: 'Anyone who can sign in can add their own email in ☰ →&nbsp;<strong>Settings →&nbsp;Work Email</strong> — the Management grade included.' },
+                { icon: '⚙️', html: 'Anyone who can sign in can add their own email in <span role="img" aria-label="Menu">☰</span> →&nbsp;<strong>Settings →&nbsp;Work Email</strong> — the Management grade included.' },
                 { icon: '📝', html: 'You can do it on anyone’s behalf here — <strong>Set email</strong> or <strong>Edit email</strong> to enter one, and a separate <strong>Remove email</strong> button to clear it. ' },
             ]},
             { heading: 'When somebody can’t get in', items: [
@@ -212,7 +212,7 @@ export const CARD_TIPS = {
                 { icon: '🧮', html: 'Read it for the direction of travel, not as a headcount.<ul><li>One person on a phone <em>and</em> a laptop counts <strong>twice</strong>, and two people who share one computer count as two.</li><li><strong>Installing on an iPhone</strong> counts again too — the Home Screen app does not share Safari’s storage — and so does clearing a browser’s data.</li></ul>' },
             ]},
             { heading: 'Page popularity', items: [
-                { icon: '👀', html: 'How many times each page was opened, and each document, guide and Travel link. <strong>This month / Last month</strong> switches the window.<ul><li>A page counts when it <strong>loads</strong>: going back to the app while it is still open does not count again.</li><li>Guides count when opened from the <strong>☰ menu</strong>.</li></ul>' },
+                { icon: '👀', html: 'How many times each page was opened, and each document, guide and Travel link. <strong>This month / Last month</strong> switches the window.<ul><li>A page counts when it <strong>loads</strong>: going back to the app while it is still open does not count again.</li><li>Guides count when opened from the <strong><span aria-hidden="true">☰</span> menu</strong>.</li></ul>' },
             ]},
             { heading: 'What is never counted', items: [
                 { icon: '🚫', html: '<strong>' + CONFIG.MASTER_ADMIN + '’s own visits</strong>, another admin’s visits to <strong>Operations</strong>, a device nobody has signed in on, and the <strong>reload the app does by itself</strong> after an update.' },

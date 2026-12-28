@@ -64,7 +64,9 @@
         back.setAttribute('aria-label', dest.label);
         if (footer) {
             footer.setAttribute('href', dest.href);
-            footer.textContent = '← ' + dest.label;
+            // The arrow is drawn, never read out ("left arrow"), as in the page's own link.
+            footer.innerHTML = '<span aria-hidden="true">←</span> ';
+            footer.append(dest.label);
         }
     }
 

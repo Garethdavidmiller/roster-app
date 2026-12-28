@@ -82,6 +82,16 @@ describe('the payslip is named by its payday, and its year compactly', () => {
         for (const id of ['bpYearChip', 'ytdYearChip']) assert.equal(els[id].textContent, ty.label.slice(2), `${id} drops the century`);
         assert.equal(els.hppYearChip.textContent, '', 'the premium card’s chip names its LEAD year, set by the card (paycalc-hpp-card.js), never the payslip’s');
     });
+    // The line is SPOKEN when it is written, and the header is painted again on every keystroke.
+    test('and written once, however often the page is painted, so it is said once', () => {
+        const p = visiblePeriods()[3];
+        let writes = 0, words = '';
+        Object.defineProperty(els.netPeriod, 'textContent', { get: () => words, set: v => { writes++; words = v; } });
+        paint(p); paint(p); paint(p);
+        assert.equal(writes, 1);
+        paint(visiblePeriods()[2]);
+        assert.equal(writes, 2, 'another payslip was never said');
+    });
 });
 
 // A row left up on another payslip takes hours that pay nothing (payslipGross counts them only where the day is in the

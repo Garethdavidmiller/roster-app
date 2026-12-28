@@ -21,7 +21,7 @@
     <link rel="modulepreload" href="./windows-emoji.js" fetchpriority="high">
     <!-- END GENERATED early start -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="color-scheme" content="only light">
+    <meta name="color-scheme" content="light dark">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
          firebase.json, and is the ONLY noindex signal the GitHub Pages mirror gets (it cannot serve
          headers). Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
@@ -294,10 +294,10 @@
             <p class="login-about-line">Staff record their own annual leave, absences and shift changes here, and managers record them for their team.</p>
             <!-- No `?from=admin` on purpose (owner, 16 Dec 2026): this reader is a login Admin has just turned away, so the
                  guide's ‹ goes to the Calendar, not back here. guide-pages.md → Back buttons. -->
-            <a class="login-about-link" href="./staff-guide.html#sg-leave-absence">Read about leave in the Staff Guide →</a>
+            <a class="login-about-link" href="./staff-guide.html#sg-leave-absence">Read about leave in the Staff Guide <span aria-hidden="true">→</span></a>
         </div>
         <p class="login-help">The Calendar and Settings work as normal.</p>
-        <a href="./" class="role-card-back">← Back to calendar</a>
+        <a href="./" class="role-card-back"><span aria-hidden="true">←</span> Back to calendar</a>
     </div>
 
     <!-- ==================== OVERRIDE FORM ==================== -->
@@ -327,6 +327,7 @@
                             <input type="date" id="fieldDate" class="fieldpick-native" tabindex="-1" aria-hidden="true">
                         </div>
                         <button type="button" class="week-nav-btn" id="nextWeekBtn" aria-label="Next week">›</button>
+                        <span class="visually-hidden" id="weekSay" role="status" aria-live="polite"></span>
                         <!-- THE WEEK'S QUIET LINE, under the arrows: who (the select; select-sheet.js draws its picker
                              before it), then the way back to now. ITS NAME SAYS WHAT IT SHOWS (WCAG 2.5.3): the
                              stylesheet writes "Back to this week", or "This week" while it is (admin.css → the

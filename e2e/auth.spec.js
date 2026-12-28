@@ -1020,6 +1020,10 @@ test('every page\'s sign-in card says what the page is, and none mentions the re
         }
         if (url === '/admin.html' || url === '/paycalc.html') await expect(about, `${url}: Admin's and Pay's shared clause`)
             .toContainText('under your own name, so you sign in as yourself.');
+        if (url !== '/paycalc.html') {   // its words and its guide link are Pay's alone
+            await expect(about, url).not.toContainText(/take-home pay/i);
+            await expect(about.locator('.login-about-link'), url).toHaveCount(0);
+        }
         if (url === '/admin.html') await expect(about).toContainText('Record your annual leave, absences and shift changes, so they show on the Calendar.');
         // Every card ends with the shared-screen line, New link's too (polish review, 26 Nov 2026); Pay's says its own.
         if (url !== '/paycalc.html') await expect(page.locator('#loginOverlay #loginFootnote'), `${url}: no shared-screen footnote`)

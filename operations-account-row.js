@@ -159,8 +159,9 @@ export function buildAccountRow(m, { ownPassword, email, ledger, onCode, onEmail
     // The whole address, wrapping where it must: the 📧 held to it by a no-break space, and a break offered after the @
     // before any other.
     const addr = has ? String(email) : '', at = addr.indexOf('@') + 1;
-    if (!has) emailEl.textContent = '📧 No work email';
-    else emailEl.append(`📧\u00a0${addr.slice(0, at || addr.length)}`, ...(at ? [document.createElement('wbr'), addr.slice(at)] : []));
+    emailEl.append(Object.assign(document.createElement('span'), { textContent: '📧', ariaHidden: 'true' }), '\u00a0');
+    if (!has) emailEl.append('No work email');
+    else emailEl.append(addr.slice(0, at || addr.length), ...(at ? [document.createElement('wbr'), addr.slice(at)] : []));
     const head = el('summary', 'acct-row-head');
     head.append(nameEl, ' ', pwEl, ' ', emailEl);   // the spaces are the spoken name's
 

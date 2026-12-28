@@ -118,6 +118,8 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
         if (page._fakeDomActive === this) page._fakeDomActive = null;
         linkedomBlur.call(this);
     };
+    // Nothing is laid out here, so nothing has a box: a test about what is on screen gives its own elements one.
+    proto('div').getClientRects ??= () => [];
     Object.defineProperty(Object.getPrototypeOf(probe), 'activeElement', {
         configurable: true,
         get() { const a = this._fakeDomActive; return a?.isConnected ? a : this.body; },

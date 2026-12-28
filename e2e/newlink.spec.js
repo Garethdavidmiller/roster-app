@@ -974,7 +974,7 @@ test.describe('new link', () => {
         await expect(card, 'chosen, so never "proposed"').not.toContainText('proposed');
         await expect(card).toContainText('The page is for colleagues on a normal CEA contract, and the managers.');
         await expect(card).toContainText('Colleagues on a bilingual contract, CESs and Dispatchers keep their own links.');
-        await expect(card.getByRole('link', { name: '← Back to calendar' })).toHaveAttribute('href', './');
+        await expect(card.getByRole('link', { name: 'Back to calendar', exact: true })).toHaveAttribute('href', './');
         await expect(page.locator('.nl-counts, #nlStatusCard, #nlWeeksCard'), 'nothing of the guide is drawn for them').toHaveCount(0);
         await expect(page.locator('#newlinkMain'), 'nothing names the admin, or managers, as deciding').not.toContainText(/admin|managers decide/i);
         // The page is named on the card itself: Satin heads it with the page's tile (page-shell.js → dressDoorHeads).

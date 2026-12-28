@@ -11,8 +11,7 @@
  *    and the line count from `ROTATING_LINES`, so no sentence here can go stale.
  * 3. **The cover-week and Sunday lines are the day panel's own words**, and New CEA Link's: one constant each
  *    (shift-words.js → COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS).
- * 4. **No link out of the panel.** A link out of a lightbox must go through `followLinkOutOf` (CLAUDE.md), which the
- *    shared panel does not offer.
+ * 4. **No link out of the panel**: the page's own 🔁 button is the way to New CEA Link, and the panel names it.
  * 5. **The panel speaks of the new link** by the name the page reads (newlink-config.js → `chosenProposal`; owner
  *    decision: "Winner only"), so the two never name different designs.
  * 6. **The words are built as the panel OPENS** (the getter below), never once as the page loads: an installed app stays

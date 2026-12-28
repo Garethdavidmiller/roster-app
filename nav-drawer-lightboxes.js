@@ -10,7 +10,7 @@
  * `resetNavPanel` and the drawer's popstate handler ask them with no lightbox in hand.
  */
 
-import { lockBodyScroll, unlockBodyScroll, suppressNextPop, watchScrollFade, closeOnBackdropTap, pinCloseButton, arriving } from './overlay.js';
+import { lockBodyScroll, unlockBodyScroll, holdPageBehind, suppressNextPop, watchScrollFade, closeOnBackdropTap, pinCloseButton, arriving } from './overlay.js';
 import { fadeOutOverlay } from './overlay-fade.js';
 import { readArchivedNotices, noticeDateInFull, noticeReadsAgain } from './notice-archive.js';
 import { SECTION_MODS } from './nav-destinations.js';
@@ -74,6 +74,7 @@ export function createDrawerLightboxes({ burger, entry, info, notices: noticesFl
         let finishClosing = null;
         /** What held focus as it opened. @type {HTMLElement|null} */
         let opener = null;
+        let letPageBack = () => {};
         /**
          * Fade `el` out (overlay-fade.js holds the rules), then unlock the scroll and hand focus to the burger.
          * @param {() => void} [closed] run once it is gone and the scroll unlocked (a notice opens only on a clear
@@ -81,6 +82,7 @@ export function createDrawerLightboxes({ burger, entry, info, notices: noticesFl
          */
         function finishClose(closed = () => {}) {
             if (!el) return;
+            letPageBack();
             finishClosing = fadeOutOverlay(el, () => {
                 finishClosing = null;
                 unlockBodyScroll();
@@ -99,6 +101,7 @@ export function createDrawerLightboxes({ burger, entry, info, notices: noticesFl
             finishClosing?.();
             lockBodyScroll();
             el.classList.add('visible');
+            letPageBack = holdPageBehind(el);
             // A no-op where the ✕ is not directly inside a scrolling panel (App Notices' list scrolls instead).
             pinCloseButton(/** @type {HTMLElement|null} */ (el.querySelector('.lb-content')));
             stopFade(); stopFade = watchScrollFade(scroller);

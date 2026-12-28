@@ -277,12 +277,15 @@ test('each guide\'s declared shape is true of its page, and the guide suites rea
     }
 });
 
-test('every app page and every guide opts out of algorithmic dark mode, and gives the browser the app\'s own toolbar colour', () => {
+test('every app page and every guide keeps a browser from darkening it, and gives the browser the app\'s own toolbar colour', () => {
     // The app has no dark theme; a force-dark browser inverts the off-white cards and leaves the
     // navy, which is a real staff report rather than a hypothetical. The guides have none either, and
     // their navy header and gold chips are exactly what a forced inversion turns to mud.
-    const missing = [...APP_PAGES, ...GUIDES].filter(p => !/name="color-scheme"[^>]*only light/.test(pageMarkup(`./${p}`)));
-    assert.deepEqual(missing, [], 'pages without `color-scheme: only light`');
+    // TWO SIGNALS, AND THEY DIFFER ON PURPOSE (css-tokens.md → No dark mode): the <meta> names `dark`, the word Android's engine
+    // looks for before it leaves a page's colours to the page; the style sheet says `only light`, which keeps the app light.
+    const missing = [...APP_PAGES, ...GUIDES].filter(p => !/<meta name="color-scheme" content="light dark">/.test(pageMarkup(`./${p}`)));
+    assert.deepEqual(missing, [], 'pages whose <meta name="color-scheme"> does not name dark: Samsung Internet repaints those');
+    for (const sheet of ['shared-base.css', 'guide-shell.css']) assert.match(read(`./${sheet}`), /html\s*\{[^}]*color-scheme:\s*only light/, `${sheet}: without it the <meta> turns the browser's own parts dark`);
     // ...and each gives a browser tab the app's own toolbar colour: the five guides gave none, so opening one lost the navy.
     const { theme_color } = JSON.parse(read('./manifest.json'));
     assert.deepEqual([...APP_PAGES, ...GUIDES].filter(p => /<meta name="theme-color" content="([^"]*)">/.exec(pageMarkup(`./${p}`))?.[1] !== theme_color),

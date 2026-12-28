@@ -184,6 +184,7 @@ export const STATES = {
     'pay': pay,
     'pay-first': async p => { await p.clock.setFixedTime(new Date('2026-11-07T09:00:00Z')); await seedMemberSession(p, ME); await p.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); }); await p.goto('/paycalc.html'); await p.waitForTimeout(1800); },
     'pay-period-sheet': async p => { await pay(p); await tap(p, '#periodSelectTrigger'); },
+    'pay-tips-page': async p => { await pay(p); await tap(p, '.btn-card-tips[data-card="page"]'); },
     'pay-tips': async p => { await pay(p); await tap(p, '.btn-card-tips[data-card="hours"]'); },
     'pay-breakdown': async p => { await pay(p); await tap(p, '#prevBtn'); await tap(p, '#bdBtn'); },
     'pay-all-open': async p => { await pay(p); for (const id of ['settingsCard', 'payslipCard', 'hppCard', 'backPayCard', 'decimalConverterCard', 'payTransferCard']) await openCard(p, id); await p.waitForTimeout(500); },

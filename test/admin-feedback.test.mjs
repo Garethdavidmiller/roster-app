@@ -18,7 +18,7 @@ function el(/** @type {any} */ doc, tag = 'div') {
         get textContent() { return node._text ?? kids.map(k => k.textContent).join(''); },
         set textContent(t) { node._text = t === '' ? undefined : t; kids.length = 0; },
         appendChild(/** @type {any} */ k) { kids.push(k); return k; },
-        setAttribute() {},
+        attrs: /** @type {Record<string, string>} */ ({}), setAttribute(/** @type {string} */ k, /** @type {string} */ v) { node.attrs[k] = v; },
         scrollIntoView() { node.scrolled++; }, addEventListener() {},
         classList: { add: (/** @type {string} */ c) => classes.add(c), remove: (/** @type {string} */ c) => classes.delete(c),
             toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => (on ? classes.add(c) : classes.delete(c)), contains: (/** @type {string} */ c) => classes.has(c) },
@@ -51,6 +51,15 @@ test('a success fades after 7 seconds and clearing it takes the week card\'s que
     t.mock.timers.tick(1);
     assert.equal(line.className, 'feedback');
     assert.equal(hides(), 1);
+});
+
+// Both places used to be read out, one after the other, with the same words (accessibility audit, 28 Dec 2026).
+test('a screen reader hears a save once, from the foot; an error, which only the card shows, from the card', () => {
+    const { fb, line } = page();
+    fb.showSuccess('Saved');
+    assert.equal(line.attrs['aria-live'], 'off');
+    fb.showError('Couldn’t save.');
+    assert.equal(line.attrs['aria-live'], 'polite', 'the failure was shown and never said');
 });
 
 test('an error is brought into view, and one that asks for a reload carries the button that does it', () => {

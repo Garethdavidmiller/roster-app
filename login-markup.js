@@ -63,7 +63,7 @@ export function overlayHtml(pageLabel, alternative, about, showBackLink = true) 
             <div id="loginPwHint" class="login-hint">Your surname in lowercase — or the password you’ve set yourself.</div>
         </div>
         <div aria-live="polite"><div id="loginError" class="login-error"></div></div>
-        <button type="submit" id="loginSubmit">Sign in →</button>
+        <button type="submit" id="loginSubmit">Sign in <span aria-hidden="true">→</span></button>
         </form>
         <form id="loginCodeForm" class="login-form" action="#" method="post" novalidate>
         <input type="text" id="loginCodeUsername" name="username" class="visually-hidden" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
@@ -85,7 +85,7 @@ export function overlayHtml(pageLabel, alternative, about, showBackLink = true) 
             <input type="password" id="loginConfirmPw" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
         </div>
         <div aria-live="polite"><div id="loginCodeError" class="login-error"></div></div>
-        <button type="submit" id="loginCodeSubmit">Set password and sign in →</button>
+        <button type="submit" id="loginCodeSubmit">Set password and sign in <span aria-hidden="true">→</span></button>
         </form>
         <div aria-live="polite"><div id="loginStatus" class="login-status"></div></div>
         <button type="button" id="loginResetRequest" class="login-reset-request">${RESET_BTN_LABEL}</button>
@@ -95,7 +95,7 @@ export function overlayHtml(pageLabel, alternative, about, showBackLink = true) 
         ${alternative && !alternative.lead
             ? `<button type="button" class="login-back" id="loginAlternative"></button>` +
               (alternative.hint ? `<p class="login-help" id="loginAlternativeHint"></p>` : '')
-            : `<a href="./" class="login-back"${showBackLink ? '' : ' hidden'}>← Back to calendar</a>`}
+            : `<a href="./" class="login-back"${showBackLink ? '' : ' hidden'}><span aria-hidden="true">←</span> Back to calendar</a>`}
         ${about?.footnote ? '<p class="login-help login-footnote" id="loginFootnote"></p>' : ''}
     </div>`;
 }

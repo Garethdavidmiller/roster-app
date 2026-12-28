@@ -24,7 +24,7 @@ function roleCardHtml({ icon, title, why, about, help = '' }) {
             ${about.map(line => `<p class="login-about-line">${escapeHtml(line)}</p>`).join('')}
         </div>
         ${help ? `<p class="login-help">${escapeHtml(help)}</p>` : ''}
-        <a href="./" class="role-card-back">← Back to calendar</a>`;
+        <a href="./" class="role-card-back"><span aria-hidden="true">←</span> Back to calendar</a>`;
 }
 
 /**

@@ -153,6 +153,7 @@ const RECORDED = [
     'The Link Designer page removed', 'What it had saved', 'Releases stay as frequent as they are', 'The test audit: what it measured, and pictures stay report-only',
     '"Fill from calendar": five behaviours that stay', 'Two card-collapse systems — owner decision', 'Team View summary chips — declined',
     'Shift DURATION in the day panel — declined', 'The dropdowns that stay native',
+    'The Pay Calculator Guide stays a page, and the Pay page has a ? of its own',
 ];
 
 for (const { decision, words, file, holds } of HELD) {

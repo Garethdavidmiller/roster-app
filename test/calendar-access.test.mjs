@@ -523,7 +523,7 @@ describe('initCalendarAccess', () => {
         // v21.62: by the time the card exists, silence has already failed — so it renders in its final, ACTIONABLE
         // state, never a disabled "Signing you in…" button for a round trip that, for a migrated member, could only
         // fail.
-        assert.ok(html.includes('Sign in →'), 'the card is not immediately actionable');
+        assert.ok(/>Sign in <span aria-hidden="true">→<\/span></.test(html), 'the card is not immediately actionable');
         assert.ok(!html.includes('Signing you in'), 'the disabled limbo state is back');
         assert.ok(!html.includes('disabled'), 'the sign-in button is disabled on arrival');
     });

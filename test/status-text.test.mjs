@@ -14,7 +14,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { getEventListeners } from 'node:events';
 import { readdirSync, readFileSync } from 'node:fs';
-import { splitStatusGlyph, setStatus, STATUS_GLYPHS, speakAfterMount, markFault, offerReload, asksReload } from '../status-text.js';
+import { splitStatusGlyph, setStatus, STATUS_GLYPHS, speakAfterMount, markFault, offerReload, asksReload, setArrowLabel } from '../status-text.js';
 import { SAVE_WORDS } from '../al-leave-words.js';
 import { blockCommentsOut } from './lib/source-scan.mjs';
 
@@ -268,4 +268,16 @@ describe('offerReload — a message that asks for a reload carries the button th
         assert.deepEqual(unsaid, Object.fromEntries(Object.entries(NO_BUTTON).map(([f, [n]]) => [f, n])));
         assert.ok(asked >= 12, `only ${asked} messages ask for a reload`);
     });
+});
+
+describe('setArrowLabel — an arrow is drawn and never read ("right arrow")', () => {
+    const drawnAs = (/** @type {string} */ words) => {
+        /** @type {any} */ const el = { ...makeEl(), replaceChildren(/** @type {any[]} */ ...kids) { el.childNodes = kids.map(k => (typeof k === 'string' ? { textContent: k, attrs: {} } : k)); } };
+        setArrowLabel(el, words);
+        return { drawn: el.childNodes.map((/** @type {any} */ n) => n.textContent).join(''),
+            said: el.childNodes.filter((/** @type {any} */ n) => n.attrs['aria-hidden'] !== 'true').map((/** @type {any} */ n) => n.textContent).join('').trim() };
+    };
+    for (const [words, said] of [['Sign in →', 'Sign in'], ['← Back', 'Back'], ['Try again', 'Try again']]) {
+        test(`"${words}" looks the same and is called "${said}"`, () => assert.deepEqual(drawnAs(words), { drawn: words, said }));
+    }
 });

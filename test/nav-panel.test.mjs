@@ -66,6 +66,8 @@ mock.module('../notif.js', {
 let scrollUnlocks = 0;
 /** …and the locks, so a test can say the two balance. */
 let scrollLocks = 0;
+/** What is holding the page behind out of reach now: each surface with what stands beside it. @type {any[][]} */
+let held = [];
 /** The popstate echoes the drawer asked overlay.js to absorb: one for each Back it makes itself. */
 let popsSuppressed = 0;
 /** What waits for the drawer's own Back to land, held until the test lands it; null: it lands at once. @type {Array<() => void>|null} */
@@ -81,6 +83,7 @@ const asked = [];
 mock.module('../overlay.js', {
     namedExports: {
         lockBodyScroll: () => { scrollLocks += 1; }, unlockBodyScroll: () => { scrollUnlocks += 1; },
+        holdPageBehind: (/** @type {any[]} */ ...what) => { held.push(what); let on = true; return () => { if (on) held.splice(held.indexOf(what), 1); on = false; }; }, letGoOfTheGone: () => {},
         pushEntry: (/** @type {any} */ state) => history.pushState(state, ''),
         suppressNextPop: () => { popsSuppressed += 1; }, registerPopInterceptor: (/** @type {() => boolean} */ claims, /** @type {() => boolean} */ holds) => { popInterceptors.push(claims); holdsEntry = holds; },   // v16.23 pop-ownership hooks
         isPlainClick, openPlaceHere: () => {}, arriving: () => { arrivals += 1; }, confirmDialog: async (/** @type {any} */ o) => { asked.push(o); return true; },
@@ -652,7 +655,7 @@ describe('a drawer lightbox opened twice leaves one lock to release', () => {
             info: { isOpen: () => infoOpen, setOpen: v => { infoOpen = v; } },
             notices: { isOpen: () => noticesOpen, setOpen: v => { noticesOpen = v; } },
         }));
-        scrollLocks = 0; scrollUnlocks = 0;
+        scrollLocks = 0; scrollUnlocks = 0; held = [];
         return { ...live, lbs };
     };
 
@@ -665,6 +668,7 @@ describe('a drawer lightbox opened twice leaves one lock to release', () => {
             mock.timers.tick(500);
             assert.equal($(lb.box).classList.contains('visible'), false, 'premise: the panel has gone');
             assert.equal(scrollLocks - scrollUnlocks, 0, 'the page stayed locked under no panel');
+            assert.deepEqual(held, [], 'and out of reach');
         });
 
         test(`${lb.name}: re-opened during its fade, it stays on screen holding one lock`, () => {
@@ -676,6 +680,7 @@ describe('a drawer lightbox opened twice leaves one lock to release', () => {
             mock.timers.tick(500);
             assert.equal($(lb.box).classList.contains('visible'), true, 'the old close\'s finish took the re-opened panel away');
             assert.equal(scrollLocks - scrollUnlocks, 1, 'one panel on screen, one lock');
+            assert.equal(held.length, 1, 'a screen reader could still read the page behind it');
             assert.equal(followed, false, 'what was to follow the close ran with the panel back on screen');
             $(lb.close).fire('click');
             mock.timers.tick(500);
@@ -688,12 +693,14 @@ describe('a drawer lightbox opened twice leaves one lock to release', () => {
 // left it frozen until a reload (menu audit, 27 Dec 2026).
 test('the menu opens once, however often ☰ is pressed, and one close frees the page', () => {
     const { $ } = mountLive();
-    scrollLocks = 0; scrollUnlocks = 0;
+    scrollLocks = 0; scrollUnlocks = 0; held = [];
     const burger = /** @type {any} */ ($('navMenuBtn'));
     burger.fire('click'); burger.fire('click');
     assert.equal(scrollLocks, 1, 'the page was locked twice');
+    assert.deepEqual(held, [[$('navPanel'), $('navPanelOverlay')]], 'the page behind the menu can be read — or its backdrop, tapped to close it, cannot be pressed');
     /** @type {any} */ ($('navPanelClose')).fire('click');
     assert.equal(scrollLocks - scrollUnlocks, 0, 'the page stayed frozen under no menu');
+    assert.deepEqual(held, [], 'the page stayed out of reach under no menu');
 });
 
 // ── A NOTIFICATION TAPPED WITH THE DRAWER OPEN (18 Nov 2026) ─────────────────────────────────────────────

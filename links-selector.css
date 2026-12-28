@@ -155,10 +155,9 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
     .sp-sheet { background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); margin: 0 0 8px; display: flex; flex-direction: column; }
     /* THE HEAD SAYS WHAT THIS IS, ONCE (owner, 22 Dec 2026): the new link by name, its start and "not on your roster yet" on
        the page's own line, the ? a circle at its end. */
-    .selector-head { grid-template-columns: auto minmax(0, 1fr) 28px; padding-bottom: 10px; border-bottom: 0; }
-    body .selector-head > .sp-door-line { grid-column: 2 / -1; line-height: 1.35; text-wrap: pretty; }
+    .selector-head { padding-bottom: 10px; border-bottom: 0; }
+    body .selector-head > .sp-door-line { line-height: 1.35; text-wrap: pretty; }
     .selector-head > .sp-door-line strong { color: var(--primary-blue); font-weight: 700; }
-    .selector-head > .btn-card-tips { grid-column: 3; grid-row: 1; position: relative; align-self: start; width: 28px; height: 28px; margin: -4px 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
     /* ONE ROW, STRAIGHT ABOVE THE MONTH: the week you start on, and beside it the way to New CEA Link. The box is asked, in em, so
        at larger text or on the narrowest phone the two stack rather than cut "Week 1 · cover week". */
     #selectorControls { display: block; padding: 0 16px 10px; border: 0; container: sel-row / inline-size; }
