@@ -7,6 +7,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { quietFirebase } from './lib/fake-session.mjs';
+import { CARD_TIPS } from '../admin-tips.js';
 
 quietFirebase(mock);
 /** @type {() => Promise<any>} */ let commit = async () => ({});
@@ -83,6 +84,12 @@ test('a screen reader hears an Undo once, from the foot, and a refused one from 
     /** @type {any[]} */ const foot = [];
     const undo = createUndo({ doc, members: [], getOverrides: () => [], by: () => 'G. Miller', send: (w) => w(), afterWrite() {}, syncWeek: () => clears(), mayImport: () => false,
         toast: (m, b = null) => { foot.push([m, b]); } });
+    undo.offer(line, { removed: [rec('2027-01-12')] }, '✓ Deleted');
+    for (const [card, near] of [['change-shift', 'Save changes'], ['saved-changes', '(Delete)']]) {   // the tips call it what it is called, right after what it undoes
+        const tips = CARD_TIPS[card].sections.flatMap((/** @type {any} */ s) => s.items).map((/** @type {any} */ i) => i.html);
+        const at = tips.findIndex((/** @type {string} */ h) => h.includes(`<strong>${foot.at(-1)[1].textContent}</strong>`));
+        assert.ok(at > 0 && tips[at - 1].includes(near), `${card}: no tip says a mistake can be undone`);
+    }
     const press = async () => {
         line.attrs['aria-live'] = 'off';   // as a save of the week leaves it
         undo.offer(line, { removed: [rec('2027-01-12')] }, '✓ Deleted');
