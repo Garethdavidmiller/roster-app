@@ -20,6 +20,7 @@ import { isChristmasClosureDate } from './christmas-leave.js';
 import { MONTH_ABB, isSunday } from './date-format.js';
 import { namedDays, isRestGap, addDays, fmtPeriodDate, fmtPeriodRange } from './admin-period-dates.js';
 import { twoTap, disarmConfirm, focusStillWith } from './two-tap.js';
+import { redrawInPlace } from './card-collapse.js';
 
 /**
  * What a row's ✕ deletes, and the line that says so.
@@ -438,15 +439,17 @@ export function createBookedPeriods(given) {
         const active = deps.doc.activeElement;
         const refocusChip = !!(active && body.contains(active) && active.classList?.contains('al-year-chip'));
 
-        body.innerHTML = '';
-        const bar = yearBar(cfg, plan);
-        body.appendChild(bar);
-        for (const month of plan.months) body.appendChild(monthBlock({ cfg, box, body }, plan, month));
-        // Name the January days this year's allowance pays for: its own list cannot show them.
-        const { year, lent } = plan, next = Number(year) + 1;
-        if (lent) body.appendChild(make('p', 'ly-note',
-            `Also from ${year}’s allowance: ${lent === 1 ? '1 day' : `${lent} days`} in January ${next}, listed under ${next}.`));
-        if (refocusChip) /** @type {HTMLElement|null} */ (bar.querySelector('.al-year-chip.is-active'))?.focus();
+        redrawInPlace(body, () => {
+            body.innerHTML = '';
+            const bar = yearBar(cfg, plan);
+            body.appendChild(bar);
+            for (const month of plan.months) body.appendChild(monthBlock({ cfg, box, body }, plan, month));
+            // Name the January days this year's allowance pays for: its own list cannot show them.
+            const { year, lent } = plan, next = Number(year) + 1;
+            if (lent) body.appendChild(make('p', 'ly-note',
+                `Also from ${year}’s allowance: ${lent === 1 ? '1 day' : `${lent} days`} in January ${next}, listed under ${next}.`));
+            if (refocusChip) /** @type {HTMLElement|null} */ (bar.querySelector('.al-year-chip.is-active'))?.focus();
+        });
         box.hidden = false;
         // The box has a height for the first time: the one moment a deep link can land on it.
         deps.onRendered?.(cfg.boxId);

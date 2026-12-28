@@ -122,11 +122,15 @@ test('operations: at a desk every work email is read whole, and once the card ha
     await seedLongEmail(page);
     await seedSession(page);
     await seedMember(page);
+    /** @type {Map<number, boolean>} */ const roomAt = new Map();
     for (const width of [1024, 1200, 1280, 1366, 1600]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto('/operations.html');
         await expect(page.locator('#accountStatusCard')).toBeVisible({ timeout: 10000 });
         const m = await longEmailRow(page);
+        // The CARD decides, never the window: at 1024px, with no menu beside it, the card is wider than at 1366px.
+        const room = await page.locator('.acct-status-list').evaluate(el => el.clientWidth >= 40 * parseFloat(getComputedStyle(el).fontSize));
+        roomAt.set(width, room);
         expect(m.ellipsis, `${width}: no ellipsis`).toBe(false);
         expect(m.scrolled, `${width}: nothing scrolled out of the box`).toBeLessThanOrEqual(0);
         expect(m.clippedBy, `${width}: no ancestor cuts any of it`).toEqual([]);
@@ -144,9 +148,10 @@ test('operations: at a desk every work email is read whole, and once the card ha
         expect(others.length, `${width}: premise: the card lists the roster`).toBeGreaterThan(10);
         expect(others.filter(o => !o.whole).length, `${width}: every other account's line is whole too`).toBe(0);
         expect(new Set(others.map(o => o.mailX)).size, `${width}: every email starts at the same x`).toBe(1);
-        expect(new Set(others.map(o => o.beside)), `${width}: and every row has the one shape`).toEqual(new Set([width === 1600]));
-        expect(Math.max(...others.map(o => o.h)), `${width}: a closed row is two lines at the most`).toBeLessThan(width === 1600 ? 50 : 60);
+        expect(new Set(others.map(o => o.beside)), `${width}: and every row has the one shape`).toEqual(new Set([room]));
+        expect(Math.max(...others.map(o => o.h)), `${width}: a closed row is two lines at the most`).toBeLessThan(room ? 50 : 60);
     }
+    expect([roomAt.get(1280), roomAt.get(1600)], 'premise: both shapes were seen').toEqual([false, true]);
 });
 
 // ── OPERATIONS: Password Reset Requests card WITH ROWS (v18.94) ────────────────────────────────

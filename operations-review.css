@@ -160,19 +160,21 @@
 .ops-left-column,
 .ops-right-column { display: contents; }
 
-@media (min-width: 1024px) {
-    body.auth-ready .container {
-        /* A 440px left column lets the wordy upload cards' hints settle to two lines; the right column
-           still lands ~636px, the wider of the two (the desktop-columns e2e asserts it). */
-        grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
-        align-items: start;
-    }
-    /* Cap the measure on card descriptions and note prose so they don't run ~105ch in the
-       wide (~664px) right column. Forms, tables and data-viz keep the full column width. */
-    .card .hint, .auth-desc { max-width: 64ch; }
+/* The reading measure, at every width (SATIN_DESIGN_LANGUAGE.md §8): a card's own sentences, never its forms, tables or charts. */
+@media screen {
+    .card .hint, .auth-desc, .al-sheet-age, .al-sheet-app, .al-sheet-removal, .al-sheet-save-intro, .speed-verdict-text { max-width: 64ch; }
     /* …and a capped hint does not leave one word alone on its second line. */
     .card .hint { text-wrap: var(--wrap-prose); }
     .card-header .hint { max-width: none; }   /* a header's hint has its row's width: capped, three ended on one or two words */
+}
+
+@media (min-width: 1024px) {
+    body.auth-ready .container {
+        /* THE WORK COLUMN IS THE WIDER ONE, at every width. The publishing cards take 36% of the page, 440px at most: a flat
+           440px was wider than the work beside the menu (440 against 398 at 1200px), where a long list was read in a strip. */
+        grid-template-columns: clamp(300px, 36%, 440px) minmax(0, 1fr);
+        align-items: start;
+    }
     /* Cap the usage/speed bar charts — a 1fr bar track stretched to ~400px produces long, thin,
        hard-to-compare pills. ~540px keeps them a scannable length in the wide column. */
     .usage-bars, .speed-rows { max-width: 540px; }

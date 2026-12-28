@@ -25,6 +25,7 @@ import {
     compactPct, THIN_SAMPLE, summariseLeftBeforeReady, summariseDocOpens,
 } from './perf-stats.js';
 import { escapeHtml } from './html-utils.js';
+import { redrawInPlace } from './card-collapse.js';
 import { PRIVACY_FOOTER, PAGE_META, metaFor, reportHeading, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
 
 /**
@@ -515,7 +516,7 @@ async function initPageSpeedCard() {
             chip.classList.toggle('ops-chip--warn', tone === 'bad');
         }
 
-        const toggle = monthToggle((which) => { active = which === 'this' ? 'thisMonth' : 'lastMonth'; render(); });
+        const toggle = monthToggle((which) => { active = which === 'this' ? 'thisMonth' : 'lastMonth'; redrawInPlace(body, render); });
 
         content.appendChild(toggle);
         content.appendChild(body);

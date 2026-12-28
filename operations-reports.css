@@ -557,7 +557,7 @@
         :is(.huddle-file-label, .btn-action.btn-secondary, .btn-rr-clear, .roster-cancel-btn:not(.roster-cancel-btn--primary)):hover:not(:disabled), .roster-skip-all-btn:not([aria-pressed="true"]):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         #rosterUploadCard:has(#rosterReviewSection.visible) #rosterParseBtn:hover:not(:disabled), #alSheetCard:has(#alSheetResult:not([hidden])) #alSheetCheckBtn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         body.card-page .acct-row-acts button.btn-destroys.btn-destroys.btn-destroys:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 12%, white); }
-        .acct-fold:has(.email-set-form) .btn-acct-code:hover:not(:disabled, .btn-acct-code--done) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        body .acct-fold:has(.email-set-form) .btn-acct-code:hover:not(:disabled, .btn-acct-code--done) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         body[data-app-page="operations"] .btn-action.btn-acct-code--done:hover:not(:disabled) { background: color-mix(in oklab, var(--green) 16%, white); }
         .acct-fold:not([open]) > .acct-row-head:hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         :is(.huddle-row .huddle-file-label, .huddle-row .date-trigger, #rosterUploadForm > .huddle-row > .fieldpick, .rr-row .btn-rr-clear, .error-actions .btn-action.btn-secondary, .roster-download-pdf):hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 4%, white); }

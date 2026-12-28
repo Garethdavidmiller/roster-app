@@ -471,8 +471,8 @@ not shrink the page back. Two ways, both in the app:
 **Capping the inner panel is NOT a third way:** a capped, left-aligned form inside the 1100px band puts
 a navy void down the right; a narrow column only reads as deliberate when it is the whole page.
 
-**Reading measure:** on desktop, full-width **prose** (card descriptions/`.hint`, disclaimers, notes) is capped with `max-width: ~64–72ch` at the `min-width: 1024px` breakpoint so text does
-not run past the ~75ch comfortable ceiling. Forms, tables, grids and data-viz keep the full column;
+**Reading measure:** full-width **prose** (card descriptions/`.hint`, disclaimers, notes) is capped with `max-width: ~64–72ch` **at every width, never from a breakpoint**: a phone never reaches it, and a
+window standing beside another (960px, one column) ran to 113 characters a line while the cap waited for 1024px. On the paragraph, never its box; a boxed note takes it as padding. Forms, tables, grids and data-viz keep the full column;
 data-viz bar charts (`.usage-bars`/`.speed-rows`) are capped (~540px) so bars stay comparable.
 - **A `ch` is not a character** (measured): it is the width of a zero, so 64–72ch holds about 80–94
   characters a line. Left as written (owner, 14 Nov 2026); DECISIONS.md holds what would reopen it.

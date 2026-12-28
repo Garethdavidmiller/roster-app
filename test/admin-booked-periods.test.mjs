@@ -169,7 +169,7 @@ describe('splitAtYearEnd — every date in the year it falls in, exactly once', 
 class El {
     constructor(/** @type {string} */ tag) { this.tag = tag; /** @type {any[]} */ this.children = []; /** @type {Record<string,string>} */ this.attrs = {};
         this.className = ''; this._text = ''; this.hidden = false; this.disabled = false; /** @type {Record<string, Function[]>} */ this.on = {};
-        /** @type {Record<string,string>} */ this.dataset = {};
+        /** @type {Record<string,string>} */ this.dataset = {}; /** @type {Record<string,string>} */ this.style = {}; this.offsetHeight = 120;
         this.classList = { contains: (/** @type {string} */ c) => this.className.split(' ').includes(c),
             add: (/** @type {string} */ c) => { if (!this.classList.contains(c)) this.className = `${this.className} ${c}`.trim(); },
             remove: (/** @type {string} */ c) => { this.className = this.className.split(' ').filter(x => x !== c).join(' '); } }; }
@@ -229,6 +229,18 @@ describe('the Christmas row — every year already on screen, and a stored recor
         return { chips, active, xmasRows, deleted, box: els.box };
     };
     const al = (/** @type {string} */ date) => ({ memberName: 'X', date, type: 'annual_leave', value: 'AL' });
+
+    it('holds its height while it is redrawn, or a delete throws a Safari reader up the page', () => {
+        /** @type {string[]} */ const held = [];
+        const els = /** @type {any} */ ({ box: new El('div'), body: new El('div') });
+        createBookedPeriods({ doc: { getElementById: (/** @type {string} */ id) => els[id] || null, activeElement: null,
+            createElement: (/** @type {string} */ t) => { held.push(els.body.style.minHeight); return new El(t); } },
+        getEntries: ownRows(() => [al('2026-03-02')]), hasAuthority: () => true, memberFor: () => ({ name: 'X' }), memberDateMap: () => new Map(),
+        }).render(/** @type {any} */ ({ type: 'annual_leave', memberName: 'X', boxId: 'box', bodyId: 'body', feedbackId: 'fb', consumes: () => true,
+            countFn: (/** @type {number} */ n) => `${n} days`, countClass: 'al-period-count', preferredYear: '2026' }));
+        assert.ok(held.length > 5 && held.every(h => h === '120px'), `built with the list's height at ${[...new Set(held)]}`);
+        assert.equal(els.body.style.minHeight, '', 'and let go once it is in');
+    });
 
     it('NOT READ IS NOT NOTHING BOOKED: a member whose records are unread shows no list, though some rows are cached', () => {
         // Admin audit, 16 Dec 2026 (G2): a capped All-staff read leaves SOME of a member's rows in the cache, and the

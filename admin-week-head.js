@@ -2,7 +2,8 @@
 /**
  * admin-week-head.js — the week heading's run-time decisions, which the markup cannot make: the hairline while it is
  * stuck, the name and "This week" kept on one line, and "Apply to multiple days at once" folded until wanted.
- * admin.html carries every element and admin.css draws each state. It writes no data and moves nothing.
+ * admin.html carries every element and admin.css draws each state. It writes no data, and moves the page once: to keep
+ * a day on the screen when ticking it opens the panel above it (`keepTickedDay`).
  *
  * ── THE NAME AND "THIS WEEK" SHARE ONE LINE (owner decision) ──
  * A long name and its "● This week" may not fit between the arrows (a 23-letter name needs ~306px; a 412px phone
@@ -12,6 +13,7 @@
  * the name, the words, the room, the text size or a font changes; asking too often costs one measurement, never a
  * different answer.
  */
+import { scrollMotion } from './card-collapse.js';
 
 /** Wire the three, once, from admin-app.js's init(). @param {Document} [doc] */
 export function initWeekHead(doc = document) {
@@ -46,8 +48,24 @@ export function foldBulkBar(win) {
     btn.addEventListener('click', () => set(!bar.classList.contains('sp-folded')));
     win.document.addEventListener('change', e => {
         const t = /** @type {HTMLInputElement|null} */ (e.target);
-        if (t?.classList?.contains('day-cb') && t.checked) set(false);
+        if (!t?.classList?.contains('day-cb') || !t.checked) return;
+        const opens = bar.classList.contains('sp-folded');
+        set(false);
+        if (opens) keepTickedDay(win, t.closest('.day-row'));
     });
+}
+
+/**
+ * THE DAY JUST TICKED STAYS ON THE SCREEN. The panel opens ABOVE the week, so on a short laptop it pushed the ticked day
+ * 189px down, off the foot of a 650px window. `nearest` moves the page no further than it must, and the root's scroll
+ * padding clears the week's heading and the Unsaved bar. Two frames late: the day opens its own types on the same tick.
+ * @param {Window} win @param {Element|null} row
+ */
+function keepTickedDay(win, row) {
+    if (!row || typeof win.requestAnimationFrame !== 'function') return;
+    win.requestAnimationFrame(() => win.requestAnimationFrame(() => {
+        if (row.isConnected) row.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });
+    }));
 }
 
 /** Keep the name and "This week" on one line (header), now and on every change that could move it.

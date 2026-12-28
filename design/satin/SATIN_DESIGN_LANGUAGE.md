@@ -1282,13 +1282,26 @@ kinds of day, then the marks (today and the corner's emoji), which on a phone ta
   and a part inside one asks its CARD's width (`@container`), never the window's. Held by
   `e2e/large-screens.spec.js`.
 - **A page's head spans the sheet**, above any columns. The app's name stands beside ☰ until the rail takes both (1200px): its head carries them.
-- **Words are read at 64 to 72 characters a line** (`max-width: 64ch`, on the paragraph, never its box): a hint across a whole card loses the reader's place.
+- **Words are read at 64 to 72 characters a line** (`max-width: 64ch`, on the paragraph, never its box), **at every width, never from a breakpoint**: a
+  window beside another (960px, one column) is the widest card there is, and ran to 113 while the cap waited for 1024px.
+- **The column a job is done in is the wide one** (Operations: the lists and reviews, not the upload cards), and the narrow one keeps only what its
+  buttons need.
+- **What a press opens never pushes the pressed thing off the screen.** A panel opening ABOVE it moves it down (Admin's many-days panel took the
+  ticked day off a 650px window), and one opening below can open under a bar. Two frames later, `scrollIntoView({ block: 'nearest' })`: it moves the page
+  only when it must.
+- **A Save pressed from the keyboard hands the keyboard to its receipt.** Disabled while it runs, the pressed button drops the focus to the top of the page.
+  What is drawn at the window's foot follows `<main>`, never comes before it, so its Undo is a few Tabs on.
 - **An empty column is a layout fault, not a margin** (owner, 10 Dec 2026): put what is stacked beside it, never widen something to fill it. New CEA
   Link's key is a row across the card; Settings is two equal columns, Your data under Your account (`settings-app.js` →
   `yourDataUnderAccount`).
-- **What is fixed to the window's foot lines up with the page, not the window** (Pay's total bar: beside the rail, and on half a screen).
+- **What is fixed to the window's foot lines up with the page, not the window** (Pay's total bar, the save's toast, the "Waiting for signal" note: beside
+  the rail, and on half a screen).
 - **A scroll bar never moves the page**: Windows' takes 10px, so every page always keeps that room (`shared-base.css`). A page meant to fit fits
   1366 × 641 (a 1366 × 768 laptop) exactly: half a pixel over is a bar that scrolls nothing.
+- **Columns on a screen are a grid the page fills, never `column-count`**: Safari keeps the columns' old height when a window widens, and leaves a gap
+  under them. The page shares the groups out itself (Team View's "On with", `secondColumnFrom`). Paper may use it.
+- **A redraw never moves the page under the reader**: a list, a week or a report rebuilt after a save or a delete goes through `redrawInPlace`
+  (`card-collapse.js`). Safari throws a reader near the foot up the screen without it, and Chromium hides the fault.
 - **A mouse may drag and a keyboard may walk.** A file held over an upload card lights it, a dashed navy edge on 7% navy (`.is-drop-target`); a list
   the app draws takes ↑ ↓ Home End and a letter, as the computer's own does.
 - **A short screen slims the floating bar** (owner, 20 Dec 2026): wider than tall and under 560px high — a laptop at 150%, a phone on its side — each
@@ -1411,6 +1424,7 @@ stylesheet could undo quietly are held by `test/owner-decisions.test.mjs`.
 | Coloured initials in the name picker | a colour from the letters of a name means nothing, and the initials repeat the name beside them |
 | Full-width navy pills for Pay's Earlier and Later | "very dated": they are the arrow circles |
 | Solid navy arrow circles | as loud as Save, on every page that has a date (1.1; §4.2) |
+| Admin's week as one joined card, or with fewer outlines inside a day | "Leave Admin as it is for now" (28 Dec 2026), after three prototypes: each day's own box says which day is being changed, the outlines make the type pills look like buttons, and their colours find a type without reading |
 
 ---
 

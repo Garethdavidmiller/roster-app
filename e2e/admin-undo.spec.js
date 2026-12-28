@@ -101,16 +101,21 @@ test('a deleted leave booking comes back in one press, and a later save takes th
     expect(back).toEqual(LEAVE.map(d => [d, 'annual_leave']));
 });
 
+/** WHERE THE MESSAGE STANDS IS MEASURED WITH ITS SLIDE OFF. Safari can hold a slide partway for half a second and say nothing is moving, so
+ *  no wait is long enough: one test read the message 20px low, another 10px (28 Dec 2026). That it then appears in place is
+ *  admin-layout.spec.js's. @param {import('@playwright/test').Page} page */
+const still = (page) => page.emulateMedia({ reducedMotion: 'reduce' });
+
 /** Where the Undo is, and that it is the only one. @param {import('@playwright/test').Page} page @param {string} words */
 async function undoSpot(page, words) {
     await expect(page.locator('#saveToast.visible')).toContainText(words);
     await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(1);
-    await edges(page, '#saveToast');   // the message has slid into place
-    const box = await undo(page).boundingBox();
-    return { right: Math.round((box?.x ?? 0) + (box?.width ?? 0)), bottom: Math.round((box?.y ?? 0) + (box?.height ?? 0)), height: Math.round(box?.height ?? 0) };
+    const { right, top, bottom } = await edges(page, '#saveToast.visible .toast-act');
+    return { right: Math.round(right), bottom: Math.round(bottom), height: Math.round(bottom - top) };
 }
 
 test('the Undo is the same button in the same place after a save, a booking and each kind of delete', async ({ page }) => {
+    await still(page);
     await open(page);
     await saveAbsent(page);
     const spot = await undoSpot(page, '1 change saved');
@@ -150,8 +155,7 @@ test('the Undo waits for a reader: past its ten seconds it goes at the next pres
     await expect(page.getByRole('button', { name: /^Undo/ }), 'out of the keyboard\'s way').toHaveCount(0);
 });
 
-/** Edges, once nothing moves. A slide that has not BEGUN is as still as one that is over, and a busy Safari held the message 20px low
- *  for ten frames after it was shown (28 Dec 2026): so ten frames agree AND the browser has no slide left to run. @param {import('@playwright/test').Page} page @param {string} sel */
+/** Edges, once ten frames agree and nothing is animating. @param {import('@playwright/test').Page} page @param {string} sel */
 const edges = (page, sel) => page.locator(sel).evaluate(async (el) => {
     for (let same = 0, was = ''; ;) {
         await new Promise(done => requestAnimationFrame(done));
@@ -162,6 +166,7 @@ const edges = (page, sel) => page.locator(sel).evaluate(async (el) => {
 });
 
 test('the waiting Undo covers nothing at the end of the page, and stands under the middle of the page beside the menu', async ({ page }) => {
+    await still(page);
     await open(page);
     await page.locator('#overridesCard [aria-expanded="false"]').first().click();
     const bin = page.locator('#overrideTableBody .btn-delete').first();
@@ -191,6 +196,57 @@ test('the room goes back where nothing is under the finger: at the end of the pa
     await expect(page.locator('html'), 'and once it is off the end, the room is given back').not.toHaveClass(/toast-room/);
 });
 
+// A REDRAW KEEPS THE READER'S PLACE (`redrawInPlace`, card-collapse.js). In Safari a list emptied and filled in one go still left the page
+// shorter by the whole of it for a moment, and a reader near the foot was thrown up the screen: 450px by a save, 2,600px by a delete (28 Dec 2026).
+/** What Safari does, made certain in every engine: no scroll anchoring anywhere, and the page measured at each element made.
+ *  @param {import('@playwright/test').Page} page @returns {Promise<number>} where the page is */
+const measureAsWeGo = page => page.evaluate(() => {
+    document.head.appendChild(document.createElement('style')).textContent = '*{overflow-anchor:none!important}';
+    const make = document.createElement.bind(document);
+    document.createElement = (/** @type {string} */ ...a) => { void document.documentElement.scrollHeight; return /** @type {any} */ (make)(...a); };
+    return scrollY;
+});
+
+test('a save leaves the page where it was', async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await open(page);
+    await page.locator(`#day-cb-${DAY}`).check({ force: true });
+    await page.locator(`.day-row[data-date="${DAY}"] .pill-sick`).click();
+    await page.locator('#saveBtn').scrollIntoViewIfNeeded();
+    const was = await measureAsWeGo(page);
+    expect(was, 'the page has to be scrolled for the save to move it').toBeGreaterThan(300);
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#formFeedback')).toContainText('1 change saved');
+    // The page's own end rises a little as "You're about to change" and the Unsaved bar go; a week is 520px.
+    expect(await page.evaluate(() => scrollY), 'the save threw the reader up the page').toBeGreaterThan(was - 100);
+});
+
+test('a delete at the foot of Saved Changes leaves the page where it was', async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 500 });
+    await open(page);
+    await page.locator('#overridesCard [aria-expanded="false"]').first().click();
+    await page.evaluate(() => {   // every month, chosen under the app's own list of them
+        const month = /** @type {HTMLSelectElement} */ (document.getElementById('overridesMonthFilter'));
+        month.value = ''; month.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const bins = page.locator('#overrideTableBody .btn-delete');
+    await expect(bins).toHaveCount(4);
+    // Pressed as Safari presses it: the button is not focused, so no focus put back afterwards scrolls the page home again.
+    const tap = () => bins.last().evaluate(b => /** @type {HTMLElement} */ (b).click());
+    await tap(); await page.waitForTimeout(700);
+    await page.evaluate(() => document.querySelector('#overrideTableBody .override-card:last-child')?.scrollIntoView({ block: 'end' }));
+    const was = await measureAsWeGo(page);
+    await tap();
+    await expect(bins).toHaveCount(3);
+    // The change leaves this list and the leave dates above it, so the page may honestly end sooner: where it ends without the receipt.
+    const [now, end] = await page.evaluate(() => {
+        const y = scrollY, receipt = document.getElementById('listFeedback');
+        document.documentElement.classList.remove('toast-room'); if (receipt) receipt.style.display = 'none';
+        return [y, document.documentElement.scrollHeight - innerHeight];
+    });
+    expect(now, 'the delete threw the reader up the page').toBeGreaterThanOrEqual(Math.min(was, end) - 2);
+});
+
 test('the next change takes the foot: the Undo goes as the Unsaved bar rises', async ({ page }) => {
     await open(page);
     await saveAbsent(page);
@@ -207,6 +263,7 @@ const spotOf = async (/** @type {import('@playwright/test').Page} */ page, /** @
     Object.fromEntries(Object.entries(await edges(page, sel)).map(([side, at]) => [side, Math.round(at)]));
 
 test('an Undo held up by the signal keeps its size, and "Still sending" stands clear of it', async ({ page }) => {
+    await still(page);
     await open(page);
     await saveAbsent(page);
     await expect(undo(page)).toBeVisible();

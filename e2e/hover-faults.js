@@ -69,6 +69,9 @@ export async function hoverFaults(page, answers, chosen = []) {
         await loc.scrollIntoViewIfNeeded();
         await page.mouse.move(0, 0);
         const before = await look(loc);
+        // AT REST TOO: Account status's one navy act was white words on a white button until the mouse was over it (28 Dec 2026).
+        // Not on a gradient, which this cannot see: the picker's today is gold on a navy disc.
+        if (unreadable(before) && !await loc.evaluate(el => getComputedStyle(el).backgroundImage.includes('gradient'))) faults.push(`${sel}: its words cannot be read before the pointer reaches it (${before.painted})`);
         await loc.hover();
         const after = await look(loc);
         if (!must) {
