@@ -33,7 +33,7 @@
  * squares, and the no-install lane is a property of this repo worth not spending.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, seedMemberSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview, isTouchProject } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview, isTouchProject, pastDoubleTap } from './helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CONFIG } from '../roster-data.js';
 import { openInvented, savedPayslips, walkCheck } from './paycalc-helpers.js';
@@ -855,6 +855,12 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
             await day(n).evaluate(el => el.removeAttribute('data-fc-probe'));
             expect(px > 40, `day ${n} ${chosen ? 'is chosen and has no ring' : 'is not chosen and has one'} (${px} px)`).toBe(chosen);
         }
+        // The message after a delete, and its Undo: a navy box and a white button, both of them fills.
+        const bin = page.locator('.btn-delete').first();
+        await bin.click();
+        await pastDoubleTap(page);
+        await bin.click();
+        await expectEdges(page, ['#saveToast', '.toast-act']);
     });
 
     test('Settings: the ☰, and a navy act and a quiet one', async ({ page }) => {

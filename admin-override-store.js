@@ -66,6 +66,7 @@ export function onAllowanceFiguresSettled(fn) {
 /** @type {() => void} */            let _renderWeekGrid = () => {};
 /** @type {() => boolean} */         let _holdsWork = () => false;
 /** @type {() => void} */            let _onAfterLoad    = () => {};
+/** @type {() => void} */            let _onLanded       = () => {};
 
 /**
  * @param {object} deps
@@ -73,13 +74,15 @@ export function onAllowanceFiguresSettled(fn) {
  * @param {() => void} deps.renderWeekGrid
  * @param {() => boolean} deps.holdsWork staged rows on the week grid, or the bulk bar's ticks and type
  * @param {() => void} deps.onAfterLoad refreshes the AL and absence views after a load
+ * @param {() => void} [deps.onLanded] a write has landed: the last one's Undo goes (admin-undo.js)
  * @returns {void}
  */
-export function initOverrideStore({ renderTable, renderWeekGrid, holdsWork, onAfterLoad }) {
+export function initOverrideStore({ renderTable, renderWeekGrid, holdsWork, onAfterLoad, onLanded }) {
     _renderTable    = renderTable;
     _renderWeekGrid = renderWeekGrid;
     _holdsWork = holdsWork;
     _onAfterLoad    = onAfterLoad;
+    _onLanded       = onLanded ?? _onLanded;
 }
 
 // ── INITIAL-LOAD READINESS ── Resolves once the FIRST loadOverrides() has SETTLED, so nothing acts on a cold cache: every
@@ -133,6 +136,7 @@ function mergeWritten(written, gone) {
  * @param {() => void} draw redraws what shows them @returns {Promise<void>}
  */
 export async function landWrite(written, gone, draw) {
+    _onLanded();
     mergeWritten(written, gone);
     draw();
     if (!_loadInFlight) return;

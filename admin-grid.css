@@ -356,26 +356,31 @@
             touch-action: manipulation;
         }
 
-        /* ---- Save toast — bottom-anchored confirmation ---- */
+        /* ---- Save toast — bottom-anchored confirmation ----
+           ONE box whatever it says (owner, 28 Dec 2026): a mark, the words, and after a save or a delete its Undo (admin-undo.js) in
+           the bottom corner, so the Undo is in the same place every time. It takes its look from the Unsaved bar, which stands here
+           before the save. It wraps: it carries a range card's whole receipt, which a phone cannot hold on one line. */
         #saveToast {
-            border-radius: 22px;
-            font-size: var(--type-label);
-            font-weight: 600;
-            padding: 11px 18px;
             position: fixed;
             bottom: max(24px, env(safe-area-inset-bottom));
             left: 50%;
             transform: translateX(-50%) translateY(20px);
-            background: var(--primary-blue);
-            color: white;
-            /* IT WRAPS: it carries a range card's whole receipt, which a phone cannot hold on one line. So it may take two,
-            inside the screen's gutters, as a rounded box rather than a pill, which a second line turns into a lozenge. */
-            width: max-content;
-            max-width: calc(100vw - 32px);
+            display: flex;
+            align-items: center;
+            gap: 10px;
             box-sizing: border-box;
-            text-align: center;
+            width: 400px;
+            max-width: calc(100vw - 24px);
+            min-height: 56px;
+            padding: 6px 8px 6px 14px;
+            border-radius: var(--radius-panel);
+            background: var(--primary-blue);
+            box-shadow: inset 0 0 0 1px var(--on-navy-raised-strong), var(--shadow-3);
+            color: white;
+            font-size: var(--type-label);
+            font-weight: 600;
+            line-height: 1.4;
             text-wrap: balance;
-            box-shadow: var(--shadow-3);
             z-index: var(--z-toast);
             opacity: 0;
             pointer-events: none;
@@ -385,6 +390,24 @@
             opacity: 1;
             transform: translateX(-50%) translateY(0);
         }
+        /* The ✓ or ⚠, as Satin draws them: a tile of its colour, clear of a second line of words. */
+        #saveToast > [aria-hidden] {
+            --k: var(--success-green);
+            flex: none; display: grid; place-items: center; width: max(28px, 1.3em); height: max(28px, 1.3em); border-radius: var(--radius-sm);
+            background: color-mix(in oklab, var(--k) 16%, white); color: var(--success-text); font-weight: 700;
+        }
+        #saveToast.warns > [aria-hidden] { --k: var(--orange); color: var(--orange-text); }
+        #saveToast.visible.has-act { pointer-events: auto; }
+        /* The Unsaved bar's Save, on the same navy. */
+        .toast-act {
+            flex: none; align-self: end; margin-left: auto; min-height: 44px; padding: 7px 14px; border: 0; border-radius: var(--radius-button); background: white; color: var(--primary-blue);
+            font: inherit; font-size: var(--type-button); font-weight: 700; cursor: pointer; touch-action: manipulation;
+            min-width: calc(2.8em + 28px);   /* "Undo", so "…" is no narrower */
+        }
+        .toast-act:disabled { opacity: 0.55; cursor: default; }
+        .toast-act:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; }
+        @media (hover: hover) and (pointer: fine) { .toast-act:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); } }
+        #saveToast:not(.visible) .toast-act { visibility: hidden; transition: visibility 0s var(--dur-base); }   /* gone from the keyboard too */
         /* Reduce motion: the two surfaces that slide up from the foot of the page appear in place. */
         @media (prefers-reduced-motion: reduce) {
             .al-confirm-bar, .al-confirm-bar.visible, #saveToast { transition: none; }

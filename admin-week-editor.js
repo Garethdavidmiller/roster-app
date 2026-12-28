@@ -530,6 +530,8 @@ function syncStagedBar(total, words) {
     if (!stagedBar) return;
     // THE BAR GOING DOES NOT TAKE THE KEYBOARD WITH IT: focus goes to the receipt, else the week's date button.
     const leaving = total === 0 && !stagedBar.hidden && !!stagedBar.contains?.(globalThis.document?.activeElement ?? null);
+    // A new change takes the foot: the last one's Undo goes, rather than ride up over the bar and the days (admin-undo.js).
+    if (stagedBar.hidden && total) document.querySelector?.('#saveToast.has-act')?.classList.remove('visible');
     stagedBar.hidden = total === 0;
     if (leaving) {
         const receipt = document.getElementById('formFeedback');

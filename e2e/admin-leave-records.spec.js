@@ -690,7 +690,7 @@ test('admin: deleting a recorded booking confirms in the toast, not only at the 
 
     const toast = page.locator('#saveToast');
     await expect(toast).toHaveClass(/visible/);
-    await expect(toast).toHaveText(`✓ Deleted 1 day of Annual Leave for ${ME.name}`);
+    await expect(toast).toHaveText(`✓ Deleted 1 day of Annual Leave for ${ME.name}Undo`);
     // And the row is gone: with no leave left the box hides rather than showing an empty year.
     await expect(page.locator('#alBookedBox')).toBeHidden();
 });

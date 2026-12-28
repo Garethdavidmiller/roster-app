@@ -119,6 +119,7 @@ function writtenLines(receipt, planned, { sundayCount, cleared = [] }) {
  * @param {() => (string|null)} cfg.getCurrentUser A live getter.
  * @param {Function} [cfg.showInChangeAShift]
  * @param {Function} [cfg.showSuccess] The bottom toast.
+ * @param {(line: string, landed: import('./admin-undo.js').Landed|undefined, said: string) => void} [cfg.offerUndo] Says it again with its Undo (admin-undo.js).
  * @param {Function} [cfg.beforePreview] Before updatePreview on a date change (AL: hideALConfirm).
  * @param {Function} [cfg.afterDateChange] After updatePreview on a date change.
  * @param {(year:number)=>void} [cfg.onViewYearChange] The YEAR, when the picker's month crosses into a new one.
@@ -378,7 +379,9 @@ export function createRangeBookingSection(cfg) {
         // A receipt that names days does not time out: it may be checked against a paper request.
         if (!lines.length) fadeFeedback(feedbackEl, 'feedback', 7000);
         // The page is about to scroll to Change a Shift, so the bottom toast says it too.
-        cfg.showSuccess?.(cfg.successToast(recorded, member, held, free, capFreed, shift, lieu));
+        const toast = cfg.successToast(recorded, member, held, free, capFreed, shift, lieu);
+        cfg.showSuccess?.(toast);
+        cfg.offerUndo?.(cfg.prefix + 'Feedback', written.undo, `✓ ${toast}`);
 
         // A SAVE THAT LANDS LATE MAY FIND THE PAGE MOVED ON. Clear the range and jump only while the card still shows
         // this member AND this range, or the dates being picked for the next booking are thrown away.

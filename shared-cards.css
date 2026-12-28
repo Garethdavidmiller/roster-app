@@ -378,6 +378,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
 }
 #slowSaveNotice[hidden] { display: none; }
 @media print { #slowSaveNotice { display: none; } }
+@media (forced-colors: active) { #slowSaveNotice { border: 1px solid CanvasText; } }
 
 /* ══ SATIN: the layer every app page shares ══
  * They CLOSE shared.css's last part: after every rule above and in shared.css … shared-login.css, before every page's own
@@ -845,6 +846,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
         body.sp-rail:has(> #navPanel) .app-header :is(button, a, img), body.sp-rail:has(> #navPanel) .container > .header :is(button, a, img, .header-left, .header-right, [tabindex]) { display: none; }
         body.sp-rail:has(> #navPanel):is(.card-page, .roster-page) { padding-top: 16px; }
         body.sp-rail:has(> #navPanel) #stickyTotal { left: calc(50% + (var(--rail-w) + 16px) / 2); width: min(var(--sub-page-max-width), calc(100% - var(--rail-w) - 64px)); }
+        body.sp-rail:has(> #navPanel) #slowSaveNotice { left: calc(var(--rail-w) + 40px); right: 24px; }
     }
     /* A SHORT LAPTOP WINDOW, the rail a step denser (laptop polish, 13 Nov 2026, carried to Satin at 2.10): an admin's nine
        pages and the Latest documents put Reference under the rail's fold at 593-650px tall, so the guides gave no sign of

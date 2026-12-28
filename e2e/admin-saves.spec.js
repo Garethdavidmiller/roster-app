@@ -790,7 +790,7 @@ test('admin: deleting a saved change for another day of the week keeps the stage
     await chooseType(friday, 'sick');   // an absence staged on Friday
     await page.locator('#overridesToggleHeader').click();
     await deleteSavedChange(page, OWN_MON);
-    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller');
+    await expect(page.locator('#listFeedback')).toContainText(/Deleted .* for G\. Miller/);
     await expect(page.locator('#listFeedback'), 'nothing staged was on that day').not.toContainText('unsaved');
     // Monday is drawn as it now stands, with nothing saved; Friday's staged absence is untouched.
     await expect(monday, 'the deleted leave still showed as saved').not.toHaveClass(/has-override/);
@@ -847,7 +847,7 @@ test('admin: ticked days and the bulk bar\'s type and time survive a saved chang
     await expect(page.locator('#bulkSelCount'), 'premise').toHaveText('2 days selected');
     await page.locator('#overridesToggleHeader').click();
     await deleteSavedChange(page, OWN_MON);
-    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller');
+    await expect(page.locator('#listFeedback')).toContainText(/Deleted .* for G\. Miller/);
     await expect(monday, 'the deleted leave still showed as saved').not.toHaveClass(/has-override/);
     for (const date of ['2026-08-25', '2026-08-26']) {
         await expect(weekRow(page, date).locator('.day-cb'), `${date} was unticked`).toBeChecked();
@@ -863,7 +863,7 @@ test('admin: days ticked before a type is chosen survive a saved change being de
     for (const date of ['2026-08-25', '2026-08-26']) await clickInView(weekRow(page, date).locator('.day-cb'));   // days first
     await page.locator('#overridesToggleHeader').click();
     await deleteSavedChange(page, OWN_MON);
-    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller');
+    await expect(page.locator('#listFeedback')).toContainText(/Deleted .* for G\. Miller/);
     await expect(weekRow(page, '2026-08-24'), 'the deleted leave still showed as saved').not.toHaveClass(/has-override/);
     for (const date of ['2026-08-25', '2026-08-26']) {
         await expect(weekRow(page, date).locator('.day-cb'), `${date} was unticked`).toBeChecked();
@@ -878,7 +878,7 @@ test('admin: the bulk bar\'s type and time survive a delete with no day ticked y
     await page.locator('#bulkStart').fill('06:30');
     await page.locator('#overridesToggleHeader').click();
     await deleteSavedChange(page, OWN_MON);
-    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller');
+    await expect(page.locator('#listFeedback')).toContainText(/Deleted .* for G\. Miller/);
     await expect(weekRow(page, '2026-08-24'), 'the deleted leave still showed as saved').not.toHaveClass(/has-override/);
     await expect(page.locator('#bulkTypePills .pill-rdw'), 'the chosen type was reset').toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#bulkStart'), 'the typed time was cleared').toHaveValue('06:30');
@@ -898,7 +898,7 @@ test('admin: a ticked saved change, and an armed Delete selected, survive anothe
     await clickInView(bulk);                            // …and Delete selected armed
     await expect(bulk, 'premise: armed').toHaveClass(/confirming/);
     await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.txHold = false; e.releaseTx(); });
-    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller', { timeout: 10000 });
+    await expect(page.locator('#listFeedback')).toContainText(/Deleted .* for G\. Miller/, { timeout: 10000 });
     await expect(page.locator(`#overrideTableBody .row-select[data-id="${OWN_MON}"]`), 'premise: the list was rebuilt').toHaveCount(0);
     await expect(friTick, 'the tick was thrown away').toBeChecked();
     await expect(bulk, 'Delete selected was disarmed').toHaveClass(/confirming/);
@@ -917,7 +917,7 @@ test('admin: a saved-change delete that lands late leaves focus where the admin 
     await clickInView(page.locator('#bulkTypePills .pill-rdw'));
     await time.focus();                                  // the admin goes on to type a time meanwhile
     await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.txHold = false; e.releaseTx(); });
-    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller', { timeout: 10000 });
+    await expect(page.locator('#listFeedback')).toContainText(/Deleted .* for G\. Miller/, { timeout: 10000 });
     await expect(time, 'the landing took focus away').toBeFocused();
 });
 
@@ -943,7 +943,7 @@ test('admin: a delete waits for the saves this device has not sent yet, then goe
         'the delete read the server before this device\'s own save had reached it').toEqual([]);
     await expect(page.locator('#listFeedback')).not.toContainText('Deleted');
     await page.evaluate(() => /** @type {any} */ (window).__E2E.sendQueuedWrites());   // the signal returns
-    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller', { timeout: 10000 });
+    await expect(page.locator('#listFeedback')).toContainText(/Deleted .* for G\. Miller/, { timeout: 10000 });
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths)).toEqual([`overrides/${OWN_MON}`]);
 });
 
@@ -1023,7 +1023,7 @@ test('admin: a colleague\'s change on a staged day is still refused after the pa
     await page.locator('#overridesToggleHeader').click();
     await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });   // the read that brings the colleague's change into the page
     await deleteSavedChange(page, OWN_FRI);
-    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller');
+    await expect(page.locator('#listFeedback')).toContainText(/Deleted .* for G\. Miller/);
     await expect(friday.locator('.overwrite-badge'), 'Friday follows the delete').toHaveCount(0);
     await expect(monday.locator('.type-pill-btn[data-type="sick"]'), "premise: Monday's staged edit is still on screen").toHaveAttribute('aria-pressed', 'true');
     await clickInView(page.locator('#saveBtn'));
@@ -1146,7 +1146,7 @@ test('admin: a Recorded dates delete over a day with a staged edit clears that e
     const me = await page.evaluate(() => JSON.parse(localStorage.getItem('myb_admin_session') ?? '{}').name);
     await expect(page.locator('#alFeedback')).toHaveText(`✓ Deleted 1 day of Annual Leave for ${me}. `
         + 'Your unsaved change to Mon 24 Aug in Change a Shift was cleared, because that day has just changed. Set it again if you still want it.');
-    await expect(page.locator('#saveToast')).toHaveText(`✓ Deleted 1 day of Annual Leave for ${me}`);
+    await expect(page.locator('#saveToast')).toHaveText(`✓ Deleted 1 day of Annual Leave for ${me}Undo`);
     await expect(monday.locator('.type-pill-btn[aria-pressed="true"]')).toHaveCount(0);
     await expect(friday.locator('.type-pill-btn[data-type="sick"]')).toHaveAttribute('aria-pressed', 'true');
     await clickInView(page.locator('#saveBtn'));
