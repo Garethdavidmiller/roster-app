@@ -398,33 +398,66 @@ describe('signInDeps → runNamedSignIn: the real sign-in path, classified (sess
 });
 
 // THE SET-PASSWORD MARKER, HELD ACROSS OVERLAPPING ATTEMPTS (login-core.js)
-// Asked of the two functions themselves: through the card, `opened()` writes the marker again after a success, so a
-// release that dropped it was invisible — but a member signed in by a late answer the card did NOT open on (it had
-// moved to a colleague) has only this marker to be asked to choose a password by.
+// Asked of the two functions themselves: a member signed in by a late answer the card did NOT open on (it had moved
+// to a colleague) has only this marker to be asked to choose a password by.
 describe('holdPasswordMarker / releasePasswordMarker', () => {
-    const NAME = 'Q. Examplar', KEY = PW_FORCE_PENDING_PREFIX + NAME;
+    const NAME = 'Q. Examplar', KEY = PW_FORCE_PENDING_PREFIX + NAME, OWN = 'a-real-password-9';
     beforeEach(() => { store.clear(); });
-
-    test('a YES keeps it, with nobody writing it again', async () => {
-        const { holdPasswordMarker, releasePasswordMarker } = await import('../login-core.js');
-        holdPasswordMarker(NAME);
-        assert.equal(store.get(KEY), '1', 'premise: written as the attempt starts');
-        releasePasswordMarker(NAME, true);
-        assert.equal(store.get(KEY), '1');
-        store.clear();                          // consumed by the page that opened
-        holdPasswordMarker(NAME);
-        releasePasswordMarker(NAME, false);
-        assert.equal(store.get(KEY), undefined, 'the last sign-in\'s YES kept a later failure\'s marker');
-    });
 
     test('three attempts out at once: it stays until the LAST has answered no', async () => {
         const { holdPasswordMarker, releasePasswordMarker } = await import('../login-core.js');
-        for (let i = 0; i < 3; i++) holdPasswordMarker(NAME);
-        releasePasswordMarker(NAME, false);
-        releasePasswordMarker(NAME, false);
+        for (let i = 0; i < 3; i++) holdPasswordMarker(NAME, OWN);
+        releasePasswordMarker(NAME, OWN, false);
+        releasePasswordMarker(NAME, OWN, false);
         assert.equal(store.get(KEY), '1', 'taken while an attempt could still sign them in');
-        releasePasswordMarker(NAME, false);
+        releasePasswordMarker(NAME, OWN, false);
         assert.equal(store.get(KEY), undefined);
+    });
+
+    // THE SURNAME, TYPED, IS THE PROOF (28 Dec 2026): the record can say "own password" of an account back on its surname,
+    // so the marker carries what was typed (password-force.js). The password itself is never stored.
+    test('it says whether the surname was typed: any spelling the sign-in would take as one, and nothing else', async () => {
+        const { holdPasswordMarker, releasePasswordMarker } = await import('../login-core.js');
+        for (const [name, typed, says] of [[NAME, 'examplar', 'ask'], [NAME, ' Examplar ', 'ask'], [NAME, 'Examplar1!', 'ask'], [NAME, OWN, '1'],
+            [NAME, 'examplars', '1'], ['Q. Wu', 'wu', 'ask'], ['Q. Wu', 'wuwuwu', 'ask'], ['Q. Wu', 'wuwu', '1']]) {
+            holdPasswordMarker(name, typed);
+            assert.equal(store.get(PW_FORCE_PENDING_PREFIX + name), says, `${name} typed "${typed}"`);
+            releasePasswordMarker(name, typed, true);
+            assert.equal(store.get(PW_FORCE_PENDING_PREFIX + name), says, `${name} signed in with "${typed}"`);
+            store.clear();                          // consumed by the page that opened
+            holdPasswordMarker(name, typed);
+            releasePasswordMarker(name, typed, false);
+            assert.equal(store.get(PW_FORCE_PENDING_PREFIX + name), undefined, 'the last sign-in\'s YES kept a later failure\'s marker');
+        }
+    });
+
+    test('two attempts out: it says the one that signed them in, else the one still out — and what was there first comes back', async () => {
+        const { holdPasswordMarker, releasePasswordMarker } = await import('../login-core.js');
+        // Their own password, slow; then the surname, refused; then the first one lands.
+        holdPasswordMarker(NAME, OWN);
+        holdPasswordMarker(NAME, 'examplar');
+        assert.equal(store.get(KEY), 'ask', 'premise: the newest attempt\'s');
+        releasePasswordMarker(NAME, 'examplar', false);
+        assert.equal(store.get(KEY), '1', 'a refused surname left somebody on their own password to be asked for another');
+        releasePasswordMarker(NAME, OWN, true);
+        assert.equal(store.get(KEY), '1');
+        store.clear();
+        // The surname, slow, lands while a second guess is still out, and that guess is then refused.
+        holdPasswordMarker(NAME, 'examplar');
+        holdPasswordMarker(NAME, OWN);
+        releasePasswordMarker(NAME, 'examplar', true);
+        assert.equal(store.get(KEY), 'ask', 'the surname signed them in, and the marker says otherwise');
+        releasePasswordMarker(NAME, OWN, false);
+        assert.equal(store.get(KEY), 'ask');
+        // Another page's marker, not yet consumed: a wrong password typed here leaves it as it was.
+        holdPasswordMarker(NAME, OWN);
+        releasePasswordMarker(NAME, OWN, false);
+        assert.equal(store.get(KEY), 'ask', 'another page\'s marker was changed by a failed attempt here');
+        // Consumed while an attempt is out: never written back, or a later open is taken for a sign-in.
+        holdPasswordMarker(NAME, 'examplar');
+        store.clear();
+        releasePasswordMarker(NAME, 'examplar', true);
+        assert.equal(store.get(KEY), undefined, 'a marker a page had consumed came back');
     });
 });
 
@@ -718,17 +751,19 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
     // choose their own password. `onAnnounce` stands where those listeners stand.
     const MARKER = () => PW_FORCE_PENDING_PREFIX + A;
 
-    test('the marker is in place when Firebase announces the user, while the attempt is still in flight (page-session\'s reload)', async () => {
-        signInCode = 'ok';
-        holdSession(A);
-        /** @type {(string|null)[]} */ const seen = [];
-        onAnnounce = () => { seen.push(store.get(MARKER()) ?? null); };
-        const card = mount(A);
-        card.password.value = 'miller-surname-default';
-        card.send();
-        await settle(card);
-        assert.deepEqual(seen, ['1'], 'the page could open on the announcement with no set-password marker');
-    });
+    for (const [what, typed, says] of [['a password of their own', 'a-real-password-9', '1'], ['the surname', realIdentity.surnamePassword(A), 'ask']]) {
+        test(`the marker says ${what} was typed, and is in place when Firebase announces the user mid-attempt (page-session's reload)`, async () => {
+            signInCode = 'ok';
+            holdSession(A);
+            /** @type {(string|null)[]} */ const seen = [];
+            onAnnounce = () => { seen.push(store.get(MARKER()) ?? null); };
+            const card = mount(A);
+            card.password.value = typed;
+            card.send();
+            await settle(card);
+            assert.deepEqual([...seen, store.get(MARKER())], [says, says], 'the page could open on the announcement with no marker, or a wrong one');
+        });
+    }
 
     test('…and when the app had ended the attempt and the answer lands late (the Calendar\'s watcher)', async () => {
         signInCode = 'ok';
@@ -738,7 +773,7 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         /** @type {string[]} */ const opened = [];
         const card = mount(A, (n) => { opened.push(n); });
         const release = hold();
-        card.password.value = 'miller-surname-default';
+        card.password.value = realIdentity.surnamePassword(A);
         card.send();
         await turns();
         mock.timers.tick(30_000);
@@ -746,9 +781,9 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         assert.equal(card.error.classList.contains('visible'), true, 'premise: the app ended the attempt');
         release();
         await turns(60);
-        assert.deepEqual(seen, ['1'], 'a grant on the late announcement found no set-password marker');
+        assert.deepEqual(seen, ['ask'], 'a grant on the late announcement found no set-password marker');
         assert.deepEqual(opened, [A], 'premise: the late answer opened the page');
-        assert.equal(store.get(MARKER()), '1', 'the marker stays for the page that opened to consume');
+        assert.equal(store.get(MARKER()), 'ask', 'the marker stays, saying what was typed, for the page that opened to consume');
     });
 
     test('a sign-in that fails takes the marker away again — nothing is left to ambush a later ordinary load', async () => {

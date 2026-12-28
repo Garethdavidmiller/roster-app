@@ -564,7 +564,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
      * @param {string} name @param {string} typedPw @param {Promise<boolean>} late
      */
     function awaitLateSignIn(name, typedPw, late) {
-        late.then((named) => { releasePasswordMarker(name, named); return named; }).then(async (named) => {
+        late.then((named) => { releasePasswordMarker(name, typedPw, named); return named; }).then(async (named) => {
             if (!named || !overlay.isConnected || nameSelect.value !== name) return;
             if (_attempting) { _heldLateSignIn = { name, typedPw }; return; }
             await openOnLateSignIn(name, typedPw);
@@ -666,9 +666,9 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             // Start the login-to-usable timer, read once on the destination page (perf-reporter.js).
             markLoginStart();
 
-            holdPasswordMarker(name);   // before Firebase can announce anybody (login-core.js says why)
-            const _result = await runNamedSignIn(signInDeps(name, typedPw)).catch((e) => { releasePasswordMarker(name, false); throw e; });
-            if (_result.ok || !_result.late) releasePasswordMarker(name, _result.ok);   // a late answer releases its own
+            holdPasswordMarker(name, typedPw);   // before Firebase can announce anybody (login-core.js says why)
+            const _result = await runNamedSignIn(signInDeps(name, typedPw)).catch((e) => { releasePasswordMarker(name, typedPw, false); throw e; });
+            if (_result.ok || !_result.late) releasePasswordMarker(name, typedPw, _result.ok);   // a late answer releases its own
             if (!_result.ok) {
                 clearStatusProgress();
                 clearLoginStart();   // failed sign-in — drop the timer so a later load can't log a stale time

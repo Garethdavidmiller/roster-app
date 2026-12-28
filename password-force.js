@@ -24,6 +24,11 @@
  * `requires-recent-login` asks for it). It is consumed EVEN WHEN not shown, so it never resurfaces on a later load as
  * a sign-in.
  *
+ * ── THE SURNAME, TYPED, IS THE PROOF ── a sign-in the surname opened is on the surname, whatever `passwordStatus`
+ * says: a phone re-sends an unanswered "I chose my own" note at its next sign-in, dated then, so after a reset the
+ * record can say "own" of a surname. The marker says which it was (`PW_FORCE_ASK`), and the member is asked; the
+ * password they choose puts the record right too.
+ *
  * ── THE CALENDAR RUNS IT TOO ── after a `named` grant, passing `ensureNamedSession` as `ready`: its boot confirms an
  * identity without feeding the auth store, so the gate would otherwise refuse after the marker was consumed, and the
  * member would never be asked.
@@ -35,7 +40,7 @@ import { CONFIG } from './roster-data.js';
 import { getPasswordStatus, changeOwnPassword, reauthenticateWithPassword } from './firebase-client.js';
 import { trackBackgroundWrite } from './claim-retry.js';
 import { runPasswordSave } from './own-password.js';
-import { isPasswordMigrated, validateNewPassword, MIN_PASSWORD_LENGTH, newPasswordProblemField, passwordChangeFailure, PASSWORD_UNCONFIRMED } from './auth-identity.js';
+import { isPasswordMigrated, PW_FORCE_ASK, validateNewPassword, MIN_PASSWORD_LENGTH, newPasswordProblemField, passwordChangeFailure, PASSWORD_UNCONFIRMED } from './auth-identity.js';
 import { getAuthSnapshot } from './auth-state.js';
 import { lockBodyScroll, unlockBodyScroll } from './overlay.js';
 import { markFault } from './status-text.js';
@@ -359,7 +364,7 @@ export async function initPasswordForce(member, { ready } = {}) {
     if (!member) return false;
     const pendingKey = PW_FORCE_PENDING_PREFIX + member;
     const knownKey = PW_OWN_KNOWN_PREFIX + member;
-    const afterSignIn = !!lsGet(pendingKey);
+    const marker = lsGet(pendingKey), afterSignIn = !!marker;
     // One-shot: consume BEFORE any await. A sign-in also forgets what this device knew, before the read: a reset ends
     // in a sign-in on the surname, and if that read then failed the old "own password" would skip every later open
     // for good.
@@ -396,7 +401,8 @@ export async function initPasswordForce(member, { ready } = {}) {
         clearTimeout(readTimer);
     }
 
-    const migrated = isPasswordMigrated(status);
+    // The password just TYPED outranks the record (header: "THE SURNAME, TYPED, IS THE PROOF").
+    const migrated = marker !== PW_FORCE_ASK && isPasswordMigrated(status);
     // What the server said, kept for the next open. Only a sign-in forgets it (above), so nothing is held here when it says no.
     if (migrated) lsSet(knownKey, '1');
     if (!shouldForcePasswordSet({

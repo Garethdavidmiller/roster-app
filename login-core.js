@@ -8,7 +8,7 @@
  * is handed everything it touches. The marker is localStorage only.
  */
 
-import { isCredentialRejection } from './auth-identity.js';
+import { isCredentialRejection, credentialCandidatesFor, surnamePassword, PW_FORCE_ASK } from './auth-identity.js';
 import { serverAnswer } from './fetch-timeout.js';
 // own-password.js imports only auth-identity.js, so these rules load without Firebase.
 import { withTimeout } from './own-password.js';
@@ -136,38 +136,46 @@ export function resetRequestFailureLine(err, timedOut) {
 // sign-out, or a newer attempt for ANOTHER member supersedes it.
 //
 // Cost: a page closed mid-attempt leaves the marker, and that member's next grant asks `passwordStatus` once.
+//
+// IT SAYS WHETHER THE PASSWORD TYPED WAS THE SURNAME (`PW_FORCE_ASK`), because the record cannot be trusted to: a
+// phone that never heard its "I chose my own" note land sends it again at its next sign-in, dated then, and that can
+// be after an admin reset (28 Dec 2026). With two attempts out it says the one that signed them in, else the last.
 
 /**
- * Typed attempts, per member, that could still sign that member in. Module-level, so a card rebuilt on the same page
- * shares the count. @type {Map<string, number>}
+ * Typed attempts, per member, that could still sign that member in: what each one's marker says, what one that did
+ * sign them in said, and the marker found there first. Module-level, so a card rebuilt on the same page shares them.
+ * @type {Map<string, { marks: string[], accepted: string|null, was: string|null }>}
  */
 const _markerHolds = new Map();
-/**
- * Members whose marker stays when their last hold is released: an attempt signed them in, or the marker was there
- * first. @type {Set<string>}
- */
-const _markerKept = new Set();
+/** What a typed attempt's marker says: the surname, padded or with symbols, asks. @param {string} name @param {string} typed */
+const _markFor = (name, typed) => (credentialCandidatesFor(name, typed)[0] === surnamePassword(name) ? PW_FORCE_ASK : '1');
 
 /**
- * A typed attempt for `name` is starting: write the marker before Firebase can announce anybody. @param {string} name
+ * A typed attempt for `name` is starting: write the marker before Firebase can announce anybody.
+ * @param {string} name @param {string} typed  the password as typed; only whether it is the surname is kept
  */
-export function holdPasswordMarker(name) {
-    const key = PW_FORCE_PENDING_PREFIX + name;
-    if (!_markerHolds.has(name) && lsGet(key)) _markerKept.add(name);
-    _markerHolds.set(name, (_markerHolds.get(name) ?? 0) + 1);
-    lsSet(key, '1');
+export function holdPasswordMarker(name, typed) {
+    const key = PW_FORCE_PENDING_PREFIX + name, mark = _markFor(name, typed);
+    const held = _markerHolds.get(name) ?? { marks: [], accepted: null, was: lsGet(key) };
+    held.marks.push(mark);
+    _markerHolds.set(name, held);
+    lsSet(key, mark);
 }
 
 /**
  * A typed attempt for `name` has answered. The marker goes only when this was the last outstanding and none signed
- * them in. @param {string} name @param {boolean} signedIn
+ * them in; one a page has already consumed is never written back.
+ * @param {string} name @param {string} typed  as it was held @param {boolean} signedIn
  */
-export function releasePasswordMarker(name, signedIn) {
-    if (signedIn) _markerKept.add(name);
-    const left = (_markerHolds.get(name) ?? 1) - 1;
-    if (left > 0) { _markerHolds.set(name, left); return; }
-    _markerHolds.delete(name);
-    if (!_markerKept.delete(name)) lsDel(PW_FORCE_PENDING_PREFIX + name);
+export function releasePasswordMarker(name, typed, signedIn) {
+    const key = PW_FORCE_PENDING_PREFIX + name, mark = _markFor(name, typed), held = _markerHolds.get(name);
+    if (!held) return;
+    held.marks.splice(held.marks.indexOf(mark), 1);
+    if (signedIn) held.accepted = mark;
+    if (!held.marks.length) _markerHolds.delete(name);
+    const says = held.accepted ?? held.marks.at(-1) ?? held.was;
+    if (!says) lsDel(key);
+    else if (lsGet(key)) lsSet(key, says);
 }
 
 // ── WHAT A PAGE IS, ON ITS SIGN-IN CARD (owner decision) ──
