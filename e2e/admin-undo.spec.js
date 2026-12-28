@@ -131,17 +131,89 @@ test('the Undo is the same button in the same place after a save, a booking and 
     const list = page.locator('#overridesCard [aria-expanded="false"]').first();
     if (await list.isVisible()) await list.click();
     await remove(page.locator('#overrideTableBody .btn-delete').first());
-    expect(await undoSpot(page, 'Deleted 11 February 2027 (Annual Leave) for G. Miller'), 'one row of Saved Changes deleted').toEqual(spot);
+    expect(await undoSpot(page, '(Absent) for G. Miller'), 'one row of Saved Changes deleted').toEqual(spot);
 });
 
-test('the Undo waits for a reader: past its ten seconds it goes at the next touch elsewhere, and out of the keyboard\'s way', async ({ page }) => {
+test('the Undo waits for a reader: past its ten seconds it goes at the next press elsewhere, never at a scroll or a Tab', async ({ page }) => {
     await open(page);
     await saveAbsent(page);
     await page.waitForTimeout(10500);
     await expect(undo(page)).toBeVisible();
-    await page.keyboard.press('Tab');
-    await expect(undo(page), 'Tab may be on its way to it').toBeVisible();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('PageDown');
+    // What a finger that scrolls sends: down, then cancelled when the page takes the gesture over.
+    await page.evaluate(() => ['pointerdown', 'pointercancel'].forEach(t => document.body.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerType: 'touch' }))));
+    await page.waitForTimeout(500);
+    await expect(undo(page), 'reading back to see what was saved takes nothing away').toBeVisible();
     await page.locator('.week-grid-header').first().click();
     await expect(page.locator('#saveToast')).not.toHaveClass(/visible/);
-    await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Undo/ }), 'out of the keyboard\'s way').toHaveCount(0);
+});
+
+/** Edges, once nothing is moving. @param {import('@playwright/test').Page} page @param {string} sel */
+const edges = async (page, sel) => { await page.waitForTimeout(400); return page.locator(sel).evaluate(el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }); };
+
+test('the waiting Undo covers nothing at the end of the page, and stands under the middle of the page beside the menu', async ({ page }) => {
+    await open(page);
+    await page.locator('#overridesCard [aria-expanded="false"]').first().click();
+    const bin = page.locator('#overrideTableBody .btn-delete').first();
+    await bin.click(); await page.waitForTimeout(700); await bin.click();
+    await expect(undo(page)).toBeVisible();
+    // To the very end of the page, and of the side column, which scrolls by itself on a computer.
+    await page.evaluate(() => [document.documentElement, document.querySelector('.col-side')].forEach(el => { if (el) el.scrollTop = el.scrollHeight; }));
+    const bar = await edges(page, '#saveToast'), line = await edges(page, '#listFeedback'), sheet = await edges(page, '.container');
+    expect(line.bottom, 'the last line of the page cannot be read: the bar is on it').toBeLessThanOrEqual(bar.top);
+    expect(Math.abs((bar.left + bar.right) - (sheet.left + sheet.right)) / 2, 'the bar is not under the middle of the page').toBeLessThanOrEqual(6);
+});
+
+test('the room goes back where nothing is under the finger: at the end of the page the rows stay put as the Undo goes', async ({ page }) => {
+    await open(page);
+    await page.locator('#overridesCard [aria-expanded="false"]').first().click();
+    const bin = page.locator('#overrideTableBody .btn-delete');
+    await bin.first().click(); await page.waitForTimeout(700); await bin.first().click();
+    await expect(undo(page)).toBeVisible();
+    await page.waitForTimeout(10500);
+    const toEnd = () => page.evaluate(() => [document.documentElement, document.querySelector('.col-side')].forEach(el => { if (el) el.scrollTop = el.scrollHeight; }));
+    await toEnd();
+    const was = (await edges(page, '#overrideTableBody .override-card >> nth=-1')).top;
+    await bin.last().click();
+    await expect(page.locator('#saveToast')).not.toHaveClass(/visible/);
+    expect((await edges(page, '#overrideTableBody .override-card >> nth=-1')).top, 'the row moved between the two taps of a delete').toBeCloseTo(was, 0);
+    await page.evaluate(() => [document.documentElement, document.querySelector('.col-side')].forEach(el => { if (el) el.scrollTop = 0; }));
+    await expect(page.locator('html'), 'and once it is off the end, the room is given back').not.toHaveClass(/toast-room/);
+});
+
+test('the next change takes the foot: the Undo goes as the Unsaved bar rises', async ({ page }) => {
+    await open(page);
+    await saveAbsent(page);
+    await expect(undo(page)).toBeVisible();
+    await page.locator('#day-cb-2027-01-13').check({ force: true });
+    await expect(undo(page), 'ticking a day changes nothing yet').toBeVisible();
+    await page.locator('.day-row[data-date="2027-01-13"] .pill-sick').click();
+    await expect(page.locator('#stagedBar')).toBeVisible();
+    await expect(undo(page)).toHaveCount(0);
+});
+
+test('an Undo held up by the signal keeps its size, and "Still sending" stands clear of it', async ({ page }) => {
+    await open(page);
+    await saveAbsent(page);
+    const before = await edges(page, '#saveToast'), button = await edges(page, '.toast-act');
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });
+    await press(undo(page));
+    await expect(page.locator('.toast-act')).toHaveText('…');
+    expect(await edges(page, '#saveToast'), 'the message moved as the Undo was pressed').toEqual(before);
+    expect((await edges(page, '.toast-act')).right).toBe(button.right);
+    await expect(page.locator('#slowSaveNotice')).toBeVisible({ timeout: 12000 });
+    expect((await edges(page, '#slowSaveNotice')).bottom, 'one message is drawn over the other').toBeLessThanOrEqual((await edges(page, '#saveToast')).top);
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseTx());
+    await expect(page.locator('#saveToast')).toContainText('Undone: 12 January 2027');
+});
+
+test('the over-allowance question is asked alone: no Undo of the last change beside it', async ({ page }) => {
+    await open(page);
+    await saveAbsent(page);
+    await page.evaluate(() => document.getElementById('alConfirmBar')?.classList.add('visible'));
+    await expect(undo(page)).toBeHidden();
+    await page.evaluate(() => document.getElementById('alConfirmBar')?.classList.remove('visible'));
+    await expect(undo(page), 'the question answered, it is back').toBeVisible();
 });

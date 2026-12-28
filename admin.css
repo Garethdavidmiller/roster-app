@@ -23,6 +23,7 @@
            while the bar goes on. The bar is already clear of the rail, so the whole window is the wrong width to halve (admin-staged.css's
            sum did, and stood the words up to 306px too far in). `100%` is the window without its scrollbar. */
         body.sp-rail:has(> #navPanel) :is(#stagedBar, #alConfirmBar, #unsavedBanner) { padding-inline: max(16px, calc((100% - var(--rail-w) - 64px - var(--sub-page-max-width)) / 2 + 16px)); }
+        body.sp-rail:has(> #navPanel) #saveToast { left: calc(50% + (var(--rail-w) + 16px) / 2); }   /* the middle of the page, as #stickyTotal */
     }
     #change-shift { border-top: 0; }
     #prevWeekBtn { grid-column: 1; grid-row: 1 / span 2; }

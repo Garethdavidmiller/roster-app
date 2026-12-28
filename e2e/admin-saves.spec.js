@@ -1146,7 +1146,7 @@ test('admin: a Recorded dates delete over a day with a staged edit clears that e
     const me = await page.evaluate(() => JSON.parse(localStorage.getItem('myb_admin_session') ?? '{}').name);
     await expect(page.locator('#alFeedback')).toHaveText(`✓ Deleted 1 day of Annual Leave for ${me}. `
         + 'Your unsaved change to Mon 24 Aug in Change a Shift was cleared, because that day has just changed. Set it again if you still want it.');
-    await expect(page.locator('#saveToast')).toHaveText(`✓ Deleted 1 day of Annual Leave for ${me}`);
+    await expect(page.locator('#saveToast')).toHaveText(`✓ Deleted 1 day of Annual Leave for ${me}Undo`);
     await expect(monday.locator('.type-pill-btn[aria-pressed="true"]')).toHaveCount(0);
     await expect(friday.locator('.type-pill-btn[data-type="sick"]')).toHaveAttribute('aria-pressed', 'true');
     await clickInView(page.locator('#saveBtn'));

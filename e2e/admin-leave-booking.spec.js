@@ -915,7 +915,7 @@ test('admin: a leave preview is redrawn when a recorded period under it is delet
     await del.click();
     await pastDoubleTap(page);
     await del.click();
-    await expect(page.locator('#saveToast')).toHaveText(/Deleted 1 day of Annual Leave for G\. Miller/);
+    await expect(page.locator('#saveToast')).toHaveText(/Deleted 1 day of Annual Leave for G\.\sMiller/);
     await expect(preview, 'a bare rest day now: skipped, and named').toContainText('1 rest day not counted, nothing recorded: Mon 7 Sep');
 });
 
@@ -949,7 +949,7 @@ test('admin: a Recorded Absence dates ✕ deletes the older leave copy under the
     await expect(del).toHaveText('Delete?');
     await pastDoubleTap(page);
     await clickInView(del);
-    await expect(page.locator('#saveToast')).toHaveText(`✓ Deleted 1 absence day for ${who.name}, and an earlier entry for ${fmtPeriodDate(day)}`);
+    await expect(page.locator('#saveToast')).toHaveText(`✓ Deleted 1 absence day for ${who.name}, and an earlier entry for ${fmtPeriodDate(day)}Undo`);
     const deleted = await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchDeletes || []).map((/** @type {string} */ p) => p.split('/').pop()));
     expect(deleted.sort(), 'the absence AND the older leave copy, in the one transaction').toEqual(['newer-absence', 'older-leave']);
 });

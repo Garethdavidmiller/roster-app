@@ -5,8 +5,9 @@
  * when it fades is decided here:
  *   - a success with NO receipt fades after 7 seconds; a receipt never times out, because its fold is a control and a
  *     timer would drop focus on <body> mid-check;
- *   - the toast fades after 4 seconds. Holding an Undo (admin-undo.js), it stays 10, and then until the page is next
- *     pressed or typed on: the only Undo there is may not go while somebody is still reading it;
+ *   - the toast fades after 4 seconds. Holding an Undo (admin-undo.js), it stays 10, and then until something on the page
+ *     is next pressed or typed: the only Undo there is may not go while somebody is still reading, or scrolling to see
+ *     what they saved;
  *   - `holdLine` stops a pending fade, so an earlier success line's timer cannot take the over-allowance question
  *     down (admin-confirm-bar.js → `beforeShow`).
  */
@@ -26,6 +27,8 @@ export function createFeedback({ doc, line, onHide }) {
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let _toastTimer;
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let _feedbackTimer;
     /** @type {AbortController|undefined} */ let _untilTouched;
+    /** @type {AbortController|undefined} */ let _room;
+    let giveRoomBack = () => {};
     const holdLine = () => { clearTimeout(_feedbackTimer); holdFeedback(line); };   // an Undo's fade too
     /**
      * @param {string} msg
@@ -66,23 +69,45 @@ export function createFeedback({ doc, line, onHide }) {
         _untilTouched?.abort();
         toast.classList.toggle('visible', !!msg);
         toast.classList.toggle('has-act', !!act);
-        if (!msg) return;   // its words stay while it fades
+        if (!msg) return giveRoomBack();   // its words stay while it fades
         toast.classList.toggle('warns', msg.startsWith('⚠'));
         setStatus(toast, msg.replace(/([A-Z]\.) (?=[A-Z])/g, '$1\u00a0'));   // a name stays on one line
-        if (act) toast.appendChild(act);
-        const hide = () => toast.classList.remove('visible');
+        if (act) { toast.appendChild(act); makeRoom(toast); }
+        const hide = () => { toast.classList.remove('visible'); giveRoomBack(); };
         _toastTimer = setTimeout(act ? untilTouched : hide, act ? 10000 : 4000);
 
         function untilTouched() {
             _untilTouched = new AbortController();
             /** @param {Event} e */
             const touched = (e) => {
-                if (/** @type {Element} */ (toast).contains(/** @type {Node} */ (e.target)) || /** @type {KeyboardEvent} */ (e).key === 'Tab') return;   // on its way to the Undo
+                const { key = 'Enter', ctrlKey, altKey, metaKey } = /** @type {KeyboardEvent} */ (e);
+                // Tab, Shift+Tab and the keys that scroll may be on their way to the Undo; Ctrl and + makes the page larger.
+                if (/** @type {Element} */ (toast).contains(/** @type {Node} */ (e.target)) || !/^(.|Enter|Escape|Backspace|Delete)$/u.test(key)
+                    || ctrlKey || altKey || metaKey) return;
                 _untilTouched?.abort();
                 hide();
             };
-            for (const kind of ['pointerdown', 'keydown']) doc.addEventListener(kind, touched, { capture: true, signal: _untilTouched.signal });
+            // `pointerup`, which a scroll by touch never sends.
+            for (const kind of ['pointerup', 'keydown']) doc.addEventListener(kind, touched, { capture: true, signal: _untilTouched.signal });
         }
+    }
+
+    /** The page's end clears a toast that waits with its Undo (`toast-room`, admin-staged.css). @param {HTMLElement} toast */
+    function makeRoom(toast) {
+        doc.documentElement.classList.add('toast-room');
+        _room?.abort();
+        _room = new AbortController();
+        // The room goes back only where that moves nothing: at the end of the page, or of the side column, the rows would slide
+        // between the two taps of a delete. So it is asked at each scroll until the reader has left the end.
+        giveRoomBack = () => {
+            if (toast.classList.contains('visible') && toast.classList.contains('has-act')) return;
+            const room = toast.offsetHeight + 36;
+            if ([doc.documentElement, doc.querySelector('.col-side')].some(el => el && el.scrollTop > Math.max(0, el.scrollHeight - el.clientHeight - room))) return;
+            doc.documentElement.classList.remove('toast-room');
+            _room?.abort();
+            giveRoomBack = () => {};
+        };
+        doc.addEventListener('scroll', () => giveRoomBack(), { capture: true, passive: true, signal: _room.signal });
     }
 
     /** Shows an error message in the week editor feedback area.  @param {string} msg */

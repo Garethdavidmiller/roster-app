@@ -168,6 +168,7 @@
                max-height + overflow-y stops bottom cards being unreachable on short screens.
                `--side-foot`: the room under it — 20px, or the Unsaved bar's while that is up. */
             body:has(#stagedBar:not([hidden])) .col-side { --side-foot: calc(var(--staged-bar-h) + 12px); }
+            html.toast-room body .col-side { --side-foot: calc(max(24px, var(--staged-bar-h) + 12px) + var(--toast-h) + 12px); }
             /* Every card keeps its height, so the column scrolls instead of squashing them: a `.card` is
                `overflow: hidden`, so its flex minimum is 0 and its Record button would be cut off. As the Calendar's
                AL panel (`#alLightboxContent > *`). */
@@ -224,10 +225,11 @@
             --page-accent:      var(--primary-blue);
             --page-accent-ink:  white;
             --page-accent-text: var(--primary-blue);
-            /* The week heading's, the Unsaved bar's and the over-allowance question's heights at the default
-               text size; admin-app.js measures all three and writes the real ones on <html>, which outranks
+            /* The week heading's, the Unsaved bar's, the over-allowance question's and the toast's heights at the default
+               text size; admin-app.js measures all four and writes the real ones on <html>, which outranks
                this rule. */
             --week-head-h: 76px;
             --staged-bar-h: 54px;
             --al-confirm-h: 120px;
+            --toast-h: 56px;
         }

@@ -151,12 +151,12 @@ export function init() {
         doc: document, line: formFeedback, onHide: () => hideALConfirm('week'),
     });
 
-    // THREE HEIGHTS CSS CANNOT KNOW, written on <html>: the sticky week heading's (top scroll padding, so Shift+Tab
-    // never lands a control under it — admin.css), the fixed Unsaved bar's (0 while hidden) and the over-allowance
-    // question's (bottom scroll padding — admin-staged.css).
+    // FOUR HEIGHTS CSS CANNOT KNOW, written on <html>: the sticky week heading's (top scroll padding, so Shift+Tab
+    // never lands a control under it — admin.css), the fixed Unsaved bar's (0 while hidden), the over-allowance
+    // question's and the toast's (bottom scroll padding — admin-staged.css).
     if (typeof ResizeObserver === 'function') {
         const root = document.documentElement, heights = new Map([[document.querySelector('#change-shift .selectors'), '--week-head-h'],
-            [document.getElementById('stagedBar'), '--staged-bar-h'], [document.getElementById('alConfirmBar'), '--al-confirm-h']]);
+            [document.getElementById('stagedBar'), '--staged-bar-h'], [document.getElementById('alConfirmBar'), '--al-confirm-h'], [document.getElementById('saveToast'), '--toast-h']]);
         const ro = new ResizeObserver(es => es.forEach(e => root.style.setProperty(/** @type {string} */ (heights.get(e.target)),
             `${e.borderBoxSize?.[0]?.blockSize ?? /** @type {HTMLElement} */ (e.target).offsetHeight}px`)));
         heights.forEach((_, el) => { if (el) ro.observe(el); });
@@ -896,7 +896,9 @@ export function init() {
     // moment. A save READS before it writes, so its own lock is asked as well as the writes.
     const _sending = () => isSaveInFlight() || writesInFlight() > 0;
     const _busy = () => hasUnsavedChanges() || isSaveInFlight() || writesInFlight() > 0;
-    registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(_busy), isBusy: _busy });   // a notification tap asks too
+    // An Undo still on offer holds an update too: the reload would take it away unseen. It is not work to be asked about, so a tap does not.
+    const _undoWaiting = () => !!document.querySelector('#saveToast.visible.has-act');
+    registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(() => _busy() || _undoWaiting()), isBusy: _busy });   // a notification tap asks too
 
     function wireNavPanel() {
         initNavPanel({

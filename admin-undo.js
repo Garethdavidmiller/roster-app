@@ -25,6 +25,8 @@
  * Every save and every delete is said at the foot of the page with its Undo at the end, and nowhere else is there one: it
  * stood in the card's line after some and at the foot after others, and was looked for in the wrong one. The card's line is
  * the record: it says what was saved, then that it was undone, and an Undo refused is refused there as a save is.
+ * It waits (admin-feedback.js), so it may cover nothing: the page makes room for it (admin-staged.css), it goes when the next
+ * change raises the Unsaved bar (`syncStagedBar`), and an app update waits for it (admin-app.js → `_undoWaiting`).
  *
  * ── WHAT IT KEEPS THAT A PERSON CANNOT ──
  * `replacedType` and `leaveYear` go back with the day: that it was a swapped-in working day, or leave from last year's
@@ -210,7 +212,7 @@ export function createUndo({ doc: page, members, getOverrides, by, send, afterWr
         if (!now || b.disabled) return;
         const { line, plan } = now, hadFocus = page.activeElement === b;
         b.disabled = true;
-        b.textContent = 'Undoing…';
+        b.textContent = '…';   // as a ✕ says it: a longer word widened the button and moved the message
         try {
             const before = new Map(plan.days.map(d => [d, shows(d.memberName, d.date)]));
             const { docs, gone } = await putBack(plan);
