@@ -249,19 +249,15 @@ function sameLineOffences(text, term, names) {
     return out;
 }
 
-/** Binary shapes nothing can leak a name through, and the one directory scanned on purpose. */
+/** Binary shapes nothing can leak a name through. */
 const SKIP_EXT = /\.(png|pdf|woff2|ico|jpg|jpeg|webp|zip)$/i;
-/** `docs/links-26/**` is excluded on purpose (and `docs/links-24/**` was, until that folder was removed on 7 Nov 2026):
- *  the December 2026 link proposals carry rota names throughout and no pay at all, so scanning them yields a long list
- *  of matches on the word "pension" in a fatigue-rule paragraph and nothing else. */
-const SKIP_DIR = /^docs\/links-26\//;
 
 /**
  * The scannable text files the repository tracks. In an unzipped copy with no git index, `repoFiles` reads the folder
  * instead, and more widely: it may scan an untracked stray, where missing a tracked file would cost what this protects.
  * @param {{ allowGit?: boolean }} [opts] `allowGit: false` forces the unzipped copy's way, for the tests below
  */
-const listFiles = (opts) => repoFiles(ROOT, opts).filter(f => !SKIP_EXT.test(f) && !SKIP_DIR.test(f));
+const listFiles = (opts) => repoFiles(ROOT, opts).filter(f => !SKIP_EXT.test(f));
 
 const TRACKED = listFiles();
 

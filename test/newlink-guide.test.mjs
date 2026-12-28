@@ -4,20 +4,23 @@
  * newlink-guide.test.mjs — every figure the New CEA Link guide says, against the rotas it is counted from.
  * Run: node scripts/run-tests.mjs test/newlink-guide.test.mjs   (part of `npm run test:hygiene`)
  *
- * newlink-guide.js is written by hand, where the page's other figures are generated. So each one here is worked out again by the
- * vote's own tooling (docs/links-26/tooling/what-it-means-data.mjs, its rates and today's rota frozen) and compared. A figure
- * with no line in EXPECTED fails: nothing on the card may be unchecked.
+ * newlink-guide.js is written by hand, where the page's other figures were generated. So each one here is held to the record the
+ * vote's own tooling left (test-fixtures/newlink-vote.json), or counted again from the two rotas. A figure with no line in
+ * EXPECTED fails: nothing on the card may be unchecked.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { GUIDE_FOR, CHANGES, GUIDE_GISTS, TODAY_TIMES, guidePersonas, newShiftTimes } from '../newlink-guide.js';
 import { CHOSEN, chosenProposal } from '../newlink-config.js';
 import { COLUMNS, PERSONAS } from '../newlink-data.js';
+import { DAYS } from '../newlink-proposals.js';
 
-// By a name the type check does not follow: the tooling is plain Node scripts, outside the app's typed files.
-const TOOLING = new URL('../docs/links-26/tooling/what-it-means-data.mjs', import.meta.url).href;
-const { TC, C } = await import(TOOLING);
-const NEW = C.find((/** @type {any} */ c) => c.name === GUIDE_FOR);
+const VOTE = JSON.parse(readFileSync(new URL('../test-fixtures/newlink-vote.json', import.meta.url), 'utf8'));
+/** One link: its figures as the vote's tooling gave them, and its rota. @param {string} name @param {any} p */
+const link = (name, p) => ({ ...VOTE.figures[name], f: VOTE.figures[name], p });
+const TC = link('Today', Object.fromEntries(Object.entries(VOTE.todaysLinkSunToSat).map(([week, row]) => [week, Object.fromEntries(String(row).split(' ').map((s, i) => [DAYS[i], s]))])));
+const NEW = link(GUIDE_FOR, chosenProposal().patterns);
 const both = [TC, NEW];
 
 const first = (/** @type {string} */ s) => String(parseInt(s, 10));
@@ -47,9 +50,10 @@ const EXPECTED = {
 };
 const plain = (/** @type {string} */ s) => s.replace(/\u00a0/g, ' ');
 
-test('the guide is about the design the vote chose, and the tooling still has it', () => {
+test('the guide is about the design the vote chose, and the record holds it', () => {
     assert.equal(GUIDE_FOR, CHOSEN);
-    assert.ok(NEW, 'the tooling has no column by that name');
+    assert.ok(NEW.f, 'the record has no design by that name');
+    assert.deepEqual([Object.keys(TC.p).length, Object.keys(NEW.p).length], [20, 26], 'premise: today\'s 20 weeks and the new link\'s 26');
 });
 
 test('every change says today\'s figure and the new one as the rotas give them', () => {
@@ -76,11 +80,9 @@ test('a gain is a gain and a cost is a cost: no row sits on the wrong side', () 
     for (const k of ['closerSat', 'closerSun']) assert.ok(longest(plain(NEW.f[k])) < longest(plain(TC.f[k])), k);
 });
 
-test('why there are more lates: the busiest hours are the timetable\'s, and three close where two do today', async () => {
-    const { DEC_2026_MOVEMENTS } = await import(new URL('../docs/links-26/maths/link-designer-demand.js', import.meta.url).href);
-    /** @type {Record<string, number>} */ const hours = {};
-    for (const [m, n] of DEC_2026_MOVEMENTS.weekday) hours[Math.floor(m / 60)] = (hours[Math.floor(m / 60)] ?? 0) + n;
-    assert.deepEqual(Object.entries(hours).sort((a, b) => b[1] - a[1]).slice(0, 2).map(h => h[0]).sort(), ['17', '18']);
+test('why there are more lates: the busiest hours are the timetable\'s, and three close where two do today', () => {
+    const hours = /** @type {Array<[string, number]>} */ (Object.entries(VOTE.weekdayTrainsByHour));
+    assert.deepEqual(hours.sort((a, b) => b[1] - a[1]).slice(0, 2).map(h => h[0]).sort(), ['17', '18']);
     const closers = (/** @type {any} */ c) => [...new Set(perDay(c.p, ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'], s => s.endsWith('-23:55')))];
     assert.deepEqual(both.map(closers), [[2], [3]]);
     assert.equal(CHANGES.whyLates, 'On weekdays the busiest time for trains is 17:00 to 19:00. From Monday to Saturday three people close the station, where today it is two.');

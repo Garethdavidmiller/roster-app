@@ -276,12 +276,12 @@ test('the tiles: one per way of working and Everything, exactly one pressed', ()
 });
 
 test('the pack: every file is a real link under the base that names its file, and opens in the viewer on this page', () => {
-    const html = renderPack(PACK, 'https://example.test/docs/links-26/');
+    const html = renderPack(PACK, 'https://example.test/newlink-pack/');
     const links = [...html.matchAll(/<a class="nl-file" href="([^"]+)" data-file="([^"]+)" aria-haspopup="dialog" target="_blank" rel="noopener noreferrer">/g)];
     assert.equal(links.length, PACK.length, 'one link per file, each still a real link (a Ctrl-click still gives a tab)');
     for (const [, href, file] of links) {
-        assert.match(href, /^https:\/\/example\.test\/docs\/links-26\/.+\.pdf$/);
-        assert.equal(href, `https://example.test/docs/links-26/${file}`, 'data-file is the path the viewer looks the file up by');
+        assert.match(href, /^https:\/\/example\.test\/newlink-pack\/.+\.pdf$/);
+        assert.equal(href, `https://example.test/newlink-pack/${file}`, 'data-file is the path the viewer looks the file up by');
     }
     assert.deepEqual(links.map(m => m[2]).sort(), PACK.map(f => f.path).sort(), 'every file in the pack, once');
     // It opens here, so it must not say "new tab" — to the eye or to a screen reader.
@@ -318,12 +318,12 @@ test('THE RECORD, EVENLY: each of the three A to Z, a "better" and a "worse" pan
 });
 
 test('WHERE THEY DIFFER says its rule beneath the points, and offers the comparison as the pack offers a file', () => {
-    const html = renderDiffers({ differs: DIFFERS, rule: DIFFER_RULE, glance: GLANCE, base: 'https://example.test/docs/links-26/' });
+    const html = renderDiffers({ differs: DIFFERS, rule: DIFFER_RULE, glance: GLANCE, base: 'https://example.test/newlink-pack/' });
     assert.ok(html.indexOf('nl-differ-one') < html.indexOf('nl-note'), 'the rule comes after the points it explains');
     assert.ok(html.includes(`<p class="nl-note">${DIFFER_RULE}</p>`));
     assert.ok(GLANCE, 'premise: the pack holds the one-page comparison');
     // THE SAME ROW AS THE PACK CARD'S, so it opens in the viewer by its data-file (newlink-app.js) and looks the same
-    assert.ok(html.includes(`<ul class="nl-files">${fileRow(GLANCE, 'https://example.test/docs/links-26/')}</ul>`));
+    assert.ok(html.includes(`<ul class="nl-files">${fileRow(GLANCE, 'https://example.test/newlink-pack/')}</ul>`));
     // no comparison in the pack: no row, rather than a link to nothing
     const none = renderDiffers({ differs: DIFFERS, rule: DIFFER_RULE, glance: null, base: 'https://x/' });
     assert.doesNotMatch(none, /nl-file/);

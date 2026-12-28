@@ -90,21 +90,17 @@ const ROOT = new URL('.', REPO_ROOT_URL);
 const list = (/** @type {string} */ dir, /** @type {RegExp} */ re) =>
     readdirSync(new URL(dir, ROOT)).filter(f => re.test(f) && !f.includes('.test.')).map(f => dir + f);
 /** Everything staff see or receive: every served page, module, style sheet and the manifest; the
- *  Cloud Functions, which write notifications and messages; and the scripts that write the Link Designer
- *  26 pack's sheets and read-me. Test files are excluded: they must be able to name what they test. */
+ *  Cloud Functions, which write notifications and messages. Test files are excluded: they must be able to name what they test. */
 const FILES = [
     ...list('./', /\.(html|js|css)$/).filter(f => f !== './purify.es.mjs'),
     './manifest.json',
     ...list('./functions/', /\.js$/),
-    ...list('./docs/links-26/tooling/', /\.(mjs|py)$/),
 ];
 
 /** Every hit in one source, as "file:line  word". */
 function hits(/** @type {string} */ file, /** @type {string} */ src) {
     const out = [];
-    // NO_LOCALE_RE is about what the APP shows. The Links 26 tooling's bare `toLocaleString()` prints
-    // a count of searched tables to the developer's own terminal, which is not copy anybody receives.
-    const res = [US_RE, BEHAVIOR_RE, LOCALE_RE, LANG_RE, ...(file.startsWith('./docs/') ? [] : [NO_LOCALE_RE])];
+    const res = [US_RE, BEHAVIOR_RE, LOCALE_RE, LANG_RE, NO_LOCALE_RE];
     for (const re of res) for (const m of src.matchAll(re)) {
         out.push(`${file.replace(/^\.\//, '')}:${src.slice(0, m.index).split('\n').length}  "${m[0]}"`);
     }
