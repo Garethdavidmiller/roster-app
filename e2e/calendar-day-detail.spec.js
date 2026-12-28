@@ -804,6 +804,105 @@ test('day detail: a COLLEAGUE’s Absent day offers no absence dates', async ({ 
     await expect(page.locator('#dayDetailAbsenceBtn')).toHaveCSS('display', 'none');
 });
 
+// "CHANGE THIS DAY" (owner, 28 Dec 2026), AS SOMEBODY DOES IT: tap the day, press the row, choose, save. Through both
+// real pages, because each half can be right and the day still not be the one asked for.
+/** The day cell for `iso` in the month on screen. @param {import('@playwright/test').Page} page @param {string} iso */
+const cellOn = (page, iso) => page.locator(`.calendar-day:not(.other-month)[data-detail-iso="${iso}"]`);
+/** Open Admin from that day's panel. @param {import('@playwright/test').Page} page @param {string} iso */
+async function changeThisDay(page, iso) {
+    await cellOn(page, iso).click();
+    await expect(page.locator('#dayDetailEditBtn')).toHaveAccessibleName('Change this day');
+    expect(await page.locator('#dayDetailActions > :not([hidden])').last().getAttribute('id'), 'always the last row, so it is always in one place').toBe('dayDetailEditBtn');
+    await page.locator('#dayDetailEditBtn').click();
+    await page.waitForURL(/\/admin\.html\?/);
+    const row = page.locator('.day-row.asked');
+    await expect(row).toHaveAttribute('data-date', iso);
+    return row;
+}
+for (const who of /** @type {const} */ (['member', 'manager'])) {
+    test(`day detail: "Change this day" takes a ${who} from the day to the saved change, and one Back returns`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        const me = inventedRow({ name: 'A. Bexample', currentWeek: 3 }), them = inventedRow({ name: 'C. Oexample', currentWeek: 17 });
+        await withInventedMember(page, me);
+        await withInventedMember(page, them);
+        if (who === 'manager') await withManagers(page, [me.name]);
+        // Late in the week, on a small phone: the day is under the fold until it is brought into view.
+        if (isTouchProject(test.info())) await page.setViewportSize({ width: 375, height: 560 });
+        const iso = '2026-12-11';   // a Friday
+        await page.clock.setFixedTime(new Date('2026-12-02T09:00:00Z'));
+        await seedMemberSession(page, me.name);
+        await seedAbsences(page, me.name, []);
+        // Another tab leaves a colleague on Admin: "this day" is still the reader's own.
+        await page.addInitScript((n) => { if (location.search.includes('change=')) localStorage.setItem('myb_roster_selected_member', n); }, them.name);
+        await page.goto('/');
+        await expect(cellOn(page, iso)).toBeVisible();
+        const row = await changeThisDay(page, iso);
+
+        await expect(page.locator('#fieldMember')).toHaveValue(me.name);
+        await expect(row.locator('.day-cb')).toBeChecked();
+        await expect(page.locator('.day-cb:checked'), 'that day alone').toHaveCount(1);
+        await expect(page.locator('#bulkBar'), 'one day needs no many-days panel, which would push it down the phone').toHaveClass(/sp-folded/);
+        await expect(page.locator('#stagedBar'), 'nothing is changed until a type is chosen').toBeHidden();
+        await expect(page.locator('#saveBtnHint')).toHaveText('Choose a type for the ticked day, then save');
+        await expect(row, 'the keyboard, and a screen reader, are on the day').toBeFocused();
+        await expect(row).toHaveCSS('outline-style', 'solid');
+        await expect(row.locator('.pill-shift')).toBeInViewport({ ratio: 1 });
+
+        await row.locator('.pill-shift').click();
+        await expect(row, 'the ring says where you arrived, not where you are working').toHaveCSS('outline-style', 'none');
+        await row.locator('.day-start').fill('09:00');
+        await row.locator('.day-end').fill('17:00');
+        await page.locator('#saveBtn').click();
+        await expect(page.locator('#formFeedback')).toContainText('saved', { timeout: 10000 });
+        expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).map((/** @type {any} */ w) => [w.memberName, w.date, w.type, w.value])))
+            .toEqual([[me.name, iso, 'shift', '09:00-17:00']]);
+
+        await page.reload();
+        await page.waitForSelector('.day-row', { timeout: 10000 });
+        await expect(page).toHaveURL(new RegExp(`/admin\\.html\\?date=${iso}$`));
+        await expect(page.locator('.day-row.asked, .day-cb:checked'), 'a reload opened the day afresh').toHaveCount(0);
+        await page.goBack();
+        await expect(page.locator('.calendar-day').first(), 'one Back is the Calendar').toBeVisible();
+        expect(errors).toEqual([]);
+    });
+}
+
+test('day detail: "Change this day" on a changed day says how to undo it, and that is what undoes it', async ({ page }) => {
+    const me = inventedRow({ name: 'A. Bexample', currentWeek: 3 });
+    await withInventedMember(page, me);
+    const iso = absenceDayFrom(me, '2026-12-14', 'worked');
+    await page.clock.setFixedTime(new Date('2026-12-02T09:00:00Z'));
+    await seedMemberSession(page, me.name);
+    await seedAbsences(page, me.name, [iso]);
+    await page.goto('/');
+    await expect(cellOn(page, iso)).toBeVisible();
+    const row = await changeThisDay(page, iso);
+
+    await expect(row.locator('.day-cb'), 'its choices are open already, and a tick is only for the many-days panel').not.toBeChecked();
+    const undo = row.locator('.undo-key');
+    await expect(undo).toBeVisible();
+    await expect(undo).toHaveText('To undo this change, select Absent again, then save');
+    await row.locator('.pill-sick').click();
+    await expect(row.locator('.overwrite-badge')).toContainText('Removing');
+    await expect(undo).toBeHidden();
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#stagedBar')).toBeHidden({ timeout: 10000 });
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths)).toEqual(['overrides/ab0']);
+});
+
+test('day detail: a COLLEAGUE’s day cannot be changed from the Calendar', async ({ page }) => {
+    const me = inventedRow({ name: 'A. Bexample', currentWeek: 3 }), them = inventedRow({ name: 'C. Oexample', currentWeek: 17 });
+    await withInventedMember(page, me);
+    await withInventedMember(page, them);
+    await withManagers(page, [me.name]);   // even for somebody Admin would let change it (owner: personal actions are your own)
+    await seedMemberSession(page, me.name);
+    await page.addInitScript((n) => localStorage.setItem('myb_roster_selected_member', n), them.name);
+    await page.goto('/');
+    await page.locator('.calendar-day:not(.other-month)').nth(9).click();
+    await expect(page.locator('#dayDetailContent')).toBeVisible();
+    await expect(page.locator('#dayDetailEditBtn')).toHaveCSS('display', 'none');
+});
+
 // AND IT MUST ARRIVE: the Absence card open, the list's own fold open, the list pinned to the year of the day tapped,
 // and the WHOLE list on screen (its bottom edge, as the leave list's landing is judged — "did it scroll?" passes on a
 // landing at the card with the list below the fold). For a self-service member, and for a manager on their own

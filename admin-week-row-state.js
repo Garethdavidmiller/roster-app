@@ -283,6 +283,26 @@ export function prefillRow(row, existing) {
 }
 
 /**
+ * THE ONE DAY A LINK ASKED FOR (the Calendar's "Change this day"): ringed as its cell was there, its choices open. A saved
+ * day stays UNTICKED, as `prefillRow` drew it: its choices are open already. Any other is ticked, without a `change`
+ * event, so the many-days panel stays folded (owner decision): this is one day.
+ * The row holds the focus, so a screen reader hears which day it is on; the first press anywhere takes the ring.
+ * @param {HTMLElement} row
+ */
+export function askRow(row) {
+    const checkbox = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-cb'));
+    if (checkbox && !row.dataset.type) { checkbox.checked = true; row.classList.add('selected'); }
+    row.classList.add('asked');
+    row.tabIndex = -1;
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', checkbox?.getAttribute('aria-label') ?? '');
+    const done = () => row.removeAttribute('tabindex');   // Safari would hand it the focus of every press inside it
+    row.addEventListener('blur', done, { once: true });
+    row.parentElement?.addEventListener('click', done, { once: true });
+    row.focus({ preventScroll: true });
+}
+
+/**
  * Turn a row off. Clearing `dataset.type` is what stages a DELETE of a saved record, so an untouched saved row must
  * never be deactivated by accident (`_bulkDeselectRow`, admin-bulk-bar.js).
  * @param {HTMLElement} row

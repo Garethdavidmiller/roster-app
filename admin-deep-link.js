@@ -26,6 +26,7 @@
  */
 
 import { scrollMotion } from './card-collapse.js';
+import { linkableDate } from './roster-data.js';
 
 /**
  * Deep-link targets INSIDE a card with a fold of their own, by element id.
@@ -67,6 +68,34 @@ export function resolveDeepLink(hash, doc) {
     }
     // `settleOn`: what to scroll to once it has rendered (header).
     return { folds, scrollTo: nested ? card : target, settleOn: nested ? target.id : null };
+}
+
+/**
+ * ONE DAY TO CHANGE: the Calendar's "Change this day" (`?change=2027-01-21`). The week it is in opens as `?date=` would,
+ * and once that week is drawn with its saved changes, `open` opens the day's choices and brings it into view.
+ *
+ * ONCE, and only on the week the link asked for: a later load would open it again under somebody who had moved on. Never
+ * on a colleague's week (`own`): the link says "this day" of the reader's OWN calendar. The address becomes a
+ * plain `?date=`, or a reload after the save would open the day afresh.
+ * @param {Window} win @param {(row: HTMLElement) => void} open
+ * @returns {{ date: string|null, settle(grid: ParentNode, on: { date: string, own: boolean }): void }}
+ *   `date`: the day asked for, or null
+ */
+export function createDayArrival(win, open) {
+    const asked = new URLSearchParams(win.location.search).get('change');
+    const date = linkableDate(asked) ? asked : null;
+    let due = date;
+    return {
+        date,
+        settle(grid, on) {
+            if (!due) return;
+            const row = on.date === due ? /** @type {HTMLElement|null} */ (grid.querySelector(`.day-row[data-date="${due}"]`)) : null;
+            if (on.date === due && !row) return;   // still loading, or the read failed: a later load draws it
+            due = null;
+            try { win.history.replaceState(win.history.state, '', `${win.location.pathname}?date=${date}`); } catch { /* address left as it is */ }
+            if (row && on.own) open(row);
+        },
+    };
 }
 
 /** How long a smooth scroll may still be moving, or not yet started: longer than a browser's own scroll of a page's
