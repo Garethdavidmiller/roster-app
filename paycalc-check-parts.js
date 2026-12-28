@@ -16,8 +16,8 @@ export const said = mins => (mins > 0 ? nb(fmtHrsMins(mins / 60)) : 'none');
 /** Hours as the payslip prints them. @param {number} h */
 export const dec = h => h.toFixed(2);
 
-/** An act. `what`: what it changes, on a line of its own. @param {string} act @param {string} words @param {string} [what] */
-export const act = (act, words, what = '') => `<button type="button" class="btn-action btn-secondary" data-do="${act}">${words}${what ? `<small>${what}</small>` : ''}</button>`;
+/** An act. `what`: what it changes, on a line of its own; `at`: what the card needs to know with it. @param {string} act @param {string} words @param {string} [what] @param {string|number} [at] */
+export const act = (act, words, what = '', at = '') => `<button type="button" class="btn-action btn-secondary" data-do="${act}"${at ? ` data-at="${at}"` : ''}>${words}${what ? `<small>${what}</small>` : ''}</button>`;
 export const acts = (/** @type {string[]} */ ...xs) => `<div class="pck-acts">${xs.join('')}</div>`;
 /** Two answers to one question: equal, side by side. */
 export const pair = (/** @type {string} */ a, /** @type {string} */ b) => `<div class="pck-pair">${a}${b}</div>`;

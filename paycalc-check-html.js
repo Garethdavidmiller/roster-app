@@ -10,6 +10,7 @@
 import { fmt, decimalToHM, listWords, plural, HOURS_LABELS } from './paycalc-format.js';
 import { fmtHrsMins } from './paycalc-breakdown.js';
 import { act, acts, agrees, box, claimWords, dec, face, had, hads, lead, link, LUMP, minsIn, nb, pair, row, said, WHO } from './paycalc-check-parts.js';
+import { rateAsk, rateHtml, rateNote, sameHoursHtml, paidAt } from './paycalc-check-rate.js';
 import { lookLine, owedHtml, owedLinks, owingHtml, owingNotes, rightedWords, settledHtml, settledLine, sinceWords, whyMore } from './paycalc-check-owed-html.js';
 import { formatWeekdayDate } from './date-format.js';
 import { lineOf, minsOn, PENCE } from './paycalc-check.js';
@@ -29,14 +30,14 @@ import { nameOf, fullNameOf, PLACE, codePlace, isWeekly, whatOf } from './paycal
  *   ytd: { copy: string, from: string, next: boolean },
  *   lumps: { k: 'hpp'|'bp', amount: number }[], premium: import('./paycalc-check.js').CheckPremium,
  *   inScheme: boolean, loanOff: boolean,
- *   weeks: (cat: string) => CalendarWeek[]|null,
+ *   weeks: (cat: string) => CalendarWeek[]|null, rates: import('./paycalc-check-rate.js').Rates|null, rate: number,
  * }} CheckFacts
  *   payslip — its payday, "18 December"; next — the same for the one a mistake is put right on, '' where it won't be asked about there; kind — which of the two payslips it is, '' until said; mine — the estimate on this page's own hours (no premium, where the payslip has none), with what this payslip has of an earlier one's; own — without it; late — those minutes, by line;
  *   looked — the £ of the earlier hours being looked for; since — what later payslips put right of this one's; owedWeeks — the calendar's days for an earlier payslip's line; ytd — the payslip whose Year to Date
  *   figures would bring this estimate closer (`copy`), and the one those in use came from (`from`), '' for none; `next`:
  *   this payslip's own can bring the NEXT one closer; lumps — money
  *   this payslip should carry that the estimate leaves out; premium — the one it carries, null for none; inScheme — a pension is being paid; loanOff — "Student loan was not deducted on this payslip" is ticked;
- *   weeks — the calendar's days for an hours line, null where it cannot say
+ *   weeks — the calendar's days for an hours line, null where it cannot say; rates — what an hour is paid here, and at another grade; rate — what the payslip paid, where that is to be asked about, else 0
  */
 
 /** A date's day and month as the payslip prints them. @param {Date} d */
@@ -155,10 +156,10 @@ function endHtml(view, facts, check) {
 }
 
 /** The figures of the lines kept against the payslip. @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
-const disputed = (view, facts, check) => view.disputes.filter(cat => cat !== 'hpp').map(cat => ({ cat, name: HOURS_LABELS[cat], line: facts.kind ? fullNameOf(cat, facts.kind) : HOURS_LABELS[cat],
+const disputed = (view, facts, check) => view.disputes.filter(cat => cat in HOURS_LABELS).map(cat => ({ cat, name: HOURS_LABELS[cat], line: facts.kind ? fullNameOf(cat, facts.kind) : HOURS_LABELS[cat],
   mine: minsOn(facts.mine, cat), theirs: check.slip[cat], weeks: facts.weeks(cat) ?? [] }));
 /** What to ask about, by the page's own names. @param {string} cat */
-export const askName = cat => (cat === 'hpp' ? `your ${LUMP.hpp}` : HOURS_LABELS[cat]);
+export const askName = cat => (cat === 'hpp' ? `your ${LUMP.hpp}` : cat === 'rate' ? 'your hourly rate' : HOURS_LABELS[cat]);
 /** Everything there is to ask about: this payslip's own lines, then an earlier one's still not put right. @param {CheckView} view */
 const toAskAbout = ({ disputes, owed: { owing } }) => [...new Set([...disputes, ...owing.map(o => o.cat)])];
 /** …as a heading, and as the folded card's own line. @param {string[]} cats */
@@ -170,6 +171,7 @@ const askLine = cats => `Ask ${WHO} about ${listWords(cats.map(askName))}`;
  */
 export function noteText(view, facts, check) {
   const lines = disputed(view, facts, check).map(d => `it ${claimWords({ ...d, plain: facts.kind !== 'hours' })}`), owing = owingNotes(view, facts);
+  if (facts.rate) lines.unshift(rateNote(facts.rate, facts.rates));
   if (view.disputes.includes('hpp')) lines.unshift(`my ${LUMP.hpp} isn’t on it`);
   const rest = owing.map(o => `${o[0].toUpperCase()}${o.slice(1)}`);
   return `Hello. I’ve checked my ${facts.payslip} payslip${lines.length ? `: ${[lines.join('; '), ...rest].join('. ')}` : `, and ${[owing[0], ...rest.slice(1)].join('. ')}`}. Could you look into it, please?`;
@@ -236,11 +238,11 @@ function doneHtml(view, facts, check) {
 function askHtml(view, facts, check, more = '') {
   const list = disputed(view, facts, check), about = toAskAbout(view), extra = extraLine(check), gap = facts.mine.money.net - view.net;
   const off = [...rightedWords(view), ...sinceWords(view, facts), ...(extra ? [`${EXTRA_LINE} was a difference too. ${extra.now} ${ASK_EXTRA}`] : []), ...stillOut(check), ...noPremium(view, check)], alone = !off.length && !more, only = view.step === 'done' && view.disputes.length === 1 && about.length === 1 && !view.owed.owing.length && alone;
-  const each = list.map(d => `You worked <strong>${said(d.mine)}</strong>${about.length > 1 ? ` of ${d.name}` : ''}, and your payslip shows <strong>${said(d.theirs)}</strong>.`);
+  const each = [...(facts.rate ? [rateAsk(facts.rate, facts.rates)] : []), ...list.map(d => `You worked <strong>${said(d.mine)}</strong>${about.length > 1 ? ` of ${d.name}` : ''}, and your payslip shows <strong>${said(d.theirs)}</strong>.`)];
   return `<div class="pck-tile pck-tile--ask" tabindex="-1"><h3 aria-level="4">${askLine(about)}</h3>`
-    + (list.length ? `<p>${each.join(' ')} ${Math.abs(gap) < 0.005 ? 'It comes to the same pay' : `That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank`}${only ? ', and it’s the only difference' : ''}.</p>` : '')
+    + (each.length ? `<p>${each.join(' ')} ${Math.abs(gap) < 0.005 ? 'It comes to the same pay' : `That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank`}${only ? ', and it’s the only difference' : ''}.</p>` : '')
     + (view.disputes.includes('hpp') ? `<p>Your ${LUMP.hpp} isn’t on your payslip, and it’s paid each January. This page’s estimate of it is <strong>${fmt(facts.premium?.estimate ?? 0)}</strong>, before tax.</p>` : '') + owingHtml(view, about.length > 1, alone) + off.map(o => `<p>${o}</p>`).join('')
-    + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}${calendarBehind(view, facts, check)}${more}${facts.next ? `<p class="pck-hint">This payslip can’t be changed now, so it should be put right on your next one, ${nb(facts.next)}. This check will ask you about it then.</p>` : ''}</div>`;
+    + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}${calendarBehind(view, facts, check)}${more}${facts.next ? `<p class="pck-hint">This payslip can’t be changed now, so it should be put right on your next one, ${nb(facts.next)}.${about.some(k => k !== 'rate') ? ' This check will ask you about it then.' : ''}</p>` : ''}</div>`;
 }
 
 /** Money this payslip should carry and the estimate leaves out: offered before the first question, or the two can never match. */
@@ -359,15 +361,15 @@ function codeWhich(text, readsCode) {
 /** What can be done with the hours typed as missing. @param {string} cat @param {number|null} v decimal hours @returns {string} */
 export const missingWhich = (cat, v) => { const mins = minsOf(v) ?? 0; return mins > 0 ? acts(act('add-missing', `Add ${said(mins)}`, `To ${HOURS_LABELS[cat]}. We’ll help you ask`)) : ''; };
 
-/** …and with the hours typed for a line. @param {CheckRow} row @param {number} theirs minutes @param {number} mine @param {number} late @param {boolean} plain @param {readonly import('./paycalc-check-owed.js').Owed[]} owing @returns {string} */
-function hoursWhich(row, theirs, mine, late, plain, owing) {
+/** …and with the hours typed for a line. @param {CheckRow} row @param {number} theirs minutes @param {number} mine @param {number} late @param {boolean} plain @param {readonly import('./paycalc-check-owed.js').Owed[]} owing @param {CheckFacts['rates']} rates @returns {string} */
+function hoursWhich(row, theirs, mine, late, plain, owing, rates) {
   const shown = Math.round((row.hours ?? 0) * 60);
   if (shown !== mine && theirs === mine) return `<p>That’s the same as yours, so there’s nothing to ask about here.</p>${acts(act('agree', 'Count it as the same'))}`;
   if (shown !== mine && theirs === shown) return `<p>That’s what you said before.</p>${acts(next)}`;
   const part = theirs - (mine - late), due = owing.reduce((n, o) => n + o.mins, 0);   // how much of an earlier payslip's hours that figure leaves room for, and all that is missing
   if (late && part / late >= 0 && part / late < 1) return `<p>${part ? `That has only <strong>${said(Math.abs(part))}</strong> of the ${said(Math.abs(late))} from an earlier payslip.` : `That’s this payslip’s own hours, so the ${said(Math.abs(late))} from an earlier payslip isn’t in them.`}</p>${acts(act('some', part ? 'Count it like that' : 'Leave it out'))}`;
   if (theirs === mine && plain) return `<p>That comes to the same hours as this page. What’s left is pence, which is rounding.</p>${acts(act('count', 'Count it as the same'))}`;
-  if (theirs === mine) return `<p>That’s the same as this page. If the money is only pence out, that’s rounding. If it’s more, it’s the rate: check your grade in Your Settings.</p>${acts(act('count', 'Count it as the same'), settings)}`;
+  if (theirs === mine) return sameHoursHtml(row.money, rates, settings);
   // More than this page by no more than an earlier payslip was short of: “It’s not there” was said of 8h when 5h of it came, and the note then said both.
   const from = due && part / due > 0 && part / due <= 1 ? `<p><strong>Is ${due > 0 ? `the extra ${said(part)}` : `that ${said(-part)} less`} from ${owing.length > 1 ? 'your earlier payslips' : `your ${nb(owing[0].payslip)} payslip`}?</strong> ${owing.length > 1 ? 'They' : 'It'} ${due > 0 ? `${owing.length > 1 ? 'were' : 'was'} short of` : 'paid you for an extra'} ${said(Math.abs(due))}.</p>${acts(act('some', 'Yes, count it', part === due ? 'All of it' : `${said(Math.abs(part))} of the ${said(Math.abs(due))}`))}` : '';
   return `${from}<p><strong>${from ? 'If not, which is right?' : 'Which is right?'}</strong> It’s most often a slip in your calendar or on this page, so check the days you worked first. If they’re right, it’s the payslip.</p>${pair(act('theirs', `Payslip: ${said(theirs)}`, 'Changes this page'), act('mine', `Mine: ${said(mine)}`, 'We’ll help you ask'))}`;
@@ -376,19 +378,22 @@ function hoursWhich(row, theirs, mine, late, plain, owing) {
 /**
  * What can be done with the figure in the box, or '' while it does not read.
  * @param {string} k the line it is about ('else': one this page has no name for) @param {number|null} v  the figure typed, null for none
- * @param {string} text  the box's text, for the tax code @param {{ row: CheckRow|undefined, readsCode: boolean, mine: number, late?: number, owing?: readonly import('./paycalc-check-owed.js').Owed[], spare: number, plain?: boolean, laterPremium?: boolean }} o
+ * @param {string} text  the box's text, for the tax code @param {{ row: CheckRow|undefined, readsCode: boolean, mine: number, late?: number, owing?: readonly import('./paycalc-check-owed.js').Owed[], spare: number, plain?: boolean, laterPremium?: boolean, rates?: CheckFacts['rates'], paid?: number|null, peer?: number }} o
  *   plain — its payslip prints no hours, so `v` was worked out from the £ typed; mine — the member's OWN minutes for an hours line, which the row shows only until they keep them against the payslip;
  *   late — those of them that are an earlier payslip's; owing — what earlier payslips are owed of this line; laterPremium — the premium is one an earlier payslip should have had
+ *   rates — null once the payslip's rate is to be asked about, so that is not asked twice; paid — the £ typed, null where hours were; peer — the days of Peer Training on this page
  *   spare — what "Any other payslip adjustment" holds that is not yet known to be for a line, nor said not to be for this one
  * @returns {string}
  */
-export function whichHtml(k, v, text, { row, readsCode, mine, late = 0, owing = [], spare, plain, laterPremium }) {
+export function whichHtml(k, v, text, { row, readsCode, mine, late = 0, owing = [], spare, plain, laterPremium, rates = null, paid = null, peer = 0 }) {
   if (k === 'tax') return codeWhich(text, readsCode);
   if (v === null || v < 0) return '';
   if (k === 'hpp' && !(row && Math.abs(row.money - v) < 0.005)) return acts(v > 0 ? act('premium', `Use ${fmt(v)}`, laterPremium ? 'Counts it in this check' : 'Puts it on this page') : act('nohpp', 'It’s not there'));
   if (k === 'else') return v > 0 ? pair(act('add', 'It’s extra pay', `Adds ${fmt(v)}`), act('take', 'It’s a minus', `Takes ${fmt(v)} off`)) : '';
   if (!row) return '';
-  if (row.line.hours) return hoursWhich(row, /** @type {number} */ (minsOf(v)), mine, late, !!plain, owing);
+  const other = paidAt(k, paid, row, rates);
+  if (other && rates) return rateHtml(other, rates);
+  if (row.line.hours) return hoursWhich(row, /** @type {number} */ (minsOf(v)), mine, late, !!plain, owing, rates);
   if (k === 'pension') return Math.abs(v + row.money) < 0.005 ? `<p>That’s the same as this page.</p>${acts(act('count', 'Count it as the same'))}`
     : acts(act('pension', `Use ${fmt(v)}`, 'Changes the pension on this payslip'));
   // Which way it goes is always asked: a figure is typed without its sign, and a wrong ± is what this line gets wrong.
@@ -397,5 +402,15 @@ export function whichHtml(k, v, text, { row, readsCode, mine, late = 0, owing = 
   if (Math.abs(by) <= PENCE) return `<p>That’s ${by ? 'only pence out, which is rounding' : 'the same as this page'}.</p>${acts(act('count', 'Count it as the same'))}`;
   if (spare) return `<p>This page already ${spare < 0 ? `takes ${fmt(-spare)} off` : `adds ${fmt(spare)}`} in “Any other payslip adjustment”. Is that for this line?</p>${acts(act('claim', 'Yes'), act('apart', 'No, something else'))}`;
   const use = act('move', `Use ${fmt(v)}`, by < 0 ? `Takes ${fmt(-by)} off` : `Adds ${fmt(by)}`);
-  return k === 'basic' ? pair(use, act('settings', 'My hours are right', 'So check your grade')) : acts(use);
+  return k === 'basic' ? basicWhich(use, peerDaysIn(by, rates, peer), peer) : acts(use);
+}
+/** Basic Pay is more than the hours: days of Peer Training are in it, and a grade is what they are paid at. @param {string} use @param {number} days that would be the difference, or 0 @param {number} peer the days this page has */
+function basicWhich(use, days, peer) {
+  const both = pair(use, act('settings', 'My hours are right', 'So check your grade'));
+  return days ? `<p><strong>Did you do ${days}${peer ? ' more' : ''} day${days > 1 ? 's' : ''} of Peer Training?</strong> It’s paid in Basic Pay, and this page has ${peer ? `only ${peer}` : 'none'}.</p>${acts(act('peer', `Yes, add ${days > 1 ? 'them' : 'it'}`))}<p><strong>If not:</strong></p>${both}` : both;
+}
+/** The days of Peer Training that make Basic Pay `by` more, two hours each, or 0. @param {number} by @param {CheckFacts['rates']} rates @param {number} peer the days this page has, of the 10 it can hold */
+export function peerDaysIn(by, rates, peer) {
+  const days = rates ? Math.round(by / (2 * rates.rate)) : 0;
+  return rates && days > 0 && days + peer <= 10 && Math.abs(by - days * 2 * rates.rate) <= PENCE ? days : 0;
 }

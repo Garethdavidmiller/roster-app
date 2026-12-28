@@ -283,6 +283,39 @@ describe('an ending that asks still says all that was found', () => {
     });
 });
 
+describe('a payslip paid at another grade’s rate, and one with Peer Training in it', () => {
+    /** @type {any} */ const RATES = { rate: 20, grade: 'CES', from: '', others: [{ grade: 'CEA', rate: 19 }] };
+    const ask = () => /** @type {any} */ (doc.getElementById('askAboutInput')).value;
+    /** The page's own figures, everything by the hour at `at`. */
+    const paid = (o = {}) => { /** @type {number[]} */ const asked = []; pass({ rates: RATES, figuresOn: (/** @type {any} */ _s, /** @type {any} */ _l, at = 0) => { asked.push(at); const k = at ? at / 20 : 1; return { money: { ...MONEY, basic: MONEY.basic * k, net: MONEY.net * k, total: MONEY.total * k }, hours: HOURS }; }, ...o }); return asked; };
+    const toBasic = () => { press(DIFF); hoursKind(); press(DIFF); if (el('[data-open="basic"]')) press('[data-open="basic"]'); if (el(now(DIFF))) press(now(DIFF)); type(String(MONEY.basic * 0.95)); };
+    test('the payslip’s rate is kept, the rest is worked out at it, and the bank is asked again; Undo and Start again forget it', () => {
+        paid(); toBasic();
+        assert.match(el('#payCheckWhich').textContent.replace(/\s+/g, ' '), /That’s the CEA rate, and this page has you as a CES/);
+        press('[data-do="rate"]');
+        assert.equal(ask(), 'hours rate:19000');
+        assert.ok(paid().includes(19), 'the engine is asked at the payslip’s rate');
+        assert.match(el('#payCheckBody').textContent, /At the CEA rate, yours should say this/);
+        press('[data-do="undo"]');
+        assert.equal(ask(), ''); assert.ok(paid().every(at => at === 0), 'and at the page’s own again');
+        if (el('[data-do="restart"]')) press('[data-do="restart"]');
+        toBasic(); press('[data-do="rate"]'); assert.equal(ask(), 'hours rate:19000'); press('[data-do="restart"]');
+        assert.equal(ask(), '');
+    });
+    test('the page is given that grade: there is nothing left to ask', () => {
+        paid(); toBasic(); press('[data-do="rate"]');
+        paid({ rates: { rate: 19, grade: 'CEA', from: '', others: [{ grade: 'CES', rate: 20 }] } });
+        assert.equal(ask(), '');
+    });
+    test('a double tap is one answer: the second half falls on the question the first one drew', async () => {
+        const { isSameGesture } = await import('../overlay-tap.js');
+        openPage(); isSameGesture({ detail: 1, timeStamp: 1000, clientX: 5, clientY: 5 });
+        press(DIFF);
+        assert.equal(isSameGesture({ detail: 2, timeStamp: 1100, clientX: 5, clientY: 5 }), true);
+        assert.equal(isSameGesture({ detail: 1, timeStamp: 2000, clientX: 5, clientY: 5 }), false, 'the next press is an answer');
+    });
+});
+
 // THE FIVE FIXES (owner, 27 Dec 2026): what is to be asked about is kept with the payslip, in a box of the page's own.
 describe('what is to be asked about, kept', () => {
     const ask = () => /** @type {any} */ (doc.getElementById('askAboutInput')).value;

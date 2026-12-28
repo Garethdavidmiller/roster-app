@@ -27,7 +27,7 @@ import {
 } from './paycalc-periods.js';
 import { ytdUpdateFrom, ytdHelpsNextPayslip, taxIsRough } from './paycalc-ytd-source.js';
 import {
-  getEffectiveContr, getLoggedMember, getProRateFactor, periodDefaultPension, unpricedLineFor, settingsRead, periodRate,
+  getEffectiveContr, getLoggedMember, getProRateFactor, periodDefaultPension, unpricedLineFor, settingsRead, periodRate, gradeRates,
 } from './paycalc-settings.js';
 import { asSignedInMember } from './paycalc-grade-setting.js';
 import { calcHPP } from './paycalc-hpp.js';
@@ -304,8 +304,8 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck
 
     // The hours, the London Allowance and contracted hours (a joiner's share scales them) and the gross. `hours` is the
     // form's own, or the check's with the payslip's in place of a line the member disputes (paycalc-check.js rule 5).
-    const grossOn = (/** @type {(hId: string, mId: string) => number} */ hours, days = { hasBankHoliday, hasBoxingDay }) => payslipGross(_curP, _ty, {
-      rate, peerDays: peer, otherAdj, hours, ...days, getProRateFactor, getEffectiveContr,
+    const grossOn = (/** @type {(hId: string, mId: string) => number} */ hours, days = { hasBankHoliday, hasBoxingDay }, at = rate) => payslipGross(_curP, _ty, {
+      rate: at, peerDays: peer, otherAdj, hours, ...days, getProRateFactor, getEffectiveContr,
     });
     const parts = grossOn(hhmmDec);
     const { satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs, gross } = parts;
@@ -381,11 +381,11 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck
     // The payslip check, priced by this pass's own two steps whichever hours it asks for.
     const _checked = _checkFacts({ p: _curP, ty: _ty, ytdCopy: _ytdCopy, ytdFrom, usingCumulative, code: taxCodeUsed, recognised: taxCodeKnown,
       hpp: _hppRes, premiumIn: _hppForPeriod, backPayHere: _bpAvailableHere, backPay: _bp.amount, backPayIn: _bpThisPeriod });
-    paintCheck({ ..._checked,
-      figuresOn: (slip, late = {}) => {
+    paintCheck({ ..._checked, rates: gradeRates(_ty, _curP),
+      figuresOn: (slip, late = {}, at = 0) => {
         // The hours this page COUNTS, so every row can be read: an earlier bank holiday's or Boxing Day's can be paid on a payslip with neither.
         const own = { sat: satHrs, bh: bhHrs, bhOt: bhOtHrs, ot: oHrs, rdw: rHrs, sun: sHrs, box: bHrs }, yes = () => true;
-        const on = grossOn(hoursAsSlip(cat => /** @type {Record<string, number>} */ (own)[cat], slip, late), { hasBankHoliday: yes, hasBoxingDay: yes });
+        const on = grossOn(hoursAsSlip(cat => /** @type {Record<string, number>} */ (own)[cat], slip, late), { hasBankHoliday: yes, hasBoxingDay: yes }, at || rate);
         const inputs = inputsOn(on.gross, late.hpp ? { amount: late.hpp / 100, included: true } : { amount: _hppRes.amount, included: !('hpp' in slip) && _hppRes.included });
         return checkFigures({ parts: on, inputs, priced: pricePayslip(inputs.pricing), peerDays: peer, other: otherAdj });
       } }, _curP);

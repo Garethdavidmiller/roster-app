@@ -360,6 +360,7 @@ const APP_FILES = [
     'paycalc-check-owed-html.js',
     'paycalc-check-owed.js',
     'paycalc-check-parts.js',
+    'paycalc-check-rate.js',
     'paycalc-check-saved.js',
     'paycalc-check.js',
     'paycalc-clear-confirm.js',

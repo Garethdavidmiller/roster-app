@@ -16,8 +16,8 @@
 
 /**
  * One stored payslip's check. `matched`: its take-home, or its pay before tax, was said to be the same.
- * @typedef {{ num: number, key: string, payslip: string, ask: ReturnType<typeof import('./paycalc-check.js').readAsk>, own: (cat: string) => number, premiumDue: boolean, matched: boolean }} SavedCheck
- *   key — its payday, "2026-12-18"; payslip — the same in words, "18 December"; own — the member's minutes for an hours line
+ * @typedef {{ num: number, key: string, payslip: string, ask: ReturnType<typeof import('./paycalc-check.js').readAsk>, own: (cat: string) => number, premiumDue: boolean, matched: boolean, rateDue?: boolean }} SavedCheck
+ *   key — its payday, "2026-12-18"; payslip — the same in words, "18 December"; own — the member's minutes for an hours line; rateDue — it was paid at another grade's rate: never owed as hours, so not looked for on a later one
  *
  * What a payslip is still owed.
  * @typedef {{ id: string, num: number, payslip: string, cat: string, mins: number, own: number, shown: number, kind: import('./paycalc-check-names.js').PayslipKind, unseen: { num: number, payslip: string }|null }} Owed

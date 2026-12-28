@@ -261,6 +261,13 @@ describe('the stored payslips', () => {
         assert.deepEqual(owedBefore(p(59)), [], 'a payslip is owed nothing by itself');
         assert.equal(owedBefore(p(61))?.[0].unseen?.num, 60, 'January was never opened');
     });
+    test('paid at another grade’s rate: said on the next payslip’s page while this page has another, and never owed as hours', () => {
+        mock.timers.setTime(new Date(2027, 0, 16, 9).getTime());
+        save(60, { actualNet: 2000, askAbout: 'hours rate:22600' });      // a CEA's page
+        assert.deepEqual([lastToCheck(p(61))?.ask, owedBefore(p(61))], [['rate'], []]);
+        save(60, { actualNet: 2000, askAbout: 'hours rate:21486' });
+        assert.equal(lastToCheck(p(61)), null, 'the rate this page has: nothing to say');
+    });
     test('nobody is sent to look on a payslip this page has no rates for', () => {
         const acting = /** @type {any} */ ({ name: 'A. Sample', currentWeek: 9, rosterType: 'ces', role: 'CES', hidden: true, roleHistory: [{ role: 'CES', until: new Date(2026, 11, 12) }, { role: 'Management', until: new Date(2027, 0, 9) }] });
         teamMembers.push(acting); who.signInAs(acting.name);

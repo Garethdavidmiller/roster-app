@@ -8,11 +8,14 @@
  */
 
 import { formatISO, MONTH_NAMES } from './date-format.js';
+import { taxYearForPeriod } from './paycalc-calc.js';
 import { lsGetChecked } from './ls.js';
 import { paySetVerified } from './paycalc-store.js';
 import { fdShort } from './paycalc-format.js';
 import { getPeriods, payslipCanBeChecked, payslipMayBeInHand, payslipToCheck, putRightOn, todaysVisiblePeriodNum } from './paycalc-periods.js';
 import { isPeriodPriced } from './paycalc-grade-setting.js';
+import { gradeRates } from './paycalc-settings.js';
+import { gradeAt } from './paycalc-check-rate.js';
 import { readPayslipHpp, savedRowHours } from './paycalc-hpp-reads.js';
 import { parseSavedPeriod, periodKey, readSavedPeriod } from './paycalc-migrations.js';
 import { askText, hoursFields, readAsk, readMatch, ASK_FIELD, MATCH_FIELD } from './paycalc-check.js';
@@ -38,7 +41,8 @@ function savedCheck(p) {
   if (hpp && !hpp.ok) return null;
   const { bank = saved.actualNet, total = saved.actualGross } = readMatch(saved[MATCH_FIELD]);
   return { num: p.num, key: formatISO(p.payday), payslip: payslipName(p), ask, own: cat => { const { hId, mId } = hoursFields(cat); return Math.round(hours(hId, mId) * 60); },
-    premiumDue: !!hpp && hpp.amount > 0 && !hpp.hasActual, matched: bank != null || total != null };
+    premiumDue: !!hpp && hpp.amount > 0 && !hpp.hasActual, matched: bank != null || total != null,
+    rateDue: !!gradeAt(ask.rate, gradeRates(taxYearForPeriod(p), p)) };
 }
 /** The checks of every payslip this member can check from `from` to `to`, oldest first; null where one could not be read. @param {number} from @param {number} to @returns {SavedCheck[]|null} */
 function savedChecks(from, to) {
@@ -63,7 +67,7 @@ export function lastToCheck(p) {
   const saved = savedCheck(due), late = lateBy(saved?.ask.late ?? {}), owed = otherPayslips(due).owed ?? [];
   const own = saved ? toAsk(saved.ask.slip, cat => saved.own(cat) + (late[cat] ?? 0), saved.premiumDue) : [];
   const still = owed.filter(o => { const here = saved?.ask.late[o.id]; return here !== undefined && (o.cat === 'hpp' ? !here : here !== o.mins); });
-  const ask = [...new Set([...own, ...still.map(o => o.cat)])];
+  const ask = [...new Set([...(saved?.rateDue ? ['rate'] : []), ...own, ...still.map(o => o.cat)])];
   // Its take-home kept is a match; its pay before tax alone, an end too. Something to ask about is said until the week is out.
   return ask.length || !saved?.matched ? { num: due.num, day: fdShort(due.payday), ask, owed: owed.filter(o => !(o.id in (saved?.ask.late ?? {}))) } : null;
 }
@@ -77,6 +81,6 @@ export function agreeWithPayslip(num, cat) {
   const key = periodKey(num), read = lsGetChecked(key), data = read.ok ? parseSavedPeriod(read.value).data : null, ask = readAsk(data?.[ASK_FIELD]);
   if (!data || !(cat in ask.slip)) return null;
   const { [cat]: shown, ...slip } = ask.slip, mins = Math.max(0, shown - (lateBy(ask.late)[cat] ?? 0)), { hId, mId } = hoursFields(cat);
-  const now = JSON.stringify({ ...data, [hId]: Math.floor(mins / 60), [mId]: mins % 60, [ASK_FIELD]: askText(slip, ask.kind, ask.late) || null });
+  const now = JSON.stringify({ ...data, [hId]: Math.floor(mins / 60), [mId]: mins % 60, [ASK_FIELD]: askText(slip, ask.kind, ask.late, ask.rate) || null });
   return paySetVerified(key, now) ? () => { const at = lsGetChecked(key); if (at.ok && at.value === now) paySetVerified(key, /** @type {string} */ (read.value)); } : null;
 }

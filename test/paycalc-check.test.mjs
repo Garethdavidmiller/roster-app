@@ -12,7 +12,8 @@ import assert from 'node:assert/strict';
 import { computeGross, pricePayslip, getThresholds } from '../paycalc-calc.js';
 import { LINES, checkFigures, checkView, answerFor, newCheck, checkFrom, dropStale, asShown, calendarWeeks, hoursAsSlip, askText, readAsk, matchText, readMatch } from '../paycalc-check.js';
 import { toAsk } from '../paycalc-check-owed.js';
-import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, noteText, moveBy, minsOf } from '../paycalc-check-html.js';
+import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, noteText, moveBy, minsOf, peerDaysIn } from '../paycalc-check-html.js';
+import { paidAt, rateNote } from '../paycalc-check-rate.js';
 import { appStylesheetFiles } from '../scripts/app-pages.mjs';
 import { read } from './lib/source-scan.mjs';
 
@@ -46,7 +47,7 @@ const drop = (check, { mine, net, ...now }) => dropStale(check, { priced: () => 
 const words = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 /** @param {Partial<import('../paycalc-check-html.js').CheckFacts>} [o] @returns {import('../paycalc-check-html.js').CheckFacts} */
 const facts = (o = {}) => ({ payslip: '18 December', next: '15 January', kind: 'hours', mine: figures(), own: o.mine ?? figures(), late: {}, looked: 0, since: {}, owedWeeks: () => [], code: { shown: '1257L', recognised: true }, ytd: { copy: '', from: '', next: false },
-    lumps: [], premium: null, inScheme: true, loanOff: false, weeks: () => [], ...o });
+    lumps: [], premium: null, inScheme: true, loanOff: false, weeks: () => [], rates: null, rate: 0, ...o });
 
 describe('the lines are the payslip’s, and they add up to it', () => {
     test('every pay line, the pension as a minus, makes Pay And Allowance Totals; that less the deductions is Credited to Bank', () => {
@@ -570,7 +571,9 @@ describe('with no Year to Date figures in use, the pay before tax comes first', 
     test('everyone else is asked the bank first, as before', () => {
         assert.match(words(checkHtml(view(f), facts(), newCheck())), /^Is this the same on yours\? Up to £2 out is normal rounding, so count it as the same\. Credited to Bank/);
         const v = view(f, newCheck(), { ...NOTHING, total: f.money.total });
-        assert.deepEqual([v.step, v.halfway, headOf(v, newCheck(), true, {}).state], ['bank', false, 'todo'], 'their tax is no guess, so the pay before tax alone is no end');
+        assert.deepEqual([v.step, v.halfway, headOf(v, newCheck(), true, {}).state], ['bank', true, 'ok'], 'the page opened again: what they found is still said, over the bank');
+        const said = newCheck(); said.said.bank = { said: 'diff', fig: f.money.net };
+        assert.equal(view(f, said, { ...NOTHING, total: f.money.total }).halfway, false, 'but not once the bank has been said to differ: their tax is no guess, so that is looked into');
     });
 });
 
@@ -609,10 +612,10 @@ describe('what is to be asked about is kept', () => {
     test('as the kind of payslip and the minutes it shows, read back the same; anything else is not there', () => {
         for (const [slip, kind, text] of /** @type {[Record<string, number>, ''|'hours'|'plain', string][]} */ ([[{}, 'hours', ''], [{ rdw: 0, ot: 300 }, 'hours', 'hours rdw:0 ot:300'], [{ bhOt: 90 }, '', 'bhOt:90'], [{ hpp: 0 }, 'plain', 'plain hpp:0']])) {
             assert.equal(askText(slip, kind), text);
-            if (text) assert.deepEqual(readAsk(text), { slip, kind, late: {} });
+            if (text) assert.deepEqual(readAsk(text), { slip, kind, late: {}, rate: 0 });
         }
-        assert.deepEqual(readAsk('plain nonsense:4 ot:-3 ot:1.5 rdw: __proto__:1 sat:60'), { slip: { sat: 60 }, kind: 'plain', late: {} });
-        for (const v of [null, undefined, 7, {}, '']) assert.deepEqual(readAsk(v), { slip: {}, kind: '', late: {} });
+        assert.deepEqual(readAsk('plain nonsense:4 ot:-3 ot:1.5 rdw: __proto__:1 sat:60'), { slip: { sat: 60 }, kind: 'plain', late: {}, rate: 0 });
+        for (const v of [null, undefined, 7, {}, '']) assert.deepEqual(readAsk(v), { slip: {}, kind: '', late: {}, rate: 0 });
     });
     test('no longer something to ask: the page’s own hours agree, or the premium is on record', () => {
         const slip = { rdw: 0, ot: 300, hpp: 0 }, own = (/** @type {string} */ k) => (k === 'ot' ? 300 : 480);
@@ -635,4 +638,60 @@ describe('what is to be asked about is kept', () => {
 
 test('annual leave has no line of its own, so Basic Pay says it is in there, on both payslips (owner, 27 Dec 2026)', () => {
     for (const kind of /** @type {const} */ (['hours', 'plain'])) { const check = newCheck(); assert.match(words(checkHtml(say(check, figures(), 'diff', 'diff'), facts({ kind }), check)), /Select the line that’s different\. .* Your contracted hours, annual leave included/); }
+});
+
+describe('paid at another grade’s rate (paycalc-check-rate.js)', () => {
+    /** @type {import('../paycalc-check-rate.js').Rates} */
+    const CES = { rate: 22.60, grade: 'CES', from: '', others: [{ grade: 'CEA', rate: 21.49 }] }, SPLIT = { rate: 22.32, grade: 'CES', from: '1 December', others: [{ grade: 'CEA', rate: 21.49 }, { grade: 'CES', rate: 22.60 }] };
+    const ot = /** @type {any} */ ({ line: LINES.find(l => l.k === 'ot'), money: 226, hours: 8 }), basic = /** @type {any} */ ({ line: LINES.find(l => l.k === 'basic'), money: 3164, hours: 140 });
+    const which = (/** @type {any} */ row, /** @type {number} */ v, o = {}) => words(whichHtml(row.line.k, v, '', { row, readsCode: true, mine: 480, spare: 0, rates: CES, ...o }));
+    test('asked only where a line comes to the other grade’s figure to the penny, both ways round, and once', () => {
+        assert.equal(paidAt('ot', 214.90, ot, CES)?.grade, 'CEA');
+        for (const v of [214.86, 214.95, 226, 220, null]) assert.equal(paidAt('ot', v, ot, CES), null, `${v} is nobody’s rate`);
+        assert.equal(paidAt('ot', 214.90, { ...ot, money: 0 }, CES), null, 'a line with nothing on it');
+        assert.equal(paidAt('london', 214.90, /** @type {any} */ ({ line: { k: 'london' }, money: 226 }), CES), null, 'only what is paid by the hour');
+        assert.equal(paidAt('basic', 3009.10, basic, CES)?.grade, 'CEA', 'Basic Pay, whose printed rate is rounded: a pound out in 3,000');
+        assert.equal(paidAt('basic', 3012, basic, CES), null);
+        assert.equal(paidAt('basic', 3009.10, basic, null), null, 'nothing to ask once the payslip’s rate is known');
+    });
+    test('either could be right, in two equal answers; only the payslip’s carries its rate', () => {
+        assert.equal(which(basic, 3009.10, { paid: 3009.10 }), 'That’s the CEA rate , and this page has you as a CES. Which is right? CEA is right So change your grade CES is right We’ll help you ask');
+        assert.match(whichHtml('basic', 3009.10, '', { row: basic, readsCode: true, mine: 0, spare: 0, rates: CES, paid: 3009.10 }), /data-do="rate" data-at="21.49"/);
+        assert.match(which(ot, 214.90, { paid: 214.90, plain: true }), /^That’s the CEA rate /, 'the payslip with no Hours column, whose £ would be hours nobody worked');
+        assert.match(which(basic, 3009.10, { paid: 3009.10, rates: SPLIT, row: { ...basic, money: 3124.80 } }), /^That’s the CEA rate all the way through , and this page has you as a CES from 1 December\. Which is right\? All CEA is right So change your grade CES from 1 December is right/);
+        assert.doesNotMatch(which(basic, 3009.10, { paid: 3009.10, rates: null }), /rate/, 'asked once');
+    });
+    test('the hours agree: pence are rounding, and what the money would be at the other rate is said; two others, and the grade is what to look at', () => {
+        assert.equal(which(ot, 8), 'That’s the same as this page. If the money is only pence out, that’s rounding. Count it as the same Is the money £214.90? That’s the CEA rate, and this page has you as a CES. Which is right? CEA is right So change your grade CES is right We’ll help you ask');
+        assert.match(which(ot, 8, { rates: SPLIT }), /If it’s more, it’s the rate: check your grade in Your Settings\. Count it as the same Open Your Settings$/);
+    });
+    test('kept beside the hours as one word, read back, and never a line of the payslip', () => {
+        assert.equal(askText({}, 'hours', {}, 21.486), 'hours rate:21486');
+        assert.deepEqual(readAsk('hours rate:21486 rdw:0'), { slip: { rdw: 0 }, kind: 'hours', late: {}, rate: 21.486 });
+        for (const bad of ['hours rate:0', 'hours rate:-5', 'hours 2026-12-18/rate:21486']) assert.equal(readAsk(bad).rate, 0, bad);
+        assert.deepEqual([checkFrom({}, {}, 21.486).rate, newCheck().rate], [21.486, 0]);
+    });
+    test('it is said first, in the card, the note and the folded card; alone, it is not promised a question next month', () => {
+        const f = figures(), only = checkFrom({}, {}, 21.49), v = view(f, only), seen = words(checkHtml(v, facts({ rates: CES, rate: 21.49 }), only));
+        assert.match(seen, /^Ask Resources or your manager about your hourly rate Your payslip pays you at the CEA rate, and you are a CES \./);
+        assert.match(seen, /so it should be put right on your next one, 15 January\. (?!This check will ask)/);
+        assert.equal(headOf(v, only, false, {}).hint, 'Ask Resources or your manager about your hourly rate');
+        const both = checkFrom({ rdw: 0 }, {}, 21.49), w = view(figures({ rdw: 0 }), both), fx = facts({ rates: CES, rate: 21.49 });
+        assert.match(words(checkHtml(w, fx, both)), /about your hourly rate and Rest Day Working .* This check will ask you about it then\./);
+        assert.match(noteText(w, fx, both), /it paid me at the CEA rate, and I am a CES/); assert.doesNotMatch(noteText(w, fx, both), /£/);
+        assert.match(rateNote(21.49, SPLIT), /^it paid me at the CEA rate, and I became a CES on 1 December$/);
+    });
+});
+
+describe('Peer Training is paid in Basic Pay, two hours a day', () => {
+    const f = figures(), row = /** @type {any} */ ({ line: LINES.find(l => l.k === 'basic'), money: f.money.basic, hours: f.hours.basic }), CEA = { rate: 21.49, grade: 'CEA', from: '', others: [] };
+    const more = (/** @type {number} */ by, o = {}) => words(whichHtml('basic', f.money.basic + by, '', { row, readsCode: true, mine: 0, spare: 0, rates: CEA, paid: f.money.basic + by, ...o }));
+    test('whole days of it are asked about first, by how many this page has', () => {
+        assert.match(more(3 * 42.98), /Did you do 3 days of Peer Training\? It’s paid in Basic Pay, and this page has none\. Yes, add them If not: .*So check your grade$/);
+        assert.match(more(42.98, { peer: 2 }), /Did you do 1 more day of Peer Training\? .* this page has only 2\. Yes, add it/);
+        assert.match(words(checkHtml(say(newCheck(), f, 'diff', 'diff'), facts(), newCheck())), /any Peer Training/, 'and the line says it is in there');
+    });
+    test('never for less, for part of a day, for more than the page can hold, or with no rate to work it out', () => {
+        assert.deepEqual([peerDaysIn(-42.98, CEA, 0), peerDaysIn(21.49, CEA, 0), peerDaysIn(11 * 42.98, CEA, 0), peerDaysIn(42.98, CEA, 10), peerDaysIn(42.98, null, 0), peerDaysIn(10 * 42.98, CEA, 0)], [0, 0, 0, 0, 0, 10]);
+    });
 });

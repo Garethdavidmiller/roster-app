@@ -98,7 +98,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | Fill from calendar | `paycalc-roster-hint.js` · its rows `paycalc-roster-rows.js` · the engine `paycalc-roster-suggestions.js` |
 | Holiday Pay Premium | the figure `paycalc-hpp.js` · arithmetic `paycalc-hpp-reads.js` · from Year to Date pay `paycalc-hpp-rough.js` · what the card says `paycalc-hpp-view.js` · painted by `paycalc-hpp-card.js`, `paycalc-hpp-confirm.js` |
 | Back pay | `paycalc-backpay.js` · drawn by `paycalc-backpay-draw.js` · the accrual `paycalc-backpay-accrual.js` · the payslip's figure `paycalc-backpay-ledger.js` |
-| Check Your Payslip | rules `paycalc-check.js` · words `paycalc-check-html.js`, `paycalc-check-parts.js` · on the page `paycalc-check-card.js` · what it remembers `paycalc-check-owed.js`, its words `paycalc-check-owed-html.js`, the stored payslips `paycalc-check-saved.js` |
+| Check Your Payslip | rules `paycalc-check.js` · words `paycalc-check-html.js`, `paycalc-check-parts.js` · on the page `paycalc-check-card.js` · what it remembers `paycalc-check-owed.js`, its words `paycalc-check-owed-html.js`, the stored payslips `paycalc-check-saved.js` · another grade's rate `paycalc-check-rate.js` |
 | The payslip header: Prev / Next, tax-year tabs, print line | `paycalc-payslip-header.js` |
 | The result card's HTML / pay formatters | `paycalc-breakdown.js` / `paycalc-format.js` |
 | Pay's storage keys and migrations / every write | `paycalc-migrations.js` / `paycalc-store.js` |
@@ -438,6 +438,7 @@ roster-app/
 ├── paycalc-check-owed.js ← "Check Your Payslip", what it REMEMBERS: hours an earlier payslip was said to be short of, asked about on the next one, or January's missing hours paid in February look like a mistake in February's.
 ├── paycalc-check-parts.js ← "Check Your Payslip", the pieces its two files of words are built from (paycalc-check-html.js, paycalc-check-owed-html.js): a button, a box, a question's tile, hours said one way, and one hours line put to the payroll…
 ├── paycalc-check-saved.js ← "Check Your Payslip", the STORED payslips' checks: what earlier ones are still owed, what later ones put right, and the last one still to be checked.
+├── paycalc-check-rate.js ← "Check Your Payslip", a payslip PAID AT ANOTHER GRADE'S RATE: the rule that knows it, and its words.
 ├── paycalc-check.js ← "Check Your Payslip": its rules
 ├── paycalc-hours-inputs.js ← what typing in the Hours card's boxes does
 ├── paycalc-settings-inputs.js ← what changing a Settings box re-runs
@@ -1431,11 +1432,12 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-calendar-figures.js` — `unsavedCalendarFigures` · `unsavedCalendarCats` · `markUnsavedCalendarFigures` · `fillReceiptWords`
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
 - `paycalc-check-card.js` — `createPayslipCheck`
-- `paycalc-check-html.js` — `askName` · `noteText` · `EXTRA_LINE` · `lumpAdded` · `headOf` · `headOfLast` · `checkHtml` · `moveBy` · `minsOf` · `unreadHtml` · `missingWhich` · `whichHtml`
+- `paycalc-check-html.js` — `askName` · `noteText` · `EXTRA_LINE` · `lumpAdded` · `headOf` · `headOfLast` · `checkHtml` · `moveBy` · `minsOf` · `unreadHtml` · `missingWhich` · `whichHtml` · `peerDaysIn`
 - `paycalc-check-names.js` — `nameOf` · `fullNameOf` · `PLACE` · `codePlace` · `isWeekly` · `whatOf`
 - `paycalc-check-owed-html.js` — `lookLine` · `owedHtml` · `owedLinks` · `rightedWords` · `whyMore` · `owingHtml` · `owingNotes` · `sinceWords` · `settledHtml` · `settledLine`
 - `paycalc-check-owed.js` — `toAsk` · `lateBy` · `stillOwed` · `putRight` · `dropLate` · `allOf` · `shareOut` · `owedView`
 - `paycalc-check-parts.js` — `nb` · `said` · `dec` · `act` · `acts` · `pair` · `link` · `lead` · `had` · `hads` · `box` · `face` · `row` · `minsIn` · `agrees` · `daysOn` · `WHO` · `LUMP` · `claimWords`
+- `paycalc-check-rate.js` — `paidAt` · `gradeAt` · `rateHtml` · `sameHoursHtml` · `rateAsk` · `rateNote`
 - `paycalc-check-saved.js` — `payslipName` · `nextToAsk` · `otherPayslips` · `lastToCheck` · `agreeWithPayslip`
 - `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `MATCH_FIELD` · `matchText` · `readMatch` · `ASK_FIELD` · `askText` · `readAsk` · `PENCE` · `checkFigures` · `newCheck` · `checkFrom` · `answerFor` · `minsOn` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
 - `paycalc-clear-confirm.js` — `createClearConfirm`
@@ -1444,7 +1446,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-form-data.js` — `emptyPeriodData` · `syncNoSpecialTick` · `pensionToStore` · `readOtherAdj` · `readFormData` · `settingFieldsWrite` · `planSettingWrite` · `writeFormData`
 - `paycalc-format.js` — `fdShort` · `fdLong` · `fdRange` · `estimated` · `lumpsIncluded` · `listWords` · `plural` · `fmt` · `gapInWords` · `moneyFieldText` · `unpricedLeftOut` · `fmtRate` · `fdList` · `clampMinute` · `minutesFieldText` · `decimalToHM` · `HM_PAIRS` · `HOURS_LABELS` · `hasSavedComparison` · `isDataEmpty`
 - `paycalc-grade-setting.js` — `getGradeSetting` · `gradeSettingRead` · `gradeDaysFor` · `isPeriodPriced` · `unpricedLineFor` · `getContr` · `getEffectiveContr` · `getProRateFactor` · `asSignedInMember` · `holdPageMember` · `getLoggedMember` · `gradeToOffer` · `payslipWords` · `saveGradeSetting` · `loadGradeSetting`
-- `paycalc-grade.js` — `FROM_ROSTER` · `chosenGrade` · `chooseAnotherGrade` · `gradeFromText` · `parseGradeFrom` · `earlierGradeLine` · `otherGradeLine` · `printedGrade` · `gradeDays` · `payslipPriced` · `byDays` · `settingFromLegacy` · `windowGrade` · `gradeSplitLine` · `rosterStretches` · `unpricedPayslipLine` · `rosterGradeLine` · `gradeChangeNote`
+- `paycalc-grade.js` — `FROM_ROSTER` · `chosenGrade` · `chooseAnotherGrade` · `gradeFromText` · `parseGradeFrom` · `earlierGradeLine` · `otherGradeLine` · `printedGrade` · `gradeDays` · `payslipPriced` · `byDays` · `settingFromLegacy` · `windowGrade` · `dayAfter` · `gradeSplitLine` · `rosterStretches` · `unpricedPayslipLine` · `rosterGradeLine` · `gradeChangeNote`
 - `paycalc-help.js` — `HELP_CONTENT`
 - `paycalc-hours-inputs.js` — `createAdjSign` · `takeDownSatWarn` · `rowsTouched` · `wireHoursInputs` · `wirePayslipExtras`
 - `paycalc-hpp-card.js` — `showTypedFigure` · `HPP_BLOCKS` · `setHppFillReceipt` · `renderHppLead` · `renderHppNext` · `toggleHppNext`
@@ -1476,7 +1478,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-roster-suggestions.js` — `_setOverridesForTest` · `_addBhDateForTest` · `_removeBhDateForTest` · `resetOverrides` · `getOverridesFetchState` · `fetchOverridesForPeriod` · `getRosterSuggestion`
 - `paycalc-save-line.js` — `saveStatusWords` · `settingsReread` · `createSaveLine`
 - `paycalc-settings-inputs.js` — `wireSettingsInputs`
-- `paycalc-settings.js` — `getLoggedMember` · `holdPageMember` · `isPeriodPriced` · `unpricedLineFor` · `getEffectiveContr` · `getProRateFactor` · `isPensionOptedOut` · `applyPensionOptOutUI` · `joinerDefaultPension` · `periodDefaultPension` · `getPensionDefault` · `wirePensionControls` · `settledRate` · `settledRateFor` · `awardGradeSpan` · `awardGrade` · `periodRate` · `settingsSummary` · `updateRateForPeriod` · `updateYtdForTaxYear` · `settingsKey` · `saveSettings` · `confirmSettings` · `paintSettingsHint` · `paintSettingsForYear` · `paintWelcomeFor` · `wireSettingsCard` · `settingsRead` · `loadSettings`
+- `paycalc-settings.js` — `getLoggedMember` · `holdPageMember` · `isPeriodPriced` · `unpricedLineFor` · `getEffectiveContr` · `getProRateFactor` · `isPensionOptedOut` · `applyPensionOptOutUI` · `joinerDefaultPension` · `periodDefaultPension` · `getPensionDefault` · `wirePensionControls` · `settledRate` · `settledRateFor` · `awardGradeSpan` · `awardGrade` · `periodRate` · `gradeRates` · `settingsSummary` · `updateRateForPeriod` · `updateYtdForTaxYear` · `settingsKey` · `saveSettings` · `confirmSettings` · `paintSettingsHint` · `paintSettingsForYear` · `paintWelcomeFor` · `wireSettingsCard` · `settingsRead` · `loadSettings`
 - `paycalc-sticky-total.js` — `stickyBarShows` · `scrollToClearBar` · `initPaycalcStickyTotal`
 - `paycalc-store.js` — `setUnread` · `unreadNow` · `paySet` · `payDel` · `paySetVerified` · `payDelVerified` · `paySetBothVerified`
 - `paycalc-transfer-card.js` — `initTransferCard`

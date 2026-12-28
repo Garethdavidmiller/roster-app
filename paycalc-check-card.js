@@ -18,7 +18,7 @@
 
 import { parseAmountOrNull } from './number-utils.js';
 import { readTaxCode, shownPennies as pennies } from './paycalc-calc.js';
-import { fmt, minutesFieldText, HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
+import { fmt, minutesFieldText, plural, HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 import { fmtHrsMins, plainTaxCode, shownTaxCode } from './paycalc-breakdown.js';
 import { hoursTextToHM, notKeptLine, TOO_MANY_HOURS } from './paycalc-inputs.js';
 import { setDisclosure } from './paycalc-disclosures.js';
@@ -27,16 +27,18 @@ import { speakAfterMount } from './status-text.js';
 import { checkView, newCheck, checkFrom, dropStale, asShown, hoursFields, calendarWeeks, lineOf, minsOn, askText, readAsk, matchText, readMatch, ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { lateBy, allOf, shareOut } from './paycalc-check-owed.js';
 import { agrees } from './paycalc-check-parts.js';
-import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, unreadHtml, noteText, minsOf, moveBy, EXTRA_LINE } from './paycalc-check-html.js';
+import { gradeAt } from './paycalc-check-rate.js';
+import { noteOpened } from './overlay-tap.js';
+import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, unreadHtml, noteText, minsOf, moveBy, peerDaysIn, EXTRA_LINE } from './paycalc-check-html.js';
 
 /** @typedef {import('./paycalc-check.js').CheckFigures} CheckFigures */
 /**
  * What a pass hands the check.
- * @typedef {{ key: string, inHand: boolean, day: string, due: boolean, last: { num: number, day: string, ask: string[], owed: import('./paycalc-check-owed.js').Owed[] }|null, payslip: string, next: string, figuresOn: (slip: Record<string, number>, late?: Record<string, number>) => CheckFigures,
+ * @typedef {{ key: string, inHand: boolean, day: string, due: boolean, last: { num: number, day: string, ask: string[], owed: import('./paycalc-check-owed.js').Owed[] }|null, payslip: string, next: string, figuresOn: (slip: Record<string, number>, late?: Record<string, number>, rate?: number) => CheckFigures, rates: import('./paycalc-check-rate.js').Rates|null,
  *   owed: import('./paycalc-check-owed.js').Owed[]|null, since: ReturnType<typeof import('./paycalc-check-owed.js').putRight>, daysOf: (num: number) => Parameters<typeof calendarWeeks>[0]|null,
  *   hasBh: boolean, hasBox: boolean, premium: import('./paycalc-check.js').CheckPremium, hasBp: boolean, rough: boolean, code: string, recognised: boolean, ytd: { copy: string, from: string, next: boolean },
  *   lumps: { k: 'hpp'|'bp', amount: number }[], days: Parameters<typeof calendarWeeks>[0]|null }} CheckPass
- *   key — the payslip's own; next — the payday a mistake on it is put right on, "15 January", or ''; day — its payday, "18 Dec"; due — it is the one to check now; last — another is, and this page only names it, with what is kept of it to ask about; figuresOn — the payslip priced on this page's hours with these minutes in place of its own (`hpp`: with no premium), and an earlier payslip's on top (`late`);
+ *   key — the payslip's own; next — the payday a mistake on it is put right on, "15 January", or ''; day — its payday, "18 Dec"; due — it is the one to check now; last — another is, and this page only names it, with what is kept of it to ask about; figuresOn — the payslip priced on this page's hours with these minutes in place of its own (`hpp`: with no premium), an earlier payslip's on top (`late`), and at another rate (`rate`, 0 for the page's own); rates — paycalc-check-rate.js;
  *   owed — what earlier payslips are still owed, null where one could not be read; since — what later ones put right of this one's; daysOf — an earlier payslip's `days`;
  *   days — the calendar's days, null unless its recorded changes are in hand
  */
@@ -99,15 +101,13 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
 
   /** The amounts typed off the payslip, from their hidden boxes. @returns {Record<string, number|null>} */
   const kept = () => Object.fromEntries(Object.entries(KEPT_FIELD).map(([k, f]) => [k, parseAmountOrNull(boxOf(`${f}Input`)?.value)]));
-  /** …and what was said to be the same. */
   const matched = () => readMatch(boxOf(`${MATCH_FIELD}Input`).value);
   /** Put one of the check's own fields in its box, which saves it. Nothing to change writes nothing. @param {string} field @param {string} text */
   const put = (field, text) => { if (boxOf(`${field}Input`).value !== text) type(`${field}Input`, text); };
   /** Keep what is to be asked about, or forget it. */
   const keepAsk = () => put(ASK_FIELD, askNow());
-  const askNow = () => askText(check.slip, kind, check.late);
-  /** Keep one question's answer as what it was (paycalc-check.js rule 4), or forget it. @param {string} k
-   *  @param {{ same?: number, typed?: number }} [as] same — this page's figure, said to be near enough; typed — the payslip's own */
+  const askNow = () => askText(check.slip, kind, check.late, check.rate);
+  /** Keep one question's answer as what it was (paycalc-check.js rule 4), or forget it. @param {string} k @param {{ same?: number, typed?: number }} [as] same — this page's figure, said to be near enough; typed — the payslip's own */
   const keep = (k, { same, typed } = {}) => {
     if (!(k in KEPT_FIELD)) return;
     const { [k]: _, ...others } = matched();
@@ -124,7 +124,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
   /** An earlier payslip's minutes of a line that this one has. @param {string} k */
   const lateMins = k => lateBy(check.late)[k] ?? 0;
   /** This payslip on the hours it is said to show. */
-  const priced = () => /** @type {CheckPass} */ (pass).figuresOn(check.slip, lateBy(check.late));
+  const priced = (slip = check.slip, late = lateBy(check.late)) => /** @type {CheckPass} */ (pass).figuresOn(slip, late, check.rate);
   /** What is owed of one line. @param {string} k */
   const owedOf = k => (pass?.owed ?? []).filter(o => o.cat === k);
   /** The question in hand is an earlier payslip's missing premium. */
@@ -134,25 +134,26 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
 
   function view() {
     const p = /** @type {CheckPass} */ (pass), { premium } = p, was = askNow(), { note } = check;
-    dropStale(check, { priced: p.figuresOn, owed: p.owed, premiumKnown: premium?.actual != null, byHand: Object.entries(check.wrote).some(([id, v]) => holds(id) !== v) });
+    if (!gradeAt(check.rate, p.rates)) check.rate = 0;   // the page is paid it now
+    dropStale(check, { priced, owed: p.owed, premiumKnown: premium?.actual != null, byHand: Object.entries(check.wrote).some(([id, v]) => holds(id) !== v) });
     if (note && !check.note && spoken) spoken.textContent = '';   // what was said of it goes too: a screen reader can still reach it
     // The box follows with no save of its own: a pass only draws, and the next save takes it.
     if (askNow() !== was) boxOf(`${ASK_FIELD}Input`).value = askNow();
     const late = lateBy(check.late), waiting = (p.owed ?? []).filter(o => !(o.id in check.late) && o.cat !== 'hpp');
-    const v = checkView({ figures: priced(), all: waiting.length ? p.figuresOn(check.slip, lateBy({ ...check.late, ...allOf(waiting, true) })) : undefined, owed: p.owed,
+    const v = checkView({ figures: priced(), all: waiting.length ? priced(check.slip, lateBy({ ...check.late, ...allOf(waiting, true) })) : undefined, owed: p.owed,
       settled: Object.keys(p.since).filter(k => (k === 'hpp' ? k in check.slip : p.since[k].mins === minsOn(p.figuresOn({}, late), k) - check.slip[k])), check, kept: { ...kept(), hpp: premium?.actual ?? null }, matched: matched(), hasBh: p.hasBh, hasBox: p.hasBox, premium, hasBp: p.hasBp, rough: p.rough, kind });
     const none = /** @type {Record<string, number>} */ ('hpp' in check.slip ? { hpp: 0 } : {}), mine = p.figuresOn(none, late);   // none on the payslip is said on its own, never inside the hours' £
     const own = p.figuresOn(none), { look } = v.owed;
     /** @type {import('./paycalc-check-html.js').CheckFacts} */
     const facts = { payslip: p.payslip, next: p.next, kind, mine: asShown(mine, check.moved), own: asShown(own, check.moved), since: p.since, late,
       looked: look && look.cat !== 'hpp' ? pennies(p.figuresOn({}, { [look.cat]: look.mins }).money[look.cat] - own.money[look.cat]) : 0, owedWeeks: o => { const days = p.daysOf(o.num); return days && calendarWeeks(days, o.cat); }, code: { shown: plainTaxCode(p.code) ? shownTaxCode(p.code) : '', recognised: p.recognised }, ytd: p.ytd,
-      lumps: p.lumps.filter(l => !(l.k in check.slip)), premium, inScheme: !boxOf('pensionAmt').disabled, loanOff: boxOf('slSkipCheck').checked, weeks: cat => p.days && calendarWeeks(p.days, cat) };
+      lumps: p.lumps.filter(l => !(l.k in check.slip)), premium, inScheme: !boxOf('pensionAmt').disabled, loanOff: boxOf('slSkipCheck').checked, weeks: cat => p.days && calendarWeeks(p.days, cat), rates: p.rates, rate: check.rate };
     return { view: v, facts };
   }
 
   /** An hours line's £ for one hour, off the payslip's own pricing of ten. @param {string} k */
   function anHour(k) {
-    const { money, hours } = /** @type {CheckPass} */ (pass).figuresOn({ ...check.slip, [k]: 600 }, lateBy(check.late));
+    const { money, hours } = priced({ ...check.slip, [k]: 600 });
     return hours[k] > 0 ? money[k] / hours[k] : 0;
   }
 
@@ -167,6 +168,8 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     return each ? v / each : null;
   }
 
+  const typedMoney = () => parseAmountOrNull(draft.trim().replace(/^[-−]\s*/, ''));
+
   /** What can be done with the text in the box; once it is left, why it cannot be read. */
   function drawWhich() {
     const at = byId('payCheckWhich'), k = asked(), v = typedNow();
@@ -174,7 +177,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     const code = draft.toUpperCase().replace(/\s+/g, ''), hours = !!lineOf(k)?.hours;
     // A slipped decimal point ("1683" for 16.83) reads as a number nobody works in four weeks: said at once.
     const unread = k !== 'tax' && draft.trim() !== '' && (v === null ? left : hours && v >= TOO_MANY_HOURS);
-    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing)) : check.missing ? missingWhich(k, v) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k) + lateMins(k), late: lateMins(k), owing: owedOf(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain' });
+    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing)) : check.missing ? missingWhich(k, v) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k) + lateMins(k), late: lateMins(k), owing: owedOf(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain', rates: check.rate ? null : pass?.rates, paid: hours && kind !== 'plain' ? null : typedMoney(), peer: last.facts.own.peer });
     if (unread) boxOf('payCheckIn').setAttribute('aria-invalid', 'true'); else boxOf('payCheckIn').removeAttribute('aria-invalid');
     // Against what was last drawn: the browser writes the element's own markup back differently, and every read would redraw.
     if (html !== drawnWhich) at.innerHTML = drawnWhich = html;
@@ -261,8 +264,8 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
    *   ask — the question over the bank's; null: it has not been asked yet, or needs no asking again. entry — for the end's words: a thing changed twice is one change, and one put back to how it began is none
    */
   function change({ told, write, undo, ask = ' Is this the same on yours now?', entry }) {
-    const { said, skip, slip, late, look, refused, moved, carried, apart, changes, wrote, codeOk, at: before } = check, keeps = KEEPS.map(f => boxOf(`${f}Input`).value), boxes = Object.fromEntries(held()), net = bankNow(), line = last?.view.now ?? null;
-    const was = structuredClone({ said, skip, slip, late, look, refused, moved, carried, apart, changes, wrote, codeOk, at: before });
+    const { said, skip, slip, late, rate, look, refused, moved, carried, apart, changes, wrote, codeOk, at: before } = check, keeps = KEEPS.map(f => boxOf(`${f}Input`).value), boxes = Object.fromEntries(held()), net = bankNow(), line = last?.view.now ?? null;
+    const was = structuredClone({ said, skip, slip, late, rate, look, refused, moved, carried, apart, changes, wrote, codeOk, at: before });
     write(); keepAsk();
     check.wrote = { ...was.wrote, ...Object.fromEntries(held().filter(([id, v]) => v !== boxes[id])) };
     if (entry) {
@@ -275,7 +278,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     draw(ask === null ? ['.pck-tile[tabindex]', ...NEXT] : NEXT); say(note);   // a note to send, just written, before the question under it
   }
 
-  /** @type {Record<string, (typed: number|null) => void>} */
+  /** @type {Record<string, (typed: number|null, b?: HTMLElement) => void>} */
   const ACTS = {
     restart() { for (const f of KEEPS) put(f, ''); check = newCheck(); checks.set(/** @type {CheckPass} */ (pass).key, check); draft = ''; keepAsk(); draw(NEXT); },
     hours() { theirKind('hours'); },
@@ -294,6 +297,16 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
       const k = asked(), mins = minsOf(v) ?? 0;
       change({ told: `With ${mins ? fmtHrsMins(mins / 60) : 'no'} ${mins ? 'of ' : ''}${HOURS_LABELS[k]}, yours should say this`, ask: ' Does it?', undo() {},
         write() { if (!stillLate(k, mins)) noneOf(k); check.slip[k] = mins; answer(k, 'diff'); check.skip[k] = true; } });
+    },
+    /** The rate is theirs, and the payslip paid another: the rest is worked out at that. */
+    rate(_, b) {
+      const at = Number(b?.dataset.at);
+      change({ told: `At the ${gradeAt(at, pass?.rates ?? null)?.grade} rate, yours should say this`, ask: ' Does it?', undo() {}, write() { check.rate = at; } });
+    },
+    /** Peer Training is Basic Pay, and has a count of its own on the page. */
+    peer(v) {
+      const own = last?.facts.own.peer ?? 0, days = peerDaysIn(moveBy(rowNow()?.money ?? 0, v ?? 0), pass?.rates ?? null, own), to = own + days, press = (/** @type {string} */ id) => { for (let i = 0; i < days; i++) byId(id)?.click(); };
+      change({ told: `Peer Training is now ${plural(to, 'day')}`, entry: { name: 'Peer Training', from: own, to, now: () => `It’s now ${plural(to, 'day')}.` }, write: () => press('peerPlus'), undo: () => press('peerMinus') });
     },
     /** Which figure is theirs settles it: an earlier payslip's hours are on this one, or none of them are, and the rest of it matches. */
     'owed-all'() { owedAt(true); },
@@ -452,6 +465,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     clearTimeout(typed);
     const b = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('button'));
     if (!b || !pass) return;
+    noteOpened();   // the next question now stands where this one did: a double tap is one answer (overlay-tap.js)
     const { say: said, k = '', open, again, extra, missing, do: act = '' } = b.dataset;
     if (said) {
       answer(k, said === 'same' ? 'same' : 'diff');
@@ -472,7 +486,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
       draft = ''; check.missing = missing;
       draw(HELP);
     } else if (act in OPEN) OPEN[act]();
-    else ACTS[act]?.(typedNow());
+    else ACTS[act]?.(typedNow(), b);
   });
   return {
     /** Start this payslip's check afresh: its entries were cleared. */
@@ -480,7 +494,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     paint(p) {
       if (p.key !== pass?.key) {
         const held = readAsk(boxOf(`${ASK_FIELD}Input`)?.value);
-        check = checks.get(p.key) ?? checkFrom(held.slip, held.late); checks.set(p.key, check); draft = '';
+        check = checks.get(p.key) ?? checkFrom(held.slip, held.late, held.rate); checks.set(p.key, check); draft = '';
         kind ||= held.kind;
       }
       pass = p;

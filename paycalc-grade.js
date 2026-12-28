@@ -214,7 +214,7 @@ export function windowGrade(parts) {
 }
 
 /** The day `days` after `d`, at local midnight. @param {Date} d @param {number} days */
-function dayAfter(d, days) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days); }
+export function dayAfter(d, days) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days); }
 
 /**
  * The line a payslip that spans a change of grade carries under its rate, or '' for any other. The verb follows the

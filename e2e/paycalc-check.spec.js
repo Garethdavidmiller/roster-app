@@ -28,6 +28,8 @@ async function open(page, hours = {}, { seed = {}, docs = [RDW], ytd = true } = 
         net: async () => poundsOf(await page.locator('#netDisplay').textContent()) };
 }
 const check = (/** @type {import('@playwright/test').Page} */ page) => page.locator('#payCheck');
+/** What the folded card says. */
+const hintOf = (/** @type {import('@playwright/test').Page} */ page) => page.locator('#payCheckHint');
 /** The question in hand, by the line it is about. @param {import('@playwright/test').Page} page */
 const now = page => page.locator('#payCheck .pck-line--now .pck-name');
 /** …and that it is the Saturdays': with an Hours column their line is a second "Basic Pay". @param {import('@playwright/test').Page} page */
@@ -556,6 +558,65 @@ test('paycalc: a bank holiday missed on the page makes Basic Pay different first
     await expect(check(page).locator('.pck-tile--ok')).toContainText('Bank Holiday Rostered was the difference. It’s now 8h.');
     expect(await net()).toBe(right);
     await expect(page.locator('#otherAdj'), 'and Basic Pay was never patched on the way').toHaveValue(/^0?$/);
+});
+
+/** An invented supervisor on the 18 December page, and what an ambassador's rate would make of the same hours: worked out by the page itself, given that grade in Settings, then put back. @param {import('@playwright/test').Page} page */
+async function openSupervisor(page) {
+    const pc = await openInvented(page, { name: ME, clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', fields: { role: 'CES', rosterType: 'ces' },
+        seed: { p59: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 8 }), grade: 'cea', grade_from: '50', ...YTD_18_DEC } });
+    await page.locator('#bdBtn').click();
+    const net = async () => poundsOf(await page.locator('#netDisplay').textContent()), basic = poundsOf(await page.locator('#bdRows [data-row="bd-basic"] .b-val').textContent()), asCea = await net();
+    await page.evaluate(pre => ['grade', 'grade_from'].forEach(k => localStorage.removeItem(pre + k)), pc);
+    await page.reload();
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    return { pc, net, basic, asCea, mine: await net() };
+}
+test('paycalc: paid at another grade’s rate — it is known for what it is, asked once, and what to ask about is the hourly rate', async ({ page }) => {
+    const { pc, net, basic, asCea, mine } = await openSupervisor(page);
+    expect(asCea, 'premise: the grade moves the take-home').toBeLessThan(mine - 20);
+    await walkCheck(page, `DDD =${basic}`);
+    await expect(check(page).locator('.pck-help')).toContainText(/That’s the CEA rate, and this page has you as a CES\. Which is right\?/);
+    await expect(check(page).locator('.pck-help .pck-pair button')).toHaveText([/^CEA is right\s*So change your grade$/, /^CES is right\s*We’ll help you ask$/]);
+    await walkCheck(page, 'rate');
+    expect(await checkFigure(page, 'Credited to Bank'), 'the payslip’s own take-home, every line at its rate').toBe(asCea);
+    expect(await net(), 'and this page still pays them as the supervisor they are').toBe(mine);
+    await walkCheck(page, 'S');
+    const ask = check(page).locator('.pck-tile--ask');
+    await expect(ask).toContainText(/Ask Resources or your manager about your hourly rate.*Your payslip pays you at the CEA rate, and you are a CES\./);
+    await expect(ask, 'nothing on the next payslip to look for').not.toContainText('This check will ask you about it then');
+    await expect(page.locator('#payCheckNote')).toContainText('it paid me at the CEA rate, and I am a CES');
+    await page.reload();
+    await expect(hintOf(page), 'and it is remembered').toHaveText('Ask Resources or your manager about your hourly rate');
+    await page.evaluate(pre => { localStorage.setItem(`${pre}grade`, 'cea'); localStorage.setItem(`${pre}grade_from`, '50'); }, pc);
+    await page.reload();
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    await expect(hintOf(page), 'the page has that grade now: there is nothing to ask').not.toContainText('hourly rate');
+});
+test('paycalc: the pay before tax found to match is still said once the page is opened again, whoever has Year to Date figures', async ({ page }) => {
+    await open(page, { rdwH: 8 });
+    await walkCheck(page, 'DSSS +else');
+    await expect(hintOf(page)).toHaveText('✓ Your pay before tax matches');
+    await page.reload();
+    await expect(hintOf(page), 'it said “Got this payslip?” again, as if nobody had looked').toHaveText('✓ Your pay before tax matches');
+    await openCheck(page);
+    await expect(now(page), 'the bank can still be answered').toHaveText('Credited to Bank');
+});
+test('paycalc: Basic Pay more by whole days of Peer Training asks for them, and puts them in; Undo takes them out', async ({ page }) => {
+    await open(page, { rdwH: 8, peer: 3 });
+    const net = async () => poundsOf(await page.locator('#netDisplay').textContent()), right = await net();
+    await walkCheck(page, 'DD');
+    const basic = await checkFigure(page, 'Basic Pay');
+    await walkCheck(page, 'restart');
+    for (let i = 0; i < 3; i++) await page.locator('#peerMinus').click();
+    await walkCheck(page, `DDD =${basic}`);
+    await expect(check(page).locator('.pck-help')).toContainText('Did you do 3 days of Peer Training? It’s paid in Basic Pay, and this page has none.');
+    await walkCheck(page, 'peer');
+    await expect(page.locator('#peerVal')).toHaveText('3');
+    expect(await net()).toBe(right);
+    await walkCheck(page, 'undo');
+    await expect(page.locator('#peerVal')).toHaveText('0');
+    await walkCheck(page, `D =${basic} peer S`);
+    await expect(check(page).locator('.pck-tile--ok')).toContainText('Peer Training was the difference. It’s now 3 days.');
 });
 
 test('paycalc: Basic Pay off by an amount is shown as the payslip’s, in the one adjustment; cleared, the check starts again', async ({ page }) => {

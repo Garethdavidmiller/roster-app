@@ -93,12 +93,14 @@ const alSheet = async (/** @type {Page} */ p) => {
 };
 /** The payslip check on the 18 Dec 2026 payslip, in hand, walked as far as `taps` (paycalc-helpers.js → walkCheck).
  *  @param {string|null} taps null: the card left folded @param {Record<string, unknown>} [hours] @param {Record<string, string>} [ytd] none: its tax is rough, so the pay before tax is asked first */
-const check = (taps, hours = {}, ytd = YTD_18_DEC) => async (/** @type {Page} */ p) => {
-    await openInvented(p, { name: 'C. Checkexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18',
+const check = (taps, hours = {}, ytd = YTD_18_DEC, fields = {}) => async (/** @type {Page} */ p) => {
+    await openInvented(p, { name: 'C. Checkexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', fields,
         seed: { p59: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, ...hours }), ...ytd },   // Saturday, Sunday and the rest day worked are the calendar's
         docs: [{ id: 'o1', memberName: 'C. Checkexample', date: '2026-12-03', type: 'rdw', value: '07:00-15:00', source: 'manual' }] });
     if (taps !== null) await walkCheck(p, taps);
 };
+/** A supervisor, whose payslip may have used an ambassador's rate (paycalc-check-rate.js). */
+const CES = { role: 'CES', rosterType: 'ces' };
 /** …and on the 15 January payslip, which carries the 2025/26 premium. @param {string} taps */
 const january = taps => async (/** @type {Page} */ p) => {
     await openInvented(p, { name: 'C. Checkexample', clock: '2027-01-12T09:00:00Z', payday: '2027-01-15',
@@ -207,6 +209,10 @@ export const STATES = {
     'pay-check-plain-basic': check('D plain D'),
     'pay-check-plain-ask': check('D plain DSSSS D none mine S'),
     'pay-check-basic': check('DDD =2400'),
+    'pay-check-peer': check('DDD =2689.33'),
+    'pay-check-rate': check('DDD =2621.29', {}, YTD_18_DEC, CES),
+    'pay-check-rate-hours': check('DDSSS D =6.5', {}, YTD_18_DEC, CES),
+    'pay-check-rate-ask': check('DDD =2621.29 rate S', {}, YTD_18_DEC, CES),
     'pay-check-claim': check('DDD =2596.85', { otherAdj: -50 }),
     'pay-check-ask': check('DDSSSS D none mine S'),
     'pay-check-end': check('DDSSSSSS', { otH: 0, otM: 0 }),
