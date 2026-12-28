@@ -9,7 +9,7 @@
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
 import { test, expect, withRosterRows, forcePasswordSet } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference, stubPerfReads, stubUsageReads } from './helpers.js';
+import { lastFrameDrawn, openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference, stubPerfReads, stubUsageReads } from './helpers.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { openAbout } from './calendar-helpers.js';
 import { STATES } from './satin-states.js';
@@ -96,6 +96,7 @@ async function scan(page, { pageWaivers = [], exclude = [], include = [] } = {})
             await Promise.race([Promise.allSettled(now.map(a => a.finished)), new Promise(r => setTimeout(r, until - performance.now()))]);
         }
     });
+    await lastFrameDrawn(page);
     let builder = new AxeBuilder({ page }).options({
         runOnly: { type: 'tag', values: WCAG_TAGS },
         rules: { ...Object.fromEntries(ALSO.map(r => [r, { enabled: true }])), ...Object.fromEntries([...GLOBAL_WAIVERS, ...pageWaivers].map(r => [r, { enabled: false }])) },
