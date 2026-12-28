@@ -555,7 +555,7 @@ roster-app/
 │   ├── A11Y_BASELINE.md ← the accessibility gate's fixes, waivers and known items
 │   └── PHONE_RELEASE_CHECKLIST.md ← the release pass on real phones that no test can run
 ├── design/
-│   └── satin/ ← THE DESIGN's guide; `PAGES.md`, what only one page has. Not served by Hosting
+│   └── satin/ ← THE DESIGN's guide; `PAGES.md`, what only one page has; `pictures/`, drawn from the app. Not served by Hosting
 ├── experiments/
 │   ├── livery/ ← scripts that photograph and measure every page and pop-up. Not a CI gate
 │   └── print/ ← every printable document drawn as an A4 PDF. Not a CI gate

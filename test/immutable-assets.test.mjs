@@ -27,8 +27,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RECORD = 'test/immutable-assets.json';
-/** Not served, or not the app's: the tests' own pictures, the prototypes, the documents, dependencies. */
-const SKIP = /^(e2e|experiments|docs|test|functions|node_modules|test-results|playwright-report)\/|(^|\/)\./;
+/** Not served, or not the app's: the tests' own pictures, the prototypes, the documents, the design guide's, dependencies. */
+const SKIP = /^(e2e|experiments|docs|design|test|functions|node_modules|test-results|playwright-report)\/|(^|\/)\./;
 
 /** Every `.png` and `.woff2` the site would serve, as repo-relative paths. @returns {string[]} */
 function served() {

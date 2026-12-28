@@ -85,7 +85,7 @@ const CAPS = {
     '.claude/skills/new-notice/SKILL.md':     8_000,   // 21 Dec 2026: each notice's @removeAfter tag replaces remembering the monthly cleanup (new content)
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             22_000,   // 27 Dec 2026: the test lanes gain npm run test:for, and the size-limit command its --raise
-    'design/satin/PAGES.md': 18_600,   // 27 Dec 2026: raised from 17,900 for the Calendar's own section, "Your Period in Numbers". NEW the same day, what only one page has, split out of the design guide
+    'design/satin/PAGES.md': 23_000,   // 28 Dec 2026: the Calendar's withheld month and skeleton, its Daily Huddle and front door, and Admin's year of leave moved here from the guide: only one page has each
     'design/satin/SATIN_DESIGN_LANGUAGE.md': 135_000,   // 27 Dec 2026: the rule's room, after six raises in five days, each for a rule the owner asked for
     'docs/A11Y_BASELINE.md':                 10_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/AL_WORKBOOK.md':                  51_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
