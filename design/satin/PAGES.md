@@ -6,7 +6,7 @@ of the guide. A part a second page wants is no longer one page's: its rule moves
 
 | Page | Its own style sheets | Guide |
 |---|---|---|
-| Calendar | `index*.css` | below, §4.1 (a day's corner), §6.8 (its loading), §8 (computers) |
+| Calendar | `index*.css` | below (its loading with it), §4.1 (a day's corner), §6.8 (the launch), §8 (computers) |
 | Links Selector | `links-selector.css`, over the Calendar's | §6.4 |
 | Admin | `admin*.css` | §6.0, §6.2 |
 | Pay Calculator | `paycalc*.css` | §6.7 |
@@ -25,6 +25,26 @@ of the guide. A part a second page wants is no longer one page's: its rule moves
 - **What the hours leave out** in one quiet line under the tiles, and Christmas leave the same way.
 - **A row a week**, or a payslip in the tax year: a table of days and hours, "This week" in gold beside its dates.
 - **The tabs** over it are paydays, never "this" and "last"; it opens on the payslip of the day tapped.
+
+**The skeleton is the sheet about to arrive**: one paper sheet under the masthead with its 24px corners; the month's two arrow circles and its
+heading, the name row, the seven day letters, and 70px cells 4px apart (3px under 360px). Its ghosts are a breath of navy (7%), pulsing. The
+month lands where the skeleton drew it: `e2e/satin-calendar.spec.js` → "the Satin skeleton is the sheet about to arrive".
+
+**A month the Calendar cannot show yet is drawn, withheld** (owner, 11 Dec 2026). While it checks the member's access ("Checking…"), or when it
+could not ("Couldn't check"), the grid is the month's own shape as ghosts (3.5% navy in a 9% edge), the days outside the month quieter, and over
+its middle a 300px card holding the message, its emoji in a 48px tile. Checking, a short bar travels along the card's foot; could not, the tiles
+turn the sunken grey and "Try again" is the full-width navy act: the whole screen waits on it (§0.1). The ghost is `aria-hidden` and holds no day, so
+nothing can be read or pressed through it (`calendar-renderer.js` → `buildGhostMonth`). **Team View's week waits and fails on the same card**,
+over a line for everybody in the grade (25 Dec 2026; `withheldWords`, `calendar-data-state.js`).
+
+**The Daily Huddle** is a sheet from the foot over the dimmed page, a little of the page left showing; a line and a button is a short sheet. Its head:
+the document's tile, "Daily Huddle", the day it is for as the quiet line ("Wednesday 10 February 2027"), the ✕ circle, a hairline. Section titles navy
+with a hairline above; the table a rounded thing with a sunken heading row, read at 14px; it scrolls inside itself, never squeezes, and its job column
+stays put.
+
+**Its front door** is the sign-in door (§6.1), and one quiet sentence under its head saying what signing in gives you (`.sp-door-lead`; owner, 10 Dec
+2026). No other page's door has it. **With nobody chosen** (Other Staff) it is the door's sheet: the 👋 tile, the question, then the name field that
+answers it, a form's width on a computer.
 
 ## Settings
 
@@ -46,6 +66,13 @@ that explains it is a note tile.
 **Admin's many-days panel opens folded, on every screen** (owner, 20 Dec 2026): one 48px row, its title a button with a ▾, one press
 either way, and **a day ticked in the week opens it**, because the tick is its first step. It is folded in the MARKUP, so a phone's
 week does not jump when the script folds it.
+
+**The year's leave** (Record Annual Leave) is the leave panel's card: four EQUAL figures in the panel's order — Taken · Booked ·
+Remaining · Allowance — Remaining in leave's ink, at 24px, each word on one line, hairline dividers short of the edges, 63px tall.
+No headline figure and no bar (§12).
+
+**Leaving a week with changes not saved** asks the question every page asks (§0.2), never a bar: "Keep editing" first and focused, "Discard changes"
+red. While a save is on its way it says "Still saving" and moves on by itself.
 
 ## Links Selector
 
@@ -92,7 +119,7 @@ Admin's recipe whole (§6.2); its own rules are in `newlink.css`. **Approved by 
 | The 26 weeks | Team Week View's **7px chips**; a rest day outlined, no fill; a cover week Spare's purple. **Two halves side by side** where the card holds both, one column on a phone, where the days of the week follow the reader down. Its key is a row across the card from 1024px |
 | The pack | **one card of rows**, the icon in the 32px tile, the format and length the quiet line, › |
 | The shortlist, now decided | **one folded card**: the three compared A to Z in the same shape, then the other two's weeks and files. A record is kept whole, and out of the way |
-| A pack file opened (the PDF viewer) | a **sheet from the foot**, as the Daily Huddle (§6.1): the name at 18px, its details the quiet line, the ✕ and the zoom quiet 36px circles (the ✕ above the +), the pages on the sunken ground with a hairline |
+| A pack file opened (the PDF viewer) | a **sheet from the foot**, as the Daily Huddle (Calendar, above): the name at 18px, its details the quiet line, the ✕ and the zoom quiet 36px circles (the ✕ above the +), the pages on the sunken ground with a hairline |
 | Signed out, or not for you | the door's head with **this page's tile and name** (🔁, New CEA Link) |
 
 Held by `e2e/satin-pages.spec.js` → "New CEA Link": every stop has a ring, axe finds nothing in its states, and the stuck strip spans
