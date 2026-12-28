@@ -255,5 +255,9 @@ export const STATES = {
     'hard-accounts': async p => { await p.addInitScript(n => { const w = /** @type {any} */ (window); w.__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [{ id: n, memberName: n, workEmail: 'wilhelmina.featherstonehaugh-marchbanks@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] } }; }, ADMIN);
         await seedSession(p, ADMIN); await on(p); await p.goto('/operations.html'); await tap(p, '#accountStatusChevron'); await tap(p, `[data-member="${ADMIN}"] .acct-row-head`);   // one person with an email, open…
         await tap(p, '.acct-row-head'); await tap(p, '.acct-row .email-set-btn'); },   // …and one without, being given one
+    // …and the same person's row by itself. No email form is open anywhere, which a rule on that form's quieter buttons had been leaning on:
+    // the one navy act was white on white, and every tested state had a form open (laptop and desktop audit, 28 Dec 2026).
+    'ops-account-open': async p => { await p.addInitScript(n => { const w = /** @type {any} */ (window); w.__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [{ id: n, memberName: n, workEmail: 'q.example@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] } }; }, ADMIN);
+        await seedSession(p, ADMIN); await on(p); await p.goto('/operations.html'); await tap(p, '#accountStatusChevron'); await tap(p, `[data-member="${ADMIN}"] .acct-row-head`); },
     'ops-code-question': async p => { await STATES['hard-accounts'](p); await tap(p, `[data-member="${ADMIN}"] .btn-acct-code`); },
 };

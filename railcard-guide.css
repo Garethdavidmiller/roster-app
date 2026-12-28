@@ -303,13 +303,13 @@ div.check {
 
 /* Links, the footer's `.guide-back-link` among them: guide-shell.css. */
 
-/* ── A reading measure from 1024px ───────────────────────────────────────────────────────────────
+/* ── A reading measure from 600px ───────────────────────────────────────────────────────────────
    The column held this page's 12–13px notes at 120–140 characters a line. The app's own rule
-   for prose on a desktop (css-tokens.md → "Reading measure") is a ~64–72ch cap from 1024px, and the
+   for prose on a desktop (css-tokens.md → "Reading measure") is a ~64–72ch cap at every width, and the
    guides keep it too: a paragraph or a note stops at 64ch. Boxed callouts and the card rows keep the
    column — a box is bounded and short, a row is data. The footer's words take the measure from its
    padding, so its rule still spans the column (the Rangers guide's rule). Screen only: print is as was. */
-@media screen and (min-width: 1024px) {
+@media screen and (min-width: 600px) {
     main p, .qc-note, .check-item > div, .gotcha-text { max-width: 64ch; }
     .foot { padding-right: max(0px, calc(100% - 64ch)); }
 }

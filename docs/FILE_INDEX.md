@@ -1283,11 +1283,11 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-swipe-hint.js` — `initSwipeHint` · `dismissSwipeHint`
 - `calendar-swipe.js` — `isSwipeCooldown` · `isSwipeGestureActive` · `abandonPendingGesture` · `initSwipeHandler`
 - `calendar-team-chrome.js` — `applyTeamViewChrome`
-- `calendar-team-onwith.js` — `dayOf` · `cardDate` · `isPastDay` · `ONWITH_WEEKS_AHEAD` · `lastOfferedDay` · `onWithOffered` · `colleaguesOf` · `rolesInOrder` · `noOverlapWords` · `buildOnWithCard`
+- `calendar-team-onwith.js` — `dayOf` · `cardDate` · `isPastDay` · `ONWITH_WEEKS_AHEAD` · `lastOfferedDay` · `onWithOffered` · `colleaguesOf` · `rolesInOrder` · `noOverlapWords` · `secondColumnFrom` · `buildOnWithCard`
 - `calendar-team-view.js` — `initTeamView`
 - `calendar-team-week.js` — `getSunday` · `weekStartForMonth` · `weekAfterDateChange` · `getTeamWeekDates` · `teamWeekLabelPieces` · `formatTeamWeekLabel`
 - `calendar-tips.js` — `CARD_TIPS`
-- `card-collapse.js` — `scrollMotion` · `goToAnswer` · `initCardCollapse` · `markFoldedRows` · `goToCard` · `openCard` · `placeOnPage` · `bringsPlace` · `hasPlace` · `openPlaceHere` · `landOnPlace` · `openCardNamedByHash`
+- `card-collapse.js` — `scrollMotion` · `redrawInPlace` · `goToAnswer` · `initCardCollapse` · `markFoldedRows` · `goToCard` · `openCard` · `placeOnPage` · `bringsPlace` · `hasPlace` · `openPlaceHere` · `landOnPlace` · `openCardNamedByHash`
 - `christmas-leave.js` — `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `isChristmasWorkRecord` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `dayShown` · `resolveDayShift` · `dayKindOn` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasDueLine` · `boxingDayWorkedLine` · `christmasLeaveLine`
 - `claim-retry.js` — `isClaimRetryable` · `isAccessFailure` · `runWithClaimRetry` · `* from ./write-gate.js` · `* from ./own-writes.js` · `NO_SERVER_CODES` · `saveFailureMessage` · `failureAdvice` · `writeFailureLine` · `abandonOnSignOut` · `runWatchedClaimRetry` · `watchIdentityLoss`
 - `client-errors.js` — `ERROR_CAPS` · `shouldReport` · `CLIENT_ERROR_RETENTION_MS` · `isResolvedErrorExpired` · `expiredResolvedIds` · `orderClientErrors` · `DIAGNOSTIC_PREFIX` · `isDiagnosticEntry` · `capUnresolvedErrors` · `groupClientErrors` · `groupSeenLine` · `isMidLoadUpdateError` · `errorContext` · `parseErrorContext` · `errorPageId` · `deviceLabel`

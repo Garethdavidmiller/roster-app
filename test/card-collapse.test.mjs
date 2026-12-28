@@ -37,7 +37,7 @@ class FakeResizeObserver {
     disconnect() { this.disconnected = true; }
 }
 
-const { openCardNamedByHash, markFoldedRows } = await import('../card-collapse.js');
+const { openCardNamedByHash, markFoldedRows, redrawInPlace } = await import('../card-collapse.js');
 
 /** A card, its body and its toggle, registered under the ids the deep link looks up. */
 function mountCard({ open = false } = {}) {
@@ -203,6 +203,27 @@ describe('markFoldedRows — folded sections marked, and the ends of each run', 
         assert.deepEqual(mark(root), ['--first-last', '', '--first-last']);
         assert.ok(writes > 0, 'premise: the writes are counted');
         assert.equal(late, 0, 'every card is measured before any is marked: a measurement after a mark lays the page out again');
+    });
+});
+
+describe('redrawInPlace — a redraw that keeps the reader\'s place', () => {
+    /** A box that writes down what is done to it, in order. */
+    const box = () => {
+        const did = /** @type {string[]} */ ([]);
+        const style = { set minHeight(/** @type {string} */ v) { did.push(v ? `hold ${v}` : 'let go'); } };
+        return { did, get offsetHeight() { did.push('measure'); return 240; }, style };
+    };
+    // THE ORDER IS THE FIX, and only Safari shows it: held but not measured before the old content goes, or let go before the new
+    // is measured, and the page jumps.
+    test('the held height is measured before the old content goes, and the new content before it is let go', () => {
+        const b = box();
+        redrawInPlace(/** @type {any} */ (b), () => { b.did.push('draw'); });
+        assert.deepEqual(b.did, ['measure', 'hold 240px', 'measure', 'draw', 'measure', 'let go']);
+    });
+    test('a redraw that throws still lets the height go, and still throws', () => {
+        const b = box();
+        assert.throws(() => redrawInPlace(/** @type {any} */ (b), () => { throw new Error('no'); }), /no/);
+        assert.equal(b.did.at(-1), 'let go');
     });
 });
 

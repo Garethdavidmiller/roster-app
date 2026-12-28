@@ -25,6 +25,7 @@ import { planAlDelete } from './admin-al-week-save.js';
 import { figuresTrust } from './admin-al-projection.js';
 import { TYPES } from './admin-shift-types.js';
 import { DELETE_ANYWAY } from './admin-confirm-bar.js';
+import { redrawInPlace } from './card-collapse.js';
 import { savedChangeCardHtml, unreadListHtml, emptyListHtml, nobodyChosenHtml, listCountText, monthLabel } from './admin-saved-changes-render.js';
 import { getAllOverrides, landWrite, isTruncated, coversAllStaff, OVERRIDES_QUERY_CAP, loadOverrides, withManualDuplicates,
          asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor,
@@ -157,14 +158,14 @@ function _rebuildMonthFilter(overridesMonthFilter, memberRows) {
  *  @param {HTMLElement|null} tableBody @param {any[]} rows @param {Set<string>} ticked */
 function _drawCards(tableBody, rows, ticked) {
     if (!tableBody) return 0;
-    tableBody.innerHTML = '';
-    rows.forEach(o => {
-        const card = document.createElement('div');
-        card.className = 'override-card';
-        // So a design can draw the change in its kind's colour.
-        card.dataset.type = o.type || '';
-        card.innerHTML = savedChangeCardHtml(o, formatDisplay);
-        tableBody.appendChild(card);
+    redrawInPlace(tableBody, () => {
+        tableBody.innerHTML = '';
+        rows.forEach(o => {
+            const card = Object.assign(document.createElement('div'), { className: 'override-card' });
+            card.dataset.type = o.type || '';   // so a design can draw the change in its kind's colour
+            card.innerHTML = savedChangeCardHtml(o, formatDisplay);
+            tableBody.appendChild(card);
+        });
     });
     if (!ticked.size) return 0;
     const back = /** @type {HTMLInputElement[]} */ ([...tableBody.querySelectorAll('.row-select')]).filter(box => ticked.has(box.dataset.id ?? ''));

@@ -187,6 +187,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
 
     // Disabled BEFORE the first await, or a double-tap during a slow sign-in runs twice. `grid` holds the week still
     // until the batch lands; `sending` keeps what it sends for a kept draft.
+    const byKeyboardHere = !!saveBtn && globalThis.document?.activeElement === saveBtn;   // read before it is disabled, which drops the focus
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = `Saving ${total} change${total !== 1 ? 's' : ''}…`; } setSaveInFlight(true, { grid: true, sending: sendingEntries(toSave, toDelete, removedRows, memberName) });
 
     try {
@@ -268,9 +269,20 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
     } finally {
         if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save changes'; }
         setSaveInFlight(false);
+        if (byKeyboardHere) _handFocusOn(saveBtn);
     }
 }
 
+/**
+ * THE SAVE DOES NOT TAKE THE KEYBOARD WITH IT: disabled while it ran, Save dropped the focus to the top of the page. It
+ * goes to the receipt, as the Unsaved bar's Save sends it, or back to Save itself where there is still something to save.
+ * @param {HTMLButtonElement|null} saveBtn
+ */
+function _handFocusOn(saveBtn) {
+    const now = globalThis.document?.activeElement;
+    if (now && now !== saveBtn && now !== globalThis.document?.body) return;   // already somewhere the reader chose
+    (saveBtn && !saveBtn.disabled ? saveBtn : document.getElementById('formFeedback'))?.focus({ preventScroll: true });
+}
 
 /**
  * The effective shift value for a member on a date: the pending save batch, then the overrides, then the base roster.

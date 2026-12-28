@@ -139,6 +139,23 @@ export function noOverlapWords(timesUnknown) {
 }
 
 /**
+ * Which role starts the second column on a wide screen: the split whose taller column is shortest, in the order they are read.
+ * SHARED OUT HERE, NEVER BY `column-count`: after a window widened, Safari kept the columns as tall as a phone's wrapped name had
+ * made them, and the card ended in 12px of nothing (28 Dec 2026). A phone stands the two columns one over the other.
+ * @param {number[]} lines how many lines each role takes, in order
+ * @returns {number} the index of the first role in the second column
+ */
+export function secondColumnFrom(lines) {
+    const sum = (/** @type {number[]} */ of) => of.reduce((n, x) => n + x, 0);
+    let best = lines.length, least = Infinity;
+    for (let cut = 1; cut < lines.length; cut++) {
+        const tall = Math.max(sum(lines.slice(0, cut)), sum(lines.slice(cut)));
+        if (tall <= least) { best = cut; least = tall; }
+    }
+    return best;
+}
+
+/**
  * The card for `onWith`, or nothing when there is none, or when its date is not offered.
  * @param {object} args
  * @param {{ name: string, iso: string }|null} args.onWith whose shift, on which date
@@ -191,12 +208,15 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
     // first.
     const row = (/** @type {{ name: string }} */ m, /** @type {string} */ cells, /** @type {number} */ lines) =>
         `<li class="tv-onwith-row"${lines > 1 ? ` data-lines="${lines}"` : ''}><span class="tv-onwith-name">${escapeHtml(m.name)}</span>${cells}</li>`;
+    /** @type {number[]} */ const lines = [];   // how many each role takes, its heading as one and a half
     const sections = rolesInOrder(shown.role).map(role => {
         const on = together.filter(t => t.key.role === role).map(({ key: m, spans }) => row(m, spans.map(sp =>
             shiftChip(cellDisplay, m, dates[sp.day + 1], sp.day === 0)
             + `<span class="tv-onwith-when"><span class="visually-hidden">together </span>${togetherWords(mine, sp)}</span>`).join(''), spans.length));
         const unknown = timesUnknown.filter(m => m.role === role).map(m => row(m, shiftChip(cellDisplay, m, date), 1));
         const id = `tvOnWithRole-${escapeHtml(role)}`;
+        lines.push(1.5 + (on.length ? 0 : 1) + (unknown.length && unknown.length + 1)
+            + together.reduce((n, t) => n + (t.key.role === role ? t.spans.length : 0), 0));
         // Only the colleagues CONFIRMED on with you: counting one whose times are not recorded would stand "CEA 2"
         // over "No confirmed overlap".
         const count = on.length ? ` data-count="${on.length}"` : '';
@@ -206,6 +226,7 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
                 : `<p class="tv-onwith-none">${noOverlapWords(unknown.length + mayOverlap.filter(m => m.role === role).length)}</p>`)
             + (unknown.length ? '<p class="tv-onwith-sub">Also working, times not recorded</p>'
                 + `<ul class="tv-onwith-list">${unknown.join('')}</ul>` : '') + '</div>';
-    }).join('');
-    return { html: shell(shiftChip(cellDisplay, shown, date), `<div class="tv-onwith-roles">${sections}</div>`), months, dates };
+    });
+    const cut = secondColumnFrom(lines), column = (/** @type {string[]} */ of) => `<div class="tv-onwith-col">${of.join('')}</div>`;
+    return { html: shell(shiftChip(cellDisplay, shown, date), `<div class="tv-onwith-roles">${column(sections.slice(0, cut))}${column(sections.slice(cut))}</div>`), months, dates };
 }

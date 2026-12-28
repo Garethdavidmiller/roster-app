@@ -623,7 +623,7 @@ body.lb-open #stickyTotal { display: none !important; }
     max-height: var(--modal-max-h);
 }
 /* The right margin keeps the title clear of the ✕. */
-.dp-title { margin: 2px 48px 12px 0; }
+.dp-title { margin: 2px 48px 16px 0; }   /* 16px under it: the next-month arrow stands right below the ✕, and their reaches met at 12 */
 /* Day grid mirrors the admin range picker (.rp-*) so both calendars read as one component: flat borderless
    cells, and today a small dot. */
 .dp-nav { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 4px; }

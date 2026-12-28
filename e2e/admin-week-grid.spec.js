@@ -19,6 +19,12 @@ import { inventedCea, serveInventedMember, openAdminOnDecember, unfoldBulkBar } 
  *  subject is a week of the grid and not a date. Midday UTC, so the local date is the same in any time zone. */
 const ORDINARY_WEEK = new Date('2026-11-10T12:00:00Z');
 
+/** The page has stopped moving. Ticking a day or picking its type can glide it, two frames on (`keepTickedDay`, `revealPicked`), so a test that
+ *  places the page itself waits for that first. @param {import('@playwright/test').Page} page */
+const stoodStill = page => page.evaluate(async () => {
+    for (let same = 0, y = -1; same < 10; y = scrollY) { await new Promise(done => requestAnimationFrame(done)); same = scrollY === y ? same + 1 : 0; }
+});
+
 // AN UNTOUCHED DAY ANSWERS THE MOUSE (owner, 16 Dec 2026: every control answers the pointer, as the Calendar's days do).
 // Satin draws a row's edge as an inset shadow, so the old border hover changed nothing anybody could see. A worked day, a
 // rest day and today each change under the pointer; today keeps its gold ring. A fine pointer only: a touch has no hover.
@@ -1095,6 +1101,7 @@ test('admin: picking Other on a low row on a phone brings its choices into view,
     await page.waitForSelector('.day-row', { timeout: 10000 });
     const row = page.locator('.week-panel .day-row:not([data-spare-only="1"])').filter({ has: page.locator('.pill-other:not([disabled])') }).last();
     await row.locator('.day-cb').check();
+    await stoodStill(page);
     // The row low on the screen, its pills in sight, as a thumb working down the week leaves it.
     await row.evaluate(r => window.scrollBy(0, r.getBoundingClientRect().top - (innerHeight - 240)));
     const atPress = await row.evaluate(r => {
@@ -1122,6 +1129,7 @@ for (const [width, height] of [[320, 568], [375, 667], [667, 375]]) {
         const row = page.locator('.week-panel .day-row').last();
         await row.locator('.day-cb').check();
         await row.locator('.pill-shift').click();
+        await stoodStill(page);
         const start = row.locator('.day-start'), msg = row.locator('.time-error-msg');
         // The box just above the bar, as working down the week leaves it.
         await start.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().bottom - (/** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect().top - 8)));
@@ -1141,9 +1149,9 @@ for (const [width, height] of [[320, 568], [375, 667], [667, 375]]) {
     });
 }
 
-// …AND WHEN THE BOX IS LEFT BEFORE THE BAR HAS BEEN MEASURED (v31.03; seen once in WebKit on a slow machine): the bar's height
-// reaches the scroll padding at a frame's layout. Here the bar rises and the box is left in ONE task, the wait run at once.
-test('admin: "That isn’t a time" clears the Unsaved bar even when the box is left before a frame has measured the bar', async ({ page }, info) => {
+// …AND WHEN THE BOX IS LEFT AS THE BAR RISES (v31.03; seen in WebKit on a slow machine): the bar's height reached the scroll padding
+// at a later layout, so it is measured as it rises (`syncStagedBar`). Here both happen in ONE task, the wait run at once.
+test('admin: "That isn’t a time" clears the Unsaved bar even when the box is left in the same moment as the bar rises', async ({ page }, info) => {
     test.skip(!isTouchProject(info), 'a phone');
     await page.setViewportSize({ width: 375, height: 667 });
     await seedSession(page);
@@ -1151,6 +1159,7 @@ test('admin: "That isn’t a time" clears the Unsaved bar even when the box is l
     const row = page.locator('.week-panel .day-row').last();
     await row.locator('.day-cb').check();
     await expect(page.locator('#stagedBar'), 'premise: nothing is staged yet, so the bar is down and unmeasured').toBeHidden();
+    await stoodStill(page);
     const opened = await row.evaluate(r => {
         const start = /** @type {HTMLInputElement} */ (r.querySelector('.day-start')), bar = /** @type {HTMLElement} */ (document.getElementById('stagedBar')), real = window.setTimeout;
         window.setTimeout = /** @type {any} */ ((/** @type {Function} */ fn, /** @type {number} */ ms, /** @type {any[]} */ ...a) => ms === 300 ? (fn(...a), 0) : real(/** @type {any} */ (fn), ms, ...a));
@@ -1160,9 +1169,9 @@ test('admin: "That isn’t a time" clears the Unsaved bar even when the box is l
             start.value = '25:00';
             start.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));     // …and the box is left, in the same task
         } finally { window.setTimeout = real; }
-        return { msgBottom: /** @type {HTMLElement} */ (r.querySelector('.time-error-msg')).getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top, measured: getComputedStyle(document.documentElement).getPropertyValue('--staged-bar-h').trim() };
+        return { msgBottom: /** @type {HTMLElement} */ (r.querySelector('.time-error-msg')).getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top, bar: `${bar.getBoundingClientRect().height}px`, measured: getComputedStyle(document.documentElement).getPropertyValue('--staged-bar-h').trim() };
     });
-    expect(opened.measured, 'premise: the bar is up but its height has not reached the page yet').toBe('0px');
+    expect(opened.measured, 'the page knows the bar’s height as it rises').toBe(opened.bar);
     expect(opened.msgBottom, 'premise: where it opens, the bar covers it').toBeGreaterThan(opened.barTop);
     await expect.poll(() => row.locator('.time-error-msg').evaluate(el => el.getBoundingClientRect().bottom <= /** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect().top)).toBe(true);
 });

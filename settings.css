@@ -269,8 +269,12 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     .card-collapsible-body > .card-body { padding: 0 0 6px; }
     /* A section's opening line at 13px, the size every card's opening line has in the app. */
     .card-explainer, .install-note {
-      color: var(--text-dark); font-size: var(--type-label); margin: 0 0 12px; max-width: none;
+      color: var(--text-dark); font-size: var(--type-label); margin: 0 0 12px;
     }
+    /* The reading measure, at every width (SATIN_DESIGN_LANGUAGE.md §8): beside another window a line ran to 113 characters. A boxed note takes it as padding. */
+    .card-explainer, .install-note, #notifDeniedMsg { max-width: 64ch; }
+    #contactBody .card-explainer { max-width: none; }
+    #contactBody .card-explainer, .pw-nudge:not([hidden]) { --note-end: max(12px, calc(100% - 64ch - 12px)); }
     .install-note { margin-bottom: 8px; }
     .card-explainer strong { color: var(--primary-blue); }
     :is(.field-eyebrow, .contact-label):not(.dialog-lb-content *) {   /* a dialog spaces its own; colour, size and weight: Admin's ONE FIELD LABEL rule */
@@ -281,7 +285,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     .btn-action.btn-primary { border: 0; }
     /* A warning: the orange tile with ⚠ (the password is the surname). */
     .pw-nudge:not([hidden]) {
-      margin: 0 0 10px; padding: 10px 12px; border: 0; border-radius: 14px;   /* a note's corner; 10px over the tile under it */
+      margin: 0 0 10px; padding: 10px var(--note-end) 10px 12px; border: 0; border-radius: 14px;   /* a note's corner; 10px over the tile under it */
       background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
       color: var(--text-dark); font-size: var(--type-small); line-height: 1.4;
     }
@@ -309,7 +313,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 
     /* The work email's explainer is a note, as notes are on Pay and Operations. */
     #contactBody .card-explainer {
-      margin: 0 0 14px; padding: 10px 12px; border-radius: 10px;
+      margin: 0 0 14px; padding: 10px var(--note-end) 10px 12px; border-radius: 10px;
       background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
       color: var(--text-dark); font-size: var(--type-small);
     }

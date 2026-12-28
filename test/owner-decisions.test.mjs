@@ -126,6 +126,7 @@ const REFUSED = [
     'A hero figure, or a bar, for Remaining leave', 'A tile behind a card\'s emoji', 'An outlined ring for the ? and the open/close', 'Gold for "ready to save"',
     'OKLCH colour mixing', 'A page tile in the masthead', 'A page\'s colour mixed into navy', 'Coloured initials in the name picker',
     'Full-width navy pills for Pay\'s Earlier and Later', 'Solid navy arrow circles',
+    'Admin\'s week as one joined card, or with fewer outlines inside a day',
 ];
 
 /** Every decision docs/DECISIONS.md records as the owner's, by how its title begins. For many the record is all that keeps it. */

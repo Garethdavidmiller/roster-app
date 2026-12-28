@@ -139,3 +139,110 @@ test('a page left open past midnight moves to the new day by itself', async ({ p
     await expect(page.locator('#todayPeriodBtn'), 'the next payslip is "this pay period" now').toBeVisible();
     expect(await page.locator('#periodSelect option', { hasText: '●' }).allTextContents()).toEqual([expect.stringContaining('15 January 2027')]);
 });
+
+// ── THE LAPTOP AND DESKTOP AUDIT (28 Dec 2026): each fault at the size a colleague met it, 1280 × 650 above all ──
+const LAPTOP = { width: 1280, height: 650 };
+/** @param {import('@playwright/test').Page} page @param {string} sel */
+const boxOf = (page, sel) => page.locator(sel).first().evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, mid: (r.left + r.right) / 2 }; });
+
+test('admin: a day ticked on a short laptop stays on the screen when the panel opens above it, and so does what its type asks for', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a desktop window');
+    await page.setViewportSize(LAPTOP);
+    // Every measurement comes late, as on a slow Safari: what is brought into view may not wait for one.
+    await page.addInitScript(() => { const Real = window.ResizeObserver; window.ResizeObserver = class extends Real { constructor(/** @type {ResizeObserverCallback} */ cb) { super((es, o) => { setTimeout(() => cb(es, o), 400); }); } }; });
+    await STATES['admin-week'](page);
+    const row = '.day-row[data-date="2026-12-10"]';
+    await page.locator(row).evaluate(el => el.scrollIntoView({ block: 'nearest' }));
+    expect((await boxOf(page, row)).bottom, 'premise: Thursday starts on the screen').toBeLessThanOrEqual(LAPTOP.height);
+    await page.locator(`${row} .day-cb`).click();
+    await expect(page.locator('#bulkBar'), 'premise: the tick opened the panel').not.toHaveClass(/sp-folded/);
+    await expect.poll(async () => { const b = await boxOf(page, row); return b.top >= 0 && b.bottom <= LAPTOP.height; }, 'the ticked day left the screen').toBe(true);
+    for (const type of ['shift', 'other']) {
+        await page.locator(`${row} .type-pill-btn[data-type="${type}"]`).click();
+        await expect.poll(async () => (await boxOf(page, row)).bottom - (await boxOf(page, '#stagedBar')).top, `${type}: what it asks for is under the Unsaved bar`).toBeLessThanOrEqual(0);
+    }
+});
+
+test('admin: Save pressed from the keyboard hands the keyboard to the receipt, never to the top of the page, with Undo a few Tabs on', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a desktop window');
+    await page.setViewportSize(LAPTOP);
+    await STATES['admin-week'](page);
+    const row = page.locator('.day-row[data-date="2026-12-10"]');
+    await row.locator('.day-cb').click();
+    await row.locator('.type-pill-btn[data-type="annual_leave"]').click();
+    await page.locator('#saveBtn').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#formFeedback')).toContainText('1 change saved');
+    await expect(page.locator('#formFeedback')).toBeFocused();
+    // …and its Undo is a few Tabs on: it was 27, through the whole of the menu (28 Dec 2026).
+    for (let tabs = 0; tabs < 8 && !await page.evaluate(() => !!document.activeElement?.matches('.toast-act')); tabs++) await page.keyboard.press('Tab');
+    await expect(page.locator('.toast-act')).toBeFocused();
+});
+
+test('admin: beside the menu, the notes that float at the window\'s foot stand in the middle of the page', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a desktop window');
+    for (const width of [1280, 1920]) {
+        await page.setViewportSize({ width, height: 650 });
+        await STATES['admin-week'](page);
+        const mid = (await boxOf(page, 'main.container')).mid;
+        for (const id of ['saveToast', 'slowSaveNotice']) {
+            const at = await page.evaluate(i => { let el = document.getElementById(i); if (!el) { el = document.createElement('div'); el.id = i; document.body.append(el); }
+                el.hidden = false; el.textContent = '1 change saved for Q. Example'; const r = el.getBoundingClientRect(); return (r.left + r.right) / 2; }, id);
+            expect(Math.abs(at - mid), `${width}px: #${id} is centred on the window, not the page`).toBeLessThanOrEqual(8);
+        }
+    }
+});
+
+test('operations: the column a job is done in is the wide one at every desktop width', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a desktop window');
+    await page.setViewportSize({ width: 1200, height: 650 });
+    await STATES['ops-account-open'](page);
+    for (const width of [1024, 1199, 1200, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 650 });
+        const publish = await boxOf(page, '#huddleUploadCard'), work = await boxOf(page, '#accountStatusCard');
+        expect(work.width / publish.width, `${width}px`).toBeGreaterThan(1.4);
+        expect(publish.width, `${width}px: and the upload cards keep the room they need`).toBeGreaterThanOrEqual(265);
+    }
+});
+
+test('sign-in: beside another window the card starts below the app\'s name bar, with nothing of it covered', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a desktop window');
+    for (const size of [{ width: 960, height: 560 }, { width: 1024, height: 520 }]) {
+        await page.setViewportSize(size);
+        await STATES['admin-signin'](page);
+        const covered = () => page.evaluate(() => { const head = document.querySelector('.app-header')?.getBoundingClientRect(), box = document.querySelector('#loginOverlay')?.getBoundingClientRect(); return head && box && head.height > 1 ? head.bottom - box.top : null; });
+        expect(await covered(), `${size.width}: premise — the name bar and the sign-in are both drawn`).not.toBeNull();
+        expect(await covered(), `${size.width}: the sign-in scrolls under the name bar`).toBeLessThanOrEqual(0);
+    }
+});
+
+test('the reading measure holds beside another window, where the page is one column, not only from 1024px', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a desktop window');
+    await page.setViewportSize({ width: 960, height: 720 });
+    for (const [state, words] of /** @type {[string, string[]][]} */ ([
+        ['pay', ['.disclaimer-text', '.roster-card-note']], ['settings-all-open', ['#contactBody .card-explainer', '#passwordBody .card-explainer']],
+        ['newlink', ['.nl-lead', '.nl-gist']], ['guide-railcard', ['main p']], ['guide-rangers', ['main p']],
+    ])) {
+        await STATES[state](page);
+        // The most characters on any one line, counted from where each line really broke.
+        const long = await page.evaluate(sels => sels.flatMap(sel => [...document.querySelectorAll(sel)]).filter(el => el.getClientRects().length).map(el => {
+            const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange(), lines = new Map();
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) for (let i = 0; i < (n.nodeValue ?? '').length; i++) { range.setStart(n, i); range.setEnd(n, i + 1); const r = range.getBoundingClientRect(); if (r.width) lines.set(Math.round(r.bottom / 6), (lines.get(Math.round(r.bottom / 6)) ?? 0) + 1); }
+            return { chars: Math.max(0, ...lines.values()), words: (el.textContent ?? '').trim().slice(0, 40) };
+        }), words);
+        expect(long.length, `${state}: premise — the words are on the page`).toBeGreaterThan(0);
+        expect(long.filter(l => l.chars > 100), state).toEqual([]);
+    }
+});
+
+test('a computer: the menu keeps its scroll to itself, the line picker is level with the views, and a message pop-up is a message\'s width', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a desktop window');
+    await page.setViewportSize(LAPTOP);
+    await STATES['selector-month'](page);
+    expect(await page.locator('.nav-panel-body').evaluate(el => getComputedStyle(el).overscrollBehaviorY), 'wheeled past its end, the menu moves the page').toBe('contain');
+    expect(Math.abs((await boxOf(page, '.sp-choice')).top - (await boxOf(page, '.sp-selbar--inpage')).top), 'the line picker and the views beside it are not level').toBeLessThanOrEqual(1);
+    await STATES['calendar-month'](page);
+    await page.evaluate(() => { location.hash = '#huddle'; });
+    await expect(page.locator('#huddleViewer.open')).toBeVisible();
+    expect((await boxOf(page, '#huddleViewerBody')).width, 'an empty Huddle opened in a document\'s width').toBeLessThanOrEqual(420);
+});

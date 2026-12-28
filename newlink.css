@@ -267,8 +267,9 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 /* ── Desktop ──────────────────────────────────────────────────────────────────────────────────── */
 /* Every card the full band, and the band FILLED (css-tokens.md → "make the content fill it"): the two lists of sentences
    take two columns at the reading measure. */
+@media screen { .nl-lead, .nl-gist, .nl-note, #nlHowList .nl-list { max-width: 72ch; } }   /* the reading measure, at every width */
 @media (min-width: 1024px) {
-    .nl-lead, .nl-callout, .nl-gist, .nl-note, #nlHowList .nl-list { max-width: 72ch; }
+    .nl-callout { max-width: 72ch; }
     .nl-gists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
     .nl-gists li:nth-child(2) { border-top: none; padding-top: 0; }
     /* The film, then beside it when the link starts, its counts and what the words mean. */

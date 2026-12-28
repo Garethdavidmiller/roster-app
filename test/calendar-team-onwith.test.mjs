@@ -10,8 +10,9 @@
  */
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { teamMembers, TEAM_GRADES } from '../roster-data.js';
-import { buildOnWithCard, colleaguesOf, dayOf, cardDate, isPastDay, rolesInOrder, onWithOffered, lastOfferedDay, ONWITH_WEEKS_AHEAD, noOverlapWords } from '../calendar-team-onwith.js';
+import { buildOnWithCard, colleaguesOf, dayOf, cardDate, isPastDay, rolesInOrder, onWithOffered, lastOfferedDay, ONWITH_WEEKS_AHEAD, noOverlapWords, secondColumnFrom } from '../calendar-team-onwith.js';
 import { noteKnowledge, forget } from '../calendar-data-state.js';
 import { formatISO } from '../date-format.js';
 import { resolveEffectiveShift } from '../override-utils.js';
@@ -248,6 +249,43 @@ describe('the card', () => {
         day(me, ISO, 'RD');
         assert.match(card(), /has no shift with times that day/);
         assert.equal(cardDate(dayOf(ISO)), 'Friday 27 November');
+    });
+});
+
+// Safari kept `column-count`'s columns as tall as a phone's wrapped name had made them, once the window widened: 12px of nothing under the
+// last name (28 Dec 2026). e2e/satin-states.spec.js sees it only when Safari's timing lets it, so the way back in is closed here.
+describe('two columns on a wide screen, shared out by the card and never by the browser', () => {
+    test('the split leaves the taller column as short as it can be, in the order the roles are read', () => {
+        assert.equal(secondColumnFrom([12.5, 4.5, 7.5]), 1, 'a CEA’s own long list stands alone');
+        assert.equal(secondColumnFrom([4.5, 12.5, 7.5]), 2, 'a CES’s short one shares its column with the CEAs');
+        assert.equal(secondColumnFrom([7.5, 12.5, 4.5]), 1);
+        assert.equal(secondColumnFrom([3, 3, 3]), 2, 'even: the first column fills first, as a browser’s does');
+        assert.equal(secondColumnFrom([5]), 1, 'one role is the first column');
+    });
+
+    test('the card counts every line it draws: two stretches, and people whose times are not recorded', () => {
+        const cols = (/** @type {string} */ html) => html.split('<div class="tv-onwith-col">').slice(1).map(c => sections(c).map(s => s.role));
+        const staff = (/** @type {string} */ role) => teamMembers.filter(m => !m.hidden && m.role === role && m.name !== me.name);
+        const reset = () => { forget(); noteKnowledge(['2026-10'], 'authoritative'); shifts = new Map(); changes = new Map(); day(me, ISO, '14:00-22:30'); };
+        const [own, second, third] = rolesInOrder(me.role);
+        reset();
+        for (const m of staff(own).slice(0, 5)) day(m, ISO, '14:00-22:30');
+        assert.deepEqual(cols(card()), [[own], [second, third]], 'five on with you, nobody else');
+        for (const m of staff(third).slice(0, 9)) day(m, ISO, 'RDW');
+        assert.deepEqual(cols(card()), [[own, second], [third]], 'nine whose times are not recorded are nine lines');
+        reset();
+        day(me, ISO, '05:00-14:00');
+        for (const m of staff(own).slice(0, 4)) day(m, ISO, '13:00-21:00');
+        for (const m of staff(third).slice(0, 5)) day(m, ISO, '06:00-15:00');
+        assert.deepEqual(cols(card()), [[own, second], [third]], 'premise: four lines beside five');
+        for (const m of staff(own).slice(0, 4)) day(m, formatISO(dayOf(ISO, -1)), '22:00-06:00');
+        assert.deepEqual(cols(card()), [[own], [second, third]], 'the night before as well: four people, eight lines');
+    });
+
+    test('and no style sheet hands the job back', () => {
+        const css = readFileSync(new URL('../index-team.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        assert.match(css, /\.tv-onwith-roles \{ display: grid;/, 'premise: the rule was read');
+        assert.doesNotMatch(css, /column-count|(?<![\w-])columns\s*:/);
     });
 });
 

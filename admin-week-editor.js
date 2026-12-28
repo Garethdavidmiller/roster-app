@@ -34,7 +34,7 @@ import { _syncOtherRdwWarn, _syncOtherSpareMode, _activateRow, _syncOverwriteBad
 import { initBulkBar, updateBulkSelCount, resetBulkPills } from './admin-bulk-bar.js';
 import { initTimeInputs } from './admin-time-inputs.js';
 import { previewChanges, gridPreviewHtml, stagedCountWords, nowShows } from './admin-day-change.js';
-import { scrollMotion } from './card-collapse.js';
+import { scrollMotion, redrawInPlace } from './card-collapse.js';
 import { STILL_SAVING_LINE } from './slow-save.js';
 import { noteOpened } from './overlay-tap.js';
 
@@ -86,18 +86,19 @@ export function _hasStagedEdits() {
 }
 
 /**
- * Bring a row's Other choices into view once its Other pill is picked: they open BELOW the time boxes, so on a phone
- * they can open under the Unsaved bar with nothing to say they are there. `nearest` moves the page no further than it
- * must, and the root's scroll padding (admin.css → `#stagedBar`) clears the bar. Two frames late, because the pick
- * may raise the bar, whose height (`--staged-bar-h`) is only measured at the next frame's layout. Instant under
- * reduced motion. Only on the pill's own click: bulk apply and a restored draft never move the page.
+ * Bring what a type asks for into view once its pill is picked: the time boxes, or Other's choices, open BELOW the
+ * pills, so low on the screen they open under the Unsaved bar with nothing to say they are there. `nearest` moves the
+ * page no further than it must, and the root's scroll padding (admin.css → `#stagedBar`) clears the bar. Two frames
+ * late: the pick may raise the bar and open the row, and both are laid out by then.
+ * Instant under reduced motion. Only on the pill's own click: bulk apply and a restored draft never move the page.
  * @param {HTMLElement} row
  */
-function revealOtherChoices(row) {
-    const opts = /** @type {HTMLElement|null} */ (row.querySelector('.other-opts'));
-    if (!opts || opts.hidden || typeof requestAnimationFrame !== 'function') return;
+function revealPicked(row) {
+    if (typeof requestAnimationFrame !== 'function') return;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (!opts.hidden && opts.isConnected) opts.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
+        const opts = /** @type {HTMLElement|null} */ (row.querySelector('.other-opts'));
+        const part = opts && !opts.hidden ? opts : row;
+        if (part.isConnected) part.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });
     }));
 }
 
@@ -321,7 +322,7 @@ function wireRow(row, { existing, baseShift }) {
     pills.forEach(pill => pill.addEventListener('click', () => {
         const type = pill.dataset.type ?? '', turnsOn = !pill.classList.contains('active');
         edited(() => pick(pill, type));
-        if (type === 'other' && turnsOn) revealOtherChoices(row);
+        if (turnsOn) revealPicked(row);
     }));
 
     checkbox?.addEventListener('change', () => {
@@ -438,13 +439,15 @@ export function renderWeekGrid() {
         : _noWeekHtml(memberName, dateStr);
     _weekDrawn = !instead;
     if (weekGrid) {
-        weekGrid.innerHTML = instead;
-        if (_weekDrawn) {
+        redrawInPlace(weekGrid, () => {
+            weekGrid.innerHTML = instead;
+            if (!_weekDrawn) return;
             const panel = document.createElement('div');
             panel.className = 'week-panel';
             buildWeekGridInto(panel, dateStr);
             weekGrid.appendChild(panel);
-        } else document.getElementById('retryWeekLink')?.addEventListener('click',
+        });
+        if (instead) document.getElementById('retryWeekLink')?.addEventListener('click',
             () => { loadOverrides({ everyone: false, member: memberName }); });   // this member: a capped re-read never covers them
     }
     // THE MANY-DAYS PANEL KEEPS ITS PLACE WHILE THE WEEK LOADS: shown only on arrival, it would push the week down by
@@ -530,14 +533,19 @@ function syncStagedBar(total, words) {
     if (!stagedBar) return;
     // THE BAR GOING DOES NOT TAKE THE KEYBOARD WITH IT: focus goes to the receipt, else the week's date button.
     const leaving = total === 0 && !stagedBar.hidden && !!stagedBar.contains?.(globalThis.document?.activeElement ?? null);
+    const rises = stagedBar.hidden && total > 0;
     // A new change takes the foot: the last one's Undo goes, rather than ride up over the bar and the days (admin-undo.js).
-    if (stagedBar.hidden && total) document.querySelector?.('#saveToast.has-act')?.classList.remove('visible');
+    if (rises) document.querySelector?.('#saveToast.has-act')?.classList.remove('visible');
     stagedBar.hidden = total === 0;
     if (leaving) {
         const receipt = document.getElementById('formFeedback');
         (receipt?.textContent?.trim() ? receipt : document.getElementById('weekNavLabel'))?.focus({ preventScroll: true });
     }
     if (stagedCount) stagedCount.textContent = words;
+    // MEASURED AS IT RISES, not when the observer (admin-app.js) gets to it: a slow Safari had the bar at 0px when the picked day
+    // was brought into view, and left its time boxes 36px under it (28 Dec 2026).
+    const height = rises ? stagedBar.getBoundingClientRect?.().height : 0;
+    if (height) document.documentElement.style.setProperty('--staged-bar-h', `${height}px`);
 }
 
 /** The change preview: what you are about to do, and what each day becomes (admin-day-change.js). A live region asked

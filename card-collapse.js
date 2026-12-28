@@ -15,6 +15,22 @@
 export const scrollMotion = () => (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 /**
+ * Redraw a box without moving the page under the reader. A box emptied and filled in one go still leaves Safari a page
+ * shorter by its height for a moment, and a reader near the foot was thrown up the screen: 450px by a save, 2,600px by a
+ * delete in Saved Changes (28 Dec 2026). So the box holds its height from before the old content goes until the new is in,
+ * and the page is measured at BOTH ends of that: without either one, one of our lists still jumps.
+ * @param {HTMLElement} box @param {() => void} draw
+ */
+export function redrawInPlace(box, draw) {
+    box.style.minHeight = `${box.offsetHeight}px`;
+    void box.offsetHeight;
+    try { draw(); } finally {
+        void box.offsetHeight;
+        box.style.minHeight = '';
+    }
+}
+
+/**
  * Take the reader to an answer that landed off their screen: the eye, the keyboard and a screen reader. BOTH moves,
  * because Safari's `focus()` does not scroll to a box that is only focusable from code.
  * @param {HTMLElement} el
