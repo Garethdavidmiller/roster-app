@@ -1407,6 +1407,7 @@ stylesheet could undo quietly are held by `test/owner-decisions.test.mjs`.
 | Coloured initials in the name picker | a colour from the letters of a name means nothing, and the initials repeat the name beside them |
 | Full-width navy pills for Pay's Earlier and Later | "very dated": they are the arrow circles |
 | Solid navy arrow circles | as loud as Save, on every page that has a date (1.1; §4.2) |
+| Admin's week as one joined card, or with fewer outlines inside a day | "Leave Admin as it is for now" (28 Dec 2026), after three prototypes: each day's own box says which day is being changed, the outlines make the type pills look like buttons, and their colours find a type without reading |
 
 ---
 
