@@ -105,7 +105,7 @@ test('a deleted leave booking comes back in one press, and a later save takes th
 async function undoSpot(page, words) {
     await expect(page.locator('#saveToast.visible')).toContainText(words);
     await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(1);
-    await page.waitForTimeout(400);   // the message has slid into place
+    await edges(page, '#saveToast');   // the message has slid into place
     const box = await undo(page).boundingBox();
     return { right: Math.round((box?.x ?? 0) + (box?.width ?? 0)), bottom: Math.round((box?.y ?? 0) + (box?.height ?? 0)), height: Math.round(box?.height ?? 0) };
 }
