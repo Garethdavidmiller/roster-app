@@ -11,6 +11,10 @@
 import { CONFIG } from './roster-data.js';
 import { LIMIT_WORDS } from './admin-shift-rules.js';
 
+/** Beside the save and beside the delete, the same words (owner, 28 Dec 2026). "Before you do anything else": it undoes the last
+ *  change only, and its bar goes at the next press (admin-undo.js, admin-feedback.js). */
+const UNDO = { icon: '↩️', html: 'Saved or deleted by mistake? Select <strong>Undo</strong> in the navy bar at the foot of the page, before you do anything else.' };
+
 /** Keyed by the `data-card` attribute on each `.btn-card-tips` button. */
 export const CARD_TIPS = {
     'change-shift': {
@@ -22,6 +26,7 @@ export const CARD_TIPS = {
                 // THE WORDS DESCRIBE WHAT THE SCREEN DRAWS (owner decision): a reader compares them with the row.
                 { icon: '2️⃣', html: 'Tick a day, then choose its type (a day with a saved change shows its types already). The row takes the colour of what it will become (teal for leave), to show it is ready to save.' },
                 { icon: '3️⃣', html: 'Select <strong>Save changes</strong> when you have finished.' },
+                UNDO,
                 { icon: '🔁', html: '<strong>Base roster</strong> — the usual pattern for that day, before any change. A changed day keeps showing it on the right, so you can compare the two.' },
                 { icon: '☑️', html: 'A ticked day with no type yet is shaded lightly, and saves nothing until it has one.' },
                 // Three of the six pills are off on a Sunday, and Other offers Spare alone there; 25 and 26 December
@@ -134,6 +139,7 @@ export const CARD_TIPS = {
                 // (withManualDuplicates takes only older hand-entered copies), so "back to the roster" means that
                 // entry where there is one.
                 { icon: '🗑️', html: 'Select <strong>✕</strong> (Delete), then again to confirm. That day then goes back to its <strong>Weekly roster</strong> entry if it has one, otherwise to the usual pattern.' },
+                UNDO,
             ]},
             { heading: 'Where a change came from', adminOnly: true, items: [
                 { icon: '📋', html: '<strong>Weekly roster</strong> — from a roster PDF the admin uploaded. A later upload of the same week replaces it, because the PDF is the source for those days: in the admin’s review they arrive already ticked.' },

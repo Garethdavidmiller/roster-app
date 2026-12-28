@@ -400,9 +400,8 @@ the choice, so one screen never shows two colours for one idea.
 - **Navy is for a button that DOES something** (Save, View-as-an-action, Answer). No chosen fill is
   SOLID navy, exceptions included — otherwise a selected tab and an action button look alike. A `MEANING`
   entry may take a pale navy tint (≤25%): Satin's picked row (owner, 7 Dec 2026).
-- **A choice with a MEANING keeps its meaning's colour** — admin's shift-type pills and Other flavours,
-  leave's swapped-day answer, Operations' enter (green) and skip (grey). Each is
-  named, with its reason, in `page-identity-parity.test.mjs` → `MEANING`.
+- **A choice with a MEANING keeps its meaning's colour** — Admin's shift-type pills, Other flavours and
+  **Use a leave day**, and Operations' own type pills and flavours. Each is named, with its reason, in `page-identity-parity.test.mjs` → `MEANING`.
 - **A tick box, a radio and the option row built round one keep their own recipe** — the box's mark
   carries the state (`.bp-mode-opt`/`.hpp-mode-opt`).
 - **Small text inside a chosen fill is re-measured on the new colour** — a tint of white that passes on
@@ -434,8 +433,9 @@ unseen. The walk skips a
 - **Operations' hand-entry type pills wear ADMIN'S type colours**, type by type (idle: the type's text
   colour on its outline; chosen: its fill under white), so a chosen AL matches Change a Shift.
   `page-identity-parity.test.mjs` test 5 compares the two restated mappings.
-- **The swapped-day answer is leave's colour everywhere** (`--al-deep`, Admin's `.al-swap-btn`) — one
-  question about annual leave, one colour on both pages.
+- **An answer wears leave's colour only where it is about leave**: Admin's **Use a leave day** (`.al-swap-btn`,
+  `--al`). The roster review's "Was it a swapped working day?" is asked only of an absence, so it is white
+  with navy, as every other answer there (owner, 28 Dec 2026).
 
 `e2e/chosen-colour.spec.js` reads each painted colour against the token resolved on the same page,
 because a static check cannot see a rule that LOSES — a later rule, a more specific one or a hover.
