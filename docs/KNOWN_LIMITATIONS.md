@@ -651,4 +651,4 @@ Firebase Functions" fails").
 ### The repository is large
 
 `.git` holds about 1 GB (Dec 2026), from committed copies of the Links 26 pack's zip and of `docs/links-24`, so a full clone
-is slow. Rewriting history was ruled out; the zip is now built on demand and never committed (its sheets and decks still are).
+is slow. Rewriting history was ruled out, and both folders have gone from the working copy since (`archive/README.md`).

@@ -130,6 +130,13 @@ describe('twoTap — the first tap arms, and only a considered second one confir
         assert.equal(d.listening(), 0);
     });
 
+    it('armed by the keyboard, Tab away puts it back: no press has to come first', () => {
+        const b = button(), d = b.ownerDocument;
+        twoTap(b, 'Delete?', '✕');
+        d.fire('focusin', { target: {} });
+        assert.equal(b.textContent, '✕');
+    });
+
     it('a press that turned into a scroll leaves focus able to end the question again', () => {
         const b = button(), d = b.ownerDocument;
         twoTap(b, 'Delete?', '✕');

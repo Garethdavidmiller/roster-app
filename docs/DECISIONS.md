@@ -352,15 +352,15 @@ Its last text is `git show 28b217d0:docs/ROADMAP_HISTORY.md`. The decisions with
 
 ## The new CEA link: what the December 2026 plan settled (owner, Aug–Nov 2026)
 
-What is open is `ROADMAP.md` → The new CEA link; the rules are `docs/links-26/RULES.md`; link design now happens in the
-`Linksdesigner` repository. "Dec 26" means the December 2026 TIMETABLE CHANGE, not 26 December.
+What is open is `ROADMAP.md` → The new CEA link; link design, and the link's rules, are in the `Linksdesigner`
+repository (`links/cea-26/`). "Dec 26" means the December 2026 TIMETABLE CHANGE, not 26 December.
 
 **Who leads (owner, 4 Nov 2026).** The RMT rep leads the roster change and makes the final call on which proposal goes
 forward; the developer built the tool and the pack. **What colleagues read is deliberately vague about this process: do not
 carry it into the page or the pack** (`newlink-config.js` header; `newlink-config.test.mjs`, `e2e/newlink.spec.js`).
 
 **CEA headcount is driven by posts, not trains**: the measured service is EVIDENCE beside the cover, never a target. **The
-staffed window** is `DEFAULT_WINDOW` (`docs/links-26/maths/link-designer-window.js`); **no duty runs past 23:25 on a Sunday**,
+staffed window** is the rules' opening hours; **no duty runs past 23:25 on a Sunday**,
 so the later Sunday movements are a neutral fact, never a finding. **The staffing requirement** comes from the December 2026
 staffing, not denser lines. **Not built: an automatic optimiser.**
 
@@ -457,7 +457,7 @@ page, and one app change in six had to edit it.
 - **Where it is now:** the public repository `Garethdavidmiller/Linksdesigner`; the page's code, tests, rules and reference
   are whole in its `record/roster-app/page/`. The last commit here that ran it is `45c27b4d3`.
 - **What stayed:** the three proposals, with the day names and shift kinds the two staff pages read them by, are
-  `newlink-proposals.js`. The maths `docs/links-26/tooling` runs on is `docs/links-26/maths`, and goes when that folder does.
+  `newlink-proposals.js`. The designs' own folders went on 28 Dec 2026 (`docs/archive/README.md`).
 - **The addresses:** `link-designer.html` is a redirect stub to the Calendar. The Operations reports keep its past visits
   under an "(archived)" name.
 - **What it had saved** (one design, four staffing setups) could go, the owner said on 24 Dec 2026, and its card, rules and

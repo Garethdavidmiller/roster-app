@@ -1291,7 +1291,10 @@ describe('booked leave on a new line: one person, one transaction', () => {
         booked();
         const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
         Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
-        try { assert.deepEqual([(await save()).why, fs.txRuns], ['offline', 0]); } finally {
+        try {
+            const sent = await save();
+            assert.deepEqual([sent.ok, sent.why, fs.txRuns], [false, 'offline', 0], 'never told as saved');
+        } finally {
             if (nav) Object.defineProperty(globalThis, 'navigator', nav);
         }
         fs.failTransactions({ error: Object.assign(new Error('gone'), { code: 'unavailable' }) });

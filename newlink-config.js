@@ -33,8 +33,7 @@ import { PROPOSALS, proposalDisplayName } from './newlink-proposals.js';
  * PROVISIONAL (owner decision). NOT the timetable's date: the new timetable comes first and the link follows (owner
  * decision).
  *
- * WHEN THE DAY IS AGREED: set it here, set `START_DAY_CONFIRMED` to true, and set the pack's copy
- * (docs/links-26/tooling/link.mjs → LINK_STARTS, held to `STARTS` by newlink-config.test.mjs). Both pages' words
+ * WHEN THE DAY IS AGREED: set it here and set `START_DAY_CONFIRMED` to true. Both pages' words
  * follow. ANOTHER MONTH also changes newlink.html's page head and staff-guide.html (a test names each), the Calendar's
  * preferred-week notice, and the film and the pack's PDFs, which no test can read. The browser tests that say
  * "17 January" are the page's words on the day set, so they change with it.
@@ -140,8 +139,8 @@ export function chosenProposal(chosen = CHOSEN) {
 }
 
 /**
- * Where the pack's PDFs are served: `newlink-pack/`, byte-for-byte copies of the originals under docs/links-26/
- * (newlink-config.test.mjs), on Firebase Hosting's SECOND address. Not this one: an installed app must find the
+ * Where the pack's PDFs are served: `newlink-pack/`, the files staff were handed at the vote (held to their
+ * fingerprints by newlink-data.test.mjs), on Firebase Hosting's SECOND address. Not this one: an installed app must find the
  * pack OUTSIDE its own scope, or "Open the PDF on its own" opens in the app's window with no way back on an iPhone
  * (pdf-viewer-core.js → `canOpenOutside`). So the CSP's connect-src names it, and firebase.json gives the folder
  * CORS.

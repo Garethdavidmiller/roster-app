@@ -7,10 +7,9 @@
  * **The new link goes into the roster from here** (NEW_LINK_START.md → "When the new link starts"), so a cell
  * changed by hand here is a wrong shift on somebody's calendar.
  *
- * **A COPY, CELL FOR CELL**, of each design's `.json` in `docs/links-26/30-days-off/` (Balanced V6's in
- * `balanced/`). `ref` is the design's code and its grid's fingerprint, as printed on its sheet;
- * newlink-proposals.test.mjs works it out again, so a slip of one cell fails. Links are designed in a repository of
- * their own, `Linksdesigner`.
+ * **EACH AS IT WAS VOTED ON, CELL FOR CELL.** `ref` is the design's code and its grid's fingerprint, as printed on
+ * its sheet (newlink-pack/30-days-off/); newlink-proposals.test.mjs works it out again, so a slip of one cell fails.
+ * Links are designed in a repository of their own, `Linksdesigner`.
  *
  * **The name kept, and the name shown.** The printed names end " — Dec 2026", but the link starts in January 2027
  * (owner decision), so the date would read as when it begins. The name is KEPT as printed, because the pack's files

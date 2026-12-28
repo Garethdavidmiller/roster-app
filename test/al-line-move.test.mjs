@@ -195,6 +195,14 @@ test('a January day added inside a holiday paid from last year is paid from last
     } throw new Error('premise: no line of that shape'); })();
     const two = run(pair.m, [leave(pair.first), leave(pair.next, { leaveYear: 2026 })]);
     assert.equal(two.add.find(a => a.date === pair.day)?.leaveYear, 2026);
+    // …nor the last: here the day added is next to the first of the two, and the other is days away.
+    const early = (() => { for (let was = 1; was <= WEEKS; was++) for (let now = 1; now <= WEEKS; now++) {
+        const m = mover(was, now, from), week = days('2027-01-18', 6), old = week.map(d => works(withoutMove(m, m.rosterChanges[0]), d));
+        const next = old.indexOf(true, 1);
+        if (old[0] && next > 2 && works(m, week[1])) return { m, first: week[0], day: week[1], next: week[next] };
+    } throw new Error('premise: no line of that shape'); })();
+    const first = run(early.m, [leave(early.first, { leaveYear: 2026 }), leave(early.next)]);
+    assert.equal(first.add.find(a => a.date === early.day)?.leaveYear, 2026);
 });
 
 test('a holiday that ends just before the move still names the rest day after the start day that now works, and never a day gone', () => {

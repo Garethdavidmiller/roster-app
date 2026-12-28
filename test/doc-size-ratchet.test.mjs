@@ -104,10 +104,6 @@ const CAPS = {
     'docs/KNOWN_LIMITATIONS.md':             52_000,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/LATENCY.md':                       4_000,   // 23 Dec 2026: November's sign-in figures, from the archive copy deleted that day. 22 Dec 2026: the tap and download findings, both still binding
     'docs/UPLOADS_REFERENCE.md':               22_000,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
-    'docs/links-26/30-days-off/README.md':     23_000,
-    'docs/links-26/README.md':                 30_000,
-    'docs/links-26/RULES.md':                  12_000,
-    'docs/links-bilingual/README.md':          9_500,   // 23 Dec 2026: takes its RULES.md (4,000 + 6,000)
     'docs/MAINTENANCE_CALENDAR.md':          17_300,   // 23 Dec 2026: RAISED 17,000 -> 17,300, four new dated jobs (Satin Part 3, Pages off, Link Designer's back end, the import's model). 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/OPERATIONS_REFERENCE.md':          28_000,   // 26 Dec 2026: 27,500 -> 28,000, giving a one-time code, beside the older reset until that goes.
                                                         // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
@@ -159,7 +155,7 @@ test('the scan finds the documents it is meant to — guard the guard', () => {
     assert.ok(docs.filter(f => f.startsWith('docs/')).length > 20, 'the docs/ scan found almost nothing');
     assert.ok(docs.filter(f => f.startsWith('.claude/rules/')).length > 10, 'the rules scan found almost nothing');
     assert.ok(docs.includes('docs/DECISIONS.md'), 'the scan missed DECISIONS.md');
-    assert.ok(docs.includes('docs/links-26/RULES.md'), 'the scan stopped reading docs/ sub-folders');
+    assert.ok(docs.includes('design/satin/SATIN_DESIGN_LANGUAGE.md'), 'the scan stopped reading sub-folders');
     assert.ok(!docs.some(f => f.startsWith(ARCHIVE)), 'the archive is settled history and carries no cap');
     assert.ok(readdirSync(new URL(ARCHIVE, REPO_ROOT_URL)).includes('README.md'), 'the archive exclusion names a folder that is gone');
     assert.equal(capFor(10_000), 11_000, 'the cap rule moved without this file\'s header');

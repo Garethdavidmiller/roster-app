@@ -5,8 +5,8 @@
  * chosen one ALONE lives here.
  *
  * ── RULES AN EDIT CAN BREAK ──
- * 1. **Every figure is the rotas' own**, worked out by the vote's tooling (docs/links-26/tooling/) and held to it
- *    by newlink-guide.test.mjs. Never typed from memory: a colleague plans a year around it.
+ * 1. **Every figure is the rotas' own**, worked out by the vote's tooling and held to the record it left
+ *    (test-fixtures/newlink-vote.json) by newlink-guide.test.mjs. Never typed from memory: a colleague plans a year around it.
  * 2. **A cost is never softened, and a gain never oversold.** Where a cover week can undo a gain, the same line
  *    says so (`note`).
  * 3. **It is about one design** (`GUIDE_FOR`), held to newlink-config.js → CHOSEN by the same test.
@@ -74,7 +74,7 @@ export function newShiftTimes(proposal, today) {
     return [...new Set(times)].filter(s => !today.includes(s)).sort();
 }
 
-/** Today's 18 shift times, as they stood at the vote (docs/links-26/tooling/frozen-inputs.json, held by the test). */
+/** Today's 18 shift times, as they stood at the vote (test-fixtures/newlink-vote.json, held by the test). */
 export const TODAY_TIMES = Object.freeze([
     '06:20-13:35', '06:20-13:45', '06:20-14:00', '06:20-14:20', '06:20-14:50', '07:15-15:45',
     '08:00-16:30', '08:30-16:30', '11:00-19:30', '12:00-20:00', '13:00-21:00', '13:30-21:00',

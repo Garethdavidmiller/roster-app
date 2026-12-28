@@ -36,10 +36,9 @@ the page once on it, and a leaver loses it when `hidden` is set. Closing the pag
 
 **Its PDFs are served by Firebase from `newlink-pack/`**, on the project's SECOND address, `myb-roster.firebaseapp.com`
 (`PACK_BASE`): outside the scope of an app installed from `myb-roster.web.app`, so "Open the PDF on its own" gives a phone
-its own viewer, with Done. The folder holds byte-for-byte copies of the eight originals under `docs/links-26/` (Firebase
-serves nothing under `docs/`), and `newlink-config.test.mjs` fails while any copy differs — so **a changed pack PDF is
-copied into `newlink-pack/` too** (`git add -f`: PDFs are git-ignored), then bumped and released. It also fails on any
-other tracked PDF outside `docs/`, because Firebase deploys PDFs.
+its own viewer, with Done. The folder holds the eight files staff were handed at the vote: `newlink-data.test.mjs` holds each to its
+fingerprint (`test-fixtures/newlink-vote.json`), so none can change by accident, and `newlink-config.test.mjs` fails on any
+other tracked PDF outside `docs/`, because Firebase deploys PDFs. How they were made is in git (`archive/README.md`).
 
 **The film leads the page** (`FILM`, `newlink-config.js`): `Balanced-V6-film.mp4` and its captions, in `newlink-pack/` and in the
 Linksdesigner repository's `links/cea-26/film/`, so a new cut goes to both. It says only "January 2027" for the start, and its voice
@@ -60,8 +59,8 @@ colleague onto each of the 26 lines: no day before the move changes, and every d
 
 **What is left is one release, once the owner has the start day and everyone's lines:**
 
-1. **The day.** Set `START_DAY` and `START_DAY_CONFIRMED` (`newlink-config.js`), `CEA2027_ROSTER_REFERENCE_DATE` (`roster-data.js`,
-   noon on that same Sunday) and `LINK_STARTS` (`docs/links-26/tooling/link.mjs`). `roster-data.test.mjs` pins that Sunday by hand
+1. **The day.** Set `START_DAY` and `START_DAY_CONFIRMED` (`newlink-config.js`) and `CEA2027_ROSTER_REFERENCE_DATE` (`roster-data.js`,
+   noon on that same Sunday). `roster-data.test.mjs` pins that Sunday by hand
    and names each place to change.
 2. **The moves.** For each colleague on the owner's list (by CONTRACT, not line: a normal CEA contract on the bilingual link
    moves too; the CEA on a fixed pattern holds one of the 26 lines but keeps the fixed hours, Monday to Friday for now

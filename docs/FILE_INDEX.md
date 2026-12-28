@@ -490,7 +490,7 @@ roster-app/
 ├── newlink-render.js ← its HTML
 ├── newlink-tips.js ← its `?` words
 ├── newlink-proposals.js ← the three shortlisted designs. **The new link enters the roster from here**
-├── newlink-pack/ ← the eight pack PDFs it opens: byte-for-byte copies of docs/links-26/'s, which Hosting does not serve; and the Balanced V6 film, its captions and its credit (`CREDITS.md`), kept in the Linksdesigner repository too
+├── newlink-pack/ ← the eight PDFs it opens, exactly as staff were handed them at the vote; and the Balanced V6 film, its captions and its credit (`CREDITS.md`), kept in the Linksdesigner repository too
 ├── links-selector.html ← the Links Selector: the new link from a chosen line, drawn as Calendar months
 ├── links-selector.css ← its sheet, on top of index.css
 ├── links-selector-app.js ← its coordinator; decides nothing
@@ -530,8 +530,6 @@ roster-app/
 ├── CLAUDE.md · docs/OPERATIONS_REFERENCE.md · docs/KNOWN_LIMITATIONS.md · docs/ROADMAP.md ← the four VERSION-STAMPED docs
 ├── README.md ← the FRONT DOOR: commands and test lanes
 ├── docs/ ← every other document; `ARCHITECTURE.md` is the index. Hosting leaves it out; the Pages mirror serves it
-│   ├── links-26/ ← the new CEA link from January 2027: README.md is the current state, `RULES.md` the rules, `tooling/` and `maths/` its workings. The page opens COPIES of its PDFs, in newlink-pack/
-│   ├── links-bilingual/ ← a shorter bilingual link: a discussion draft. Public on the Pages mirror, so it never names a colleague
 │   ├── archive/ ← never the authority: only files a live reader still needs, listed in its README
 │   ├── DECISIONS.md ← what is already DECIDED, and why; a reopened one MOVES back to ROADMAP.md
 │   ├── DECISION_MAP.md ← where each decision is made, who asks it, which test catches it. START HERE to change a rule
@@ -567,6 +565,7 @@ roster-app/
 │   ├── invented-members.mjs ← colleagues who exist only in tests; never a roster name
 │   ├── firebase-sdk/ ← a RECORDING fake of the Firebase SDK, for unit tests
 │   ├── firebase-in-node.mjs ← lets an app module that reaches the Firebase SDK load in Node
+│   ├── newlink-vote.json ← what the new link's vote was decided on: its figures, today's link as it stood and the PDFs' fingerprints. A record, never recomputed
 │   ├── notice-page.mjs ← a page for the notice tests
 │   ├── new-link-start.mjs ← newlink-config.js with an EXAMPLE start day, so moving the real one breaks no test
 │   ├── premium-situations.mjs ← EVERY SITUATION the Holiday Pay Premium card can be in

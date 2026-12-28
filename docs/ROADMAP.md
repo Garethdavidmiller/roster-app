@@ -90,8 +90,8 @@ entirely on Chiltern IT registering the application, which is this gate. Recorde
 
 **The link starts in January 2027, not with the timetable** (owner, 2 Nov 2026: the timetable changes on 13 December,
 the link follows, and today's link carries on until then; 8 Nov 2026: the day is not yet known). It is for everyone on the
-normal CEA contract; those on a CEA bilingual contract keep their own links (owner, 8 Nov 2026). It is 26 weeks with five cover weeks
-(`docs/links-26/RULES.md`), and the vote chose **Balanced V6**. The New CEA Link page (`newlink.html`) is the guide to it since
+normal CEA contract; those on a CEA bilingual contract keep their own links (owner, 8 Nov 2026). It is 26 weeks with five cover weeks,
+and the vote chose **Balanced V6**. The New CEA Link page (`newlink.html`) is the guide to it since
 22 Dec 2026, to everyone on the normal CEA contract and the managers. The **Links Selector** (`links-selector.html`) draws the
 new link as the Calendar's months from a chosen start line, for the same audience (`PAGE_POLICIES.selector`, `auth-policy.js`).
 
@@ -301,8 +301,7 @@ Three options are drawn. Each keeps 4 days and 35 hours every week, but works on
 What link design itself still has open is on the `Linksdesigner` repository's first page.
 
 ### Files and folders — the app in a folder of its own
-**Status:** Planned (owner, 23 Dec 2026) · **Owner:** Gareth · **Trigger:** Balanced V6 is on the roster, and GitHub Pages is off
-(steps 1 and 3) · **Review:** 31 March 2027
+**Status:** Planned (owner, 23 Dec 2026) · **Owner:** Gareth · **Trigger:** Balanced V6 is on the roster, and GitHub Pages is off · **Review:** 31 March 2027
 
 The names are right (a prefix like `paycalc-` does a folder's job, and `FILE_INDEX.md` routes); the top folder is not: over 400
 files, nearly all the app's, among the tools and settings. In order, each its own release:
@@ -311,9 +310,7 @@ files, nearly all the app's, among the tools and settings. In order, each its ow
    list names it, so a new private file could go public by mistake; then only what is inside is. No web address changes and
    the app's own imports stand; the paths in tests, scripts, workflows and `.claude/rules` globs move. After Pages, which
    publishes from the top folder.
-2. **`docs/links-26` to the Link Designer's repository** — 38 MB of the 97 (owner, 22 Dec 2026), with `docs/links-bilingual`,
-   whose tooling reads its `maths/`.
-3. **The Calendar's `index-*.css` files take the `calendar-` prefix** its code has. With step 1.
+2. **The Calendar's `index-*.css` files take the `calendar-` prefix** its code has. With step 1.
 
 **Not a folder per page:** well over a thousand imports would change, for nothing a member of staff would see.
 

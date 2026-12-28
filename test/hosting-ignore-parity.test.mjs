@@ -79,7 +79,7 @@ const ignoredBy = f => hostingIgnore.filter((/** @type {string} */ g) => matches
 // folder, a dot-directory among them, fails here on the commit that adds it. `docs` was once such a folder: its `.md` files
 // were kept off the site by the blanket rule, and the 25 `.json`, `.txt` and `.mjs` files beside them were not.
 test('nothing is published but what the app loads', () => {
-    for (const f of ['.claude/settings.json', '.github/workflows/deploy-hosting.yml', '.nojekyll', 'docs/links-26/tooling/link.mjs']) {
+    for (const f of ['.claude/settings.json', '.github/workflows/deploy-hosting.yml', '.nojekyll', 'docs/DECISIONS.md', 'experiments/livery/coverage-items.mjs']) {
         assert.ok(committed.includes(f), `premise: ${f} is committed`);
     }
     const published = committed.filter(f => !ignoredBy(f).length && !loaded.includes(f));
