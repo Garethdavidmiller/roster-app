@@ -1294,6 +1294,8 @@ kinds of day, then the marks (today and the corner's emoji), which on a phone ta
   the rail, and on half a screen).
 - **A scroll bar never moves the page**: Windows' takes 10px, so every page always keeps that room (`shared-base.css`). A page meant to fit fits
   1366 × 641 (a 1366 × 768 laptop) exactly: half a pixel over is a bar that scrolls nothing.
+- **Columns on a screen are a grid the page fills, never `column-count`**: Safari keeps the columns' old height when a window widens, and leaves a gap
+  under them. The page shares the groups out itself (Team View's "On with", `secondColumnFrom`). Paper may use it.
 - **A redraw never moves the page under the reader**: a list, a week or a report rebuilt after a save or a delete goes through `redrawInPlace`
   (`card-collapse.js`). Safari throws a reader near the foot up the screen without it, and Chromium hides the fault.
 - **A mouse may drag and a keyboard may walk.** A file held over an upload card lights it, a dashed navy edge on 7% navy (`.is-drop-target`); a list
