@@ -1294,6 +1294,8 @@ kinds of day, then the marks (today and the corner's emoji), which on a phone ta
   the rail, and on half a screen).
 - **A scroll bar never moves the page**: Windows' takes 10px, so every page always keeps that room (`shared-base.css`). A page meant to fit fits
   1366 × 641 (a 1366 × 768 laptop) exactly: half a pixel over is a bar that scrolls nothing.
+- **A redraw never moves the page under the reader**: a list, a week or a report rebuilt after a save or a delete goes through `redrawInPlace`
+  (`card-collapse.js`). Safari throws a reader near the foot up the screen without it, and Chromium hides the fault.
 - **A mouse may drag and a keyboard may walk.** A file held over an upload card lights it, a dashed navy edge on 7% navy (`.is-drop-target`); a list
   the app draws takes ↑ ↓ Home End and a letter, as the computer's own does.
 - **A short screen slims the floating bar** (owner, 20 Dec 2026): wider than tall and under 560px high — a laptop at 150%, a phone on its side — each

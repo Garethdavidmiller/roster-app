@@ -34,7 +34,7 @@ import { _syncOtherRdwWarn, _syncOtherSpareMode, _activateRow, _syncOverwriteBad
 import { initBulkBar, updateBulkSelCount, resetBulkPills } from './admin-bulk-bar.js';
 import { initTimeInputs } from './admin-time-inputs.js';
 import { previewChanges, gridPreviewHtml, stagedCountWords, nowShows } from './admin-day-change.js';
-import { scrollMotion } from './card-collapse.js';
+import { scrollMotion, redrawInPlace } from './card-collapse.js';
 import { STILL_SAVING_LINE } from './slow-save.js';
 import { noteOpened } from './overlay-tap.js';
 
@@ -439,17 +439,16 @@ export function renderWeekGrid() {
         : _noWeekHtml(memberName, dateStr);
     _weekDrawn = !instead;
     if (weekGrid) {
-        if (_weekDrawn) {
-            // BUILT FIRST, THEN SWAPPED IN ONE STEP: emptied first, Safari measured the page between the two, a week shorter, and
-            // a save made near its foot threw the reader up the screen (28 Dec 2026).
-            const panel = Object.assign(document.createElement('div'), { className: 'week-panel' });
-            buildWeekGridInto(panel, dateStr);
-            weekGrid.replaceChildren(panel);
-        } else {
+        redrawInPlace(weekGrid, () => {
             weekGrid.innerHTML = instead;
-            document.getElementById('retryWeekLink')?.addEventListener('click',
-                () => { loadOverrides({ everyone: false, member: memberName }); });   // this member: a capped re-read never covers them
-        }
+            if (!_weekDrawn) return;
+            const panel = document.createElement('div');
+            panel.className = 'week-panel';
+            buildWeekGridInto(panel, dateStr);
+            weekGrid.appendChild(panel);
+        });
+        if (instead) document.getElementById('retryWeekLink')?.addEventListener('click',
+            () => { loadOverrides({ everyone: false, member: memberName }); });   // this member: a capped re-read never covers them
     }
     // THE MANY-DAYS PANEL KEEPS ITS PLACE WHILE THE WEEK LOADS: shown only on arrival, it would push the week down by
     // its own height (~320px on a phone) as the admin reaches for it. So it is there but inert (`_syncInert`). With no

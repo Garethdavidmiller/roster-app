@@ -150,13 +150,13 @@ test('the Undo waits for a reader: past its ten seconds it goes at the next pres
     await expect(page.getByRole('button', { name: /^Undo/ }), 'out of the keyboard\'s way').toHaveCount(0);
 });
 
-/** Edges, once ten frames running agree. By FRAMES, not by the clock: a busy Safari draws so few that 400ms on, the message had
- *  not begun to rise (28 Dec 2026). @param {import('@playwright/test').Page} page @param {string} sel */
+/** Edges, once it has stopped: ten frames that agree, and no animation waiting to begin. Safari can hold one back for half a second while
+ *  the frame before it is drawn, and a wait of 400ms measured the message 20px low (28 Dec 2026). @param {import('@playwright/test').Page} page @param {string} sel */
 const edges = (page, sel) => page.locator(sel).evaluate(async (el) => {
     for (let same = 0, was = ''; ;) {
         await new Promise(done => requestAnimationFrame(done));
         const { left, right, top, bottom } = el.getBoundingClientRect(), now = [left, right, top, bottom].join();
-        same = now === was ? same + 1 : 0; was = now;
+        same = now === was && !el.getAnimations().some(a => a.playState === 'running') ? same + 1 : 0; was = now;
         if (same >= 10) return { left, right, top, bottom };
     }
 });
@@ -191,25 +191,55 @@ test('the room goes back where nothing is under the finger: at the end of the pa
     await expect(page.locator('html'), 'and once it is off the end, the room is given back').not.toHaveClass(/toast-room/);
 });
 
-// THE WEEK IS SWAPPED IN ONE STEP (`renderWeekGrid`). Emptied and then filled, it left the page a week shorter for a moment, and an
-// engine that measures there (Safari does) puts the reader 435px higher than the Save they pressed. Measured here at every element made.
+// A REDRAW KEEPS THE READER'S PLACE (`redrawInPlace`, card-collapse.js). In Safari a list emptied and filled in one go still left the page
+// shorter by the whole of it for a moment, and a reader near the foot was thrown up the screen: 450px by a save, 2,600px by a delete (28 Dec 2026).
+/** What Safari does, made certain in every engine: no scroll anchoring anywhere, and the page measured at each element made.
+ *  @param {import('@playwright/test').Page} page @returns {Promise<number>} where the page is */
+const measureAsWeGo = page => page.evaluate(() => {
+    document.head.appendChild(document.createElement('style')).textContent = '*{overflow-anchor:none!important}';
+    const make = document.createElement.bind(document);
+    document.createElement = (/** @type {string} */ ...a) => { void document.documentElement.scrollHeight; return /** @type {any} */ (make)(...a); };
+    return scrollY;
+});
+
 test('a save leaves the page where it was', async ({ page }) => {
     await page.setViewportSize({ width: 402, height: 874 });
     await open(page);
     await page.locator(`#day-cb-${DAY}`).check({ force: true });
     await page.locator(`.day-row[data-date="${DAY}"] .pill-sick`).click();
     await page.locator('#saveBtn').scrollIntoViewIfNeeded();
-    const was = await page.evaluate(() => {
-        document.documentElement.style.overflowAnchor = 'none';   // Safari has no scroll anchoring to put it right
-        const make = document.createElement.bind(document);
-        document.createElement = (/** @type {string} */ ...a) => { void document.documentElement.scrollHeight; return /** @type {any} */ (make)(...a); };
-        return scrollY;
-    });
+    const was = await measureAsWeGo(page);
     expect(was, 'the page has to be scrolled for the save to move it').toBeGreaterThan(300);
     await page.locator('#saveBtn').click();
     await expect(page.locator('#formFeedback')).toContainText('1 change saved');
     // The page's own end rises a little as "You're about to change" and the Unsaved bar go; a week is 520px.
     expect(await page.evaluate(() => scrollY), 'the save threw the reader up the page').toBeGreaterThan(was - 100);
+});
+
+test('a delete at the foot of Saved Changes leaves the page where it was', async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 500 });
+    await open(page);
+    await page.locator('#overridesCard [aria-expanded="false"]').first().click();
+    await page.evaluate(() => {   // every month, chosen under the app's own list of them
+        const month = /** @type {HTMLSelectElement} */ (document.getElementById('overridesMonthFilter'));
+        month.value = ''; month.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const bins = page.locator('#overrideTableBody .btn-delete');
+    await expect(bins).toHaveCount(4);
+    // Pressed as Safari presses it: the button is not focused, so no focus put back afterwards scrolls the page home again.
+    const tap = () => bins.last().evaluate(b => /** @type {HTMLElement} */ (b).click());
+    await tap(); await page.waitForTimeout(700);
+    await page.evaluate(() => document.querySelector('#overrideTableBody .override-card:last-child')?.scrollIntoView({ block: 'end' }));
+    const was = await measureAsWeGo(page);
+    await tap();
+    await expect(bins).toHaveCount(3);
+    // The change leaves this list and the leave dates above it, so the page may honestly end sooner: where it ends without the receipt.
+    const [now, end] = await page.evaluate(() => {
+        const y = scrollY, receipt = document.getElementById('listFeedback');
+        document.documentElement.classList.remove('toast-room'); if (receipt) receipt.style.display = 'none';
+        return [y, document.documentElement.scrollHeight - innerHeight];
+    });
+    expect(now, 'the delete threw the reader up the page').toBeGreaterThanOrEqual(Math.min(was, end) - 2);
 });
 
 test('the next change takes the foot: the Undo goes as the Unsaved bar rises', async ({ page }) => {
