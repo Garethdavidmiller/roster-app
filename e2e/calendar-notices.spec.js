@@ -438,8 +438,8 @@ test('premium notice: opens on the Calendar, fits, and its link opens the premiu
     await expect(page.locator('#premiumNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
     await waitForOverlayAtRest(page.locator('#premiumNoticeContent'));
     expect(await page.locator('#premiumNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight), 'it fits without scrolling').toBeLessThanOrEqual(0);
-    await page.setViewportSize({ width: 360, height: 780 }); await scaleText(page, 2);   // the payslip it draws ran 24px past the panel's edge
-    expect(await page.locator('#premiumNoticeContent').evaluate(el => el.scrollWidth - el.clientWidth), 'nothing off its side at 200% text').toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 320, height: 780 }); await scaleText(page, 2);   // its posting day, and the payslip it draws, ran past the panel's edge
+    for (const box of ['#premiumNoticeContent', '.payslip-peek > p']) expect(await page.locator(box).first().evaluate(el => el.scrollWidth - el.clientWidth), `${box}: nothing off its side at 200% text`).toBeLessThanOrEqual(0);
     await page.evaluate(() => document.addEventListener('click', () => sessionStorage.setItem('__pay', localStorage.getItem('myb_pc_hpp_notice_2526_5_shown') ?? 'unset')));
     await page.locator('#premiumNoticeGo').click();
     await expect(page).toHaveURL(/\/paycalc\.html#hppCard$/);
