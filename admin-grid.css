@@ -308,6 +308,11 @@
         /* The member's name in a range card's receipt stays on one line, as `.grid-preview strong` above. */
         .feedback-name { white-space: nowrap; }
         .feedback.error   { display: block; }
+        /* What was saved, and its Undo beside it (admin-undo.js), as Operations' leave sheet; the fold keeps the full width. */
+        :is(.feedback, .list-feedback).has-undo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+        .has-undo > .save-receipt { grid-column: 1 / -1; }
+        /* White on the tint, where the small button's own wash turns muddy; its height borrows the box's padding, so the line stands no taller for it. */
+        .has-undo > .btn-action.btn-small { margin: -5px -6px -5px 0; background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 18%, white); }
 
         /* ---- Annual Leave over-limit confirm bar (fixed bottom sheet) ---- */
         .al-confirm-bar {
@@ -385,6 +390,15 @@
             opacity: 1;
             transform: translateX(-50%) translateY(0);
         }
+        /* With an Undo in it, it can be pressed; the words keep the left and the button stands at their end. */
+        #saveToast.visible.has-act { pointer-events: auto; }
+        #saveToast.has-act { display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 18px; border-radius: 26px; text-align: left; }
+        .toast-act {
+            flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--radius-lg); background: var(--on-navy-raised); color: white;
+            font: inherit; cursor: pointer; touch-action: manipulation;
+        }
+        @media (pointer: coarse) { .toast-act { min-height: 44px; border-radius: 22px; } }
+        .toast-act:disabled { opacity: 0.7; cursor: default; }
         /* Reduce motion: the two surfaces that slide up from the foot of the page appear in place. */
         @media (prefers-reduced-motion: reduce) {
             .al-confirm-bar, .al-confirm-bar.visible, #saveToast { transition: none; }

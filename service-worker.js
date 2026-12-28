@@ -162,6 +162,7 @@ const APP_FILES = [
     'admin-sick.js',
     'admin-time-inputs.js',
     'admin-tips.js',
+    'admin-undo.js',
     'admin-week-collect.js',
     'admin-week-editor.js',
     'admin-week-head.js',

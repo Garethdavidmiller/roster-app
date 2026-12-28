@@ -5,7 +5,8 @@
  * when it fades is decided here:
  *   - a success with NO receipt fades after 7 seconds; a receipt never times out, because its fold is a control and a
  *     timer would drop focus on <body> mid-check;
- *   - the toast fades after 4 seconds;
+ *   - the toast fades after 4 seconds, or 10 when it holds an Undo (admin-undo.js), the longest a passing message
+ *     should stay: the line above keeps its own Undo for as long as it stands;
  *   - `holdLine` stops a pending fade, so an earlier success line's timer cannot take the over-allowance question
  *     down (admin-confirm-bar.js → `beforeShow`).
  */
@@ -13,16 +14,18 @@
 import { receiptListNode } from './admin-period-dates.js';
 import { setStatus, offerReload } from './status-text.js';
 import { scrollMotion } from './card-collapse.js';
+import { holdFeedback } from './feedback-line.js';
 
 /**
  * @param {{ doc: Document, line: HTMLElement, onHide: () => void }} deps
  *   line — #formFeedback; onHide — what else clearing the line clears (the week card's over-allowance question)
- * @returns {{ showSuccess: (msg: string, lines?: string[], how?: { nothing?: boolean }) => void, showToast: (msg: string) => void,
+ * @returns {{ showSuccess: (msg: string, lines?: string[], how?: { nothing?: boolean }) => void, showToast: (msg: string, act?: HTMLElement|null) => void,
  *   showError: (msg: string) => void, hideFeedback: () => void, holdLine: () => void }}
  */
 export function createFeedback({ doc, line, onHide }) {
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let _toastTimer;
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let _feedbackTimer;
+    const holdLine = () => { clearTimeout(_feedbackTimer); holdFeedback(line); };   // an Undo's fade too
     /**
      * @param {string} msg
      * @param {string[]} [lines] one per changed DAY, as an expandable receipt. DOM nodes, never markup: the lines
@@ -31,7 +34,7 @@ export function createFeedback({ doc, line, onHide }) {
      *   the green, which mean something was saved
      */
     function showSuccess(msg, lines, { nothing = false } = {}) {
-        clearTimeout(_feedbackTimer);
+        holdLine();
         const said = nothing ? msg : '✓ ' + msg;
         line.className = `feedback ${nothing ? 'note' : 'success'}`;
         setStatus(line, said);
@@ -52,20 +55,28 @@ export function createFeedback({ doc, line, onHide }) {
 
     /**
      * The bottom confirmation, visible wherever the page is scrolled: the inline lines sit at the TOP of their cards.
-     * @param {string} msg
+     * @param {string} msg '' takes it down
+     * @param {HTMLElement|null} [act] a button beside the words
      */
-    function showToast(msg) {
+    function showToast(msg, act = null) {
         const toast = doc.getElementById('saveToast');
         if (!toast) return;
         clearTimeout(_toastTimer);
+        toast.classList.toggle('visible', !!msg);
+        toast.classList.toggle('has-act', !!act);
+        if (!msg) return;   // its words stay while it fades
         setStatus(toast, msg);
-        toast.classList.add('visible');
-        _toastTimer = setTimeout(() => toast.classList.remove('visible'), 4000);
+        if (act) {
+            const words = doc.createElement('span');
+            words.append(...toast.childNodes);
+            toast.append(words, act);
+        }
+        _toastTimer = setTimeout(() => toast.classList.remove('visible'), act ? 10000 : 4000);
     }
 
     /** Shows an error message in the week editor feedback area.  @param {string} msg */
     function showError(msg) {
-        clearTimeout(_feedbackTimer);
+        holdLine();
         line.className = 'feedback error';
         setStatus(line, '⚠ ' + msg);
         offerReload(line);
@@ -80,5 +91,5 @@ export function createFeedback({ doc, line, onHide }) {
         onHide();
     }
 
-    return { showSuccess, showToast, showError, hideFeedback, holdLine: () => clearTimeout(_feedbackTimer) };
+    return { showSuccess, showToast, showError, hideFeedback, holdLine };
 }

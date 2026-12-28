@@ -71,6 +71,7 @@ function leftAloneLine(date, ov) {
  * @param {() => 'their'|'your'} [deps.whose] Whose days they are to the reader
  * @param {Function} deps.showInChangeAShift
  * @param {Function} deps.showSuccess
+ * @param {(line: string, landed: import('./admin-undo.js').Landed|undefined, said: string) => void} [deps.offerUndo]
  * @param {(q: any) => void} [deps.showALConfirm] The over-allowance bar (admin-range-booking.js, `cfg.showALConfirm`)
  * @param {Function} [deps.hideALConfirm]
  * @param {{ state: () => string, whenReady: () => Promise<any>, held?: () => boolean }} [deps.allowance] What the
@@ -79,7 +80,7 @@ function leftAloneLine(date, ov) {
 export function initSickSection({
     sickMember,
     syncSickMemberDisplay, populateMemberDropdown, whose,
-    updateSickBookedBox, refreshLeaveViews, showBooked, getCurrentUser, showInChangeAShift, showSuccess,
+    updateSickBookedBox, refreshLeaveViews, showBooked, getCurrentUser, showInChangeAShift, showSuccess, offerUndo,
     showALConfirm, hideALConfirm, allowance,
 }) {
     const section = createRangeBookingSection({
@@ -134,7 +135,7 @@ export function initSickSection({
         leftAloneLines: (projection, ovByDate) => (projection?.leftAlone ?? []).map((/** @type {string} */ d) => leftAloneLine(d, ovByDate?.get(d))),
         successFeedback: (n, m) => `✓ Recorded ${n} absence day${n > 1 ? 's' : ''} for ${m}`,
         successToast:    (n, m) => `Recorded ${n} absence day${n > 1 ? 's' : ''} for ${m}`,
-        getCurrentUser, showInChangeAShift, showSuccess,
+        getCurrentUser, showInChangeAShift, showSuccess, offerUndo,
         // A changed range makes a showing bar stale: "Save anyway" would record the new range unchecked.
         beforePreview: () => hideALConfirm?.(),
         afterDateChange: () => { updateSickBookedBox(); },

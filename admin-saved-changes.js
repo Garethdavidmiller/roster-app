@@ -65,6 +65,7 @@ let _currentIsManager = false;
 /** @type {(e: MouseEvent) => void} */        let _onEditRow      = () => {};
 /** @type {() => void} */                     let _onAfterSave    = () => {};
 /** @type {(rows: any[]) => string[]} */      let _onOwnWrite     = () => [];
+/** @type {(landed: import('./admin-undo.js').Landed, said: string) => void} */ let _offerUndo = () => {};
 /** @type {(iso: string) => string} */        let formatDisplay   = (s) => s;
 /** @type {<T>(write: () => Promise<T>) => Promise<T>} */ let _sendAlone = (write) => write();
 /** The page's over-allowance bar; without it a delete asks nothing. `resume` is what "Save anyway" runs, `recheck` the
@@ -85,6 +86,7 @@ let _wired = false;
  * @param {(iso: string) => string} deps.formatDate
  * @param {typeof _sendAlone} deps.sendAlone the page's one write at a time (admin-week-editor.js)
  * @param {typeof _showALConfirm} [deps.showALConfirm]
+ * @param {typeof _offerUndo} [deps.offerUndo] beside this list's own line (admin-undo.js)
  * @returns {void}
  */
 export function initSavedChanges(deps) {
@@ -95,6 +97,7 @@ export function initSavedChanges(deps) {
     _onOwnWrite       = deps.onOwnWrite;
     formatDisplay     = deps.formatDate;
     _sendAlone        = deps.sendAlone ?? _sendAlone;
+    _offerUndo        = deps.offerUndo ?? _offerUndo;
     _showALConfirm    = deps.showALConfirm ?? null;
     // Deps every time; wiring once: a second attach would make one tap of the two-tap Delete arm AND execute.
     if (_wired) return;
@@ -261,10 +264,12 @@ const _deleteOverage = (rows) => planAlDelete({ rows, members: teamMembers, over
     ...figuresTrust({ state: allowanceFiguresState, held: allowanceFiguresHeld }) });
 
 /** A delete has landed: the list and the week follow it, then `_onAfterSave`, which asks whether anything is still staged.
- *  @param {string[]} ids @param {any[]} shown the records deleted @returns {string[]} the days whose staged change went */
-function _landDelete(ids, shown) {
+ *  @param {string[]} ids @param {any[]} shown the records deleted @param {string} [said] how a whole delete is said, with
+ *  its Undo: gone in 6 seconds unless a change it cleared is named @returns {string[]} the days whose staged change went */
+function _landDelete(ids, shown, said) {
     /** @type {string[]} */ const cleared = [];
     landWrite([], ids, () => { renderTable(); cleared.push(..._onOwnWrite(shown)); _onAfterSave(); });
+    if (said) { _sayList(withClearedDays(said, cleared), 'success', cleared.length ? 0 : 6000); _offerUndo({ removed: shown }, said); }
     return cleared;
 }
 
@@ -303,10 +308,8 @@ async function _deleteRow(btn, confirmed, atPress) {
     try {
         // Compared and deleted in ONE transaction, so a colleague's edit cannot land between.
         await _sendAlone(() => withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false }));
-        const cleared = _landDelete(ids, shown);
         const what = deleted ? `: ${deleted.memberName} — ${formatDisplay(deleted.date)} (${TYPES[deleted.type]?.label ?? deleted.type})` : '';
-        _sayList(withClearedDays(`✓ Deleted${what}${_olderCopies(ids.length - 1)}`, cleared),
-            'success', cleared.length ? 0 : 6000);   // a cleared change stays until the next message
+        _landDelete(ids, shown, `✓ Deleted${what}${_olderCopies(ids.length - 1)}`);
         if (hadFocus && focusStillWith(btn)) _refocusAfterDelete(pos);
     } catch (err) {
         console.error('[Admin] Delete failed:', err);
@@ -397,11 +400,9 @@ function _initOverridesTable() {
                     committed.push(...chunk); landed++;
                 }
             }), { batched: chunks.length > 1, held: false }));
-            const cleared = _landDelete(ids, [...shown.values()]);
             const older = ids.filter(id => !picked.includes(id)).map(id => shown.get(id));
-            _sayList(withClearedDays(`✓ Deleted ${picked.length} saved change${picked.length !== 1 ? 's' : ''}${_olderCopies(older.length,
-                _olderWhere(picked.map(id => shown.get(id)), older))}`, cleared),
-                'success', cleared.length ? 0 : 6000);
+            _landDelete(ids, [...shown.values()], `✓ Deleted ${picked.length} saved change${picked.length !== 1 ? 's' : ''}${_olderCopies(older.length,
+                _olderWhere(picked.map(id => shown.get(id)), older))}`);
             refocus = document.getElementById('listFeedback');
         } catch (err) {
             console.error('[Admin] Bulk delete failed:', err);

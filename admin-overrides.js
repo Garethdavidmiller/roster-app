@@ -50,6 +50,8 @@ let _showError        = () => {};
 let _onAfterSave      = () => {};  // redraw the AL and absence views after any write
 /** @type {() => void} */
 let _markChanged      = () => {};
+/** @type {(line: string, landed: import('./admin-undo.js').Landed, said: string) => void} */
+let _offerUndo        = () => {};
 
 /**
  * Map<dateISO, override> for one member, the winning record per date. Call once per render.
@@ -73,14 +75,17 @@ export function buildMemberDateMap(memberName) {
  * @param {() => void} opts.markChanged marks the week grid as having unsaved changes
  * @param {() => void} [opts.clearRefusal] takes down the line that said why a save was refused
  * @param {(e: MouseEvent) => void} opts.onEditRow admin-app.js's handleEdit
+ * @param {(line: string, landed: import('./admin-undo.js').Landed, said: string) => void} [opts.offerUndo] beside the line with this id
+ * @param {() => void} [opts.withdrawUndo]
  * @param {(q: { msg: string, sub: string, yes?: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void}
  *   [opts.showALConfirm] the over-allowance bar, which a Saved Changes delete raises when it lowers an allowance
  */
 export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = false, showSuccess, showError,
-                                 onAfterSave, markChanged, clearRefusal, onEditRow, showALConfirm }) {
+                                 onAfterSave, markChanged, clearRefusal, onEditRow, showALConfirm, offerUndo, withdrawUndo }) {
     _currentUser    = currentUser;
     _whose          = currentIsAdmin || currentIsManager ? 'their' : 'your';
     _showSuccess    = showSuccess;
+    _offerUndo      = offerUndo ?? _offerUndo;
     // Injected, not imported back, or the graph has a cycle (import-graph.test.mjs).
     initWeekEditor({
         canPickMember: currentIsAdmin || currentIsManager,
@@ -95,12 +100,12 @@ export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = 
         onEditRow, onAfterSave: () => _onAfterSave(),
         onOwnWrite: syncWeekAfterOwnWrite,
         formatDate: formatDisplay, sendAlone,
-        showALConfirm,
+        showALConfirm, offerUndo: (landed, said) => _offerUndo('listFeedback', landed, said),
     });
     initOverrideStore({
         renderTable, renderWeekGrid,
         holdsWork,
-        onAfterLoad: () => _onAfterSave(),
+        onAfterLoad: () => _onAfterSave(), onLanded: withdrawUndo,
     });
     _showError      = showError;
     _onAfterSave    = onAfterSave;
@@ -191,6 +196,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
         // RE-READ, not trusted: a range booking made while this row sat staged can have replaced its document, and
         // deleting the stale id would leave a duplicate.
         toSave = toSave.map(e => ({ ...e, existingId: buildMemberDateMap(e.memberName).get(e.date)?.id ?? null }));
+        const held = new Map(toSave.map(e => [e.date, buildMemberDateMap(e.memberName).get(e.date)]));   // for Undo, before a load can bring this save in
         const deleteIds = withManualDuplicates(toDelete);   // or a deleted day's older duplicate resurfaces
         // A re-runnable thunk, so a stale-claim `permission-denied` can be retried: a WriteBatch cannot be committed
         // twice.
@@ -246,7 +252,9 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
             && fieldMember.value === memberName && fieldDate.value === savedDate;
         // DRAWN AS SAVED AT ONCE, not after that wait: a switched-off row with a saved record reads as a staged
         // REMOVAL, which the Unsaved bar and the kept-draft check would count.
-        await landWrite(newDocs, dropped, () => { renderTable(); if (sameView()) renderWeekGrid(); });
+        const drawn = landWrite(newDocs, dropped, () => { renderTable(); if (sameView()) renderWeekGrid(); });
+        _offerUndo('formFeedback', { written: newDocs, before: (_m, d) => held.get(d), removed: removedRows }, `✓ ${receipt.summary}`);
+        await drawn;
         // AFTER the redraw: it asks whether anything is still staged, to forget the kept draft.
         _onAfterSave();
 
@@ -319,8 +327,9 @@ export function validateShiftRules(toSave, memberName, toDelete = []) {
  * @param {string}   opts.memberName
  * @param {string[]} opts.dates full date range including rest days
  * @param {string}   opts.changedBy   Written to the Firestore changedBy field
- * @returns {Promise<{workingCount: number, sundayCount: number, cleared: string[]}>} `cleared`: the days whose change
- *   staged in Change a Shift the booking cleared — on an error after part of it landed, `err.cleared`
+ * @returns {Promise<{workingCount: number, sundayCount: number, cleared: string[], undo?: import('./admin-undo.js').Landed}>}
+ *   `cleared`: the days whose change staged in Change a Shift the booking cleared — on an error after part of it
+ *   landed, `err.cleared`; `undo`: what putting the booking back takes
  * @throws {Error} `writeBlock`'s refusal, or a Firestore error
  */
 export async function recordRangeOverrides({ type, value, memberName, dates, changedBy }) {
@@ -398,7 +407,8 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
     await landWrite(newDocs, deletedIds, renderTable);
     // The week follows the booking: a change staged on a booked day is cleared and named, never saved over the leave.
     const cleared = syncWeekAfterOwnWrite(newDocs);
-    return { workingCount: workingDates.length, sundayCount: sundayCorrections.length, cleared };
+    return { workingCount: workingDates.length, sundayCount: sundayCorrections.length, cleared,
+        undo: { written: newDocs, before: (_m, d) => ovByDate.get(d) } };
 }
 
 // Lives in admin-period-dates.js; re-exported so its importers are unchanged.

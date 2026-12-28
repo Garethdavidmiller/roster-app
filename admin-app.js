@@ -54,6 +54,7 @@ import { markPageReady } from './perf-reporter.js';
 
 
 import { createFeedback } from './admin-feedback.js';
+import { createUndo } from './admin-undo.js';
 import { initAdminWeekSwipe } from './admin-week-swipe.js';
 import { resolveDeepLink, createDeepLinkLanding, createDayArrival } from './admin-deep-link.js';
 import { openAskedDay } from './admin-week-editor.js';
@@ -608,6 +609,13 @@ export function init() {
         { id: 'overridesMonthFilter', title: 'Show which month?', subtitle: 'The list below shows only that month.' },
     ], { createLightbox });
 
+    const undo = createUndo({
+        doc: document, members: teamMembers, getOverrides: getAllOverrides, by: () => currentUser,
+        send: (write) => sendAlone(() => withSlowSaveNotice(writeWithClaimRetry(write), { held: false })),
+        afterWrite: () => { renderTable(); refreshLeaveViews(); }, syncWeek: syncWeekAfterOwnWrite, mayImport: () => currentIsAdmin, toast: showToast,
+    });
+    const offerUndo = (/** @type {string} */ line, /** @type {import('./admin-undo.js').Landed|undefined} */ landed, /** @type {string} */ said) => undo.offer(document.getElementById(line), landed, said);
+
     _refreshAlPreview = initALSection({
         alMember,
         syncMemberDisplay,
@@ -616,7 +624,7 @@ export function init() {
         // ONLY the AL picker: the Absence card has no per-year figure.
         setALPickerYear: (/** @type {number} */ y) => { alPickerViewYear = y; },
         getCurrentUser: () => currentUser, showALConfirm: askAs('al'), hideALConfirm: () => hideALConfirm('al'), showInChangeAShift,
-        showSuccess: rangeSuccess, allowance,
+        showSuccess: rangeSuccess, offerUndo, allowance,
     })?.updateAlPreview ?? null;
 
     _refreshSickPreview = initSickSection({
@@ -624,7 +632,7 @@ export function init() {
         syncSickMemberDisplay, populateMemberDropdown, whose,
         updateSickBookedBox, refreshLeaveViews, showBooked: (days) => _bookedPeriods.showBooked('sickBookedBox', days),
         getCurrentUser: () => currentUser, showInChangeAShift,
-        showSuccess: rangeSuccess,
+        showSuccess: rangeSuccess, offerUndo,
         // An absence can take back a day in lieu, so this card asks too.
         showALConfirm: askAs('sick'),
         hideALConfirm: () => hideALConfirm('sick'),
@@ -641,7 +649,7 @@ export function init() {
         landDelete: (ids, draw) => landWrite([], ids, draw),
         afterDelete: () => { renderTable(); refreshLeaveViews(); },
         syncWeek: syncWeekAfterOwnWrite,
-        showToast,
+        showToast, offerUndo: undo.offer,
     });
 
     const _bookedPeriods = createBookedPeriods({
@@ -824,7 +832,7 @@ export function init() {
             markChanged, clearRefusal: hideFeedback,
             onEditRow: handleEdit,
             // a Saved Changes delete that lowers an allowance asks first
-            showALConfirm: askAs('saved'),
+            showALConfirm: askAs('saved'), offerUndo, withdrawUndo: undo.withdraw,
         });
         // Each kept row carries the record it was DRAWN from (readWeekDraft), checked on Restore.
         keepDraftWhenHidden(hasUnsavedChanges, {

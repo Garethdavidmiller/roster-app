@@ -21,7 +21,8 @@ function el(/** @type {any} */ doc, tag = 'div') {
         setAttribute() {},
         scrollIntoView() { node.scrolled++; }, addEventListener() {},
         classList: { add: (/** @type {string} */ c) => classes.add(c), remove: (/** @type {string} */ c) => classes.delete(c),
-            contains: (/** @type {string} */ c) => classes.has(c) },
+            toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => (on ? classes.add(c) : classes.delete(c)), contains: (/** @type {string} */ c) => classes.has(c) },
+        get childNodes() { return [...kids]; }, append(/** @type {any[]} */ ...ks) { ks.forEach(k => { kids.includes(k) && kids.splice(kids.indexOf(k), 1); kids.push(k); }); },
     };
     return node;
 }
