@@ -31,6 +31,8 @@ import { noticeDateInFull } from './notice-archive.js';
  *   it
  * @property {Date} starts      not offered before this, and not flagged
  * @property {string} lastDay   "D Mon YYYY": offered through the whole of it, then flagged unseen
+ * @property {{ doneKey: string, starts: Date, lastDay: string, date: string }} [again]  a second run, set ahead: its own flag,
+ *   first and last day, and posting day (`runsOf`)
  * @property {string} badge     the section's emoji, on its tile
  * @property {string} tile      the tile's colour (`.sp-ptile[data-page]`, shared-cards.css)
  * @property {string[]} words   its paragraphs, HTML
@@ -44,6 +46,16 @@ import { noticeDateInFull } from './notice-archive.js';
  * @property {string} [theirs]  the question that says whose it is; without one, every member's
  * @property {string} [alsoAnswers] another notice's done key: its link answers that one too, and that one answered, this is not offered
  */
+
+/**
+ * A row's runs, a row each: its first, then the second its `again` sets ahead, the same notice on its own dates and flag.
+ * @param {Notice} n @returns {Notice[]}
+ */
+export function runsOf(n) {
+    if (!n.again) return [n];
+    const { date, ...dates } = n.again;
+    return [n, { ...n, ...dates, record: { ...n.record, date } }];
+}
 
 /** The occasion cards' small ornament under the masthead: a star, a clock at midnight, a heart. */
 const ORNAMENTS = {

@@ -14,7 +14,7 @@
 import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { archiveNotice, dayHasPassed } from './notice-archive.js';
 import { createLightbox, followLinkOutOf } from './overlay.js';
-import { mountNoticeCard } from './notice-card.js';
+import { mountNoticeCard, runsOf } from './notice-card.js';
 
 /** @typedef {import('./notice-card.js').Notice} Notice */
 /** @typedef {{ open: () => void, close: () => Promise<unknown> }} NoticeCard */
@@ -23,6 +23,15 @@ import { mountNoticeCard } from './notice-card.js';
  * built, the first time it opens; `answered` told once an opening.
  * @typedef {{ row?: () => Partial<Notice>, go?: (card: NoticeCard) => void, answered?: () => void }} NoticeActs
  */
+
+/**
+ * The run a notice is on: its second FROM THE DAY THAT STARTS, never before. Read again from App Notices between the two, it is
+ * still the first: else its card would carry a day to come, and closing it would answer a run nobody has been offered.
+ * @param {Notice} n @returns {Notice}
+ */
+export function currentRun(n) {
+    return runsOf(n).filter(run => Date.now() >= run.starts.getTime()).at(-1) ?? n;
+}
 
 /**
  * May it be offered on this load? Past its end it is flagged unseen; before its start it is left alone, so the device

@@ -28,6 +28,7 @@ mock.module('../install-prompt.js', { namedExports: {
 
 const { CALENDAR_NOTICES, REVISED_RECORDS } = await import('../calendar-notice-list.js');
 const { READ_AGAIN_IDS } = await import('../notice-archive.js');
+const { runsOf } = await import('../notice-card.js');
 const { teamMembers, isOtherStaff, hasTeamGradeLine, isPayday, isCutoffDate } = await import('../roster-data.js');
 const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
 // The readers, one of each kind the questions tell apart, each on the roster the page reads. No colleague among them.
@@ -46,7 +47,7 @@ const at = (y, m, d, h = 9, min = 0) => new Date(y, m - 1, d, h, min).getTime();
 /** The last day of a notice, at a time on it IN LONDON: midnight on whatever machine runs this is not when it ends. */
 const lastDay = (n, h, min = 0) => { const noon = new Date(`${n.lastDay} 12:00 GMT`), hour = noon.toLocaleString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', hourCycle: 'h23' }); return +noon + ((h - Number(hour)) * 60 + min) * 60_000; };
 /** Every notice answered long ago but these. */
-const answeredBut = (...ids) => Object.fromEntries(CALENDAR_NOTICES.filter(n => !ids.includes(n.record.id)).map(n => [n.doneKey, '1']));
+const answeredBut = (...ids) => Object.fromEntries(CALENDAR_NOTICES.filter(n => !ids.includes(n.record.id)).flatMap(runsOf).map(n => [n.doneKey, '1']));
 
 /** A manager login with no line: which of them may open the Selector is CONFIG's list, so one is FOUND, never named. */
 const NO_LINE = teamMembers.find(m => m.managerOnly && !isOtherStaff(m) && !hasTeamGradeLine(m) && canOpenSelector(m.name))?.name;
@@ -76,29 +77,30 @@ beforeEach(() => { mock.timers.enable({ apis: ['setTimeout', 'Date'], now: at(20
 afterEach(() => { mock.timers.reset(); });
 
 describe('each notice in the list', () => {
-    for (const notice of CALENDAR_NOTICES) {
-        const { id, record, starts } = notice;
+    for (const notice of CALENDAR_NOTICES.flatMap(runsOf)) {
+        const { record, starts } = notice, id = notice.id, run = `${id}, posted ${record.date}`;
         /** One of its own readers, on their own device: a phone browser for the install notice, a computer for the rest. */
-        const reader = { name: CEA, on: record.id === 'install-app-2026' ? { how: 'menu' } : null, answered: answeredBut(record.id) };
+        const reader = { name: CEA, on: record.id === 'install-app-2026' ? { how: 'menu' } : null,
+            answered: Object.fromEntries(Object.entries(answeredBut()).filter(([key]) => key !== notice.doneKey)) };
         const firstDay = Math.max(starts.getTime(), new Date(starts).setHours(9, 0));
 
-        test(`${id}: on its first morning it opens for its reader, once; nothing is flagged until it is answered`, async () => {
+        test(`${run}: on its first morning it opens for its reader, once; nothing is flagged until it is answered`, async () => {
             assert.deepEqual(await shown({ ...reader, now: firstDay }), [id]);
             assert.deepEqual(page.flags, []);
-            assert.deepEqual(page.filed.map(r => r.id), [record.id], 'App Notices has it as it opens');
+            assert.deepEqual(page.filed.map(r => [r.id, r.date]), [[record.id, record.date]], 'App Notices has it as it opens');
             page.close(id);
             assert.deepEqual(page.flags, [notice.doneKey], 'closing it is the answer');
             assert.deepEqual(await shown({ ...reader, answered: page.store, now: firstDay }), [], 'and it is not asked again');
         });
 
-        test(`${id}: never on a Calendar nobody has signed in to, nor before its day — and neither flags the device`, async () => {
+        test(`${run}: never on a Calendar nobody has signed in to, nor before its day — and neither flags the device`, async () => {
             assert.deepEqual(await shown({ ...reader, name: null, now: firstDay }), []);
             assert.deepEqual(page.flags, []);
             assert.deepEqual(await shown({ ...reader, now: starts.getTime() - 60_000 }), []);
             assert.deepEqual(page.flags, []);
         });
 
-        test(`${id}: through the whole of ${notice.lastDay}, then flagged without being shown`, async () => {
+        test(`${run}: through the whole of ${notice.lastDay}, then flagged without being shown`, async () => {
             assert.deepEqual(await shown({ ...reader, now: lastDay(notice, 23, 30) }), [id]);
             await open({ ...reader, now: lastDay(notice, 23, 58) });
             mock.timers.setTime(lastDay(notice, 24, 5));
@@ -128,6 +130,12 @@ describe('each notice in the list', () => {
             assert.equal(x.series, `${i + 1} of ${history.length}`, x.id);
             if (i) assert.ok(x.starts > history[i - 1].starts, x.id);
         });
+    });
+
+    test('the history: down on 4 January 2027, then one every two weeks from 1 February, last in the queue: the owner\'s decision (28 Dec 2026), so ask first', () => {
+        const history = CALENDAR_NOTICES.slice(-12), day = n => new Date(2027, 1, 1 + n).toDateString();
+        assert.deepEqual([history.length, ...new Set(history.map(x => `${x.tile} ${x.lastDay}`))], [12, 'history 3 Jan 2027']);
+        history.forEach((x, i) => assert.deepEqual([x.again.starts.toDateString(), new Date(x.again.lastDay).toDateString()], [day(14 * i), day(14 * i + 13)], x.id));
     });
 });
 
@@ -332,6 +340,17 @@ describe('App Notices: read again in full, and words put right', () => {
             access.decide(); await drain(); mock.timers.tick(0); await drain();
             assert.deepEqual([page.opened, page.flags], [[NOTICE[id].id], []]);
         }
+    });
+    test('between its two runs, it opens as first posted, and closing it leaves the second to come', async () => {
+        const { id, doneKey, again, record } = NOTICE['balcombe-street-2026'], before = { ...LATER, now: at(2027, 1, 20), answered: { ...answeredBut(record.id), [doneKey]: '1' } };
+        assert.deepEqual(await shown(before), [], 'down');
+        (await open(before)).readNoticeAgain(record.id);
+        await decided();
+        assert.match(page.words(id), /Posted 2 December 2026/);
+        page.close(id);
+        assert.ok(!page.store[again.doneKey], 'the run to come is not answered');
+        assert.deepEqual(await shown({ answered: page.store, now: at(2027, 2, 1) }), [id]);
+        assert.match(page.words(id), /Posted 1 February 2027/);
     });
     test('never one that acts or dates, one unknown, one this device was never shown, nor over a locked Calendar', async () => {
         const acts = ['install-app-2026', 'newlink-week-2026', 'christmas-2026'];   // each on record, so only the drawer's list refuses it

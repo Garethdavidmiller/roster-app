@@ -234,12 +234,15 @@ export const CALENDAR_NOTICES = Object.freeze([
     // card's band keeps. Every link leaves the APP, so it opens a NEW tab. No "Not now" (owner): every close
     // retires the notice, so the button would promise a return that never comes. Re-readable from App Notices.
     // Every one names nobody (staff-copy rules) but the man whose bust is here.
-    // @removeAfter 2027-06-22 the 📜 History series, all twelve together, 180 days on from the last (posted 24 Dec 2026) — /new-notice's retire checklist
+    // TWO RUNS (owner, 28 Dec 2026): all down on 4 January 2027, then one every two weeks from 1 February, each up until the
+    // next (`again`), offered to everybody once more. Still last in the queue.
+    // @removeAfter 2028-01-01 the 📜 History series, all twelve together, 180 days on from the last (posted again 5 Jul 2027) — /new-notice's retire checklist
     //
     // The Balcombe Street siege, 6–12 December 1975.
     {
         id: 'historyNotice', badge: '📜', tile: 'history', series: '1 of 12',
-        doneKey: 'myb_notice_balcombe_street_2026_done', starts: new Date(2026, 11, 2), lastDay: '31 Jan 2027',
+        doneKey: 'myb_notice_balcombe_street_2026_done', starts: new Date(2026, 11, 2), lastDay: '3 Jan 2027',
+        again: { doneKey: 'myb_notice_balcombe_street_2027_done', starts: new Date(2027, 1, 1), lastDay: '14 Feb 2027', date: '1 Feb 2027' },
         photo: { src: 'balcombe-street-full.webp', width: 640, height: 480, focus: '50% 25%',
             alt: 'Balcombe Street: tall brick mansion flats on both sides of a quiet street lined with parked cars.',
             credit: { place: 'Balcombe Street, 2007', by: 'Oxyman', licence: 'CC BY-SA 2.0',
@@ -264,7 +267,8 @@ export const CALENDAR_NOTICES = Object.freeze([
     // "the line closed": Rugby to Nottingham kept local trains until 3 May 1969 (Wikipedia, Rugby Central).
     {
         id: 'greatCentralNotice', badge: '📜', tile: 'history', series: '2 of 12',
-        doneKey: 'myb_notice_great_central_2026_done', starts: new Date(2026, 11, 4), lastDay: '31 Jan 2027',
+        doneKey: 'myb_notice_great_central_2026_done', starts: new Date(2026, 11, 4), lastDay: '3 Jan 2027',
+        again: { doneKey: 'myb_notice_great_central_2027_done', starts: new Date(2027, 1, 15), lastDay: '28 Feb 2027', date: '15 Feb 2027' },
         photo: { src: 'great-central-1961.webp', width: 800, height: 514, focus: '70% 38%',
             alt: 'A steam engine at the head of a train under Marylebone’s platform roof in 1961.',
             credit: { place: 'Marylebone, 1961', by: 'Ben Brooksbank', licence: 'CC BY-SA 2.0',
@@ -289,7 +293,8 @@ export const CALENDAR_NOTICES = Object.freeze([
     // give the first filming day as 5 or 12 April, so the words say "Sundays in April 1964".
     {
         id: 'beatlesNotice', badge: '📜', tile: 'history', series: '3 of 12',
-        doneKey: 'myb_notice_beatles_2026_done', starts: new Date(2026, 11, 6), lastDay: '31 Jan 2027',
+        doneKey: 'myb_notice_beatles_2026_done', starts: new Date(2026, 11, 6), lastDay: '3 Jan 2027',
+        again: { doneKey: 'myb_notice_beatles_2027_done', starts: new Date(2027, 2, 1), lastDay: '14 Mar 2027', date: '1 Mar 2027' },
         photo: { src: 'boston-place-2011.webp', width: 640, height: 430, focus: '50% 60%',
             alt: 'Boston Place: a long brick wall runs down one side of a quiet street beside Marylebone station.',
             credit: { place: 'Boston Place, 2011', by: 'N Chadwick', licence: 'CC BY-SA 2.0',
@@ -313,7 +318,8 @@ export const CALENDAR_NOTICES = Object.freeze([
     // planned height and the year it was blown up (1904 to 1907), so the words say only "by 1907".
     {
         id: 'watkinNotice', badge: '📜', tile: 'history', series: '4 of 12',
-        doneKey: 'myb_notice_watkins_tower_2026_done', starts: new Date(2026, 11, 8), lastDay: '31 Jan 2027',
+        doneKey: 'myb_notice_watkins_tower_2026_done', starts: new Date(2026, 11, 8), lastDay: '3 Jan 2027',
+        again: { doneKey: 'myb_notice_watkins_tower_2027_done', starts: new Date(2027, 2, 15), lastDay: '28 Mar 2027', date: '15 Mar 2027' },
         photo: { src: 'watkins-tower-1900.webp', width: 500, height: 315, focus: '50% 12%',
             alt: 'An old postcard of Wembley Tower: four iron legs, wider than the trees around them, carry a platform high above '
             + 'a park.',
@@ -342,7 +348,8 @@ export const CALENDAR_NOTICES = Object.freeze([
     // Lewis, 13 June 1981, CC BY 2.0.
     {
         id: 'closureNotice', badge: '📜', tile: 'history', series: '5 of 12',
-        doneKey: 'myb_notice_marylebone_closure_2026_done', starts: new Date(2026, 11, 10), lastDay: '31 Jan 2027',
+        doneKey: 'myb_notice_marylebone_closure_2026_done', starts: new Date(2026, 11, 10), lastDay: '3 Jan 2027',
+        again: { doneKey: 'myb_notice_marylebone_closure_2027_done', starts: new Date(2027, 2, 29), lastDay: '11 Apr 2027', date: '29 Mar 2027' },
         photo: { src: 'marylebone-1981.webp', width: 800, height: 532, focus: '50% 55%',
             alt: 'Marylebone in 1981: an empty platform under the old iron train shed, a lone diesel train in the distance and '
             + 'vans parked alongside.',
@@ -374,7 +381,8 @@ export const CALENDAR_NOTICES = Object.freeze([
     // BY-SA 2.0.
     {
         id: 'revampNotice', badge: '📜', tile: 'history', series: '6 of 12',
-        doneKey: 'myb_notice_marylebone_revamp_2026_done', starts: new Date(2026, 11, 12), lastDay: '31 Jan 2027',
+        doneKey: 'myb_notice_marylebone_revamp_2026_done', starts: new Date(2026, 11, 12), lastDay: '3 Jan 2027',
+        again: { doneKey: 'myb_notice_marylebone_revamp_2027_done', starts: new Date(2027, 3, 12), lastDay: '25 Apr 2027', date: '12 Apr 2027' },
         photo: { src: 'marylebone-1992.webp', width: 800, height: 527, focus: '50% 60%',
             alt: 'Marylebone in 1992, newly refurbished: red columns and benches down a platform, a new Turbo train on one side '
             + 'and an old 1960s diesel on the other.',
@@ -404,7 +412,8 @@ export const CALENDAR_NOTICES = Object.freeze([
     // Webster, 28 January 2020, CC BY-SA 2.0.
     {
         id: 'platformsNotice', badge: '📜', tile: 'history', series: '7 of 12',
-        doneKey: 'myb_notice_marylebone_platforms_2026_done', starts: new Date(2026, 11, 14), lastDay: '31 Jan 2027',
+        doneKey: 'myb_notice_marylebone_platforms_2026_done', starts: new Date(2026, 11, 14), lastDay: '3 Jan 2027',
+        again: { doneKey: 'myb_notice_marylebone_platforms_2027_done', starts: new Date(2027, 3, 26), lastDay: '9 May 2027', date: '26 Apr 2027' },
         photo: { src: 'marylebone-2020.webp', width: 800, height: 600, focus: '50% 45%',
             alt: 'Marylebone\'s six platforms from the bridge at the end of the station, with a round office building rising '
             + 'beyond platforms 5 and 6.',
@@ -434,7 +443,8 @@ export const CALENDAR_NOTICES = Object.freeze([
     // commercial motive, and that the idea is dead for good. Photo: London Less Travelled, 22 June 2021, CC BY 2.0.
     {
         id: 'westHampsteadNotice', badge: '📜', tile: 'history', series: '8 of 12',
-        doneKey: 'myb_notice_west_hampstead_2026_done', starts: new Date(2026, 11, 16), lastDay: '31 Jan 2027',
+        doneKey: 'myb_notice_west_hampstead_2026_done', starts: new Date(2026, 11, 16), lastDay: '3 Jan 2027',
+        again: { doneKey: 'myb_notice_west_hampstead_2027_done', starts: new Date(2027, 4, 10), lastDay: '23 May 2027', date: '10 May 2027' },
         photo: { src: 'west-hampstead-2021.webp', width: 680, height: 523, focus: '40% 62%',
             alt: 'A Chiltern train speeds past the Jubilee line platform at West Hampstead without stopping, a blur against the '
             + 'houses behind.',
@@ -463,7 +473,8 @@ export const CALENDAR_NOTICES = Object.freeze([
     // dismissed), and the film's plot. Photo: Oxfordian Kissuth, September 2014, Geograph 4779257, CC BY-SA 2.0.
     {
         id: 'bankJobNotice', badge: '📜', tile: 'history', series: '9 of 12',
-        doneKey: 'myb_notice_baker_street_bank_2026_done', starts: new Date(2026, 11, 18), lastDay: '31 Jan 2027',
+        doneKey: 'myb_notice_baker_street_bank_2026_done', starts: new Date(2026, 11, 18), lastDay: '3 Jan 2027',
+        again: { doneKey: 'myb_notice_baker_street_bank_2027_done', starts: new Date(2027, 4, 24), lastDay: '6 Jun 2027', date: '24 May 2027' },
         photo: { src: 'baker-street-2014.webp', width: 680, height: 510, focus: '25% 80%',
             alt: 'The corner of Baker Street and Marylebone Road in 2014: a Lloyds Bank on the ground floor of a tall block of '
             + 'flats, with traffic and people crossing in front.',
@@ -495,7 +506,8 @@ export const CALENDAR_NOTICES = Object.freeze([
     // Mike Peel, 14 April 2024, CC BY-SA 4.0.
     {
         id: 'shooterNotice', badge: '📜', tile: 'history', series: '10 of 12',
-        doneKey: 'myb_notice_adrian_shooter_2026_done', starts: new Date(2026, 11, 20), lastDay: '31 Jan 2027',
+        doneKey: 'myb_notice_adrian_shooter_2026_done', starts: new Date(2026, 11, 20), lastDay: '3 Jan 2027',
+        again: { doneKey: 'myb_notice_adrian_shooter_2027_done', starts: new Date(2027, 5, 7), lastDay: '20 Jun 2027', date: '7 Jun 2027' },
         photo: { src: 'adrian-shooter-bust-2024.webp', width: 680, height: 510, focus: '45% 8%',
             alt: 'The bronze bust of Adrian Shooter at Marylebone station, with the station\'s red-brick wall and glass roof '
             + 'behind.',
@@ -527,7 +539,8 @@ export const CALENDAR_NOTICES = Object.freeze([
     // Smiler, December 2006, public domain.
     {
         id: 'evergreenNotice', badge: '📜', tile: 'history', series: '11 of 12',
-        doneKey: 'myb_notice_project_evergreen_2026_done', starts: new Date(2026, 11, 22), lastDay: '31 Jan 2027',
+        doneKey: 'myb_notice_project_evergreen_2026_done', starts: new Date(2026, 11, 22), lastDay: '3 Jan 2027',
+        again: { doneKey: 'myb_notice_project_evergreen_2027_done', starts: new Date(2027, 5, 21), lastDay: '4 Jul 2027', date: '21 Jun 2027' },
         photo: { src: 'marylebone-platforms-5-6-2006.webp', width: 680, height: 510, focus: '55% 55%',
             alt: 'Marylebone\'s new platforms 5 and 6 in December 2006: an island platform under a grey canopy on red columns, '
             + 'with two Chiltern trains alongside and the old train shed behind.',
@@ -559,7 +572,8 @@ export const CALENDAR_NOTICES = Object.freeze([
     // BY-SA 2.0.
     {
         id: 'carolNotice', badge: '📜', tile: 'history', series: '12 of 12',
-        doneKey: 'myb_notice_christmas_carol_2026_done', starts: new Date(2026, 11, 24), lastDay: '31 Jan 2027',
+        doneKey: 'myb_notice_christmas_carol_2026_done', starts: new Date(2026, 11, 24), lastDay: '3 Jan 2027',
+        again: { doneKey: 'myb_notice_christmas_carol_2027_done', starts: new Date(2027, 6, 5), lastDay: '18 Jul 2027', date: '5 Jul 2027' },
         photo: { src: 'dickens-panel-2011.webp', width: 680, height: 573, focus: '35% 68%',
             alt: 'A large carved stone panel on a Marylebone Road building: the bearded head of Charles Dickens among his '
             + 'characters, under an inscription saying he wrote six of his principal works in a house on this site.',
