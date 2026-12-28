@@ -66,10 +66,11 @@ const hostingIgnore = JSON.parse(readFileSync(new URL('./firebase.json', REPO_RO
     .hosting.ignore;
 
 /** What the app loads: the pages, their stylesheets and every module they can load; the worker and the rest of the root's own
- *  assets; and the folders fetched at run time. */
+ *  assets; and the folders fetched at run time. `dark-check` is the one folder the app never opens: three temporary pages a
+ *  Samsung owner is sent to (KNOWN_LIMITATIONS.md → "Samsung Internet's Dark mode"). It leaves this line when it is deleted. */
 const committed = repoFiles(fileURLToPath(REPO_ROOT_URL));
 const loaded = [...new Set([...appFiles((/** @type {string} */ p) => readFileSync(new URL(p, REPO_ROOT_URL), 'utf8')), ...committed.filter(f =>
-    /^(?:pdfjs|newlink-pack|fonts|images)\//.test(f) || /^(?!playwright|eslint\.config)[^/]+\.(?:js|mjs|css|html|png|txt)$/.test(f) || f === 'manifest.json')])]
+    /^(?:pdfjs|newlink-pack|fonts|images|dark-check)\//.test(f) || /^(?!playwright|eslint\.config)[^/]+\.(?:js|mjs|css|html|png|txt)$/.test(f) || f === 'manifest.json')])]
     .filter(f => !f.endsWith('.md'));
 /** The ignore entries that keep `f` off the site. @param {string} f @returns {string[]} */
 const ignoredBy = f => hostingIgnore.filter((/** @type {string} */ g) => matchesGlob(f, g));
