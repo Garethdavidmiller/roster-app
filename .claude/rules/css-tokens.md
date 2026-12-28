@@ -44,13 +44,19 @@ The navy canvas is intentional — do not make the body light.
 
 The app has **no dark theme** and must not gain one implicitly: an OS/browser "force dark" flips the
 off-white cards to grey while the navy stays put (a real staff report on a Samsung device). So the app
-declares **`color-scheme: only light`** in `shared.css` (on `html`) AND as a
-`<meta name="color-scheme" content="only light">` on every served page — every app page and every
-guide, for which the meta is the only signal (they do not import `shared.css`). `only` forbids a
-conforming browser from overriding the scheme. **Do not add a `prefers-color-scheme` rule or a dark
+tells a browser so twice, and **the two labels differ on purpose** (28 Dec 2026):
+
+- **The style sheets say `color-scheme: only light`** on `html` (`shared-base.css`, `guide-shell.css`). `only` forbids a
+  conforming browser from overriding the scheme, so this is what keeps the page light, Chrome's forced dark included
+  (`e2e/forced-dark.spec.js`).
+- **Every page's `<meta name="color-scheme">` says `light dark`.** It is not a dark theme. Android's page engine counts a
+  page as looking after its own colours only when that tag names `dark`; `only light` there read as "darken me". With
+  the style sheet beside it, all 14 pages paint the same to the pixel as before, on a light phone, a dark one and a Chrome forcing dark.
+
+**Do not add a `prefers-color-scheme` rule or a dark
 palette** without an explicit owner decision: a force-dark report is a device-side setting or an
-install that predates the opt-out (update it), not an app bug to "fix" with a dark theme. **Samsung Internet is the one the
-opt-out cannot reach**; the answer is per device, not in code —
+install that predates the opt-out (update it), not an app bug to "fix" with a dark theme. **Samsung Internet is the one
+`only light` never reached**; whether `light dark` reaches it is for a real phone to say —
 KNOWN_LIMITATIONS.md → "Samsung Internet’s Dark mode repaints the app dark".
 
 ## Canonical card-header system

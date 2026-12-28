@@ -44,13 +44,19 @@ check.
 On a Samsung phone the Calendar's cards and cells go dark grey, text light, hues kept and darkened. That is the browser's **forced-dark
 algorithm**, not a theme in the app, which has none (`.claude/rules/css-tokens.md` → "No dark mode").
 
-- **The app already opts out both ways** — `color-scheme: only light` on `html` (`shared-base.css`) and
-  `<meta name="color-scheme" content="only light">` on every page (`page-contract-parity.test.mjs`). Chrome honours it; **Samsung Internet
-  does not**, and Samsung says no page-side logic bypasses it. An install made from Samsung Internet is repainted the same way; one from
-  Chrome is not.
+- **`only light` is not enough.** Chrome honours it; **Samsung Internet does not** (reported again 28 Dec 2026). An install made from
+  Samsung Internet is repainted the same way; one from Chrome is not.
+- **Tried on 28 Dec 2026, waiting for a real phone:** every page's `<meta name="color-scheme">` now says `light dark`, the word Samsung's
+  own guidance and Android's page engine look for; the style sheets still say `only light`, so nothing looks different anywhere else
+  (`css-tokens.md` → "No dark mode"). Accounts of whether Samsung's default setting listens disagree, and its engine can't be run here.
+- **Three check pages answer it:** `/dark-check/1.html` to `3.html`, opened in Samsung Internet with Dark mode on, each asking whether its
+  box is white: 1 has the old label, 2 the app's, 3 every signal there is. **Delete the folder once answered**, and say here which it was:
+  2 white = fixed; only 3 white = Samsung wants the style sheet to name dark too; none = no label works. All three white = that phone
+  wasn't darkening pages, so it says nothing.
 - **What it costs:** the design only — every cell carries its word or emoji as well as its colour. A member may read it as a fault.
-- **Workaround, per device:** turn Dark mode off in Samsung Internet (Settings → Appearance, or Labs — the menu moves), or use or install
-  from Chrome.
+- **Workaround, per device** (the menu moves between versions; these are Samsung owners' own accounts, 2025–26): Samsung Internet → Settings →
+  Webpage view and scrolling → Dark mode → turn off *Force dark mode for web content*; on others, Labs → *Use website dark theme*. Or use
+  or install from Chrome.
 - **Decision:** the only code answer is a real dark theme, which reverses the no-dark-mode decision on every page; declined (ROADMAP.md →
   "Dark mode (toggleable)" is where it would reopen). A darker palette or an inverted override would be repainted too.
 

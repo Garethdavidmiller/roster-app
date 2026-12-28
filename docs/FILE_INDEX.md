@@ -511,6 +511,7 @@ roster-app/
 ├── manifest.json ← the PWA manifest
 ├── link-designer.html · overtime.html · trains.html ← old addresses, as redirect stubs to the Calendar; links.html, guide.html and fip.html are 301s alone
 ├── moved.html · mirror-moved.css ← the page the Pages mirror shows instead of the app
+├── dark-check/ ← TEMPORARY: three pages asking a real Samsung phone which label stops its Dark mode (KNOWN_LIMITATIONS.md)
 ├── 404.html · not-found.css ← what the main address answers with where there is no such page (Firebase Hosting serves it, at any depth)
 ├── legacy-redirect.js ← the stubs' script, keeping #fragment and ?query
 ├── staff-guide.html / paycalc-guide.html / railcard-guide.html / fip-guide.html / rangers-guide.html ← the printable guides
@@ -1044,6 +1045,7 @@ roster-app/
 │   ├── visual-webkit.spec.js ← a small baseline set under Safari's engine
 │   ├── live.spec.js ← **the DEPLOYMENT HEALTH CHECK** (`npm run test:live`); gates nothing
 │   ├── forced-colors.spec.js ← **Windows High Contrast**, from the painted PNG
+│   ├── forced-dark.spec.js ← a browser that darkens pages by itself leaves ours alone
 │   ├── chosen-colour.spec.js ← a choice is PAINTED in its rule's colour
 │   ├── offline.spec.js ← the offline-first paths (`npm run test:offline` only)
 │   ├── signed-in.spec.js ← **the REAL Firebase SDK, signed in**, on the emulators (`npm run test:signed-in` only)
