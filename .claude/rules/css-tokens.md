@@ -68,15 +68,15 @@ names the card's tax year / balance / count even while collapsed (`:empty` hides
 is the shared micro field label ("Grade", "Tax code", …), in sentence case like every label. Every card-bearing app page uses it
 (`cardPageFiles` in `scripts/app-pages.mjs`); the calendar has no cards.
 
-- **A header context chip** says a folded card's one datum or state (Satin §6.1, §6.9); an open card drops its
+- **A header context chip** says a folded card's one datum or state (Satin §6.2); an open card drops its
   chip, but for the Error Log's and reset requests' counts (`.errorlog-count-chip`).
 - **Card titles are `h2` on every page, and every card title leads with an emoji** — both enforced by
   `card-header-parity.test.mjs`. There is no `h3` in the shared title selector, so a stray `h3` looks
   wrong at once (axe's heading-order rule is best-practice, not WCAG A/AA, so the gate would not see a
   broken outline).
 - **No tile behind the emoji, and do not bring one back to "add colour"** (owner decision, confirmed by
-  side-by-side screenshots; shared-cards.css → "NO ICON TILE" has why). The page's colour goes on what you
-  have CHOSEN instead (below). **The exception is a card that shows a status**: Settings, Operations and Pay lead each
+  side-by-side screenshots; shared-cards.css → "NO ICON TILE" has why). Colour goes on what has a meaning
+  (Satin §3.5). **The exception is a card that shows a status**: Settings, Operations and Pay lead each
   section with its status tile (Satin §3.4 rule 7).
 - **The emoji is the heading's FIRST element, `<span aria-hidden="true">`**
   (`card-header-parity.test.mjs` convention 3), and **a wrapped title hangs from it**: the h2 is a flex
@@ -331,7 +331,7 @@ second face without a fresh discussion.
 |----------|-----|-----|
 | `--primary-blue` | `#001e3c` | Dark navy — headers, buttons, day-header cells |
 | `--primary-blue-dark` | `#00152a` | Deeper navy — hover states |
-| `--accent-gold` | `#f5c800` | Gold — today cell, active highlights |
+| `--accent-gold` | `#f5c800` | Gold — now: today, the page you are on (Satin §3.1) |
 
 The hex column is the brand reference (and what the `<meta name="theme-color">` tags and
 `guide-shell.css` use, since the guides do not import `shared.css`). `shared.css :root` expresses these
@@ -388,15 +388,14 @@ arrived. The navy header carries the app's name alone (one tile per page, owner,
 
 **A page's colour is declared ONCE** — three tokens in its own stylesheet's top-level `:root`:
 `--page-accent` (the colour), `--page-accent-ink` (text on it) and `--page-accent-text` (the colour as
-text on a pale tint of itself). The About badge and every chosen control read them; no page rule colours
+text on a pale tint of itself). The About badge reads them; no page rule colours
 a badge. Admin declares navy, as its drawer tile does. `page-identity-parity.test.mjs`
 requires the trio on every card page, refuses a page rule that colours a badge, and checks each page's
 colour against its drawer pill — the two hand-written places this identity lives.
 
-**Whatever you have chosen wears the page's colour** *(base)* (owner, with screenshots). A chosen tab, segment,
-chip or toggle fills with `--page-accent`, its text `--page-accent-ink`, and carries nothing else — no
-gold underline, no darker edge. A raised control keeps its siblings' `--shadow-1`; colour alone marks
-the choice, so one screen never shows two colours for one idea.
+**A choice is drawn Satin's way** (Satin §6, "Chosen"; owner, 8 and 9 Dec 2026): raised white paper with navy words, a picked row a breath of
+navy. It wore the page's colour before Satin, and one place still fills with `--page-accent`: Admin's range picker, where that is the colour of what
+is being recorded. What binds any chosen control:
 - **Navy is for a button that DOES something** (Save, View-as-an-action, Answer). No chosen fill is
   SOLID navy, exceptions included — otherwise a selected tab and an action button look alike. A `MEANING`
   entry may take a pale navy tint (≤25%): Satin's picked row (owner, 7 Dec 2026).
@@ -424,12 +423,9 @@ listed classes, in the test): a new spelling joins the pattern in the same commi
 unseen. The walk skips a
 `::before`/`::after`: today's dot on a chosen date is drawn ON the control, and is not its fill.
 
-**The date pickers and Operations follow it too** (owner, 3 Nov 2026):
-- **The date pickers** *(base)*. The chosen day is the page's colour with its ink; a chosen WEEK a 20% tint
-  across the row with the day a full-colour disc on it (a gradient, so `background-color` reads
-  transparent); a hovered week 10%. Admin's range picker: full colour on the two ends, 20% between,
-  10%/30% while being drawn. Today's dot takes the ink on a chosen day, or a gold dot vanishes on
-  Admin's gold. Their focus rings are `--focus-outline` — gold is ~1.5:1 on the white panel.
+**The date pickers and Operations** (owner, 3 Nov 2026):
+- **The date pickers.** The chosen day and week are navy LINES (Satin §6.1, "A month to choose from"), never a fill. Admin's range picker: full
+  colour on the two ends, 20% between, 10%/30% while being drawn. Their focus rings are `--focus-outline` — gold is ~1.5:1 on the white panel.
 - **Operations' hand-entry type pills wear ADMIN'S type colours**, type by type (idle: the type's text
   colour on its outline; chosen: its fill under white), so a chosen AL matches Change a Shift.
   `page-identity-parity.test.mjs` test 5 compares the two restated mappings.

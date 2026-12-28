@@ -33,8 +33,8 @@ const anyCode = app + textOf(/^(e2e|experiments\/livery|scripts)\/.*\.(js|mjs)$/
 /** Every `code span` in the prose, once each. */
 const spans = [...new Set([...prose.matchAll(/`([^`\n]+)`/g)].map(m => m[1]))];
 
-/** The section numbers the guide has: "0.4", "6", "6.12" … */
-const sections = new Set([...guide.matchAll(/^#{2,3} (\d+(?:\.\d+)?)\.? /gm)].map(m => m[1]));
+/** The section numbers the guide has: "0.4", "6", "6.12" …, and those its table of moved numbers still answers for ("| 6.4 | …"). */
+const sections = new Set([...guide.matchAll(/^(?:#{2,3} (\d+(?:\.\d+)?)\.? |\| (6\.\d+) \| )/gm)].map(m => m[1] ?? m[2]));
 
 /** A section's own text. @param {string} n */
 function sectionText(n) {
@@ -59,7 +59,8 @@ test('the scan reads the guide: sections, code spans and tests are all found', (
     assert.ok(sections.size >= 35, `only ${sections.size} sections found`);
     assert.ok(spans.length > 200, `only ${spans.length} code spans found`);
     assert.deepEqual(deadReferences('§3.4 rule 8, §0.4 step 5, §2 standard 10, §6.12'), []);
-    assert.deepEqual(deadReferences('§3.4 rule 99, §6.99 and §14'), ['§3.4 rule 99', '§6.99', '§14']);
+    assert.deepEqual(deadReferences('§3.4 rule 99, §6.99 and §99'), ['§3.4 rule 99', '§6.99', '§99']);
+    for (const moved of ['6.4', '6.7', '6.11']) assert.ok(sections.has(moved), `§${moved} moved, and nothing says where to`);
 });
 
 test('every link goes somewhere, and every file named exists', () => {
@@ -71,6 +72,14 @@ test('every link goes somewhere, and every file named exists', () => {
         if (m && !(m[1].includes('/') ? existsSync(join(ROOT, m[1])) : names.has(m[1]))) dead.push(m[1]);
     }
     assert.deepEqual(dead, [], 'the guide names files that are not there');
+});
+
+test('every picture in the folder is in the guide, with words for somebody who cannot see it', () => {
+    const shown = [...prose.matchAll(/!\[([^\]]*)\]\(pictures\/([^)]+)\)/g)];
+    const kept = tracked.filter(f => f.startsWith('design/satin/pictures/')).map(f => basename(f)).sort();
+    assert.ok(kept.length, 'the scan found no pictures');
+    assert.deepEqual(shown.map(m => m[2]).sort(), kept);
+    assert.deepEqual(shown.filter(m => m[1].length < 40).map(m => m[2]), [], 'a picture with no description');
 });
 
 test('every token, class, id and function named is in the code', () => {

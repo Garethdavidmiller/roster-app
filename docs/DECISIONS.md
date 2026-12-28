@@ -80,8 +80,8 @@ checked at larger ones (SATIN_DESIGN_LANGUAGE.md §0.4).
   changes…" (`CALENDAR_DATA.md` 18); no age limit, no date.
 - **A card title's emoji gets a tile only where its section shows a status, and a chosen control is raised paper** (owner, 3 Nov,
   8 and 9 Dec 2026; the page's colour outside Satin) · **Trigger:** a case for colour the side-by-side screenshots do
-  not already answer. The rules: `SATIN_DESIGN_LANGUAGE.md` §3.4 rule 7, §6 and §12, and `css-tokens.md` → "Whatever you
-  have chosen wears the page's colour" (`page-identity-parity.test.mjs`).
+  not already answer. The rules: `SATIN_DESIGN_LANGUAGE.md` §3.4 rule 7, §6 and §12, and `css-tokens.md` → "A choice is
+  drawn Satin's way" (`page-identity-parity.test.mjs`).
 - **The App Speed card answers live questions only** (owner, 25 Oct 2026) · **Trigger:** a new latency question needing a
   reading the card no longer takes — rebuild that instrument, its writes and its card block in one release. Write-only
   telemetry is not kept. Every key carries the KIND OF DEVICE (`deviceClass`), read by the card's "By device" rows,
