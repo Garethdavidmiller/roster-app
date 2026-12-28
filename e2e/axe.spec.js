@@ -9,7 +9,7 @@
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
 import { test, expect, withRosterRows, forcePasswordSet } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference, stubPerfReads, stubUsageReads } from './helpers.js';
+import { lastFrameDrawn, openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference, stubPerfReads, stubUsageReads } from './helpers.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { openAbout } from './calendar-helpers.js';
 import { STATES } from './satin-states.js';
@@ -86,12 +86,17 @@ async function scan(page, { pageWaivers = [], exclude = [], include = [] } = {})
     // closing overlay (`.visible` without `.open`) never satisfies it, so the wait is bounded and runs on.
     await page.waitForFunction(() => [...document.querySelectorAll('.lb-overlay.visible')]
         .every(o => o.classList.contains('open')), null, { timeout: 3_000 }).catch(() => {});
-    await page.evaluate(() => Promise.race([
-        Promise.all(document.getAnimations()
-            .filter(a => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition)
-            .map(a => a.finished.catch(() => {}))),
-        new Promise(r => setTimeout(r, 3_000)),
-    ]));
+    // …AND ASKED AGAIN UNTIL NONE IS LEFT (28 Dec 2026). A fade turned round part-way is CANCELLED and a new one starts from
+    // where it stood: waited for once, the cancelled one counted as finished, and WebKit in CI measured "Read roster" as
+    // navy words on a ground still 94% navy, on its way back to pale.
+    await page.evaluate(async () => {
+        const until = performance.now() + 3_000;
+        const fading = () => document.getAnimations().filter(a => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition);
+        for (let now = fading(); now.length && performance.now() < until; now = fading()) {
+            await Promise.race([Promise.allSettled(now.map(a => a.finished)), new Promise(r => setTimeout(r, until - performance.now()))]);
+        }
+    });
+    await lastFrameDrawn(page);
     let builder = new AxeBuilder({ page }).options({
         runOnly: { type: 'tag', values: WCAG_TAGS },
         rules: { ...Object.fromEntries(ALSO.map(r => [r, { enabled: true }])), ...Object.fromEntries([...GLOBAL_WAIVERS, ...pageWaivers].map(r => [r, { enabled: false }])) },
@@ -434,7 +439,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         'Team View': [STATES['calendar-team'], [['#tipsLightbox', press('#teamHelpBtn')]]],
         'Admin': [STATES['admin-week'], [['#tipsLightbox', help('change-shift')], ['#datePickerLightbox', press('#weekNavLabel')], ['.picker-sheet-overlay', press('#fieldMemberTrigger')],
             ['#navInfoLightbox', inMenu('.nav-panel-link--circular')]]],
-        'Admin, with a change not saved': [STATES['admin-editing'], [['.dialog-overlay', inMenu('#navSignOutBtn')], ['#unsavedBanner', press('#nextWeekBtn')]]],
+        'Admin, with a change not saved': [STATES['admin-editing'], [['.dialog-overlay', inMenu('#navSignOutBtn')], ['#unsavedQuestion', press('#nextWeekBtn')]]],
         'Operations': [STATES['ops'], [['#datePickerLightbox', STATES['ops-huddle-date']], ['#tipsLightbox', help('error-log')],
             ['.picker-sheet-overlay', async p => { await press('#accountStatusChevron')(p); await press('#acctGradeFilterTrigger')(p); }]]],
         'Settings': [STATES['settings'], [['#tipsLightbox', help('notifications')]]],

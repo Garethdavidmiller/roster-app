@@ -133,6 +133,10 @@ export const STATES = {
     'calendar-team-failed': async p => { await seedCalendarMember(p, ADMIN); await suppressCalendarNotices(p); await on(p); await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { failGetDocs: true }); });
         await p.goto('/'); await p.locator('.calendar-pending').waitFor(); await tap(p, '#teamViewBtn'); await p.locator('.tv-pending').waitFor(); },
     'calendar-leave': async p => { await calendar(p); await tap(p, '#alBtn'); },
+    // A document with nothing uploaded yet, and one that could not be fetched: one card, whichever it is.
+    'calendar-huddle-none': async p => { await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { huddleEmpty: true }); });
+        await calendar(p); await p.evaluate(() => { location.hash = '#huddle'; }); await p.locator('.huddle-open-prompt').waitFor(); await p.waitForTimeout(450); },
+    'calendar-circular-none': async p => { await calendar(p); await p.evaluate(() => { location.hash = '#circular'; }); await p.locator('.doc-viewer-empty').waitFor(); await p.waitForTimeout(450); },
     // On a computer the masthead is the rail's head, so About opens from the rail's brand.
     'calendar-about': async p => { await calendar(p); await tap(p, await rail(p) ? '#navPanelBrand' : '.title-icon'); },
     'calendar-signin': async p => { await on(p); await p.goto('/'); await p.locator('.cal-lock-card, #loginCard').first().waitFor(); await p.waitForTimeout(400); },
@@ -157,6 +161,7 @@ export const STATES = {
     'admin-week-picker': async p => { await admin(p); await tap(p, '#weekNavLabel'); },
     'admin-tips': async p => { await admin(p); await tap(p, '#change-shift .btn-card-tips'); },
     'admin-editing': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-10"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-annual_leave').click(); await p.waitForTimeout(450); },
+    'admin-discard': async p => { await STATES['admin-editing'](p); await p.evaluate(() => scrollTo(0, 0)); await tap(p, '#nextWeekBtn'); await p.locator('#unsavedQuestion').waitFor(); },
     'admin-asked': async p => { await admin(p, true, '?change=2026-12-12'); await p.locator('.day-row.asked').waitFor(); },   // the Calendar's "Change this day", on a changed day
     'admin-other': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-11"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-other').click(); await p.waitForTimeout(450); },
     'admin-row-error': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-10"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-shift').click(); await p.waitForTimeout(200);
@@ -234,6 +239,7 @@ export const STATES = {
     'guide-rangers': async p => { await on(p); await p.goto('/rangers-guide.html'); await p.waitForTimeout(600); },
     'guide-paycalc': async p => { await on(p); await p.goto('/paycalc-guide.html'); await p.waitForTimeout(600); },
     'moved': async p => { await asMirrorGate(p); await p.goto('/moved.html'); await p.waitForTimeout(400); },
+    'not-found': async p => { await p.goto('/404.html'); await p.waitForTimeout(400); },
     'moved-pay': async p => { await p.addInitScript(() => localStorage.setItem('myb_pc_test_hours', '{"x":1}')); await STATES['moved'](p); },
     'guide-railcard': async p => { await on(p); await p.goto('/railcard-guide.html?from=admin.html'); await p.waitForTimeout(600); },
     'guide-staff': async p => { await on(p); await p.goto('/staff-guide.html'); await p.waitForTimeout(600); },

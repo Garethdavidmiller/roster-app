@@ -21,9 +21,6 @@
         @media (prefers-reduced-motion: reduce) { #huddleViewer { transform: none; transition: none; } }
         #huddleViewerHeader {
             justify-content: space-between;
-            padding: 12px 16px;
-            padding-left: max(16px, env(safe-area-inset-left));
-            padding-right: max(16px, env(safe-area-inset-right));
             flex-shrink: 0;
         }
         #huddleViewerTitle { flex: 1; }

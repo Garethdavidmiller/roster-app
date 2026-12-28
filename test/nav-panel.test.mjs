@@ -846,6 +846,7 @@ describe('opening the latest Circular stays inside its 8-second budget', () => {
         assert.equal(closed, 1, 'the blank tab is closed');
         assert.deepEqual(opens, [], 'a document that did not open is not counted');
         assert.equal($('navInfoBody').textContent, 'The latest Weekly Retail Circular can’t be opened — please tell the admin.');
+        assert.equal($('navInfoBody').classList.contains('doc-viewer-error'), true, 'a fault was said as if nothing were wrong');
     });
 
     test('a tap the document gate refuses opens no tab and counts nothing', async () => {
@@ -1172,7 +1173,7 @@ describe('nav-latest-doc.js — a late answer acts only while the drawer is the 
             const opener = createLatestDocOpener({
                 panel: /** @type {any} */ ({ isConnected: true }), isPanelOpen: () => open,
                 closePanel: () => calls.push('close'), _closePanelVisualOnly: () => calls.push('visual close'),
-                _openInfo: (/** @type {any} */ _t, /** @type {any} */ body) => calls.push(body),
+                _openInfo: (/** @type {any} */ _t, /** @type {any} */ body, /** @type {any} */ failed) => { calls.push(body); assert.equal(failed, false, 'a sign-in wanted is no fault'); },
                 _onCalendarPage: () => false, canReadDocuments: () => false, authReady: Promise.resolve(), _usageId: null,
             });
             const trigger = /** @type {any} */ ({ dataset: { infoTitle: 'Weekly Retail Circular' } });
@@ -1218,6 +1219,22 @@ describe('nav-drawer-lightboxes.js — the two lightboxes share the drawer\'s ON
         els.get('navInfoClose').on.click();   // a second tap during the fade
         assert.deepEqual(log, ['forget', 'back', 'burger focus'], 'one close, one Back');
         assert.equal(isOpen(), false);
+    });
+
+    // The bell shares this panel with the documents, and took the navy tile that means one (28 Dec 2026).
+    test('the tile is a document\'s only for a document, and the red box only for a fault: neither outlasts its own message', async () => {
+        const { lbs, els } = await build({ pushed: true });
+        const row = /** @type {any} */ ({ dataset: { infoTitle: 'Weekly Retail Circular', infoPage: 'doc', infoBody: 'none yet' } });
+        const bell = /** @type {any} */ ({ dataset: { infoTitle: 'Notifications blocked' } });
+        const worn = new Set();
+        els.get('navInfoBody').classList.toggle = (/** @type {string} */ c, /** @type {boolean} */ on) => { if (on) worn.add(c); else worn.delete(c); };
+        const drawn = () => [els.get('navInfoIcon').dataset.page, worn.has('doc-viewer-error')];
+        lbs.openInfo(row, 'Couldn’t connect', true);
+        assert.deepEqual(drawn(), ['doc', true]);
+        lbs.openInfo(row);
+        assert.deepEqual(drawn(), ['doc', false], 'nothing uploaded yet is no fault');
+        lbs.openInfo(bell, 'Allow them in your browser.');
+        assert.deepEqual(drawn(), ['', false]);
     });
 
     test('the info panel takes no taps at first: it can come seconds after its tap, under a finger on its way elsewhere', async () => {

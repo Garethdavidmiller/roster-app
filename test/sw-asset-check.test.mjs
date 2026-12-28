@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES as GUIDE_PAGE_ENTRIES, REDIRECT_PAGES, NOTICE_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
+import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES as GUIDE_PAGE_ENTRIES, REDIRECT_PAGES, NOTICE_PAGES, SERVER_ONLY, sheetFiles } from '../scripts/app-pages.mjs';
 import { staleStamps } from '../scripts/doc-stamps.mjs';
 import { blockCommentsOut } from './lib/source-scan.mjs';
 
@@ -96,7 +96,7 @@ test('every root .html and .css file is precached (offline availability, non-JS 
     // An old address's stub is the exception (21 Dec 2026): the worker redirects it before any cache (RETIRED_ADDRESSES),
     // so warming it only stored a second copy of the page it leads to — sw-fetch-doc.test.mjs holds that it is NOT warmed.
     const assets  = readdirSync(ROOT).filter(f => (f.endsWith('.html') || f.endsWith('.css')) && !f.includes('.test.') && !LEGACY_REDIRECTS.has(f));
-    const missing = assets.filter(f => !inList(precache, f));
+    const missing = assets.filter(f => !inList(precache, f) && !SERVER_ONLY.includes(f));   // never the worker's to show (app-pages.mjs)
     assert.deepEqual(missing, [], `Root HTML/CSS files not in a SW precache list (would lose offline availability):\n  ${missing.join('\n  ')}`);
 });
 

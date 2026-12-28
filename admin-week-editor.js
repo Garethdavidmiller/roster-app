@@ -49,6 +49,7 @@ let _canPickMember = false;   // admin or manager
 const whose = () => (_canPickMember ? 'their' : 'your');
 /** @type {() => void} */              let _markChanged  = () => {};
 /** @type {() => void} */              let _clearRefusal = () => {};
+/** @type {(sending: import('./admin-discard-question.js').Sending) => void} */ let _onSending = () => {};
 /** @type {(m: string) => Map<string, any>} */ let buildMemberDateMap = () => new Map();
 
 /** Delegated listeners are attached once per page life. */
@@ -60,6 +61,7 @@ let _wired = false;
  * @param {boolean} deps.canPickMember  admin or manager
  * @param {() => void} deps.markChanged
  * @param {() => void} [deps.clearRefusal] take down the line that said why a save was refused
+ * @param {(sending: import('./admin-discard-question.js').Sending) => void} [deps.onSending] a save has gone out or come back
  * @param {(m: string) => Map<string, any>} deps.memberDateMap
  * @returns {void}
  */
@@ -67,6 +69,7 @@ export function initWeekEditor(deps) {
     _canPickMember    = deps.canPickMember;
     _markChanged      = deps.markChanged;
     _clearRefusal     = deps.clearRefusal ?? (() => {});
+    _onSending        = deps.onSending ?? (() => {});
     buildMemberDateMap = deps.memberDateMap;
     // DEPS EVERY TIME; WIRING ONCE: `initOverrides` can run twice (the in-place login), and a second attach
     // double-fires every click, so one tap both arms AND runs Delete.
@@ -570,15 +573,10 @@ export function updateSaveBtn() {
     const staged     = rows.filter(isStagedRow), total = staged.length;
     const saveCount  = staged.filter(r => r.dataset.type).length, delCount = total - saveCount;   // a staged row with no type is a removal
     saveBtn.disabled = total === 0 || _saveInFlight;
-    // The unsaved banner's "Discard and continue" too: a landing save would reset the NEW view's rows.
-    for (const id of ['stagedSaveBtn', 'stagedDiscardBtn', 'unsavedDiscardBtn']) { const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id)); if (b) b.disabled = _saveInFlight; }
-    // …and the banner says what happens next in place of its question. Only this WEEK's save leaves nothing staged, and moves on.
-    const wait = document.getElementById('unsavedBannerWait'), question = document.getElementById('unsavedBannerMsg');
-    if (wait) {
-        wait.hidden = !_saveInFlight;
-        wait.textContent = _weekHeld ? 'Still saving. You’ll move on as soon as it’s done.' : 'Another change is still saving. You can discard these once it’s done.';
-    }
-    if (question) question.hidden = _saveInFlight;
+    for (const id of ['stagedSaveBtn', 'stagedDiscardBtn']) { const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id)); if (b) b.disabled = _saveInFlight; }
+    // The discard question holds its Discard too (a landing save would reset the NEW view's rows) and says what happens next. Only
+    // this WEEK's save leaves nothing staged, and moves on.
+    _onSending({ saving: _saveInFlight, week: _weekHeld });
 
     // The save's own plan, asked ONCE, so the bar and the preview count from one answer.
     const memberName = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value ?? '';

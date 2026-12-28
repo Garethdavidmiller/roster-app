@@ -36,7 +36,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { REDIRECT_PAGES } from '../scripts/app-pages.mjs';
+import { REDIRECT_PAGES, NOTICE_PAGES } from '../scripts/app-pages.mjs';
 import { IS_PAGE, pageBlockComments } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -135,7 +135,7 @@ describe('"MYB" never names the app', () => {
     test('the iOS home-screen title is the one place the app may be MYB', () => {
         // Deliberately exempt and worth stating: the home-screen label has ~12 usable characters, so
         // "Marylebone Roster" truncates to something unrecognisable on the icon.
-        const pages = readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => f.endsWith('.html') && !REDIRECT_PAGES.some(p => p.file === f) && f !== 'moved.html');
+        const pages = readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => f.endsWith('.html') && !REDIRECT_PAGES.some(p => p.file === f) && !NOTICE_PAGES.some(p => p.file === f));
         const labels = pages.map(f => [f, /<meta name="apple-mobile-web-app-title" content="([^"]*)">/.exec(pageBlockComments(read('./' + f)).replace(/<!--[\s\S]*?-->/g, ''))?.[1]]);
         assert.ok(labels.length >= 12, `premise: the pages are read (${labels.length})`);
         assert.deepEqual(labels.filter(([, l]) => l !== 'MYB Roster'), [],

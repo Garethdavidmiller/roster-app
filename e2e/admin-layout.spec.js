@@ -6,7 +6,7 @@
  * the shared drawer, dialogs and sheets, are in pages.spec.js.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText, pastDoubleTap, clippedText, panelAtRest } from './helpers.js';
+import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText, pastDoubleTap, waitForOverlayAtRest, clippedText, panelAtRest } from './helpers.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
 import { deskAdmin, unfoldBulkBar } from './admin-helpers.js';
 
@@ -710,8 +710,8 @@ test('admin: every focus ring stands out from what is behind it — navy on the 
     }
 });
 
-test('admin: on a wide screen the Unsaved bar and the unsaved-changes banner keep their buttons over the page', async ({ page }, info) => {
-    // At 1920 the bar's buttons sat at x=1701–1904 and the banner's the same — ~400px right of the
+test('admin: on a wide screen the Unsaved bar keeps its buttons over the page', async ({ page }, info) => {
+    // At 1920 the bar's buttons sat at x=1701–1904, ~400px right of the
     // 1100px page, at the window's edge. The bar itself still spans the window; its CONTENT keeps to
     // the band, as the AL over-limit bar's already did. At 1180 the page is centred with no rail beside it; from 1200 the
     // rail's own rule places the bars, held at 1366 and 1920 by satin-pages.spec.js.
@@ -732,15 +732,9 @@ test('admin: on a wide screen the Unsaved bar and the unsaved-changes banner kee
         expect(m.left, `${sel} starts inside the page`).toBeGreaterThanOrEqual(0);
         expect(m.right, `${sel} ends inside the page`).toBeGreaterThanOrEqual(0);
     }
-    // The banner: a week change with that staged edit asks first.
-    await page.locator('#prevWeekBtn').click();
-    await expect(page.locator('#unsavedBanner')).toBeVisible();
-    const banner = await within('.unsaved-banner-btns');
-    expect(banner.right, 'the banner\'s buttons end inside the page').toBeGreaterThanOrEqual(0);
-    expect(banner.left, 'the banner\'s buttons start inside the page').toBeGreaterThanOrEqual(0);
 });
 
-test('admin: the unsaved-changes banner closes on Escape and keeps the edit; the Unsaved bar is the last Tab stop, not the first', async ({ page }, info) => {
+test('admin: the discard question closes on Escape and keeps the edit; the Unsaved bar is the last Tab stop, not the first', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a keyboard');
     await deskAdmin(page, { width: 1366, height: 768 });
     const week = await page.locator('#weekNavLabel').textContent();
@@ -751,9 +745,9 @@ test('admin: the unsaved-changes banner closes on Escape and keeps the edit; the
     // Escape answers the question the way "Keep editing" does: nothing moves, nothing is discarded.
     await page.locator('#prevWeekBtn').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('#unsavedBanner')).toBeVisible();
+    await expect(page.locator('#unsavedQuestion')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('#unsavedBanner')).toBeHidden();
+    await expect(page.locator('#unsavedQuestion')).toBeHidden();
     await expect(page.locator('#weekNavLabel'), 'the week did not change').toHaveText(/** @type {string} */ (week));
     await expect(tue, 'the staged AL is still staged').toHaveAttribute('data-type', 'annual_leave');
     await expect(page.locator('#prevWeekBtn'), 'focus is back where the reader was').toBeFocused();
@@ -769,8 +763,8 @@ test('admin: the unsaved-changes banner closes on Escape and keeps the edit; the
 });
 
 // THE QUESTION GETS THE FOCUS (shared-ui-4). A week picked in the jump with work staged raises the
-// unsaved-changes question, which focuses "Keep editing" — from inside the picker's `change`, while
-// the picker was still open, so its focus guard pulled focus back into the closing picker.
+// unsaved-changes question, which focuses "Keep editing" — from inside the picker's `change`, while the
+// picker is still closing: its focus guard could pull focus back, and its own Back would shut the question.
 test('admin: a week picked from the keyboard with work staged puts focus on the unsaved-changes question', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a keyboard');
     await deskAdmin(page, { width: 1366, height: 768 });
@@ -784,8 +778,9 @@ test('admin: a week picked from the keyboard with work staged puts focus on the 
     await page.keyboard.press('ArrowDown');   // a week on
     await page.keyboard.press('Enter');
     await expect(page.locator('#datePickerLightbox')).toBeHidden();
-    await expect(page.locator('#unsavedBanner')).toBeVisible();
     await expect(page.locator('#unsavedKeepBtn'), 'the member lands on the question, not where the picker opened').toBeFocused();
+    await waitForOverlayAtRest(page.locator('#unsavedQuestion'));
+    await expect(page.locator('#unsavedQuestion'), 'the picker\'s own Back shut the question').toBeVisible();
 });
 
 test('admin: the staff member picker is the week\'s next Tab stop — in its line, straight after the arrows', async ({ page }, info) => {

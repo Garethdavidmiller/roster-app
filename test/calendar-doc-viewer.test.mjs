@@ -331,6 +331,7 @@ describe('doc viewer — a document whose stored link the app will not open is n
         await flush();
         assert.doesNotMatch(bodyText(), /uploaded yet/, 'an uploaded document was reported as never uploaded');
         assert.match(bodyText(), /The latest Weekly Retail Circular can’t be opened — please tell the admin\./);
+        assert.equal(_els.docViewerBody.childNodes[0].className, 'doc-viewer-error', 'a fault, said in the red box the Huddle\'s is');
         assert.doesNotMatch(bodyText(), /Open/, 'and nothing offers the link it refused');
     });
 

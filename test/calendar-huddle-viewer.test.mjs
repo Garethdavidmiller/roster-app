@@ -835,7 +835,7 @@ describe('cal-docs-16 · what replaces "Loading…" is spoken', () => {
         await settle();
         listeners[0].onData(null, false);                        // the server: none uploaded
         await settle();
-        assert.equal(statusLine.textContent, 'No Daily Huddle has been uploaded yet.');
+        assert.equal(statusLine.textContent, 'No Daily Huddle has been uploaded yet — each day’s usually arrives the evening before.');
         listeners[0].onData(huddle('monday'), false);
         await settle();
         assert.ok(body.innerHTML.includes(READY));
@@ -1378,9 +1378,13 @@ describe('what no test held (whole-app check, 27 Dec 2026)', () => {
         listeners[0].onData(huddle('MON'), false);
         tapHuddle();
         await settle();
+        let focused = 0;
+        closeBtn.focus = () => { focused++; };
         openFileBtn._listeners.click.at(-1)();
         assert.deepEqual(windowOpens, []);
-        assert.match(body.innerHTML, /The latest Daily Huddle can’t be opened — please tell the admin\./);
+        assert.match(body.innerHTML, /^<div class="huddle-open-prompt"><p class="huddle-error">The latest Daily Huddle can’t be opened — please tell the admin\./,
+            'out of its wrapper the line lost its red box, and the viewer its card');
+        assert.equal(focused, 1, 'the tapped button has gone, and the keyboard with it');
         assert.equal(statusLine.textContent, 'The latest Daily Huddle can’t be opened — please tell the admin.');
     });
 

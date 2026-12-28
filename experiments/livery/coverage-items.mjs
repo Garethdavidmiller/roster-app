@@ -45,6 +45,8 @@ export const ITEMS = [
     ['calendar-team-week', 'Team View: the week jump', async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); await tap(p, '#tvWeekJump'); }],
     ['calendar-huddle', 'Calendar: #huddle (the Daily Huddle viewer)', async p => { await calendar(p); await p.evaluate(() => { location.hash = '#huddle'; }); await wait(p, 900); }],
     ['calendar-circular', 'Calendar: #circular (the Weekly Retail Circular viewer)', async p => { await calendar(p); await p.evaluate(() => { location.hash = '#circular'; }); await wait(p, 900); }],
+    ['menu-info', 'Menu, on another page: a document with nothing uploaded (the info panel)', async p => { await admin(p); await menu(p); await tap(p, '.nav-panel-link--circular'); await wait(p, 900); }],
+    ['not-found', 'An address with no page (404.html)', async p => { await p.goto('/404.html'); await wait(p, 400); }],
     ['calendar-notice', 'Calendar: a one-time notice (Christmas, shown directly)', async p => { await calendar(p); await mountNotices(p, 'index.html'); await show(p, 'christmasNoticeLb'); await wait(p); }],
     ['calendar-notice-std', 'Calendar: an ordinary one-time notice (Team View, shown directly)', async p => { await calendar(p); await mountNotices(p, 'index.html'); await show(p, 'teamNoticeLb'); await wait(p); }],
     ['calendar-photo', 'Calendar: a history notice\'s photo viewer (shown directly)', async p => { await calendar(p); await show(p, 'photoViewerLb'); await wait(p); }],
@@ -56,7 +58,7 @@ export const ITEMS = [
     ['admin-name-sheet', 'Admin: the member picker', async p => { await admin(p); await tap(p, '#fieldMemberTrigger'); }],
     ['admin-week-picker', 'Admin: the week (date picker)', async p => { await admin(p); await tap(p, '#weekNavLabel'); }],
     ['admin-month-filter', 'Admin: Saved Changes → month filter', async p => { await admin(p); await openSection(p, 'overridesCard'); await wait(p); await tap(p, '#overridesMonthFilterTrigger, .overrides-month-filter'); }],
-    ['admin-unsaved', 'Admin: a change staged, then a week away (unsaved dialog)', async p => { await admin(p);
+    ['admin-unsaved', 'Admin: a change staged, then a week away (the discard question)', async p => { await admin(p);
         await p.locator('#day-cb-2026-12-10').check({ force: true }); await wait(p, 150); await p.locator('.day-row[data-date="2026-12-10"] .pill-annual_leave').click(); await wait(p, 150); await tap(p, '#nextWeekBtn'); }],
     ['admin-toast', 'Admin: the save toast (shown directly)', async p => { await admin(p); await p.evaluate(() => { const t = document.getElementById('saveToast'); if (t) { t.textContent = '✓ Saved 1 change for G. Miller'; t.classList.add('visible'); } }); await wait(p); }],
     // ── Settings ──

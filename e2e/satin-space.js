@@ -159,15 +159,16 @@ export async function deadSpace(page, opts = {}) {
             const top = Math.min(...rects.map(r => r.top)), bottom = Math.max(...rects.map(r => r.bottom));
             const above = Math.round(top - inner.top), below = Math.round(inner.bottom - bottom);
             const label = name(box);
-            // Not asked for balanced padding (the header says why): a pop-up's sheet, one of a row of boxes, a joined half.
-            const sheet = box.matches('.lb-content, [role="dialog"]');
+            // Not asked for balanced padding (the header says why): a pop-up's sheet, one of a row of boxes, a joined half. The Huddle's sheet
+            // is two boxes on its dimmed ground, so its lower one is the sheet's foot.
+            const sheet = box.matches('.lb-content, [role="dialog"], #huddleViewerBody');
             const rowMate = [...(box.parentElement?.children ?? [])].some(o => o !== box && shown(o) && Math.abs(o.getBoundingClientRect().top - b.top) < 2 && Math.abs(o.getBoundingClientRect().left - b.left) > 2);
             const own = b.height < 200 && !sheet && !rowMate;
             const joined = sibs.some(o => { const r = o.getBoundingClientRect(); return (Math.abs(r.bottom - b.top) < 1.5 || Math.abs(r.top - b.bottom) < 1.5) && getComputedStyle(o).backgroundColor === cs.backgroundColor && isBox(o); });
             // A side its content touches is a frame round rows or a part joined to the next box, not padding.
             if (own && !joined && Math.min(above, below) > 1 && Math.abs(above - below) > 6) found.push({ box: label, kind: 'unbalanced', detail: `${above}px above, ${below}px below`, above, below });
             if (own && Math.max(above, below) > 18) found.push({ box: label, kind: 'padded', detail: `${above}px above, ${below}px below`, above, below });
-            if (!own && !rowMate && !box.matches('.lb-overlay') && Math.max(above, below) > 30) found.push({ box: label, kind: 'empty band', detail: `${above}px of nothing at its head, ${below}px at its foot`, above, below });
+            if (!own && !rowMate && !box.matches('.lb-overlay, #huddleViewer') && Math.max(above, below) > 30) found.push({ box: label, kind: 'empty band', detail: `${above}px of nothing at its head, ${below}px at its foot`, above, below });
             // Empty bands: sweep down the box, carrying the lowest edge drawn so far.
             const sorted = [...rects].sort((p, q) => p.top - q.top);
             let reach = sorted[0].bottom, last = sorted[0].of, lastLine = !!sorted[0].line;

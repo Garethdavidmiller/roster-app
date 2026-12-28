@@ -117,7 +117,7 @@ test('unsaved changes on Admin are asked about before a result leaves the page, 
     await chooseType(row, 'annual_leave');
     await search(page, 'password');
     await link(page, 'passwordCard').click();
-    await expect(page.locator('#unsavedBanner, .dialog-overlay').filter({ visible: true }).first(), 'the page was left without a word').toBeVisible();
+    await expect(page.locator('.dialog-overlay'), 'the page was left without a word').toBeVisible();
     expect(new URL(page.url()).pathname).toContain('admin');
     await page.getByRole('button', { name: 'Keep editing' }).click();
     await expect(page.locator('#stagedSaveBtn')).toBeAttached();

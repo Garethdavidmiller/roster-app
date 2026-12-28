@@ -957,6 +957,14 @@ export async function asMirrorGate(page) {
 }
 
 /**
+ * Wait for the frame that draws the end of a movement. WebKit calls a transition finished by the CLOCK, before it has drawn
+ * the last frame: asked at once, `getAnimations` was empty and a sheet at rest 20px from the foot measured 13, 16 and 18
+ * (CI, 28 Dec 2026). A frame brings the page up to date before its callbacks run.
+ * @param {import('@playwright/test').Page} page
+ */
+export const lastFrameDrawn = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
+
+/**
  * Wait until an overlay has come to rest: every transition and animation on its `.lb-overlay` and everything inside
  * it has finished, so what is measured next is the panel the reader sees, not a frame of its scale-in. Call it once
  * the overlay is `.open`. POLLED, never a fixed sleep: `createLightbox` adds `.open` in a requestAnimationFrame, which
@@ -967,6 +975,7 @@ export async function asMirrorGate(page) {
 export async function waitForOverlayAtRest(inside) {
     await expect.poll(() => inside.evaluate(el => (el.closest('.lb-overlay') || el).getAnimations({ subtree: true }).length),
         { message: 'the overlay never came to rest' }).toBe(0);
+    await lastFrameDrawn(inside.page());
 }
 
 /**
@@ -977,10 +986,11 @@ export async function waitForOverlayAtRest(inside) {
  * @param {import('@playwright/test').Page} page
  */
 export async function waitForPageAtRest(page) {
-    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // the page's own placing (a pill beside its title)
+    await lastFrameDrawn(page);   // the page's own placing (a pill beside its title)
     await expect.poll(() => page.evaluate(() => document.getAnimations()
         .filter(a => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity).length),
     { message: 'the page never came to rest' }).toBe(0);
+    await lastFrameDrawn(page);
 }
 /** The same, by its short name. */
 export const atRest = waitForPageAtRest;

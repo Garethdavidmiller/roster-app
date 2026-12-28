@@ -61,7 +61,7 @@ test('Admin: every act answers the pointer, the Unsaved bar\'s two among them, a
         '#alRpGrid .rp-day[data-kind="early"]:not(.rp-today)', '#alRpGrid .rp-day[data-kind="rest"]', '#alRpGrid .rp-day.rp-today',
     ], ['.day-row[data-date="2026-12-10"] .pill-annual_leave.active']);
 
-    // Leaving with work unsaved asks: white and glass, on navy.
+    // Moving on with work unsaved asks.
     await page.locator('#nextWeekBtn').click();
     await expectHovers(page, ['#unsavedDiscardBtn', '#unsavedKeepBtn']);
     await page.locator('#unsavedKeepBtn').click();
