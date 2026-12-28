@@ -80,7 +80,7 @@ let releases = 0;
 mock.module('../notif.js', { namedExports: { releaseDevicePush: async () => { releases++; } } });
 const { store } = installMemoryStorage();
 let unlocks = 0;   // scroll-lock releases — see dismissLoginOverlay below
-mock.module('../overlay.js', { namedExports: { lockBodyScroll: () => {}, unlockBodyScroll: () => { unlocks++; }, trapFocus: () => {}, createLightbox: () => ({ open() {}, close() {} }) } });
+mock.module('../overlay.js', { namedExports: { holdPageBehind: () => () => {}, lockBodyScroll: () => {}, unlockBodyScroll: () => { unlocks++; }, trapFocus: () => {}, createLightbox: () => ({ open() {}, close() {} }) } });
 // The sign-in pickers go through the app's own sheet (v23.49). Its own behaviour is covered by
 // select-sheet.test.mjs (the rules), the parity suite (the wiring) and e2e/auth.spec.js (a real click
 // on a real row, which is the only place the z-index defect this shipped with could ever have been

@@ -9,6 +9,7 @@
  *   · on a computer, no <h1> and no banner on any app page, and no heading at all on the Calendar: the header the rail
  *     replaces was display: none, which took them out of the tree (shared-cards.css → BESIDE THE RAIL);
  *   · the Calendar's <h1> read twice over, "About Marylebone Roster Marylebone Roster" (the About button inside it).
+ *   · an arrow read aloud — "Sign in right arrow" — and a table that never said what it was a table of (28 Dec 2026).
  * Not a substitute for a person with a screen reader: it hears the words and the outline, not the experience.
  */
 import { test, expect } from './fixtures.js';
@@ -48,8 +49,11 @@ for (const screen of SCREENS) {
         for (const { role, name: said } of names) {
             expect(said, `${role} "${said}": no stop after a question or a colon, no space before a comma`).not.toMatch(/[?!:]\.|\s,/);
             expect(said, `${role} "${said}": an emoji is read aloud as a word`).not.toMatch(EMOJI);
+            expect(said, `${role} "${said}": an arrow is read aloud as a word`).not.toMatch(/[←→]/);
         }
         expect(tree.some(l => /^\s*- banner\b/.test(l)), 'the page has its banner').toBe(true);
+        expect(tree.filter(l => /^\s*- table(?! ")/.test(l)), 'a table says what it is a table of').toEqual([]);
+        expect(tree.filter(l => l.includes('☰') && !/": ☰$/.test(l)), 'the menu\'s sign is read out as "trigram for heaven": give it its name, Menu (one inside a named control is not read)').toEqual([]);
         const h1s = tree.filter(l => /- heading ".*" \[level=1\]/.test(l));
         expect(h1s.length, 'one <h1>').toBe(1);
         expect(tree.find(l => /- heading /.test(l)), 'and it is the first heading read').toBe(h1s[0]);
@@ -108,4 +112,44 @@ test('a screen reader hears the payslip check: each question by its line and fig
     await page.locator('#rdwH').fill('4');
     await pastSpeech();
     expect((await said()).length, 'a recalculation elsewhere is not announced').toBe(1);
+});
+
+// Everything the page SAYS of its own accord, as a screen reader hears it: a line written into a live region, or a region's
+// words changed. Listening starts when this is called.
+/** @param {import('@playwright/test').Page} page */
+const listen = page => page.evaluate(() => {
+    const heard = /** @type {string[]} */ ([]); /** @type {any} */ (window).__heard = heard;
+    new MutationObserver(list => {
+        const said = new Set();
+        for (const m of list) {
+            const at = /** @type {Element|null} */ (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('[aria-live], [role="status"], [role="alert"]');
+            if (at && at.getAttribute('aria-live') !== 'off' && at.checkVisibility() && at.textContent?.trim()) said.add(at);
+        }
+        // (A date range holds itself on one line with joiners that say nothing.)
+        for (const at of said) heard.push(at.textContent.replace(/\u2060/g, '').replace(/\s+/g, ' ').trim());
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+});
+/** @param {import('@playwright/test').Page} page @returns {Promise<string[]>} */
+const heard = page => page.evaluate(() => /** @type {any} */ (window).__heard.splice(0));
+
+test('a screen reader hears which week, or which payslip, an arrow has turned to', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await expect(page.locator('#weekNavLabel')).toHaveText(/^12.+18\sJul\s2026$/);
+    await listen(page);
+    await page.locator('#nextWeekBtn').click();
+    await expect(page.locator('#weekNavLabel')).toHaveText(/^19.+25\sJul\s2026$/);
+    await expect.poll(() => heard(page), 'the arrow turned the week and said nothing').toContain('Week of 19–25 Jul 2026');
+    await page.locator('#prevWeekBtn').click();
+    await expect.poll(() => heard(page)).toContain('Week of 12–18 Jul 2026');
+
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#netPeriod')).toHaveText(/\d{4}$/);
+    const was = await page.locator('#netPeriod').textContent();
+    await listen(page);
+    await page.locator('#prevBtn').click();
+    await expect(page.locator('#netPeriod')).not.toHaveText(String(was));
+    const now = String(await page.locator('#netPeriod').textContent());
+    await expect.poll(() => heard(page), 'the figure was read with no word of whose payslip it is').toContain(now);
 });

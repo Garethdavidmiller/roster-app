@@ -446,6 +446,17 @@ describe('writeFormData — `only` writes just the named fields', () => {
         assert.equal(_els.peerVal.textContent, '2');
     });
 
+    // The count is a line that SPEAKS when it is written: "0" was read out at every change of payslip.
+    test('the peer-training days are written only when they change', () => {
+        let writes = 0, days = '0';
+        const was = _els.peerVal; _els.peerVal = { get textContent() { return days; }, set textContent(v) { writes++; days = v; } };
+        writeFormData({ ...emptyPeriodData(), peer: 0 });
+        assert.equal(writes, 0);
+        writeFormData({ ...emptyPeriodData(), peer: 2 });
+        assert.deepEqual([writes, days], [1, '2']);
+        _els.peerVal = was;
+    });
+
     // EVERY box, not just the three above (storage audit T2–T5, 16 Dec 2026): dropping `want(...)` from the
     // pension, the payslip take-home, the other three payslip lines, the loan skip or the no-special tick
     // left every test green — and each is a box a merge would rewrite under the member's cursor.

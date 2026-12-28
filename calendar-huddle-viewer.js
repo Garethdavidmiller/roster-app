@@ -30,7 +30,7 @@ function _loadPurify() {
 }
 import { subscribeToLatestHuddle, resolveDocumentOpenUrl, fetchSignedDocumentUrl } from './firebase-client.js';
 import {
-    lockBodyScroll, _pushOverlayState, dismissOverlay, trapFocus, _isTopOverlay, registerPopInterceptor,
+    lockBodyScroll, _pushOverlayState, dismissOverlay, trapFocus, holdPageBehind, _isTopOverlay, registerPopInterceptor,
 } from './overlay.js';
 import { savedCopyNote, signInButton, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
 import { recordOpen } from './usage-reporter.js';
@@ -253,6 +253,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     let _loadingSeq = -1;
     const _inlineWaiting = () => _inlineSeq === _bodySeq;
 
+    let _letPageBack = () => {};
     function openViewer() {
         // RE-OPENED WHILE A CLOSE IS STILL FADING: finish that close first, or its finisher removes `.visible` from the
         // viewer just opened, which then sits invisible with the page scroll-locked.
@@ -265,8 +266,10 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
             _pushOverlayState(closeViewer);
             document.addEventListener('keydown', onKey);
         }
+        const wasOpen = _viewerOpen;
         _viewerOpen = true;
         viewer.classList.add('visible');
+        if (!wasOpen) _letPageBack = holdPageBehind(viewer);
         // A close before this frame retires it: it must not fade the viewer back in.
         requestAnimationFrame(() => { if (_viewerOpen) viewer.classList.add('open'); });
     }
@@ -285,6 +288,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         _settleTiming('closed');
         const focusReturn = _viewerFocusReturn;
         _viewerFocusReturn = null;
+        _letPageBack();
         _pendingFinish = dismissOverlay(viewer, {
             onKey, focusReturn, backHandler: closeViewer,
             afterClose: () => { _pendingFinish = null; },

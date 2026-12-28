@@ -92,7 +92,7 @@ export function buildRangePicker(prefix, opts = {}) {
     wrap.innerHTML = `
         <div class="rp-chips" role="group" aria-label="Selected date range" aria-live="polite">
             <div class="rp-chip" id="${prefix}RpFrom">Choose start</div>
-            <span class="rp-sep">→</span>
+            <span class="rp-sep" aria-hidden="true">→</span>
             <div class="rp-chip" id="${prefix}RpTo">Choose end</div>
             <button class="rp-clear" id="${prefix}RpClear" aria-label="Clear dates">✕</button>
         </div>

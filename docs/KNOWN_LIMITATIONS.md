@@ -102,19 +102,6 @@ removed and re-added (`.claude/rules/pwa.md` says why the name is short and ASCI
 That screen is the phone's, drawn from its stored copy of the icon before any page loads; everything the app serves names only the new
 icons (`icon-v2-*`). The browser refreshes its copy in its own time. **Workaround:** remove the app from the home screen and add it again.
 
-### No `inert` behind dialogs (focus is trapped; the background is not inert)
-
-Every dialog traps Tab (the drawer, and every lightbox through `createLightbox`) and is `role="dialog" aria-modal="true"`, but a screen
-reader's browse mode can still reach the page behind it. **Who notices:** TalkBack and VoiceOver users alike. **Deferred:** `inert` on
-background content (used today only on in-page regions, never behind a dialog).
-
-### The drawer does not pull back focus the iPhone keyboard's arrows move out of it
-
-The ‹ › arrows above the iPhone keyboard move focus between text fields with no key event, so a Tab trap never sees them. Every
-`createLightbox` dialog pulls such focus back (`_guardFocus`, `overlay-focus.js`); the drawer, its two lightboxes and the Huddle viewer
-have their own traps and no guard, so the arrows can leave *Search the app* for a field behind it. **Not built yet.** Device check:
-`PHONE_RELEASE_CHECKLIST.md` → iPhone B.
-
 ### On an iPhone, reloading a guide opened at a heading goes back to that heading
 
 On a RELOAD Safari scrolls to the `#heading` itself, where Chromium restores the reader's place. **Decision:** recorded, not built —

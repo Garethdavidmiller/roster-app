@@ -6,7 +6,7 @@
 // embeds APP_VERSION.
 
 /** Single source of truth for the app version. `npm run bump next` writes it, never by hand. */
-export const APP_VERSION = '31.63';
+export const APP_VERSION = '31.65';
 
 // ── CONFIGURATION ──
 
@@ -555,17 +555,17 @@ export function shiftBadgeParts(timeStr) {
  * An HTML badge `<span>`; icon and label are separate children so the parent's CSS decides stacked vs inline.
  * @param {string} timeStr  Shift value (e.g. "RD", "06:00-14:00")
  * @param {{showTime?: boolean}} [opts]  `showTime` draws a WORKED shift's badge as the
- *   time (`☀️ 06:20-14:20`), keeping the word in the accessible name, for Admin's week grid, where the badge is the
+ *   time (`☀️ 06:20-14:20`), keeping the word for a screen reader, for Admin's week grid, where the badge is the
  *   only thing on the row; non-worked values ignore it: their word IS the information
  * @returns {string}  HTML string (safe — no user data interpolated)
  */
 export function getShiftBadge(timeStr, opts = /** @type {{showTime?: boolean}} */ ({})) {
     // `title` is not read here: the day panel says it in words, never a tooltip (no phone shows one).
     const { cls, emoji, word, timed } = shiftBadgeParts(timeStr);
-    const attr = (opts.showTime && timed) ? ` aria-label="${word} shift, ${timeStr.replace('-', ' to ')}"`
-        : '';
-    const body = (opts.showTime && timed) ? timeStr : word;
-    return `<span class="shift-badge ${cls}"${attr}><span aria-hidden="true">${emoji}</span><span>${body}</span></span>`;
+    // The word a time replaces is still SAID, in hidden words: a name (`aria-label`) on a plain span is ignored.
+    const body = (opts.showTime && timed)
+        ? `<span aria-hidden="true">${timeStr}</span><span class="visually-hidden">${word} shift, ${timeStr.replace('-', ' to ')}</span>` : `<span>${word}</span>`;
+    return `<span class="shift-badge ${cls}"><span aria-hidden="true">${emoji}</span>${body}</span>`;
 }
 
 // ── ROSTER LOOKUP ──

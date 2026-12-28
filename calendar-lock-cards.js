@@ -284,7 +284,7 @@ export function showMemberPanel(name, why = 'This device needs to sign you in ag
             <div class="login-app-name">Marylebone Roster</div>
             <div class="login-subtitle" id="calLockWho">Calendar</div>
             <p class="login-hint" id="calLockWhy" role="status" aria-live="polite"></p>
-            <button id="calLockSubmit" type="button">Sign in →</button>
+            <button id="calLockSubmit" type="button">Sign in <span aria-hidden="true">→</span></button>
         </div>` });
     if (!panel) return;
 

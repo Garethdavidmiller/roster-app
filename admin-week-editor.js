@@ -152,7 +152,8 @@ export function updateWeekNavLabel(dateStr) {
     saturday.setDate(sunday.getDate() + 6);
     const label = document.getElementById('weekNavLabel');
     if (label) {
-        label.textContent = shortWeekLabel(sunday, saturday);
+        const was = label.textContent?.trim(), now = label.textContent = shortWeekLabel(sunday, saturday), say = document.getElementById('weekSay');
+        if (say && was && was !== now) say.textContent = `Week of ${now}`;   // the arrows keep the focus: nothing else says it
         // The NAME leads with the week it shows (WCAG 2.5.3), written beside the text so the two cannot differ.
         label.setAttribute('aria-label', `${label.textContent} — pick a date to jump to the week it falls in`);
         const todaySun = new Date();

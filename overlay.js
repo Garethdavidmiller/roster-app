@@ -17,12 +17,12 @@
 
 export { initCardCollapse, openCardNamedByHash, openPlaceHere, placeOnPage, hasPlace, bringsPlace, landOnPlace } from './card-collapse.js';
 import { _pushOverlayState, _isTopOverlay, _clearOverlayHistory, whenHistorySettled } from './overlay-history.js';
-import { trapFocus, _guardFocus, _highestOpenLayer, _zOf } from './overlay-focus.js';
+import { trapFocus, holdPageBehind, _guardFocus, _highestOpenLayer, _zOf } from './overlay-focus.js';
 import { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';
 import { fadeOutOverlay } from './overlay-fade.js';
 import { noteOpened, arriving, closeOnBackdropTap } from './overlay-tap.js';
 export { pushEntry, _pushOverlayState, _isTopOverlay, _clearOverlayHistory, registerPopInterceptor, suppressNextPop, whenHistorySettled, followLinkOutOf } from './overlay-history.js';
-export { trapFocus } from './overlay-focus.js';
+export { trapFocus, holdPageBehind, letGoOfTheGone } from './overlay-focus.js';
 export { closeOnBackdropTap, noteOpened, arriving, isPlainClick } from './overlay-tap.js';
 export { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';
 
@@ -147,6 +147,7 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
     let _stopScrollFade = /** @type {() => void} */ (() => {});
     let _stopRepin = /** @type {() => void} */ (() => {});
     let _stopFocusGuard = /** @type {() => void} */ (() => {});
+    let _letPageBack = /** @type {() => void} */ (() => {});
     /** Which open's first frame is still wanted. A close moves it on, so a frame that runs after its close does
      *  nothing. */
     let _frameWanted = 0;
@@ -177,6 +178,7 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
         _stopRepin = repinOnSheetFlip(content);
         _stopScrollFade = watchScrollFade(/** @type {HTMLElement|null} */ (content ?? null));
         _stopFocusGuard = _guardFocus(overlay, content ?? overlay, () => _isTopOverlay(close));   // after the push: already top
+        _letPageBack = holdPageBehind(overlay);
         // A TEXT FIELD IS FOCUSED NOW, IN THE TAP: iOS raises its keyboard only for a focus made synchronously in the
         // gesture, and the frame below is not.
         const early = /** @type {any} */ (typeof initialFocus === 'function' ? initialFocus() : initialFocus);
@@ -216,6 +218,7 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
         _stopScrollFade();
         _stopRepin();
         _stopFocusGuard();
+        _letPageBack();   // before focus goes back: a control behind an open dialog refuses it
         _frameWanted++;
         // A throwing onClose must NEVER strand the overlay, with the scroll locked and its Back entry orphaned.
         try { onClose?.(); } catch (e) { console.error('[overlay] onClose threw:', e); }

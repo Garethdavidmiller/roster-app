@@ -574,8 +574,8 @@ test('getShiftBadge showTime: a worked shift shows its TIME instead of Early/Lat
     assert.match(getShiftBadge('22:00-06:00', { showTime: true }), /badge-night/);
     // The word is not lost — it moves into the accessible name, which a screen reader gets and
     // which the icon (aria-hidden) never gave it in the first place.
-    assert.match(getShiftBadge('06:20-14:20', { showTime: true }), /aria-label="Early shift, 06:20 to 14:20"/);
-    assert.match(getShiftBadge('22:00-06:00', { showTime: true }), /aria-label="Night shift, 22:00 to 06:00"/);
+    assert.match(getShiftBadge('06:20-14:20', { showTime: true }), /<span class="visually-hidden">Early shift, 06:20 to 14:20<\/span>/);
+    assert.match(getShiftBadge('22:00-06:00', { showTime: true }), /<span class="visually-hidden">Night shift, 22:00 to 06:00<\/span>/);
 });
 
 // THE WHOLE BADGE, CHARACTER FOR CHARACTER (break-it report, 25 Dec 2026). Every check above looks for a piece of it,
@@ -584,7 +584,7 @@ test('getShiftBadge: the markup is exactly an icon and a label inside one badge,
     assert.equal(getShiftBadge('RD'), '<span class="shift-badge badge-rest"><span aria-hidden="true">🏠</span><span>Rest</span></span>');
     assert.equal(getShiftBadge('06:20-14:20'), '<span class="shift-badge badge-early"><span aria-hidden="true">☀️</span><span>Early</span></span>');
     assert.equal(getShiftBadge('06:20-14:20', { showTime: true }),
-        '<span class="shift-badge badge-early" aria-label="Early shift, 06:20 to 14:20"><span aria-hidden="true">☀️</span><span>06:20-14:20</span></span>');
+        '<span class="shift-badge badge-early"><span aria-hidden="true">☀️</span><span aria-hidden="true">06:20-14:20</span><span class="visually-hidden">Early shift, 06:20 to 14:20</span></span>');
 });
 
 // WHAT COUNTS AS A SHIFT TIME had no test of its own (break-it report, 25 Dec 2026): the pattern with its start or its

@@ -275,12 +275,12 @@ export function renderWeeks(p, { calendar = false, winner = null, started = fals
         }
         return `<tr>${lead}${DAYS.map(d => dayCell(row[d])).join('')}</tr>`;
     };
-    const table = (/** @type {string[]} */ some, /** @type {string} */ caption) => `<table class="nl-weeks">${caption}<colgroup><col class="nl-col-wk"><col span="7"></colgroup>${head}<tbody>${some.map(rowOf).join('')}</tbody></table>`;
+    const table = (/** @type {string[]} */ some, /** @type {string} */ caption, said = '') => `<table class="nl-weeks"${said && ` aria-label="${esc(said)}"`}>${caption}<colgroup><col class="nl-col-wk"><col span="7"></colgroup>${head}<tbody>${some.map(rowOf).join('')}</tbody></table>`;
     const name = `<caption>${esc(designName(p))} <span class="nl-ref">${esc(p.ref)}</span></caption>`;
     // IN TWO HALVES for the guide: one above the other on a phone, reading as one table; side by side where there
     // is room.
     const mid = Math.ceil(weeks.length / 2);
-    const grid = halves ? `<div class="nl-halves">${table(weeks.slice(0, mid), name)}${table(weeks.slice(mid), `<caption class="nl-half-two"><span>Weeks ${weeks[mid]} to ${weeks[weeks.length - 1]}</span></caption>`)}</div>` : table(weeks, name);
+    const grid = halves ? `<div class="nl-halves">${table(weeks.slice(0, mid), name)}${table(weeks.slice(mid), `<caption class="nl-half-two"><span>Weeks ${weeks[mid]} to ${weeks[weeks.length - 1]}</span></caption>`, `${designName(p)}, weeks ${weeks[mid]} to ${weeks[weeks.length - 1]}`)}</div>` : table(weeks, name);
     return `<p class="nl-flag"><span aria-hidden="true">⚠️</span> ${p.id !== winner ? 'A proposal — not your roster' : started ? 'The new link' : 'The new link — not on your roster yet'}</p>
     <div class="nl-weeks-wrap" tabindex="0" role="group" aria-label="${esc(designName(p))}’s ${weeks.length} weeks">${grid}</div>${calendar && p.id === winner ? selectorRow('See it as a calendar', selectorHref(p), designName(p)) : ''}`;
 }

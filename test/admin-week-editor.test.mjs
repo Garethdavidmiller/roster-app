@@ -478,11 +478,11 @@ describe('the "Base roster" column says what the day WAS', () => {
         // The VISIBLE text only. The correct badge names the kind in its aria-label on purpose
         // ("Early shift, 08:00 to 16:30") so a screen reader loses nothing — it is the printed
         // body that must be the time, and matching the raw markup fails on the label instead.
-        const visible = baseCol[0].replace(/ aria-label="[^"]*"/g, '');
+        const visible = baseCol[0].replace(/<span class="visually-hidden">[^<]*<\/span>/g, '');
         assert.doesNotMatch(visible, /Early|Late|Night/,
             'the base column PRINTS no shift kind — the badge is asked for showTime');
-        assert.ok(baseCol[0].includes('aria-label='),
-            'the kind must survive as the accessible name; dropping it loses the word entirely');
+        assert.match(baseCol[0], /<span class="visually-hidden">(Early|Late|Night) shift, /,
+            'the kind must still be SAID, in hidden words: dropped, or put in a name on a plain span, it is lost');
     });
 
     test('a training day\'s RDW warning names the day in words, never the raw code (6 Nov 2026 review)', () => {

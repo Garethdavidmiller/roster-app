@@ -60,9 +60,10 @@ mock.module('../firebase-client.js', { namedExports: {
     requestPasswordReset: async (/** @type {string} */ name) => { resetRequests.push(name); await resetImpl(name); },
 } });
 // overlay.js, recorded: the scroll lock is depth-counted and the focus trap is a cage when inline.
-let locks = 0, unlocks = 0;
+let locks = 0, unlocks = 0, held = 0;
 /** @type {string[]} */ const trapped = [];
 mock.module('../overlay.js', { namedExports: {
+    holdPageBehind: () => { held++; return () => { held--; }; },
     lockBodyScroll: () => { locks++; }, unlockBodyScroll: () => { unlocks++; },
     trapFocus: (/** @type {any} */ _o, /** @type {any} */ e) => { trapped.push(e.key); },
     createLightbox: () => ({ open() {}, close() {} }),
@@ -89,7 +90,7 @@ let warmed = 0;
 mock.module('../warm-connections.js', { namedExports: { warmSignInConnections: () => { warmed++; } } });
 
 const { store } = installMemoryStorage();
-const { initLoginOverlay } = await import('../login-overlay.js');
+const { initLoginOverlay, dismissLoginOverlay } = await import('../login-overlay.js');
 const { teamMembers, getMembersForGrade } = await import('../roster-data.js');
 const { serverError } = await import('../fetch-timeout.js');
 const { PW_FORCE_PENDING_PREFIX } = await import('../storage-keys.js');
@@ -137,7 +138,7 @@ beforeEach(() => {
     answer = { named: false, code: 'auth/invalid-credential' }; gate = null; lastCode = null;
     signIns.length = 0; saved.length = 0; resetRequests.length = 0; trapped.length = 0;
     resetImpl = async () => {}; redeemImpl = async () => ({ ok: true }); redeems.length = 0;
-    locks = 0; unlocks = 0; primes = 0; loginStartsCleared = 0; awaiting = 0; warmed = 0;
+    locks = 0; unlocks = 0; held = 0; primes = 0; loginStartsCleared = 0; awaiting = 0; warmed = 0;
     win.location.href = 'start'; win.pointerFine = false;
     store.clear();
 });
@@ -196,12 +197,21 @@ describe('the modal card and the inline card', () => {
         assert.equal(modal.overlay.getAttribute('aria-label'), 'Sign in to Operations');
         assert.equal(modal.overlay.classList.contains('visible'), true, 'the card was mounted but never shown');
         assert.equal(locks, 1, 'the page behind a modal card scrolled under it');
+        assert.equal(held, 1, 'a screen reader could still read the page behind a modal card');
         const inline = mount({ inline: true });
         assert.equal(inline.overlay.getAttribute('role') ?? null, null, 'an inline card is no dialog — and no landmark: the slot it stands in is the page\'s main part (calendar-lock-slot.js)');
         assert.equal(inline.overlay.hasAttribute('aria-modal'), false);
         assert.equal(inline.overlay.classList.contains('visible'), true);
         assert.equal(inline.overlay.classList.contains('login-overlay--inline'), true, 'dismissLoginOverlay reads this to leave the page\'s scroll lock alone');
         assert.equal(locks, 1, 'an inline card locked the page it sits in');
+        assert.equal(held, 1, 'an inline card put the page it is part of out of reach');
+    });
+
+    test('signed in: the modal card goes, and the page behind it can be reached again', () => {
+        mount();
+        assert.equal(held, 1, 'premise');
+        dismissLoginOverlay();
+        assert.equal(held, 0, 'the page the member has just signed in to is dead to every tap');
     });
 
     test('a second mount is refused: one card, never two', () => {
@@ -293,7 +303,7 @@ describe('the modal card and the inline card', () => {
         const html = document.getElementById('loginOverlay').innerHTML;
         assert.equal(card.$('#loginAlternative').textContent, 'Try again');
         assert.ok(html.indexOf('id="loginAlternative"') < html.indexOf('id="loginForm"'), 'Try again is below the password again');
-        assert.match(html, /← Back to calendar/, 'the way back went with it');
+        assert.match(html, /←<\/span> Back to calendar/, 'the way back went with it');
         assert.equal(document.activeElement, card.$('#loginAlternative'), 'the focus went to the password box');
         const release = hold();
         card.password.value = 'anything-9';

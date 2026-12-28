@@ -447,6 +447,16 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         'signing in': [STATES['settings-signin'], [['#loginOverlay', itself], ['#loginOverlay', press('#loginUseCode')]]],
         'choosing a first password': [async p => { await forcePasswordSet(p); await seedMemberSession(p, 'G. Miller'); await p.goto('/settings.html'); }, [['#pwForceOverlay', itself]]],
     };
+    /** Escape leaves these up: a compulsory step, and the sign-in card, whose Escape leaves the page. */
+    const NO_WAY_OUT = new Set(['#pwForceOverlay', '#loginOverlay']);
+    /** What a screen reader or a keyboard can still get to outside an open window: every control and heading on screen, by its id
+     *  or class. A line that only announces is meant to stay (overlay-focus.js → THE PAGE BEHIND IS OUT OF REACH). */
+    const behind = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => {
+        const up = [...document.querySelectorAll('[aria-modal="true"]')].filter(e => e.getAttribute('aria-hidden') !== 'true' && e.checkVisibility({ visibilityProperty: true }));
+        return [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"], h1, h2, h3')]
+            .filter(e => !up.some(w => w.contains(e)) && e.checkVisibility({ visibilityProperty: true }) && !e.closest('[inert], [aria-hidden="true"]'))
+            .map(e => e.id || e.className || e.tagName);
+    });
     for (const [where, [go, windows]] of Object.entries(WINDOWS)) {
         test(`each window open: ${where}`, async ({ page }) => {
             await page.setViewportSize({ width: 393, height: 851 });
@@ -458,9 +468,12 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
                 await expect(shown, `${box} opened`).toBeVisible();
                 const v = await scan(page, { include: [box] });
                 expect(v.length, `${box} open — ${report(v)}`).toBe(0);
-                if (!windows[i + 1] || windows[i + 1][0] === box) continue;
+                // The week's own question stands in the page, over nothing; everything else here covers it.
+                if (box !== '#unsavedBanner') expect(await behind(page), `${box} open: still in reach behind it`).toEqual([]);
+                if (NO_WAY_OUT.has(box) || windows[i + 1]?.[0] === box) continue;
                 await page.keyboard.press('Escape');
                 await expect(shown).toHaveCount(0);
+                if (box !== '#unsavedBanner') expect((await behind(page)).length, `${box} shut: the page is still out of reach`).toBeGreaterThan(3);
             }
         });
     }

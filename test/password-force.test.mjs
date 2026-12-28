@@ -27,7 +27,7 @@ mock.module('../firebase-client.js', { namedExports: {
     getPasswordStatus: sdkCall, changeOwnPassword: sdkCall, reauthenticateWithPassword: sdkCall,
 } });
 // overlay.js wires a `window` listener when it loads; the gate locks no scroll.
-mock.module('../overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {} } });
+mock.module('../overlay.js', { namedExports: { holdPageBehind: () => () => {}, lockBodyScroll() {}, unlockBodyScroll() {} } });
 const PASSWORD_FORCE = await import('../password-force.js');
 const { shouldForcePasswordSet } = PASSWORD_FORCE;
 

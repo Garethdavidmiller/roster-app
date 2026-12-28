@@ -734,7 +734,7 @@ describe('admin-tips.js and operations-tips.js — each line says what the scree
     });
     test('the Newsletter says when ☰ offers an issue, and when it stops (owner, 14 Nov 2026)', () => {
         assert.match(one(ops.newsletter, /six weeks<\/strong> from its date/), /then hides until the next upload/);
-        assert.match(readFileSync('operations.html', 'utf8'), /id="newsletterUploadHint">PDF or Word — staff open it from ☰ for six weeks after its date</);
+        assert.match(readFileSync('operations.html', 'utf8'), /id="newsletterUploadHint">PDF or Word — staff open it from <span role="img" aria-label="Menu">☰<\/span> for six weeks after its date</);
     });
     test('a file no longer in use loses its link, and gets no new one', () => {
         assert.match(one(ops['document-links'], /old copies stop working/), /every file in use a new link.*just loses its link/);

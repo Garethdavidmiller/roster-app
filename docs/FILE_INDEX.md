@@ -55,7 +55,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | "Who’s on with me" | `calendar-team-onwith.js` · the overlap arithmetic `team-overlap.js` |
 | Override priority, member start, the display ladder, the Sunday rule | `override-utils.js` |
 | The "Other" days: how they are stored and how they pay | `other-day.js` |
-| Lightboxes, scroll lock, dialogs | `overlay.js` (Back: `overlay-history.js`; Tab trap: `overlay-focus.js`; scroll fade and ✕: `overlay-panel-scroll.js`; double taps and the backdrop: `overlay-tap.js`; card collapse: `card-collapse.js`) |
+| Lightboxes, scroll lock, dialogs | `overlay.js` (Back: `overlay-history.js`; the page behind and the Tab trap: `overlay-focus.js`; scroll fade and ✕: `overlay-panel-scroll.js`; double taps and the backdrop: `overlay-tap.js`; card collapse: `card-collapse.js`) |
 | The About panel | `about-lightbox.js` |
 | The `?` Tips panel | `tips-lightbox.js` (each page's words: its `*-tips.js`; Pay's: `paycalc-help.js`) |
 | The Glossary | `glossary.js` |
@@ -225,7 +225,7 @@ roster-app/
 ├── select-sheet.js ← the app's OWN dropdown; the native `<select>` stays as the value holder
 ├── overlay.js ← the overlay layer's front door: `createLightbox`, scroll lock, dialogs. Import overlay-history, -focus, -panel-scroll, -tap and card-collapse from here
 ├── overlay-history.js ← the Android Back stack and `followLinkOutOf`
-├── overlay-focus.js ← the Tab trap and focus guard
+├── overlay-focus.js ← what can be reached while a dialog is open: the page behind it `inert`, the Tab trap, the focus guard
 ├── overlay-panel-scroll.js ← a scrolling panel's "more below" fade and pinned ✕
 ├── overlay-fade.js ← an overlay's fade out, the one copy
 ├── overlay-tap.js ← What a tap means around something that opens: which taps close a lightbox (`closeOnBackdropTap`), and which were never aimed at it at all.
@@ -734,6 +734,7 @@ roster-app/
 │   ├── native-surface-parity.test.mjs ← **the OS draws nothing the app can draw**
 │   ├── disclosure-arrow-parity.test.mjs ← **one arrow for opening and closing**
 │   ├── overlay.test.mjs ← the overlay helpers
+│   ├── overlay-focus.test.mjs ← the page behind an open dialog is out of reach, and always comes back
 │   ├── date-picker.test.mjs ← the month grid
 │   ├── date-format.test.mjs ← the date composers, against literal strings
 │   ├── month-vocabulary-parity.test.mjs ← no module asks a formatter for a month NAME
@@ -1389,11 +1390,11 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `other-day.js` — `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `OTHER_DAY_KINDS` · `CLOCK_RANGE` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay`
 - `overflow-hint.js` — `watchOverflowHint`
 - `overlay-fade.js` — `fadeOutOverlay`
-- `overlay-focus.js` — `trapFocus` · `_zOf` · `_highestOpenLayer` · `_guardFocus`
+- `overlay-focus.js` — `trapFocus` · `_zOf` · `_highestOpenLayer` · `_guardFocus` · `letGoOfTheGone` · `holdPageBehind`
 - `overlay-history.js` — `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf`
 - `overlay-panel-scroll.js` — `watchScrollFade` · `pinCloseButton`
 - `overlay-tap.js` — `ONE_GESTURE_MS` · `noteOpened` · `notePress` · `isSameGesture` · `isPlainClick` · `arriving` · `closeOnBackdropTap`
-- `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `openPlaceHere` · `placeOnPage` · `hasPlace` · `bringsPlace` · `landOnPlace` · `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `closeOnBackdropTap` · `noteOpened` · `arriving` · `isPlainClick` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
+- `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `openPlaceHere` · `placeOnPage` · `hasPlace` · `bringsPlace` · `landOnPlace` · `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `holdPageBehind` · `letGoOfTheGone` · `closeOnBackdropTap` · `noteOpened` · `arriving` · `isPlainClick` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
 - `override-compare.js` — `sameOverrideRecord` · `keptRecord` · `sameKeptRecord` · `overrideFromSnapshot`
 - `override-id.js` — `manualOverrideId`
 - `override-utils.js` — `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `OTHER_DAY_KINDS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `CLOCK_RANGE` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `christmasDayName` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `ROSTER_IMPORT` · `isRosterImport` · `shouldReplaceOverride` · `winnersByDate` · `withOutrankedManualCopies` · `withoutOutrankedImports` · `reconcileRangeIntoCache` · `shiftISODate` · `computePeriodDeleteIds` · `isTimeRange` · `findTimeRange` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `RDW_PREFIX` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`
@@ -1504,7 +1505,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `throttledNote` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
 - `slow-save.js` — `STILL_SAVING_LINE` · `SLOW_SAVE_MS` · `SLOW_SAVE_TEXT` · `SLOW_SAVE_TEXT_BATCHED` · `SLOW_SAVE_TEXT_ONLINE` · `SLOW_SAVE_TEXT_BATCHED_ONLINE` · `SLOW_SAVE_TEXT_UNHELD` · `SLOW_SAVE_TEXT_UNHELD_ONLINE` · `slowSaveText` · `SLOW_SAVE_EVENT` · `watchSlowCommit` · `trackHiddenTime` · `trackOwnWritesWaits` · `writesInFlight` · `redrawSlowSaveNotice` · `withSlowSaveNotice`
 - `splash-watchdog.js` — none
-- `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `asksReload` · `offerReload` · `speakAfterMount` · `andList` · `markFault`
+- `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `asksReload` · `offerReload` · `speakAfterMount` · `andList` · `markFault` · `setArrowLabel`
 - `storage-keys.js` — `SELECTED_MEMBER` · `TEAM_VIEW` · `CALENDAR_SNAPSHOT` · `NOTIF_PROMPT_DONE` · `PW_FORCE_PENDING_PREFIX` · `SW_UPDATE_RELOAD` · `SELECTOR_CHOICE` · `SELECTOR_WELCOME_SEEN` · `NOTICE_HPP_KEY` · `OLD_PAY_SAVED`
 - `storage-utils.js` — `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `loadStartEpoch` · `updateCausedLoad` · `registerServiceWorker`

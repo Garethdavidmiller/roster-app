@@ -62,9 +62,12 @@ let fadeCloses = false;
 let isTop = true;
 /** How many times the viewer handed a close to `dismissOverlay` — each one unlocks body scroll once (T6). */
 let dismissals = 0;
+/** How many times the page behind is being held out of reach: one while the viewer is open, none once it shuts. */
+let held = 0;
 mock.module('../overlay.js', {
     namedExports: {
         lockBodyScroll() {}, _pushOverlayState() {}, trapFocus() {}, _isTopOverlay: () => isTop,
+        holdPageBehind: () => { held++; return () => { held--; }; },
         dismissOverlay: (/** @type {any} */ el, /** @type {any} */ opts) => {
             dismissals++;
             el.classList.remove('open');
@@ -225,7 +228,7 @@ const huddle = (/** @type {string} */ n) => ({ storageUrl: `https://firebasestor
 
 beforeEach(() => {
     listeners = []; historyCalls = []; interceptors = []; pendingFinishes = []; fadeCloses = false;
-    opens = []; sanitizeOptions = []; isTop = true; dismissals = 0; docDates = []; forms = [];
+    opens = []; sanitizeOptions = []; isTop = true; dismissals = 0; held = 0; docDates = []; forms = [];
     signedFor = () => null; session = null; sanitiserFails = false;
     resolveOpen = () => ({ url: 'https://firebasestorage.googleapis.com/v0/b/x/o/huddle.pdf' });
     setupDOM();
@@ -1299,8 +1302,10 @@ describe('calendar audit T6–T10 · the guards that survived their mutations', 
 
     test('T6 · a second ✕ during the close\'s fade does nothing: one lock, one unlock', async (t) => {
         await openMonday(t);
+        assert.equal(held, 1, 'a screen reader could still read the Calendar behind the Huddle');
         fadeCloses = true;
         closeTap();
+        assert.equal(held, 0, 'the page was still out of reach when the focus was handed back to it');
         closeTap();                                              // the ✕ stays clickable through the fade
         assert.equal(dismissals, 1, 'body scroll unlocked twice for one lock — the page behind starts scrolling');
     });

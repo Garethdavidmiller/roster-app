@@ -28,11 +28,11 @@ import { runNamedSignIn, isAboutLinkAllowed, resetRequestFailureLine, signInAbou
 export { runNamedSignIn, isAboutLinkAllowed, resetRequestFailureLine };
 import { lsGet, lsSet } from './ls.js';
 import { overlayHtml, RESET_BTN_LABEL } from './login-markup.js';   // the card's markup: drawn by the unit suites too
-import { lockBodyScroll, unlockBodyScroll, trapFocus, createLightbox } from './overlay.js';
+import { lockBodyScroll, unlockBodyScroll, trapFocus, holdPageBehind, createLightbox } from './overlay.js';
 import { enhanceSelect } from './select-sheet.js';
 import { markLoginStart, clearLoginStart, markAwaitingInput, whenPageDrawn } from './perf-reporter.js';
 
-import { setStatus, speakAfterMount, markFault } from './status-text.js';
+import { setStatus, setArrowLabel, speakAfterMount, markFault } from './status-text.js';
 import { warmSignInConnections } from './warm-connections.js';
 import { focusStillWith } from './two-tap.js';
 import { wireCodeMode } from './login-code.js';
@@ -62,6 +62,9 @@ export function signInDeps(name, typedPw) {
     };
 }
 
+/** Lets the page behind a MODAL card back; an inline card holds nothing. */
+let _letPageBack = () => {};
+
 /**
  * Tear down the login overlay to reveal the page (AUTH_AND_SESSIONS.md → "In-place sign-in"). Safe with no overlay
  * present. Unlocks body scroll only for a MODAL card, the one that locked it: an inline card releasing it would
@@ -73,6 +76,7 @@ export function dismissLoginOverlay() {
     if (!el) return;
     const lockedScroll = !el.classList.contains('login-overlay--inline');
     el.remove();
+    _letPageBack();
     if (lockedScroll) unlockBodyScroll();
 }
 
@@ -88,7 +92,7 @@ export function dismissLoginOverlay() {
  * string }} alternative
  */
 function fillAlternative(overlay, alternative) {
-    const a = overlay.querySelector('#loginAlternative'); if (a) a.textContent = alternative.label;
+    const a = overlay.querySelector('#loginAlternative'); if (a) setArrowLabel(a, alternative.label);
     const h = overlay.querySelector('#loginAlternativeHint'); if (h && alternative.hint) h.textContent = alternative.hint;
 }
 
@@ -111,7 +115,7 @@ function fillAbout(overlay, about) {
         const a = document.createElement('a');
         a.className = 'login-about-link';
         a.href = about.link.href;
-        a.textContent = about.link.label;
+        setArrowLabel(a, about.link.label);
         box.appendChild(a);
     }
     const foot = overlay.querySelector('#loginFootnote');
@@ -254,7 +258,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     });
 
     overlay.classList.add('visible');
-    if (!inline) lockBodyScroll();
+    if (!inline) { lockBodyScroll(); _letPageBack = holdPageBehind(overlay); }
     // Restore Firebase Auth while the user is still picking and typing (best-effort)…
     primeAuth();
     // …and keep the connections to Google open for the tap (warm-connections.js says why).
@@ -415,7 +419,8 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     function paintLock() {
         const held = lockHolds();
         submitBtn.disabled = held;
-        submitBtn.textContent = held ? 'Try again in 30 seconds' : 'Sign in →';
+        if (held) submitBtn.textContent = 'Try again in 30 seconds';
+        else setArrowLabel(submitBtn, 'Sign in →');
     }
 
     /** @param {string} msg @param {HTMLElement|null} [at]  the box it is about */
@@ -550,7 +555,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             console.warn('[Login] onSuccess failed after a successful sign-in:', e);
             clearLoginStart();   // drop the perf marker — a later open must not log an inflated loginTotal
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Sign in →';
+            setArrowLabel(submitBtn, 'Sign in →');
             showError('Signed in, but the page couldn’t open — try again.');
         }
     }
@@ -682,7 +687,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                 if (nameSelect.value !== name) {
                     if (kind === 'credential') countFailureFor(name);
                     submitBtn.disabled = false;
-                    submitBtn.textContent = 'Sign in →';
+                    setArrowLabel(submitBtn, 'Sign in →');
                     repaintForCard = true;   // once `_signingIn` is down
                     return kind;
                 }
@@ -704,7 +709,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                     passwordInput.focus();
                 }
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Sign in →';
+                setArrowLabel(submitBtn, 'Sign in →');
                 if (hadFocus && focusStillWith(submitBtn)) submitBtn.focus();   // to try again; a wrong password went to its box
                 showError(/** @type {string} */ (_result.error), kind === 'credential' ? passwordInput : null);
                 return kind;
@@ -720,7 +725,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             // An UNEXPECTED throw would leave the button stuck; every intended exit has changed its text already.
             if (submitBtn.textContent === 'Signing in…') {
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Sign in →';
+                setArrowLabel(submitBtn, 'Sign in →');
             }
             setUnderWay(false);
             if (repaintForCard) showLockFor();

@@ -39,7 +39,7 @@ mock.module('../firebase-client.js', { namedExports: {
     reauthenticateWithPassword: async () => {},
 } });
 mock.module('../auth-state.js', { namedExports: { getAuthSnapshot: () => ({ status: authStatus }) } });
-mock.module('../overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {} } });
+mock.module('../overlay.js', { namedExports: { holdPageBehind: () => () => {}, lockBodyScroll() {}, unlockBodyScroll() {} } });
 /** What the page has stored — the real ls.js over memory storage, so what the module WRITES is what the next load reads. */
 const { store: stored, log: storageCalls } = installMemoryStorage();
 /** Every key the module took out of storage, in order. */
