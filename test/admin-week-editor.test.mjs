@@ -125,6 +125,8 @@ const { formatISO } = await import('../date-format.js');
 const { isChristmasLeaveDay } = await import('../christmas-leave.js');
 
 const _changed = [];
+/** What the editor said its saves were doing, in order. @type {any[]} */
+const sent = [];
 /** The records the grid is drawn over: none, except where a test puts one (see the header). */
 let _dateMap = new Map();
 const memberDateMap = name => (name === onPage() ? _dateMap : new Map());
@@ -132,6 +134,7 @@ initWeekEditor({
     canPickMember: true,
     markChanged: () => { _changed.push(1); },
     memberDateMap,
+    onSending: s => sent.push(s),
 });
 
 // THE ROWS A STATE IS RUN ON ARE THE EDITOR'S OWN: a worked weekday's markup as `buildWeekGridInto` writes it, nothing
@@ -601,7 +604,7 @@ describe('the "Base roster" column says what the day WAS', () => {
             assert.match(self.innerHTML, /it’s a rest day on your base roster/);
             assert.doesNotMatch(self.innerHTML, /their roster|their base roster/);
         } finally {
-            initWeekEditor({ canPickMember: true, markChanged: () => { _changed.push(1); }, memberDateMap });
+            initWeekEditor({ canPickMember: true, markChanged: () => { _changed.push(1); }, memberDateMap, onSending: s => sent.push(s) });
         }
     });
 
@@ -717,30 +720,18 @@ test('re-selecting Other with the Spare chip still on keeps the row in Spare mod
     assert.ok(r.classList.contains('other-spare'), 'times and the RDW tick stay hidden — it saves as Spare');
 });
 
-test('while a save is in flight the unsaved banner\'s Discard is held too (review A9)', () => {
+// What the discard question then says and holds: admin-discard-question.test.mjs.
+test('a save going out and coming back is told, and whether it is the week\'s own (review A9; 27 Dec 2026)', () => {
     grid([]);
     put('saveBtn', makeEl('button'));
-    const discard = put('unsavedDiscardBtn', makeEl('button'));
-    setSaveInFlight(true);
-    assert.equal(discard.disabled, true, 'navigating mid-save let the landing save reset the new view');
+    setSaveInFlight(true, { grid: true });
+    assert.deepEqual(sent.at(-1), { saving: true, week: true });
     setSaveInFlight(false);
-    assert.equal(discard.disabled, false);
-});
-
-test('…and says what happens next: only the week\'s own save makes the move (27 Dec 2026)', () => {
-    grid([]);
-    put('saveBtn', makeEl('button'));
-    const wait = put('unsavedBannerWait'), question = put('unsavedBannerMsg');
-    for (const [opts, words] of /** @type {Array<[any, string]>} */ ([
-        [{ grid: true }, 'Still saving. You’ll move on as soon as it’s done.'],
-        // A booking or a delete landing leaves the staged days staged, so nothing moves on by itself.
-        [{}, 'Another change is still saving. You can discard these once it’s done.'],
-    ])) {
-        setSaveInFlight(true, opts);
-        assert.deepEqual([wait.hidden, question.hidden, wait.textContent], [false, true, words]);
-        setSaveInFlight(false);
-        assert.deepEqual([wait.hidden, question.hidden], [true, false]);
-    }
+    // A booking or a delete landing leaves the staged days staged, so nothing moves on by itself.
+    setSaveInFlight(true);
+    assert.deepEqual(sent.at(-1), { saving: true, week: false });
+    setSaveInFlight(false);
+    assert.deepEqual(sent.at(-1), { saving: false, week: false });
 });
 
 // ONE WRITE AT A TIME ON THIS PAGE (27 Dec 2026): a delete could go under the save that was replacing the same day.

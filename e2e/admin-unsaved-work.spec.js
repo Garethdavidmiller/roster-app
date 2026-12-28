@@ -63,8 +63,8 @@ test('admin: answering "Sign out" to the unsaved-edits question signs out', asyn
 });
 
 // THE KEYBOARD IS NOT LEFT ON <body> WHEN A BAR GOES FROM UNDER IT (review, 21 Nov 2026). The sticky
-// bar's Save and the unsaved banner's "Discard changes" both hid the very button that was pressed.
-test('admin: after the sticky bar\'s Save, and after the banner\'s "Discard changes", focus is somewhere real', async ({ page }) => {
+// bar's Save and the discard question's "Discard changes" both hid the very button that was pressed.
+test('admin: after the sticky bar\'s Save, and after "Discard changes", focus is somewhere real', async ({ page }) => {
     await openAdminOnDecember(page);
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.authUser = true; });
     const absent = () => page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="sick"]:not([disabled])') }).first();
@@ -77,36 +77,17 @@ test('admin: after the sticky bar\'s Save, and after the banner\'s "Discard chan
     await chooseType(absent(), 'sick');
     await page.locator('#nextWeekBtn').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('#unsavedBanner')).toBeVisible();
     // Another week is a move WITHIN the page: the member leaves nothing, so it is not the leave question
     // (review, 22 Nov 2026) — and "Keep editing" is still the safe answer, with the focus.
     await expect(page.getByRole('alertdialog', { name: 'Discard your unsaved changes?' })).toBeVisible();
-    await expect(page.locator('#unsavedBannerMsg')).toHaveText('Discard your unsaved changes? They will be lost if you move on now.');
+    await expect(page.locator('#unsavedQuestionMsg')).toHaveText('They will be lost if you move on now.');
     await expect(page.locator('#unsavedDiscardBtn')).toHaveText('Discard changes');
     await expect(page.locator('#unsavedKeepBtn')).toHaveText('Keep editing');
     await expect(page.locator('#unsavedKeepBtn')).toBeFocused();
     await page.locator('#unsavedDiscardBtn').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('#unsavedBanner')).toBeHidden();
+    await expect(page.locator('#unsavedQuestion')).toBeHidden();
     await expect(page.locator('#nextWeekBtn'), 'back to the arrow that asked to leave').toBeFocused();
-});
-
-// A SECOND MOVE WHILE THE BANNER IS UP KEEPS THE FIRST ASKER'S PLACE (shell audit B3, 16 Dec 2026). With focus on the
-// banner's Keep button (put there by the first question) and a tap that focuses nothing (Safari), the second question
-// recorded Keep itself as the place to return to — so "Keep editing" sent the keyboard to a hidden button.
-test('admin: "Keep editing" after a second move while the banner is up returns focus to the FIRST control that asked', async ({ page }) => {
-    await openAdminOnDecember(page);
-    const absent = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="sick"]:not([disabled])') }).first();
-    await chooseType(absent, 'sick');
-    await page.locator('#nextWeekBtn').focus();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('#unsavedKeepBtn'), 'premise: the question has the keyboard').toBeFocused();
-    // The second move, as Safari makes it: a tap that moves no focus.
-    await page.locator('#prevWeekBtn').evaluate((b) => /** @type {HTMLElement} */ (b).click());
-    await expect(page.locator('#unsavedKeepBtn')).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('#unsavedBanner')).toBeHidden();
-    await expect(page.locator('#nextWeekBtn'), 'the keyboard was sent to the hidden Keep button').toBeFocused();
 });
 
 // THE DIALOG OVER THE DRAWER OWNS THE KEYBOARD (v25.06, whole-app review). The drawer's own keydown

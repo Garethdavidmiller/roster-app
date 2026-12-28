@@ -111,6 +111,7 @@ test('Latest: the Huddle is a link to its viewer, the Circular and the Newslette
     assert.equal(n.tagName, 'BUTTON');
     assert.equal(n.getAttribute('data-info-title'), newsletter.label);
     for (const [el, kind] of [[h, 'huddle'], [c, 'circular'], [n, 'newsletter']]) {
+        assert.equal(el.getAttribute('data-info-page'), 'doc', `${kind}: its answer would not wear a document's tile`);
         const date = el.querySelector('.nav-link-sub');
         assert.equal(date?.getAttribute('data-doc-date'), kind, `${kind}: the date line is not marked for the drawer to refresh`);
         assert.equal(date?.textContent, `date-of-${kind}`);

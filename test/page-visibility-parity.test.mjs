@@ -126,7 +126,7 @@ function runtimeHiddenIds() {
         src = src.replace(/\/\*[\s\S]*?\*\//g, ' ');
         src = src.split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n');
         // A name bound to MORE THAN ONE id in the same file is AMBIGUOUS and is dropped.
-        // Scoped names are reused — `admin-app.js` binds `banner` to `#unsavedBanner` in one IIFE
+        // Scoped names are reused — `admin-app.js` bound `banner` to one id in one IIFE
         // and to `#alBanner` in another — and a file-global first-wins map then attributes the
         // second one's `.hidden` to the first: the first cut of this contract reported exactly that,
         // a false positive on an element toggled purely through `style.display`.

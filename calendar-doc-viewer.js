@@ -243,7 +243,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
                 if (seq !== _openSeq) return;   // a newer tap superseded this one while we waited
                 if (!resolveDocumentOpenUrl({ signed, stored: doc.storageUrl, fileType: doc.fileType, storagePath: doc.storagePath })) {
                     timing.cancel();
-                    showMessage(unopenableText(d), 'doc-viewer-empty'); return;
+                    showMessage(unopenableText(d), 'doc-viewer-error'); return;
                 }
                 showMessage('', 'doc-viewer-loading');   // the button speaks for itself, and takes focus
                 // A COPY THIS DEVICE COULD NOT CHECK IS LABELLED: offline, the read answers from the cache, and an
@@ -272,14 +272,15 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
             } else {
                 timing.cancel();
                 // None uploaded, or one whose link this app will not open: two different sentences.
-                showMessage(doc ? unopenableText(d) : d.empty, 'doc-viewer-empty');
+                if (doc) showMessage(unopenableText(d), 'doc-viewer-error');
+                else showMessage(d.empty, 'doc-viewer-empty');
             }
         } catch (err) {
             if (seq !== _openSeq) return;   // superseded — leave the newer tap's content alone
             console.warn(`[DocViewer] ${key} fetch failed:`, err);
             timing.failed();
             // A RETRY CONTROL, not just text: "try again" with nothing to press is a dead end.
-            showMessage(`Couldn’t load the ${d.label}.`, 'doc-viewer-empty');
+            showMessage(`Couldn’t load the ${d.label}.`, 'doc-viewer-error');
             const againBtn = document.createElement('button');
             againBtn.type = 'button';
             againBtn.className = 'doc-open-btn';

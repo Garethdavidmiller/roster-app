@@ -7,8 +7,9 @@
  * this is the real page in a real browser. The gate reads no clock, so no test pins one.
  */
 import { test, expect } from './fixtures.js';
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { isTouchProject, asMirrorGate } from './helpers.js';
+import { isTouchProject, asMirrorGate, tooWide } from './helpers.js';
 import { OLD_PAY_SAVED } from '../storage-keys.js';
 
 test.describe('a computer at the Pages mirror', () => {
@@ -80,6 +81,24 @@ test.describe('a computer at the Pages mirror', () => {
             await expect(page.locator('#mmGo')).toHaveAttribute('href', `https://myb-roster.web.app/?from=${from}`);
         }
     });
+});
+
+// A MISTYPED ADDRESS (Satin check, 28 Dec 2026). Firebase Hosting answers one with the root 404.html at ANY depth, so its own files
+// must be asked for from the site's root: from /pay/2027/x a "./shared.css" would be looked for under /pay/2027/. mirror-gate.js alone
+// stands before the base address: its job is at the Pages mirror, whose root is /roster-app/, and here it has none.
+test('an address with no page says so in the app’s look, however deep it is, and its button opens the calendar', async ({ page }) => {
+    /** @type {string[]} */ const missing = [];
+    page.on('response', r => { if (r.status() === 404 && !/\/pay\/2027\/(nothing\.html|mirror-gate\.js)$/.test(r.url())) missing.push(r.url()); });
+    await page.route('**/pay/2027/nothing.html', r => r.fulfill({ status: 404, contentType: 'text/html', body: readFileSync(new URL('../404.html', import.meta.url), 'utf8') }));
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto('/pay/2027/nothing.html');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('That page isn’t here');
+    await expect(page.getByRole('link', { name: 'Open the calendar' })).toHaveAttribute('href', 'https://myb-roster.web.app/');
+    expect(missing, 'files asked for from the wrong folder').toEqual([]);
+    expect(await page.locator('.nf-go').evaluate(e => getComputedStyle(e).backgroundColor), 'its own stylesheet reached it').not.toBe('rgba(0, 0, 0, 0)');
+    expect(await tooWide(page)).toEqual([]);
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(axe.violations.map(v => v.id)).toEqual([]);
 });
 
 // It had no `expect` at all until the test audit (22 Dec 2026), only `waitForURL` — which IS a check: with the return

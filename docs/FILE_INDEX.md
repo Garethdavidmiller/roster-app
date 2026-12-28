@@ -364,6 +364,7 @@ roster-app/
 ├── admin-week-swipe.js ← the week-grid swipe; not shared with calendar-swipe.js
 ├── admin-rangepicker.js ← the inline date-range calendar
 ├── admin-deep-link.js ← where a hash on admin.html LANDS
+├── admin-discard-question.js ← Admin's "Discard your unsaved changes?", asked before a move WITHIN the page: another week, member or date.
 ├── admin-feedback.js ← Change a Shift's feedback line and toast
 ├── admin-undo.js ← UNDO: put back what this page's LAST save or delete changed.
 ├── roster-alignment.js ← is a roster read trustworthy, or a day out
@@ -510,6 +511,7 @@ roster-app/
 ├── manifest.json ← the PWA manifest
 ├── link-designer.html · overtime.html · trains.html ← old addresses, as redirect stubs to the Calendar; links.html, guide.html and fip.html are 301s alone
 ├── moved.html · mirror-moved.css ← the page the Pages mirror shows instead of the app
+├── 404.html · not-found.css ← what the main address answers with where there is no such page (Firebase Hosting serves it, at any depth)
 ├── legacy-redirect.js ← the stubs' script, keeping #fragment and ?query
 ├── staff-guide.html / paycalc-guide.html / railcard-guide.html / fip-guide.html / rangers-guide.html ← the printable guides
 ├── rangers-guide.css ← its guide's CSS. **Neither validity attribute may be inferred from the other**
@@ -651,6 +653,7 @@ roster-app/
 │   ├── admin-booked-periods.test.mjs ← the year selector and its precedence
 │   ├── two-tap.test.mjs ← two-tap.js and feedback-line.js
 │   ├── admin-confirm-bar.test.mjs ← a card may hide only its own question
+│   ├── admin-discard-question.test.mjs ← which move the discard question makes, when, and what it says while a save is out
 │   ├── admin-week-editor.test.mjs ← silent failures, and Save agreeing with staged edits
 │   ├── admin-saved-changes.test.mjs ← the list's controls
 │   ├── admin-feedback.test.mjs ← a success fades, a receipt and an error never do
@@ -1200,6 +1203,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-day-change.js` — `shownValue` · `nowShows` · `stagedDayChanges` · `previewChanges` · `stagedCountWords` · `gridPreviewHtml`
 - `admin-day-pills.js` — `restrictDayPills`
 - `admin-deep-link.js` — `NESTED_DEEP_LINKS` · `resolveDeepLink` · `createDayArrival` · `CARD_SCROLL_IN_FLIGHT_MS` · `createDeepLinkLanding`
+- `admin-discard-question.js` — `createDiscardQuestion`
 - `admin-feedback.js` — `createFeedback`
 - `admin-leave-year-save.js` — `setLeaveYear`
 - `admin-leave-year.js` — `leftWords` · `leaveYearPanelHtml` · `initLeaveYearPanel`

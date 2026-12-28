@@ -1677,6 +1677,7 @@ test('settings: the drawer\'s bell, blocked, says where notifications are allowe
     const panel = page.locator('#navInfoLightbox');
     await expect(panel).toHaveClass(/\bopen\b/);
     await expect(page.locator('#navInfoTitle')).toHaveText('Notifications blocked');
+    await expect(page.locator('#navInfoIcon'), 'the bell is no document').not.toHaveAttribute('data-page', 'doc');
     await expect(page.locator('#navInfoBody')).toContainText('the bell can’t switch them on. The Notifications card on this page says how to allow them.');
     await expect(page.locator('#navInfoBody')).not.toContainText('☰ → Settings');
 

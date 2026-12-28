@@ -142,6 +142,7 @@ const APP_FILES = [
     'admin-day-change.js',
     'admin-day-pills.js',
     'admin-deep-link.js',
+    'admin-discard-question.js',
     'admin-feedback.js',
     'admin-leave-year-save.js',
     'admin-leave-year.js',

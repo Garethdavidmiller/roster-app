@@ -32,7 +32,7 @@
  *
  * ── ESCAPE IS CANCEL, WHILE THE BAR IS THE TOPMOST QUESTION ──
  * As Escape declines every question on the page. Only while the bar is up and nothing above it owns that Escape
- * (`escapeTakenElsewhere`: a dialog, the drawer, a picker sheet, the unsaved banner): one key answers one question.
+ * (`escapeTakenElsewhere`: a dialog, the drawer, a picker sheet): one key answers one question.
  *
  * ── THE KEYBOARD GOES BACK TO THE ASKER, NOT DOWN WITH THE BAR ──
  * "Save anyway" is disabled and hidden by its own press, so focus left on it is lost. Before the bar goes, focus

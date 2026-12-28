@@ -14,15 +14,15 @@
  * (print-masthead.js).
  */
 @media screen {
-    /* Beside the rail (Satin's shared layer, the end of shared-cards.css: from 1200px), Admin's three bars stand under the
+    /* Beside the rail (Satin's shared layer, the end of shared-cards.css: from 1200px), Admin's bars stand under the
        page, not over the rail (the Satin review, 13 Dec 2026). Here since the shared layer's move (2.10), first, so it
-       keeps its place: after the shared rules, before every rule of Admin's own; nothing between styles these three. */
+       keeps its place: after the shared rules, before every rule of Admin's own; nothing between styles these. */
     @media (min-width: 1200px) {
-        body.sp-rail:has(> #navPanel) #stagedBar, body.sp-rail:has(> #navPanel) #alConfirmBar, body.sp-rail:has(> #navPanel) #unsavedBanner { left: calc(var(--rail-w) + 40px); right: 24px; }
+        body.sp-rail:has(> #navPanel) #stagedBar, body.sp-rail:has(> #navPanel) #alConfirmBar { left: calc(var(--rail-w) + 40px); right: 24px; }
         /* …and what they hold starts and ends where a card's own words do: 16px inside the page, which stops growing at --sub-page-max-width
            while the bar goes on. The bar is already clear of the rail, so the whole window is the wrong width to halve (admin-staged.css's
            sum did, and stood the words up to 306px too far in). `100%` is the window without its scrollbar. */
-        body.sp-rail:has(> #navPanel) :is(#stagedBar, #alConfirmBar, #unsavedBanner) { padding-inline: max(16px, calc((100% - var(--rail-w) - 64px - var(--sub-page-max-width)) / 2 + 16px)); }
+        body.sp-rail:has(> #navPanel) :is(#stagedBar, #alConfirmBar) { padding-inline: max(16px, calc((100% - var(--rail-w) - 64px - var(--sub-page-max-width)) / 2 + 16px)); }
         body.sp-rail:has(> #navPanel) #saveToast { left: calc(50% + (var(--rail-w) + 16px) / 2); }   /* the middle of the page, as #stickyTotal */
     }
     #change-shift { border-top: 0; }
@@ -206,8 +206,6 @@
     /* An override's warnings stand on a line each; a week of them scrolls inside the bar, so its buttons stay on screen. */
     .al-confirm-bar .al-confirm-sub { color: var(--text-mid); font-size: var(--type-label); margin-bottom: 12px; white-space: pre-line; max-height: 45dvh; overflow-y: auto; }
     .al-confirm-bar .btn-confirm-save, .al-confirm-bar .btn-confirm-cancel { min-height: 44px; padding: 0 18px; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; border: 0; }
-    body #unsavedBanner { background: var(--primary-blue); color: white; border-radius: 0 0 var(--radius-panel) var(--radius-panel); box-shadow: var(--shadow-3); padding-bottom: 14px; gap: 10px; }
-    .unsaved-discard-btn, .unsaved-keep-btn { flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; }
     .al-year-chip::before, .leaveyear-opt::before { content: ''; position: absolute; inset: -5px 0; }
     .al-year-chip.is-active, .leaveyear-opt[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
     .al-period-month-hdr { background: none; border: 0; padding: 8px 2px 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }

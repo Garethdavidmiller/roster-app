@@ -38,6 +38,10 @@ import { startDocTiming, NO_DOC_TIMING } from './perf-reporter.js';
 import { getSession } from './session.js';
 import { firstColumnMask } from './huddle-table-grid.js';
 import { recordDocDate, recordHuddleForm, huddleForDate } from './doc-dates.js';
+import { NAV_INFORMATION } from './nav-destinations.js';
+
+/** Said where there is no Huddle: the menu's own words for it (`NAV_INFORMATION`), as the other two documents'. */
+const NONE_YET = NAV_INFORMATION.find(d => d.id === 'huddle')?.body ?? '';
 
 /** Said in the Circular and Newsletter viewer's words (`unopenableText`, calendar-doc-viewer.js). */
 const UNOPENABLE_HUDDLE = 'The latest Daily Huddle can’t be opened — please tell the admin.';
@@ -349,8 +353,9 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
                 window.open(open.url, '_blank', 'noopener');
             } else {
                 ++_bodySeq;
-                body.innerHTML = `<p class="huddle-error">${UNOPENABLE_HUDDLE}</p>`;
+                body.innerHTML = `<div class="huddle-open-prompt"><p class="huddle-error">${UNOPENABLE_HUDDLE}</p></div>`;
                 say(UNOPENABLE_HUDDLE);
+                close?.focus();   // the button that was tapped has gone
             }
         });
         // A null is ORDINARY (no IAM grant, a lapsed claim, a timeout): the stored url is used.
@@ -467,10 +472,10 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         ++_bodySeq;
         _settleTiming(state === 'none' ? 'cancel' : 'failed');
         body.innerHTML = state === 'none'
-            ? '<div class="huddle-open-prompt"><p>No Daily Huddle has been uploaded yet.</p></div>'
+            ? `<div class="huddle-open-prompt"><p>${NONE_YET}</p></div>`
             : '<div class="huddle-open-prompt"><p class="huddle-error">Couldn’t load the Daily Huddle.</p>'
               + '<button type="button" id="huddleRetryBtn" class="huddle-open-btn">Try again</button></div>';
-        say(state === 'none' ? 'No Daily Huddle has been uploaded yet.' : 'Couldn’t load the Daily Huddle.');
+        say(state === 'none' ? NONE_YET : 'Couldn’t load the Daily Huddle.');
         const retry = document.getElementById('huddleRetryBtn');
         retry?.addEventListener('click', () => {
             _huddleState = 'loading';

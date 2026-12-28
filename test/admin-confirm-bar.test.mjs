@@ -322,7 +322,7 @@ describe('a question asked on figures the page had not got is asked again when t
     });
 });
 
-// 4 Dec 2026: the unsaved banner tells a keyboard user that Escape declines every question, and this one
+// 4 Dec 2026: the discard question tells a keyboard user that Escape declines every question, and this one
 // ignored it — a keyboard user had to Tab to Cancel, and the question looked stuck.
 describe('Escape is Cancel while the bar is the topmost question', () => {
     it('ends the question as Cancel does, focus back on the Save that asked', () => {
@@ -337,7 +337,7 @@ describe('Escape is Cancel while the bar is the topmost question', () => {
         assert.equal(t.els.anyway.disabled, true, 'and Save anyway is disarmed through the slide-out');
     });
 
-    it('leaves the key to whatever is above the bar: a dialog, the drawer or the unsaved banner', () => {
+    it('leaves the key to whatever is above the bar: a dialog, the drawer or the discard question', () => {
         const t = setUp();
         t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
         t.above.escape = true;
@@ -346,7 +346,7 @@ describe('Escape is Cancel while the bar is the topmost question', () => {
         assert.equal(t.cancels, 0);
     });
 
-    it('is heard in the capture phase, before the drawer or the banner can close on the same key', () => {
+    it('is heard in the capture phase, before the drawer or a dialog can close on the same key', () => {
         const t = setUp();
         assert.equal(t.doc.keys.length, 1);
         assert.equal(t.doc.keys[0].capture, true,

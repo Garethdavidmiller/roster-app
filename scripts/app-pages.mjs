@@ -153,14 +153,22 @@ export const RETIRED_REDIRECTS = Object.freeze([
 /** @typedef {{ file: string, kind: 'notice' }} NoticePage */
 
 /**
- * Pages that are a MESSAGE, not the app: no drawer, no sign-in, no module — a classic script and two stylesheets.
+ * Pages that are a MESSAGE, not the app: no drawer, no sign-in, no module.
  * `moved.html` is what every device at the GitHub Pages mirror is sent to instead of any page (mirror-gate.js; owner,
- * 11 Dec 2026). Being one is a decision, like a redirect.
+ * 11 Dec 2026); `404.html` is what Firebase Hosting answers with where there is no page. Being one is a decision, like a redirect.
  * @type {ReadonlyArray<NoticePage>}
  */
 export const NOTICE_PAGES = Object.freeze([
     { file: 'moved.html', kind: 'notice' },
+    { file: '404.html', kind: 'notice' },
 ]);
+
+/**
+ * What only the SERVER ever shows: the not-found page and its stylesheet. The worker does not store them and has no offline
+ * row for them, because a device that has the app is shown the Calendar at an address with no page (`finishNetworkDoc`).
+ * @type {ReadonlyArray<string>}
+ */
+export const SERVER_ONLY = Object.freeze(['404.html', 'not-found.css']);
 
 /** Every served HTML file, all four kinds. @returns {string[]} */
 export const servedFiles = () => [...APP_PAGES, ...GUIDE_PAGES, ...REDIRECT_PAGES, ...NOTICE_PAGES].map(p => p.file);

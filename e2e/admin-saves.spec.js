@@ -778,9 +778,10 @@ async function bookMondayTuesdayLeave(page) {
     await page.locator('#alRpGrid .rp-day[data-iso="2026-08-25"]').click();
     await clickInView(page.locator('#alSaveBtn'));
     await expect(page.locator('#alFeedback')).toContainText('Recorded 2 days of Annual Leave', { timeout: 10000 });
-    // The card then shows the booked week in Change a Shift, which asks first while changes are staged.
-    await expect(page.locator('#unsavedBanner')).toBeVisible();
-    await page.locator('#unsavedKeepBtn').click();
+    // With changes staged the week stays as it is, and nothing is asked: nobody asked to move, and a card would cover the
+    // receipt with its Undo (28 Dec 2026).
+    await expect(page.locator('#saveToast')).toBeVisible();
+    await expect(page.locator('#unsavedQuestion')).toHaveCount(0);
 }
 
 test('admin: deleting a saved change for another day of the week keeps the staged edit, and the week then saves', async ({ page }) => {
@@ -1284,12 +1285,12 @@ test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the wee
     // was then refused, and the day stayed staged with nothing guarding it.
     await chooseType(weekRow(page, '2026-08-27'), 'correction');
     await clickInView(page.locator(`.btn-edit[data-member="${leaver}"]`).first());
-    await expect(page.locator('#unsavedBanner'), 'asked to discard for a move that cannot happen').toBeHidden();
+    await expect(page.locator('#unsavedQuestion'), 'asked to discard for a move that cannot happen').toHaveCount(0);
     await expect(page.locator('#formFeedback')).toContainText(`${leaver} isn’t on the roster any more`);
     await expect(page.locator('#formFeedback')).toContainText(`or ask ${CONFIG.MASTER_ADMIN} to put them back on the roster`);
     await expect(page.locator('#fieldMember'), 'the ✏️ went on to edit whoever was selected').toHaveValue('G. Miller');
     await page.locator('#nextWeekBtn').click();
-    await expect(page.locator('#unsavedBanner'), 'the staged day is still guarded').toBeVisible();
+    await expect(page.locator('#unsavedQuestion'), 'the staged day is still guarded').toBeVisible();
 });
 
 /** How many of this page's writes are held out by the stub. @param {import('@playwright/test').Page} page */
@@ -1370,7 +1371,7 @@ test('admin: a refusal goes with the person, and with the days let go of', async
 });
 
 // A BOOKING LANDING LATE DOES NOT TAKE THE PLACE OF A MOVE ALREADY ASKED ABOUT (27 Dec 2026).
-test('admin: a booking that lands while the unsaved banner is up leaves the move it is asking about', async ({ page }) => {
+test('admin: a booking that lands while the discard question is up leaves the move it is asking about', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
     const name = await withInventedMember(page, { currentWeek: 1 });
     await seedMemberSession(page, 'G. Miller');
@@ -1384,7 +1385,8 @@ test('admin: a booking that lands while the unsaved banner is up leaves the move
     await clickInView(page.locator('#sickSaveBtn'));
     await expect.poll(() => heldWrites(page), { message: 'premise: the absence is sending' }).toBe(1);
     await clickInView(page.locator('#nextWeekBtn'));
-    await expect(page.locator('#unsavedBannerWait')).toHaveText('Another change is still saving. You can discard these once it’s done.');
+    await expect(page.locator('#unsavedQuestionTitle')).toHaveText('Still saving');
+    await expect(page.locator('#unsavedQuestionMsg')).toHaveText('Another change is being saved. You can discard these once it’s done.');
     await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits());
     await expect(page.locator('#sickFeedback')).toContainText('Recorded 1 absence day');
     await page.locator('#unsavedDiscardBtn').click();

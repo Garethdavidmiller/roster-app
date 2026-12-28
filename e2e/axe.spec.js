@@ -9,7 +9,7 @@
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
 import { test, expect, withRosterRows, forcePasswordSet } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference, stubPerfReads, stubUsageReads } from './helpers.js';
+import { lastFrameDrawn, openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference, stubPerfReads, stubUsageReads } from './helpers.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { openAbout } from './calendar-helpers.js';
 import { STATES } from './satin-states.js';
@@ -86,12 +86,17 @@ async function scan(page, { pageWaivers = [], exclude = [], include = [] } = {})
     // closing overlay (`.visible` without `.open`) never satisfies it, so the wait is bounded and runs on.
     await page.waitForFunction(() => [...document.querySelectorAll('.lb-overlay.visible')]
         .every(o => o.classList.contains('open')), null, { timeout: 3_000 }).catch(() => {});
-    await page.evaluate(() => Promise.race([
-        Promise.all(document.getAnimations()
-            .filter(a => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition)
-            .map(a => a.finished.catch(() => {}))),
-        new Promise(r => setTimeout(r, 3_000)),
-    ]));
+    // …AND ASKED AGAIN UNTIL NONE IS LEFT (28 Dec 2026). A fade turned round part-way is CANCELLED and a new one starts from
+    // where it stood: waited for once, the cancelled one counted as finished, and WebKit in CI measured "Read roster" as
+    // navy words on a ground still 94% navy, on its way back to pale.
+    await page.evaluate(async () => {
+        const until = performance.now() + 3_000;
+        const fading = () => document.getAnimations().filter(a => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition);
+        for (let now = fading(); now.length && performance.now() < until; now = fading()) {
+            await Promise.race([Promise.allSettled(now.map(a => a.finished)), new Promise(r => setTimeout(r, until - performance.now()))]);
+        }
+    });
+    await lastFrameDrawn(page);
     let builder = new AxeBuilder({ page }).options({
         runOnly: { type: 'tag', values: WCAG_TAGS },
         rules: { ...Object.fromEntries(ALSO.map(r => [r, { enabled: true }])), ...Object.fromEntries([...GLOBAL_WAIVERS, ...pageWaivers].map(r => [r, { enabled: false }])) },
@@ -434,7 +439,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         'Team View': [STATES['calendar-team'], [['#tipsLightbox', press('#teamHelpBtn')]]],
         'Admin': [STATES['admin-week'], [['#tipsLightbox', help('change-shift')], ['#datePickerLightbox', press('#weekNavLabel')], ['.picker-sheet-overlay', press('#fieldMemberTrigger')],
             ['#navInfoLightbox', inMenu('.nav-panel-link--circular')]]],
-        'Admin, with a change not saved': [STATES['admin-editing'], [['.dialog-overlay', inMenu('#navSignOutBtn')], ['#unsavedBanner', press('#nextWeekBtn')]]],
+        'Admin, with a change not saved': [STATES['admin-editing'], [['.dialog-overlay', inMenu('#navSignOutBtn')], ['#unsavedQuestion', press('#nextWeekBtn')]]],
         'Operations': [STATES['ops'], [['#datePickerLightbox', STATES['ops-huddle-date']], ['#tipsLightbox', help('error-log')],
             ['.picker-sheet-overlay', async p => { await press('#accountStatusChevron')(p); await press('#acctGradeFilterTrigger')(p); }]]],
         'Settings': [STATES['settings'], [['#tipsLightbox', help('notifications')]]],
@@ -464,16 +469,15 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             await go(page);
             for (const [i, [box, open]] of windows.entries()) {
                 await open(page);
-                const shown = page.locator(`${box}:is(.open, .visible, [style*="flex"])`);   // the week's own question is shown by its display
+                const shown = page.locator(`${box}:is(.open, .visible)`);
                 await expect(shown, `${box} opened`).toBeVisible();
                 const v = await scan(page, { include: [box] });
                 expect(v.length, `${box} open — ${report(v)}`).toBe(0);
-                // The week's own question stands in the page, over nothing; everything else here covers it.
-                if (box !== '#unsavedBanner') expect(await behind(page), `${box} open: still in reach behind it`).toEqual([]);
+                expect(await behind(page), `${box} open: still in reach behind it`).toEqual([]);
                 if (NO_WAY_OUT.has(box) || windows[i + 1]?.[0] === box) continue;
                 await page.keyboard.press('Escape');
                 await expect(shown).toHaveCount(0);
-                if (box !== '#unsavedBanner') expect((await behind(page)).length, `${box} shut: the page is still out of reach`).toBeGreaterThan(3);
+                expect((await behind(page)).length, `${box} shut: the page is still out of reach`).toBeGreaterThan(3);
             }
         });
     }

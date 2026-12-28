@@ -44,18 +44,20 @@ export function createDrawerLightboxes({ burger, entry, info, notices: noticesFl
 
     /**
      * Open the drawer's info panel for the control that was tapped (a document row, the blocked bell).
-     * @param {HTMLElement} [triggerEl] its data-info-title / data-info-icon / data-info-body supply the words
+     * @param {HTMLElement} [triggerEl] its data-info-title / data-info-icon / data-info-body supply the words, and
+     *   data-info-page the tile's colour (a document's; the bell has none)
      * @param {string} [overrideBody]
+     * @param {boolean} [failed] what was asked for did not happen: said in the red box the documents' viewers use
      */
-    function _openInfo(triggerEl, overrideBody) {
+    function _openInfo(triggerEl, overrideBody, failed = false) {
         if (!infoLightbox) return;
         // Every trigger names itself; these are only a neutral fallback.
         const title = triggerEl?.dataset.infoTitle || 'Menu';
         const icon  = triggerEl?.dataset.infoIcon  || 'ℹ️';
         const body  = overrideBody ?? triggerEl?.dataset.infoBody ?? '';
         if (infoTitle) infoTitle.textContent = title;
-        if (infoIcon)  infoIcon.textContent  = icon;
-        if (infoBody)  infoBody.textContent  = body;
+        if (infoIcon)  { infoIcon.textContent = icon; infoIcon.dataset.page = triggerEl?.dataset.infoPage ?? ''; }
+        if (infoBody)  { infoBody.textContent = body; infoBody.classList.toggle('doc-viewer-error', failed); }
         infoLightbox.setAttribute('aria-label', title);
         infoLb.open();
         arriving();   // it can come 8 seconds after its tap, under a finger on its way to another row

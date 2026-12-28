@@ -798,8 +798,10 @@ test('the drawer\'s panels set their lines left, and wrap them plainly', async (
     await openMenu(page);
     await page.locator('#navPanel .nav-panel-link--circular').click();
     await expect(page.locator('#navInfoBody')).toContainText('Weekly Retail Circular');
+    // The answer is a sheet the phone's full width, where this line fits: at 1.3× text it wraps, and the rule can be read.
+    await scaleText(page, 1.3);
     const refused = await set('#navInfoBody');
-    expect(refused.lines, 'premise: the message wraps at 320px').toBeGreaterThan(1);
+    expect(refused.lines, 'premise: the message wraps at 320px and 1.3× text').toBeGreaterThan(1);
     expect(refused.align, 'a refused Circular\'s lines are set left').toMatch(/^(left|start)$/);
     expect(refused.lefts, 'every line starts at the panel\'s left edge').toEqual([refused.box]);
     expect(refused.wrap, 'and wraps plainly, not balanced').not.toMatch(/balance/);
