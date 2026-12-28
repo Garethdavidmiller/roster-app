@@ -30,11 +30,14 @@ export function lookLine(items) {
   const [o] = items, slips = once(items.map(x => x.payslip));
   return `Got this payslip? See if it ${items.length === 1 && o.mins > 0 ? `has the ${nameIt(o.cat)} missing from ${nb(o.payslip)}` : `puts your ${listWords(slips.map(nb))} ${slips.length > 1 ? 'ones' : 'one'} right`}`;
 }
-/** When it was worked, and how much of it was there. @param {Owed} o @param {CheckFacts['owedWeeks']} owedWeeks */
+/** The minutes of it already put right, on a payslip since: what is left is not what that payslip was short of. @param {Owed} o */
+const sinceThen = o => { const n = o.cat === 'hpp' ? 0 : o.own - o.shown - o.mins; return n * o.mins > 0 ? Math.abs(n) : 0; };
+/** When it was worked, how much of it was there, and how much has come since. @param {Owed} o @param {CheckFacts['owedWeeks']} owedWeeks */
 function workedOn(o, owedWeeks) {
   const days = daysOn(owedWeeks(o) ?? [], o.own).replace(/(\w+) (\d+) (\w+)/g, (_, ...d) => nb(d.slice(0, 3).join(' ')));
-  if (!o.shown) return days && `You worked it on ${days}.`;
-  return `It showed ${said(o.shown)}, and you worked ${said(o.own)}${days && ` (${days})`}.`;
+  const since = sinceThen(o);
+  if (!o.shown && !since) return days && `You worked it on ${days}.`;
+  return `${o.shown ? `It showed ${said(o.shown)}, and you` : 'You'} worked ${said(o.own)}${days && ` (${days})`}.${since ? ` ${said(since)} has been put right since.` : ''}`;
 }
 
 /** What each earlier payslip got wrong. @param {Owed[]} items @param {CheckFacts['owedWeeks']} owedWeeks */
@@ -42,7 +45,9 @@ function wasOut(items, owedWeeks) {
   const slips = once(items.map(o => o.payslip)), short = items.every(o => o.mins > 0), over = items.every(o => o.mins < 0);
   const chips = items.map(o => had(o.cat, `${HOURS_LABELS[o.cat]} ${much(o.mins)}${short || over ? '' : o.mins > 0 ? ' short' : ' too many'}${slips.length > 1 ? `, ${o.payslip}` : ''}`));
   const days = items.map(o => ({ o, on: items.length > 1 ? daysOn(owedWeeks(o) ?? [], o.own) : workedOn(o, owedWeeks) })).filter(d => d.on);
-  return `<p>When you checked your ${listWords(slips.map(slip))} ${slips.length > 1 ? 'payslips, they' : 'payslip, it'} ${short ? `${slips.length > 1 ? 'were' : 'was'} short of:` : over ? 'paid too much of:' : 'had different hours for:'}</p>${hads(chips)}`
+  const which = `your ${listWords(slips.map(slip))} payslip${slips.length > 1 ? 's' : ''}`, left = (short || over) && items.some(sinceThen);   // some of it has come since: this is what is left
+  const how = `${which}, ${slips.length > 1 ? 'they' : 'it'} ${short ? `${slips.length > 1 ? 'were' : 'was'} short of` : over ? 'paid too much of' : 'had different hours for'}`;
+  return `<p>${left ? `Still ${short ? 'missing' : 'to be taken back'} from ${which}` : `When you checked ${how}`}:</p>${hads(chips)}`
     + (days.length ? `<p class="pck-hint">${days.map(d => (items.length > 1 ? `${HOURS_LABELS[d.o.cat]}: ${d.on}.` : d.on)).join(' ')}</p>` : '');
 }
 

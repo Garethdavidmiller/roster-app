@@ -16,11 +16,12 @@ import { lookLine, owedHtml, owedLinks, rightedWords, whyMore, owingHtml, owingN
 import { claimWords } from '../paycalc-check-parts.js';
 
 const { store: _ls, refuse: { read: _failRead, write: _failWrite } } = installMemoryStorage();
-fakeSession(mock);
+const who = fakeSession(mock);
 const { agreeWithPayslip, lastToCheck, nextToAsk, otherPayslips, payslipName } = await import('../paycalc-check-saved.js');
 const { getPeriods, putRightOn } = await import('../paycalc-periods.js');
 const { periodKey, hppActualKey, hppEstKey, SK } = await import('../paycalc-migrations.js');
 const { TAX_YEARS } = await import('../paycalc-calc.js');
+const { teamMembers } = await import('../roster-data.js');
 
 const DEC = '2026-12-18', JAN = '2027-01-15', FEB = '2027-02-12';
 const text = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, ' ').replace(/[\s\u00a0]+/g, ' ').replace(/ ([.,:?])/g, '$1').trim();
@@ -164,6 +165,10 @@ describe('the words', () => {
         assert.match(says([{ own: 0, shown: 480, mins: -480 }]), /It showed 8h, and you worked none\. Which/);
         assert.doesNotMatch(says([{}], { owedWeeks: weeks }), /You worked it/, 'the calendar has other hours: it does not argue');
         assert.match(says([{ own: 960, mins: 960 }, { cat: 'ot', mins: 60 }], { owedWeeks: (/** @type {any} */ o) => (o.cat === 'rdw' ? weeks() : null) }), /Overtime 1h Rest Day Working: Thu 3 Dec and Wed 9 Dec\. Which/);
+        // Some of it came on a payslip since: what is left is never called what that payslip was short of.
+        assert.match(says([{ own: 960, mins: 300 }], { owedWeeks: weeks }), /put right\? Still missing from your 18 December payslip: Rest Day Working 5h You worked 16h \(Thu 3 Dec and Wed 9 Dec\)\. 11h has been put right since\. Which/);
+        assert.match(says([{ own: 0, shown: 480, mins: -60 }]), /Still to be taken back from your 18 December payslip: Rest Day Working 1h It showed 8h, and you worked none\. 7h has been put right since\. Which/);
+        assert.match(says([{ own: 480, shown: 120, mins: 420 }]), /it was short of: .*It showed 2h, and you worked 8h\. Which/, 'more than it was short of is not “put right since”');
         const looked = (/** @type {boolean} */ after) => text(owedHtml(owed({ look: owes({ own: 960, mins: 960 }), undecided: [] }), facts({ owedWeeks: weeks }), after));
         assert.match(looked(false), /^When you checked your 18 December payslip, it was short of Rest Day Working\. You worked it on Thu 3 Dec and Wed 9 Dec\. Look for the missing hours on this one\./);
         assert.match(looked(true), /^Then look for the missing hours/, 'said already, in the question before');
@@ -171,8 +176,8 @@ describe('the words', () => {
     test('the pick: what was wrong with which payslip, and where each of theirs prints the figure', () => {
         const pick = { k: 'bank', all: 2100, none: 2000 }, ask = (/** @type {any[]} */ undecided, f = {}, k = 'bank') => text(owedHtml(owed({ undecided, pick: { ...pick, k } }), facts(f), false));
         assert.equal(ask([owes()]), 'First, was this put right? When you checked your 18 December payslip, it was short of: Rest Day Working 8h Which of these is Credited to Bank on this one? It’s at the bottom, in the middle. £2,100.00 Put right £2,000.00 Not yet Up to £2 out is normal rounding.');
-        assert.match(ask([owes(), owes({ cat: 'ot', mins: 150 })]), /Rest Day Working 8h Overtime 2h 30m .*All put right/);
-        assert.match(ask([owes(), owes({ cat: 'ot', mins: 150, payslip: '15 January' })]), /When you checked your 18 December and 15 January payslips, they were short of: Rest Day Working 8h, 18 December Overtime 2h 30m, 15 January/);
+        assert.match(ask([owes(), owes({ cat: 'ot', own: 150, mins: 150 })]), /Rest Day Working 8h Overtime 2h 30m .*All put right/);
+        assert.match(ask([owes(), owes({ cat: 'ot', own: 150, mins: 150, payslip: '15 January' })]), /When you checked your 18 December and 15 January payslips, they were short of: Rest Day Working 8h, 18 December Overtime 2h 30m, 15 January/);
         assert.match(ask([owes({ mins: -480 })]), /payslip, it paid too much of: Rest Day Working 8h /);
         assert.match(ask([owes(), owes({ cat: 'sun', mins: -60 })]), /had different hours for: Rest Day Working 8h short Sunday Working 1h too many/);
         assert.match(ask([owes()], { premium: { estimate: 0, actual: 5 } }), /^Was this put right/, 'after January’s own premium question it is not the first');
@@ -255,6 +260,14 @@ describe('the stored payslips', () => {
         assert.deepEqual(owedBefore(p(60)), [owes()]);
         assert.deepEqual(owedBefore(p(59)), [], 'a payslip is owed nothing by itself');
         assert.equal(owedBefore(p(61))?.[0].unseen?.num, 60, 'January was never opened');
+    });
+    test('nobody is sent to look on a payslip this page has no rates for', () => {
+        const acting = /** @type {any} */ ({ name: 'A. Sample', currentWeek: 9, rosterType: 'ces', role: 'CES', hidden: true, roleHistory: [{ role: 'CES', until: new Date(2026, 11, 12) }, { role: 'Management', until: new Date(2027, 0, 9) }] });
+        teamMembers.push(acting); who.signInAs(acting.name);
+        try {
+            save(59, { rdwH: 8, askAbout: 'hours rdw:0' });
+            assert.deepEqual(owedBefore(p(61))?.map((/** @type {any} */ o) => [o.cat, o.unseen]), [['rdw', null]]);
+        } finally { teamMembers.splice(teamMembers.indexOf(acting), 1); who.signOut(); }
     });
     test('January’s answer is read back on both sides of it', () => {
         save(59, { rdwH: 8, askAbout: 'hours rdw:0' }); save(60, { askAbout: `hours ${DEC}/rdw:480`, matched: 'bank:2000.00' });

@@ -569,7 +569,7 @@ payslip should be and the member answers Same or Different. The rules are `payca
   payslip's, and the end writes a note with no £, saved as hours (`askAbout`). A £ line with no box (Basic Pay, London Allowance, one with no
   name here) moves "Any other payslip adjustment". Which line that is for is NOT saved, so after a reload the check asks first.
 - **It remembers** (`paycalc-check-owed.js`): a payslip comes on the Wednesday, too late to change the Friday's money (owner), so what it was short
-  of is asked about on the NEXT, and stays on the payslip it was worked on.
+  of is asked about on the NEXT, naming that payslip and the day worked, forgotten by then (owner). It stays on its own payslip.
 - **Overtime, RDW and Sunday are a line a week on it**, dated its Saturday, so the calendar's days are listed that way.
 - **What the pay half found is always in the ending**: hours kept against the payslip end on the note, even where the tax differs too. The good news is "matches", never "right".
 - **The tax code goes before the Year to Date advice deliberately** (with a wrong code those figures make the next estimate WORSE: £23.20
