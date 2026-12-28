@@ -110,12 +110,15 @@ describe('readGridWeek — each cell says what is printed in it, on the day it i
 describe('a timed-out wait is not a settled one', () => {
     // A never-settling witness timing out is roster-geometry.test.mjs's ("the budgets"); this is the slow one.
     test('the timeout fails open with a reason the caller can act on — and the extraction KEEPS RUNNING', async () => {
-        const slow = new Promise(resolve => setTimeout(() => resolve({ available: true, reason: 'ok', rows: [1] }), 30));
+        // Finished by hand, never by a second clock: a busy machine let both timers fire at once (28 Dec 2026).
+        let finish = (/** @type {any} */ _) => {};
+        const slow = new Promise(resolve => { finish = resolve; });
         const early = await awaitGeometryWithin(slow, 5);
         assert.equal(early.available, false);
         assert.equal(early.reason, 'wait-timeout',
             'index.js keys the re-ask on this exact reason — renaming it silently disables the fix');
-        const later = await awaitGeometryWithin(slow, 200);   // the model call's seconds, in miniature
+        finish({ available: true, reason: 'ok', rows: [1] });   // the model call's seconds, in miniature
+        const later = await awaitGeometryWithin(slow, 200);
         assert.equal(later.available, true, 'the second ask must see the finished extraction');
         assert.deepEqual(later.rows, [1]);
     });

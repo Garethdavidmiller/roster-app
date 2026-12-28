@@ -56,6 +56,11 @@ test('no app stylesheet hardcodes a focus recipe that has a token', () => {
     }
     assert.deepEqual(offenders, [],
         'hardcoded focus recipes — retuning focus should be one token edit, not a sweep of every stylesheet');
+    // NOR IN A COLOUR NO TOKEN NAMES: the Calendar's two "try again"s drew theirs in the error's red (28 Dec 2026).
+    const ownColour = (/** @type {string} */ css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '')
+        .matchAll(/([^{}]*:focus[^{}]*)\{(?:[^}]*[\s;])?outline:\s*[^;}]*var\(--(?!focus-)[^}]*\}/g)].map(m => m[1].trim());
+    assert.deepEqual(APP_CSS.flatMap(file => ownColour(read(file)).map(sel => `${file} → ${sel}`)), [], 'a focus ring in a colour of its own');
+    assert.deepEqual(ownColour('.x:focus-visible { outline: 2px solid var(--error-banner); } .y:focus-visible { outline: var(--focus-outline); }'), ['.x:focus-visible'], 'the check sees one');
 });
 
 // The focus tokens are defined exactly once, in shared.css: css-scale-parity.test.mjs → "each token family

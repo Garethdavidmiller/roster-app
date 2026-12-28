@@ -323,7 +323,7 @@ test('WHERE THEY DIFFER says its rule beneath the points, and offers the compari
     assert.ok(html.includes(`<p class="nl-note">${DIFFER_RULE}</p>`));
     assert.ok(GLANCE, 'premise: the pack holds the one-page comparison');
     // THE SAME ROW AS THE PACK CARD'S, so it opens in the viewer by its data-file (newlink-app.js) and looks the same
-    assert.ok(html.includes(`<ul class="nl-files">${fileRow(GLANCE, 'https://example.test/docs/links-26/')}</ul>`));
+    assert.ok(html.includes(`<ul class="nl-files" role="list">${fileRow(GLANCE, 'https://example.test/docs/links-26/')}</ul>`));
     // no comparison in the pack: no row, rather than a link to nothing
     const none = renderDiffers({ differs: DIFFERS, rule: DIFFER_RULE, glance: null, base: 'https://x/' });
     assert.doesNotMatch(none, /nl-file/);

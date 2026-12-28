@@ -6,7 +6,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { changedLines, testsToRun } from '../scripts/changed-specs.mjs';
+import { changedLines, testsListed, testsToRun } from '../scripts/changed-specs.mjs';
 
 const SPEC = [
     "import { test } from './fixtures.js';",       // 1
@@ -67,6 +67,14 @@ describe('which lines changed', () => {
         const both = changedLines(diff('@@ -1 +1 @@\n-a\n+b\n') + diff('@@ -1 +1 @@\n-a\n+b\n').replaceAll('a.spec', 'c.spec'));
         assert.deepEqual([...both.keys()], ['e2e/a.spec.js', 'e2e/c.spec.js']);
     });
+});
+
+test('the runner\'s list: each file\'s tests by line, nested ones too, and a list this cannot read stops the job', () => {
+    const at = (/** @type {string} */ file, /** @type {number[]} */ ...lines) => lines.map(line => ({ file, line }));
+    const sure = { specs: at('auth.spec.js', 3) };
+    const listed = testsListed({ suites: [sure, { specs: at('a.spec.js', 6), suites: [{ specs: at('a.spec.js', 12, 12, 15) }] }] });
+    assert.deepEqual([...listed.get('e2e/a.spec.js') ?? []], [[6, 1], [12, 2], [15, 1]]);
+    for (const wrong of [{}, { suites: [] }, { suites: [{ specs: at('e2e/auth.spec.js', 3) }] }]) assert.throws(() => testsListed(wrong), /does not hold e2e\/auth\.spec\.js/, 'an empty list passed the job with nothing run');
 });
 
 test('e2e.yml runs them in computer Safari, on a push and on a pull request, from this script', () => {

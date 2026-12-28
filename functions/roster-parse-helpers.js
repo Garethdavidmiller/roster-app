@@ -27,7 +27,8 @@ const { fieldsOf } = require('./caught');
 /**
  * A clock time in what follows a cell's first range: "14:00", "14.00", "1400", "600". Two of them are a second range,
  * so the test counts TIMES, never a separator (a separator list misses "to" or an em dash and returns the first range
- * alone). A duty code's number ("CEA 10", "SUP 1") is too short to count.
+ * alone). One is enough where it is written as a clock ("FROM 08:00"): the shift may be another. Bare digits may be a
+ * duty's number ("D1234"), so one of those is read past; "CEA 10" and "SUP 1" are too short to count.
  */
 const CLOCK_TIME = /(?<!\d)(?:\d{1,2}[:.]\d{2}|\d{3,4})(?!\d)/g;
 
@@ -117,10 +118,11 @@ function normaliseShift(raw, { quiet = false } = {}) {
     // An RDW marker or the depot code GER may stand BEFORE the time as well ("RDW 06:00-12:00 CEA 3", "GER 06:00-12:00").
     const lead = s.match(/^(?:(?:RDW|GER)\s+)*(\d{1,2})[:.]?(\d{2})[\s\-–]+(\d{1,2})[:.]?(\d{2})\b/);
     if (lead && workedRange(lead[1], lead[2], lead[3], lead[4]) && !namesOtherDay(s) && !NAMES_A_STATUS.test(s.slice(lead[0].length))) {
-        // …NOR WHEN THE REST IS A SECOND TIME RANGE ("06:00-10:00 / 14:00-18:00"): the WHOLE cell goes to review, as
-        // half of it looks complete and is not. The app has no split shift.
-        if ((s.slice(lead[0].length).match(CLOCK_TIME) || []).length >= 2) {
-            warn('[parseRosterPDF] Two time ranges in one cell — flagged UNKNOWN for review');
+        // …NOR WHEN THE REST HOLDS ANOTHER TIME ("06:00-10:00 / 14:00-18:00", "06:00-14:00 FROM 08:00"): the WHOLE cell
+        // goes to review, as the first range looks complete and is not. The app has no split shift.
+        const others = s.slice(lead[0].length).match(CLOCK_TIME) || [];
+        if (others.length >= 2 || /[:.]/.test(others[0] ?? '')) {
+            warn('[parseRosterPDF] More than one time in one cell — flagged UNKNOWN for review');
             return `UNKNOWN|two times in one cell (${s.replace(/\|/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40)}) — check the PDF`;
         }
         const time = `${lead[1].padStart(2, '0')}:${lead[2]}-${lead[3].padStart(2, '0')}:${lead[4]}`;
@@ -358,11 +360,8 @@ function buildSafeEntries(parsedMembers, columnHeaders, dates) {
             // An explicit BLANK, EMPTY or lone dash counts, not just an absent key.
             const blank = isBlankReading(raw);
 
-            if (blank) {
+            if (blank) {   // the day keeps the answer it started with, above
                 (raw === undefined || raw === null ? absentKeys : blankKeys).push(header);
-                // The initialiser's rule again: that covers a day whose HEADER was never listed, this one a header
-                // listed with nothing in it.
-                shifts[date] = blankCellMeaning(dayIndex, DAY_LABELS[dayIndex]);
                 continue;
             }
 
@@ -476,7 +475,6 @@ function readMemberColumns(memberName, columnScan, scanByDay, columnHeaders, dat
 function settleRdwMarkers(entry, colRead) {
     for (const d of Object.keys(colRead)) {
         const rowV = entry.shifts[d];
-        if (!isRead(rowV)) continue;
         if (colRead[d] === `RDW|${rowV}`) {
             console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: column scan kept an RDW marker the row read dropped — put back`);
             entry.shifts[d] = colRead[d];

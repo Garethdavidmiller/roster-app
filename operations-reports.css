@@ -214,7 +214,7 @@
 }
 
 /* ── The "why some are slower" breakdown ────────────────────────────────────────────────────────
-   FOUR columns — label | bar | % over 1s | loads — under a header row, so each figure is bare and
+   FOUR columns — label | bar | quick | opens — under a header row, so each figure is bare and
    comparable down the list. The % carries the emphasis; the sample size is muted, there only to stop
    a four-load group being read as a finding. */
 .speed-row--why { grid-template-columns: minmax(76px, 27%) minmax(0, 1fr) minmax(5ch, auto) minmax(5ch, auto); }
@@ -309,7 +309,7 @@
     /* Once its answer is on screen, the button that read the file steps back, so the one navy act is the next step
        (as Booked leave's "Check again" does). */
     #rosterUploadCard:has(#rosterReviewSection.visible) #rosterParseBtn:not(:disabled), #alSheetCard:has(#alSheetResult:not([hidden])) #alSheetCheckBtn:not(:disabled) { width: fit-content; padding-inline: 16px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
-    .huddle-row .huddle-file-label { font-size: var(--type-body); flex: 1 1 auto; justify-content: flex-start; gap: 6px; min-height: 44px; padding: 0 6px; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); color: var(--primary-blue); }
+    .huddle-row .huddle-file-label { font-size: var(--type-body); flex: 1 1 auto; justify-content: flex-start; gap: 6px; min-height: 44px; padding: 0 12px 0 6px; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); color: var(--primary-blue); }
     .huddle-file-label:has(+ .visually-hidden-file:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
     /* A CHOSEN FILE IS A ROW: the 📄 tile, the name, and "Choose again to change it" under it. The hint is the markup's
        (`.huddle-filename-hint`, operations.html), not CSS `content`, so its words are the page's to check and select; it

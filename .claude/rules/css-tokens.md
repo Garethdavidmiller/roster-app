@@ -49,7 +49,7 @@ tells a browser so twice, and **the two labels differ on purpose** (28 Dec 2026)
 - **The style sheets say `color-scheme: only light`** on `html` (`shared-base.css`, `guide-shell.css`). `only` forbids a
   conforming browser from overriding the scheme, so this is what keeps the page light, Chrome's forced dark included
   (`e2e/forced-dark.spec.js`).
-- **Every page's `<meta name="color-scheme">` says `light dark`.** It is not a dark theme. Android's page engine counts a
+- **Every app page's and guide's `<meta name="color-scheme">` says `light dark`.** It is not a dark theme. Android's page engine counts a
   page as looking after its own colours only when that tag names `dark`; `only light` there read as "darken me". With
   the style sheet beside it, all 14 pages paint the same to the pixel as before, on a light phone, a dark one and a Chrome forcing dark.
 
@@ -166,7 +166,7 @@ Nav-drawer pills/links keep their opacity-based press — do not scale them.
 
 ## Chips — pill radius, and the weight tiers
 
-**A chip wears `--radius-pill` (999px), never a panel's corner.** On a short element the two are **indistinguishable** (CSS
+**A chip wears `--radius-pill` (999px), or 7px in a list (Satin §4.2), never a panel's corner.** On a short element a panel's corner and the pill are **indistinguishable** (CSS
 scales radii that exceed the box height), which is why a wrong one goes unnoticed. `css-scale-parity.test.mjs`
 guards it, and asserts the shared pop-ups wear `--radius-panel` so a sweep cannot overreach.
 
@@ -175,8 +175,8 @@ three weights only (below, "Sentence case, three weights"), and a chip takes one
 
 | Weight | Tier | Examples |
 |--------|------|----------|
-| 700 | **standard** — a label to scan, and the badge that names the page/period/figure | `.shift-badge`, `.notice-badge`, `.card-year-chip`, `.rate-badge`, `.type-pill-btn`; `.period-badge`, `.lightbox-badge` |
-| 600 | **quiet status** — a receipt or state, not a label to scan | `.sync-chip`, `.prov-chip`, `.roster-state-badge`, `.conf-badge` |
+| 700 | **standard** — a label to scan, and the badge that names the page/period/figure | `.shift-badge`, `.notice-badge`, `.card-year-chip`, `.rate-badge`, `.type-pill-btn`, `.roster-state-badge`, `.prov-chip`; `.period-badge` |
+| 600 | **quiet status** — a receipt or state, not a label to scan | `.sync-chip`, `.conf-badge`, `.source-pill`, `.list-type-pill`; a base shift's `.shift-badge` on Admin |
 
 Collapsing 700 into 600 would destroy the information. Match the tier when adding a chip.
 
@@ -184,8 +184,8 @@ Collapsing 700 into 600 would destroy the information. Match the tier when addin
 today, **grey a plain fact** — a 1px `--border-light` edge on `--surface-sunken`, its words `--text-mid`
 (`GREY_CHIPS`, css-scale-parity).
 
-**Padding is deliberately NOT unified** — a cell's shift badge must be tiny, a nav pill clear 44px. **Squarer chips stay squarer:** `.conf-badge` (3px),
-`.source-pill` (8px) and `.list-type-pill` (7px) read as "data tag, not pill"; rounding them
+**Padding is deliberately NOT unified** — a cell's shift badge must be tiny, a nav pill clear 44px. **Squarer chips stay squarer:** `.conf-badge`,
+`.source-pill` and `.list-type-pill` (7px each) read as "data tag, not pill"; rounding them
 would change meaning, not tidy it.
 
 ## Corners — a field and the button under it share one
@@ -226,7 +226,7 @@ default; a navy panel sets `--lb-close-navy` on itself), so no ✕ is left to th
 a direct child of a scrolling panel is pinned** by `createLightbox` (`pinCloseButton`, overlay.js —
 shared-overlays.css → "THE ✕ STAYS"): do not restate a panel's padding in CSS for it, it is measured.
 
-**Out of scope, deliberately:** the nav drawer (`min(288px, 80vw)` — a side panel, not a centred
+**Out of scope, deliberately:** the nav drawer (`min(max(288px, 20.5em), 100vw - 44px)` — a side panel, not a centred
 modal), the sign-in sheet (440px), and the Calendar's day and leave panels, which size themselves.
 
 **Seven overlays are BOTTOM SHEETS on a phone; every other stays centred** (owner, 29 Nov 2026; the Travel sheet, 21 Dec 2026). The Calendar's day, leave, month and period panels, the Travel sheet (every drawer page), the dropdown lists

@@ -112,14 +112,11 @@ function writtenLines(receipt, planned, { sundayCount, cleared = [] }) {
  *   Ready-state innerHTML. `sundays` are the ones with a shift on them, which are not rest days: those this save will set
  *   as rest, and those it leaves worked. `sundayNotes` says so in words, for each kind there is.
  * @param {(recorded: number, member: string, alreadyBooked: number, free: number, capFreed: number, shift?: string,
- *   lieu?: string[]) => string} cfg.successFeedback Inline ✓ text. `recorded` is the days charged plus
- *   `alreadyBooked` (written days that already held leave); `free` the days written at no cost.
- * @param {(recorded: number, member: string, alreadyBooked: number, free: number, capFreed: number, shift?: string,
- *   lieu?: string[]) => string} cfg.successToast Bottom-toast text.
+ *   lieu?: string[]) => string} cfg.successFeedback The ✓ text, in the card and at the foot. `recorded` is the days charged
+ *   plus `alreadyBooked` (written days that already held leave); `free` the days written at no cost.
  * @param {() => (string|null)} cfg.getCurrentUser A live getter.
  * @param {Function} [cfg.showInChangeAShift]
- * @param {Function} [cfg.showSuccess] The bottom toast.
- * @param {(line: string, landed: import('./admin-undo.js').Landed|undefined, said: string) => void} [cfg.offerUndo] Says it again with its Undo (admin-undo.js).
+ * @param {(line: string, landed: import('./admin-undo.js').Landed|undefined, said: string) => void} [cfg.offerUndo] Says it at the foot of the page, with its Undo (admin-undo.js).
  * @param {Function} [cfg.beforePreview] Before updatePreview on a date change (AL: hideALConfirm).
  * @param {Function} [cfg.afterDateChange] After updatePreview on a date change.
  * @param {(year:number)=>void} [cfg.onViewYearChange] The YEAR, when the picker's month crosses into a new one.
@@ -168,10 +165,12 @@ export function createRangeBookingSection(cfg) {
      * Every write to this card's feedback line goes through here, so an earlier message's fade can never hide a later
      * one. The fade is the line's own (`holdFeedback`), shared with the list below that reports its deletes on it.
      * @param {''|'success'|'error'} kind @param {string} [text]
+     * @param {boolean} [atFootToo] the foot says every word of it, so it is heard from there, once
      */
-    function _say(kind, text) {
+    function _say(kind, text, atFootToo = false) {
         holdFeedback(feedbackEl);
         feedbackEl.className = kind ? `feedback ${kind}` : 'feedback';
+        feedbackEl.setAttribute('aria-live', atFootToo ? 'off' : 'polite');
         if (text !== undefined) { setStatus(feedbackEl, text); offerReload(feedbackEl); }
         refusal = kind === 'error' ? feedbackEl.textContent ?? '' : '';
     }
@@ -373,15 +372,14 @@ export function createRangeBookingSection(cfg) {
         }
         const lines = writtenLines(receipt, plan.sundays, written);
         const { recorded, held, free, capFreed, shift, lieu } = recordedFigures(plan, written.workingCount);
-        _say('success');
+        _say('success', undefined, !lines.length);   // the lines are only here
         // Through setStatus: the '✓' arrives from a CONFIG CALL, which status-glyph-parity's regex cannot see.
-        _showSaved(cfg.successFeedback(recorded, member, held, free, capFreed, shift, lieu), member, lines);
+        const said = cfg.successFeedback(recorded, member, held, free, capFreed, shift, lieu);
+        _showSaved(said, member, lines);
         // A receipt that names days does not time out: it may be checked against a paper request.
         if (!lines.length) fadeFeedback(feedbackEl, 'feedback', 7000);
         // The page is about to scroll to Change a Shift, so the bottom toast says it too.
-        const toast = cfg.successToast(recorded, member, held, free, capFreed, shift, lieu);
-        cfg.showSuccess?.(toast);
-        cfg.offerUndo?.(cfg.prefix + 'Feedback', written.undo, `✓ ${toast}`);
+        cfg.offerUndo?.(cfg.prefix + 'Feedback', written.undo, said);
 
         // A SAVE THAT LANDS LATE MAY FIND THE PAGE MOVED ON. Clear the range and jump only while the card still shows
         // this member AND this range, or the dates being picked for the next booking are thrown away.

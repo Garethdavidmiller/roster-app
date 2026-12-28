@@ -170,10 +170,12 @@ export function createUndo({ doc: page, members, getOverrides, by, send, afterWr
         atFoot(said);
     }
 
-    /** @param {HTMLElement|null} line @param {'success'|'error'} kind @param {string} text @param {string[]} [lines] */
-    function say(line, kind, text, lines = []) {
+    /** @param {HTMLElement|null} line @param {'success'|'error'} kind @param {string} text @param {string[]} [lines]
+     *  @param {boolean} [atFootToo] the foot says the same words, so they are heard from there; the refusal is only here */
+    function say(line, kind, text, lines = [], atFootToo = false) {
         if (!line) return;
         holdFeedback(line);
+        line.setAttribute('aria-live', atFootToo ? 'off' : 'polite');
         line.className = `${idleClass(line)} ${kind}`;
         setStatus(line, text);
         offerReload(line);
@@ -219,7 +221,7 @@ export function createUndo({ doc: page, members, getOverrides, by, send, afterWr
             /** @type {string[]} */ const cleared = [];
             const drawn = landWrite(docs, gone.map(r => r.id), () => { cleared.push(...syncWeek([...docs, ...gone])); afterWrite(); });
             const done = undoneWords(plan, d => before.get(d) ?? '', d => shows(d.memberName, d.date));
-            say(line, 'success', withClearedDays(done.said, [...new Set(cleared)].sort()), done.lines);
+            say(line, 'success', withClearedDays(done.said, [...new Set(cleared)].sort()), done.lines, !cleared.length);
             if (line && !done.lines.length && !cleared.length) fadeFeedback(line, idleClass(line), 7000);
             toast(done.said);
             if (hadFocus) line?.focus({ preventScroll: true });

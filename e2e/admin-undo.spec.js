@@ -67,6 +67,7 @@ for (const [who, now] of /** @type {[string, object][]} */ ([['another change', 
         await serverHolds(page, now);
         await press(undo(page));
         await expect(page.locator('#formFeedback')).toContainText('Tue 12 Jan has been changed since, so nothing was undone');
+        await expect(page.locator('#formFeedback'), 'said nowhere else, so a screen reader hears it here').toHaveAttribute('aria-live', 'polite');
         expect((await last(page))?.sets).toBe(1);
         await expect(undo(page)).toHaveCount(0);
     });

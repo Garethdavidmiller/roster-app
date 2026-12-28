@@ -104,6 +104,28 @@ test.describe('Operations drawing — a mouse gets hover (B3)', () => {
         const pressed = await hoverFaults(page, [], ['.roster-skip-all-btn[aria-pressed="true"]']);
         expect(pressed, pressed.join('\n')).toEqual([]);
     });
+
+    test('an entry made by hand: every type pill, kind of Other day and swapped-day answer deepens in its own colour', async ({ page }, info) => {
+        test.skip(isTouchProject(info), 'hover is a fine pointer\'s');
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await seedSession(page, ADMIN);
+        await openRosterReview(page);
+        await still(page);
+        const row = page.locator('.roster-change-row', { hasText: 'XZ9 GARBLED' });
+        await row.locator('.roster-choice-btn--enter').click();
+        const pill = (/** @type {string} */ type) => `.roster-entry-pill[data-entry-type="${type}"]`;
+        const faults = await hoverFaults(page, ['annual_leave', 'shift', 'rdw', 'sick', 'correction', 'other'].map(pill));
+        await row.locator(pill('other')).click();
+        const flavour = row.locator('.roster-entry-flavour:not(.is-on)').first();
+        const words = () => flavour.evaluate(el => getComputedStyle(el).color);
+        const before = await words();
+        faults.push(...await hoverFaults(page, ['.roster-entry-flavour:not(.is-on)']));
+        await flavour.hover();
+        expect(await words(), 'a kind of Other day keeps its own words\' colour').toBe(before);
+        await row.locator(pill('sick')).click();
+        faults.push(...await hoverFaults(page, ['.roster-entry-swap-btn[data-entry-swap="yes"]', '.roster-entry-swap-btn[data-entry-swap="no"]']));
+        expect(faults, `under a mouse:\n  ${faults.join('\n  ')}`).toEqual([]);
+    });
 });
 
 test.describe('Operations drawing — what a row says by its look', () => {

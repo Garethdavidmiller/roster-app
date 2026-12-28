@@ -197,6 +197,28 @@ test('period in numbers: a month that fails is asked for once, and again only by
     await expect(page.locator('#periodSheetRetry')).toBeHidden();
 });
 
+test('period in numbers: while Try again is out, the payslip beside it waits too, and never says the read failed', async ({ page }) => {
+    // Both payslips have days in January. Pressing the other one joined January's read and called it over at once.
+    await calendar(page);
+    await waitForReadsToLand(page);
+    await toFebruary(page);
+    await setFlags(page, { failGetDocs: true });
+    await openPeriod(page, '2027-02-12');
+    await expect(page.locator('#periodSheetRetry')).toBeVisible();
+    await waitForReadsToLand(page);
+    await setFlags(page, { failGetDocs: false, docsHeld: true });
+    await page.locator('#periodSheetRetry').click();
+    const body = page.locator('#periodSheetBody');
+    await expect(body).toHaveAttribute('aria-busy', 'true');
+    await tab(page, 'Paid 15 Jan').click();
+    await expect(tab(page, 'Paid 15 Jan')).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(100);
+    await expect(page.locator('#periodSheetRetry'), 'the answer is still on its way').toBeHidden();
+    await expect(page.locator('#periodSheetLabel')).toHaveText('Adding up your days…');
+    await setFlags(page, { docsHeld: false });
+    await expect(body).toHaveAttribute('aria-busy', 'false');
+});
+
 test('period in numbers: a month the Calendar lets go of behind the open sheet is asked for again', async ({ page }) => {
     // Coming back to the app after a day does this to every month held, and the grid asks only for the months it draws.
     await calendar(page);

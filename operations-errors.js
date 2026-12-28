@@ -141,6 +141,7 @@ function rowDetails(g) {
     const details = make('details', 'error-stack-details fold');
     details.append(make('summary', '', g.count > 1 ? `Details · ${g.count} reports` : 'Details'));
     const list = make('ul', 'error-reports');
+    list.setAttribute('role', 'list');
     for (const e of g.entries.slice(0, 10)) list.append(make('li', '', reportLine(e)));
     if (g.count > 10) list.append(make('li', '', `and ${g.count - 10} earlier`));
     details.append(list);
@@ -229,6 +230,23 @@ async function initErrorLog(opts = {}) {
             content.appendChild(note);
         }
 
+        /**
+         * A RESOLVE THAT ANSWERS AFTER THE LIST WAS READ AGAIN (every return to the tab reads it). The row it was
+         * pressed on has left the page, so where one landed the list is read once more, or it would still be shown
+         * waiting; what did not is said on the row that stands there now, its button off where nobody knows the
+         * outcome (the write gate would refuse another press).
+         * @param {string} rowId a row's `data-row` @param {{ landed: boolean, line?: string, unknown?: boolean }} answer
+         */
+        const answerOnNewList = async (rowId, { landed, line, unknown = false }) => {
+            if (landed) await initErrorLog(opts);
+            const live = [...content.querySelectorAll('[data-row]')].find(r => r.getAttribute('data-row') === rowId);
+            const btn = /** @type {HTMLButtonElement|null|undefined} */ (live?.querySelector('.error-resolve-btn, .error-resolve-all-btn'));
+            if (!line || !btn?.parentElement) return;
+            if (unknown) btn.disabled = true;
+            btn.parentElement.querySelector('.email-set-error')?.remove();
+            btn.parentElement.append(writeLine(line));
+        };
+
         // Resolve all: after a bad release one tap per row is a grind. It resolves what is shown, then refreshes in
         // place to pull the next batch.
         let unresolvedShown = errors.filter(e => !e.resolved);
@@ -292,14 +310,16 @@ async function initErrorLog(opts = {}) {
                     // Retry only the ones that FAILED: re-resolving the others would reset their 90-day retention
                     // clock.
                     const succeeded = count - failedItems.length;
+                    const why = /** @type {PromiseRejectedResult} */ (results.find(r => r.status === 'rejected')).reason;
+                    const line = unknown ?? `${succeeded ? `${succeeded} resolved. ` : ''}${failedItems.length} didn’t resolve — ${failureAdvice(why)}`;
+                    if (superseded()) { await answerOnNewList('toolbar', { landed: succeeded > 0, line, unknown: !!unknown }); return; }
                     unresolvedShown = failedItems;
                     const ok = new Set(batch.filter((_, i) => results[i].status === 'fulfilled').map(e => e.id));
                     for (const settle of settleOpenRows) settle(ok);
                     held = !!unknown;
                     _syncResolveAllBtn();
                     if (unknown) allBtn.textContent = `${failedItems.length} not confirmed`;
-                    const why = /** @type {PromiseRejectedResult} */ (results.find(r => r.status === 'rejected')).reason;
-                    bar.append(writeLine(unknown ?? `${succeeded ? `${succeeded} resolved. ` : ''}${failedItems.length} didn’t resolve — ${failureAdvice(why)}`));
+                    bar.append(writeLine(line));
                     if (held) bar.tabIndex = -1;
                     if (hadFocus && focusStillWith(allBtn)) (held ? bar : allBtn).focus({ preventScroll: true });
                     return;   // the failed rows stay, to be retried
@@ -398,23 +418,32 @@ async function initErrorLog(opts = {}) {
                 unresolvedShown = unresolvedShown.filter(u => !okIds.includes(u.id));
                 _syncResolveAllBtn();
                 const failed = results.filter(r => r.status === 'rejected');
+                const done = resolvedLine({ count: g.count, diagnostic, name: namedMember(g.first) });
+                if (superseded() && !failed.length) {
+                    await answerOnNewList(g.first.id, { landed: true });
+                    const fresh = content.querySelector('[role="status"]');   // this list's own has left the page with it
+                    if (fresh) fresh.textContent = done;
+                    return;
+                }
                 if (!failed.length) {
                     markResolved();
                     // Focus moves on BEFORE the button goes, so a keyboard user carries on from here.
                     if (hadFocus && focusStillWith(resolveBtn)) focusAfterResolve(content, row);
                     resolveBtn.remove();
-                    errStatus.textContent = resolvedLine({ count: g.count, diagnostic, name: namedMember(g.first) });
+                    errStatus.textContent = done;
                     return;
                 }
                 // An UNKNOWN outcome is not a failure (AUTH_AND_SESSIONS 22): the write may still land, and the write
                 // gate refuses the next one, so Resolve stays off.
                 const reason = /** @type {PromiseRejectedResult} */ (failed[0]).reason;
                 const unknown = unconfirmedWriteLine(reason, 'this resolve', 'the Error Log');
-                if (unknown) { actions.append(writeLine(unknown)); return; }
+                const line = unknown ?? `Couldn’t resolve ${failed.length > 1 ? 'these' : 'this'} — ${failureAdvice(reason)}`;
+                if (superseded()) { await answerOnNewList(g.first.id, { landed: okIds.length > 0, line, unknown: !!unknown }); return; }
+                actions.append(writeLine(line));
+                if (unknown) return;
                 g.ids = g.ids.filter(id => !okIds.includes(id));
                 resolveBtn.disabled = false;
                 resolveBtn.textContent = labelFor(g.ids.length);
-                actions.append(writeLine(`Couldn’t resolve ${g.ids.length > 1 ? 'these' : 'this'} — ${failureAdvice(reason)}`));
                 if (hadFocus && focusStillWith(resolveBtn)) resolveBtn.focus();
             });
             actions.appendChild(resolveBtn);

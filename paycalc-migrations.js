@@ -387,6 +387,9 @@ function _isLegacyPayKey(k) {
         && classifyPayKey(k.slice('myb_pc_'.length)).kind !== 'unknown';
 }
 
+/** A figure still under its first name, which `_migrateCeaKeys` could not finish renaming. @param {string} k */
+const _isUnrenamed = (k) => k.startsWith('cea_');
+
 /** Does the device hold legacy pay data? A failed enumeration answers false: nobody is asked about data
  *  nothing could list. */
 function _hasUnnamespacedPaycalcData() {
@@ -467,6 +470,9 @@ function _continueClaim(claim) {
     const keys = now.ok ? [...new Set([...claim.keys, ...now.keys.filter(_isLegacyPayKey)])] : claim.keys;
     claim = { ...claim, keys };
     const { ok, leftovers, remaining } = _moveLegacyToNamespace(claim.by, claim.keys);
+    // A figure still under its `cea_` name (a rename that did not finish) is renamed on a later load: closed now, the
+    // question would leave it under a name nobody owns. So the claim stands, and takes it then.
+    if (ok && (!now.ok || now.keys.some(_isUnrenamed))) return;
     if (ok) {
         // The claim goes only once the closed question READS BACK, or the question reopens for the next member.
         if (_settleFlag(NS_DONE_KEY, leftovers)) lsDelVerified(NS_CLAIM_KEY);
@@ -511,7 +517,7 @@ export function resolveLegacyMigration(memberName, choice) {
     // claimed by nobody.
     const listed = lsKeysChecked();
     if (!listed.ok) return;
-    const keys = listed.keys.filter(_isLegacyPayKey);
+    const keys = listed.keys.filter(k => _isLegacyPayKey(k) || (choice === 'fresh' && _isUnrenamed(k)));   // "delete it" is all of it
     if (choice === 'fresh') {
         // The guard is set even when a delete fails: the data stays, the safe direction, and the flag lists it
         // for a later load to remove without asking (_tidyLeftovers).
@@ -591,7 +597,7 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
     // not remove would otherwise be re-homed to a per-year name the list does not hold, so a figure the member
     // chose to discard would survive, unowned. A listed key that STILL will not go is skipped by the re-home, and
     // a flag that cannot be read skips it this load.
-    const _nsLeftovers = _tidyLeftovers(NS_DONE_KEY, _isLegacyPayKey);
+    const _nsLeftovers = _tidyLeftovers(NS_DONE_KEY, k => _isLegacyPayKey(k) || _isUnrenamed(k));
 
     // Legacy global Year to Date values → per-year keys.
     if (_nsLeftovers) _rehomeMemberLevelYtd(new Set(_nsLeftovers));

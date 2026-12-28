@@ -126,7 +126,6 @@
         }
         /* A 36px ✕ (its mark is drawn below) with a 44px reach. */
         .tv-onwith-hide::before { content: ''; position: absolute; inset: -4px; }
-        .tv-onwith-hide:active { opacity: 0.75; }
         .tv-onwith-note { margin: 6px 0 0; font-size: var(--type-label); }
         .tv-onwith-role { margin: 0; display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; margin-bottom: 2px; }
         .tv-onwith-list { list-style: none; margin: 0; padding: 0; }
@@ -234,7 +233,7 @@
         @media (hover: hover) and (pointer: fine) {
             .grade-tab:not(.active):hover { color: var(--primary-blue); }
         }
-        .grade-tab:active { opacity: 0.75; transform: scale(var(--press-scale)); }
+        .grade-tab:active { transform: scale(var(--press-scale)); }
         /* ITS ARROWS STAND WHERE THE MONTH'S DO, at the sheet's two edges, at every width, so the hand stays put from one view to the
            other (25 Dec 2026; a 720px cap held them in from a tablet up, from when the month's were a centred group). */
         .team-week-row { padding: 2px 2px 4px; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 0 6px; margin-bottom: 4px; }
@@ -288,7 +287,7 @@
             flex-shrink: 0;
             font-family: inherit;
             white-space: nowrap;
-            transition: background-color var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard);
+            transition: background-color var(--dur-base) var(--ease-standard);
             width: 36px;
             height: 36px;
             padding: 0;
@@ -308,11 +307,6 @@
         @media (hover: hover) and (pointer: fine) {
             /* The label's hover cue, and no more: it must keep reading as the week, not as a control. */
             .team-week-text:hover { text-decoration: underline; }
-            .tv-week-nav:hover { transform: translateY(-1px); }
-        }
-        .tv-week-nav:active {
-            transform: scale(var(--press-scale));
-            opacity: 0.8;
         }
         /* A TAB STOP, BECAUSE IT SCROLLS: on a phone this panel scrolls sideways with nothing focusable
            inside (WCAG 2.1.1; axe scrollable-region-focusable). tabindex="0" on the tabpanel, as the ARIA

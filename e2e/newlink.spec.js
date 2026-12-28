@@ -105,7 +105,7 @@ test.describe('new link', () => {
         await expect(page.locator('#nlStatus')).toContainText(/It started on \d+\s\w+ 20\d\d\./);
         await expect(page.locator('#nlWeeksKey')).not.toContainText('decided later');
         await expect(page.locator('#nlStatus')).not.toContainText(/starts (on|in)|carries on until then/);
-        await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(/^\s*(⚠️)?\s*The new link$/);
+        await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(/^\s*The new link$/);
         // "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE (15 Dec 2026), and the other two stay proposals either side of the start
         await expect(page.locator(`.nl-weeks-one[data-weeks="${OTHER.id}"] .nl-flag`)).toContainText('A proposal — not your roster');
     });

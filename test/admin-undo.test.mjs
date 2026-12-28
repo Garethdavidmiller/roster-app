@@ -9,8 +9,10 @@ import assert from 'node:assert/strict';
 import { quietFirebase } from './lib/fake-session.mjs';
 
 quietFirebase(mock);
-mock.module('../admin-override-store.js', { namedExports: { commitChecked: async () => ({}), landWrite: async () => {}, DELETE_REFUSED: 'changed-elsewhere' } });
-const { undoPlan, undoneWords, undoFailure } = await import('../admin-undo.js');
+/** @type {() => Promise<any>} */ let commit = async () => ({});
+/** @type {() => string[]} */ let clears = () => [];
+mock.module('../admin-override-store.js', { namedExports: { commitChecked: () => commit(), landWrite: async (/** @type {any} */ _w, /** @type {any} */ _g, /** @type {() => void} */ draw) => { draw(); }, DELETE_REFUSED: 'changed-elsewhere' } });
+const { undoPlan, undoneWords, undoFailure, createUndo } = await import('../admin-undo.js');
 
 const rec = (/** @type {string} */ date, type = 'annual_leave', value = 'AL', /** @type {any} */ more = {}) =>
     ({ id: `m_${date}`, memberName: 'G. Miller', date, type, value, source: 'manual', createdAt: new Date(2027, 0, 1), ...more });
@@ -65,4 +67,38 @@ test('a refusal is final; no signal, or an answer that never came, keeps the but
         assert.ok(again);
         assert.doesNotMatch(line, /nothing was undone/, 'the lost answer may have been yes');
     }
+});
+
+// The week card's line is left unheard by a save, which the foot says (admin-feedback.js); a refused Undo is said ONLY there.
+test('a screen reader hears an Undo once, from the foot, and a refused one from the card, which alone says it', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let now = 0;
+    t.mock.method(performance, 'now', () => now);
+    /** @returns {any} */
+    const node = () => ({ className: '', textContent: '', attrs: /** @type {Record<string, string>} */ ({}), press: () => {}, classList: { contains: () => false },
+        setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this.attrs[k] = v; }, addEventListener(/** @type {string} */ _t, /** @type {any} */ fn) { this.press = fn; },
+        appendChild(/** @type {any} */ k) { this.textContent += k.textContent ?? k; }, ownerDocument: doc });
+    const doc = /** @type {any} */ ({ createElement: () => node(), createTextNode: (/** @type {string} */ s) => ({ textContent: s }), activeElement: null });
+    const line = node();
+    /** @type {any[]} */ const foot = [];
+    const undo = createUndo({ doc, members: [], getOverrides: () => [], by: () => 'G. Miller', send: (w) => w(), afterWrite() {}, syncWeek: () => clears(), mayImport: () => false,
+        toast: (m, b = null) => { foot.push([m, b]); } });
+    const press = async () => {
+        line.attrs['aria-live'] = 'off';   // as a save of the week leaves it
+        undo.offer(line, { removed: [rec('2027-01-12')] }, '✓ Deleted');
+        const [, b] = foot.at(-1);
+        now += 2000;
+        b.press();
+        await new Promise(r => setImmediate(r));
+        return line.attrs['aria-live'];
+    };
+    assert.equal(await press(), 'off');
+    assert.match(foot.at(-1)[0], /^✓ Undone: 12 January 2027/, 'premise: the foot says it');
+    clears = () => ['2027-01-12'];
+    assert.equal(await press(), 'polite', 'the foot does not name a change it cleared');
+    commit = async () => { throw Object.assign(new Error('x'), { code: 'changed-elsewhere', line: 'Tue 12 Jan has been changed since, so nothing was undone.' }); };
+    t.mock.method(console, 'error', () => {});
+    assert.equal(await press(), 'polite', 'a refused Undo was silent');
+    assert.match(line.textContent, /nothing was undone/);
+    assert.equal(foot.at(-1)[0], '', 'premise: the foot is empty');
 });

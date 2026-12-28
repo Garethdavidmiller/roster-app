@@ -310,9 +310,9 @@ week's first four (the app charges at most 4; the summary names those days for t
 app": leave on a Sunday, before a start date, or on 25/26 December of any year, and next January's days taken from next
 year's allowance.
 
-**Age.** Past **14 days** since the clerks last saved the sheet, or with no save date, the comparison still shows but
-the file **cannot be saved** and its rows ask nothing: get a fresh copy. **Offline, it stops**: this device's copy could
-call leave missing that is not.
+**Age.** Past **14 days** since the clerks last saved the sheet, or with no save date or one still to come, it still
+compares but **cannot be saved** and its rows ask nothing: get a fresh copy. **Offline, it stops**: this device's copy
+could call leave missing that is not.
 
 **Your answers survive** a re-check, a new copy and the paste box, wherever the new check still asks **the same
 question**; only Clear forgets them, and it asks first. An app update waits while a check runs, its answer is on screen,

@@ -242,7 +242,7 @@ function rowHtml(day, isToday, badgeHTML) {
     // Links the time inputs to their error message (aria-describedby).
     const timeErrId = `timeErr-${dateISO}`;
     const timeBox = (/** @type {string} */ cls, /** @type {string} */ label) => `<input type="text" class="time-input ${cls}" inputmode="numeric" placeholder="HH:MM" maxlength="5" tabindex="-1" aria-label="${label} time (HH:MM)" aria-describedby="${timeErrId}">`;
-    // Today's number is in the navy pill, as on the Calendar (admin.css, `.sp-today-num`). The overwrite badge is
+    // Today is a navy pill round its number, as on the Calendar (admin.css, `.sp-today-num`), and the word for a screen reader. The badge is
     // drawn empty: `prefillRow` writes its words before the row is painted.
     // The rest-day warning (`col-al-swap`) is never pre-pressed, and Save refuses the day until it is accepted (owner).
     return `
@@ -251,7 +251,7 @@ function rowHtml(day, isToday, badgeHTML) {
             </div>
             <label class="col-day" for="day-cb-${dateISO}">
                 <span class="day-name">${name}</span>
-                <span class="day-date">${isToday ? `<span class="sp-today-num">${number}</span>` : number} ${month}${isToday ? '<span class="day-today-tag">Today</span>' : ''}${badgeHTML}${existing ? ' <span class="overwrite-badge"></span>' : ''}</span>
+                <span class="day-date">${isToday ? `<span class="sp-today-num">${number}</span>` : number} ${month}${isToday ? '<span class="visually-hidden">Today</span>' : ''}${badgeHTML}${existing ? ' <span class="overwrite-badge"></span>' : ''}</span>
             </label>
             <div class="col-base">${getShiftBadge(baseShown, { showTime: true })}</div>
             <div class="col-pills">

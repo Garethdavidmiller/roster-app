@@ -128,7 +128,7 @@
 .roster-change-diff > .roster-act { grid-area: act; }
 
 /* REMOVE_IMPORT — a stale PDF import whose day now matches base; approving deletes it (no write). */
-.roster-remove-note { font-size: var(--type-badge); color: var(--text-light); font-style: italic; }
+.roster-remove-note { font-size: var(--type-badge); color: var(--text-light); }
 /* …and once you have entered the shift it is good news. */
 .roster-change-row:has(.roster-choice-btn--enter.is-chosen) .roster-unread-head .roster-remove-note { color: var(--success-text); }
 .roster-cancel-btn {

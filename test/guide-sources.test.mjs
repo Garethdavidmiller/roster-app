@@ -1495,7 +1495,10 @@ test('railcard: the Anytime Day Travelcard minimum is every Railcard\'s, not Net
         /every Railcard[\s\S]*Anytime Day Travelcard[\s\S]*£23\.60 on most[\s\S]*HM Forces and the Gold Card/i,
         'the Minimum fare gotcha must state the Travelcard minimum as every Railcard\'s, £23.60 on most, and name the two that set their own');
     const senior = rcText(rcCard('rc-senior').match(/<span class="rc-sub">([\s\S]*?)<\/span>/)?.[1] ?? '');
-    assert.doesNotMatch(senior, /^No minimum fare/i, 'Senior\'s When row says "No minimum fare" — it has no GENERAL minimum; the Travelcard one applies');
+    assert.match(senior, /^No general minimum fare \(the Travelcard one still applies\)/i);
+    // The 16–17 Saver's and the Disabled Persons' still said "no minimum fare" eleven days after Senior's was put right.
+    assert.doesNotMatch(RC_TEXT, /\bno minimum fare\b/i, 'no Railcard is without one: say "no general minimum fare", and that the Travelcard one still applies');
+    for (const id of ['rc-1617', 'rc-disabled']) assert.match(rcText(rcCard(id)), /no general minimum fare The Travelcard one still applies/i, id);
 });
 
 test('railcard: Jobcentre Plus asserts no time rule its source does not publish', () => {

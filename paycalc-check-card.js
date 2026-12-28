@@ -211,8 +211,8 @@ export function createPayslipCheck({ setOther, goTo }) {
   /** Where the focus goes once an answer is in: the next question's first answer, the box to type in, or the end's words. */
   const NEXT = ['.pck-line--now [data-say]', '.pck-tile[tabindex]', '.pck-list ~ .pck-tile button', '.pck-link'];
   const HELP = ['#payCheckIn', '.pck-line--now [data-say="diff"]', '.pck-line--now > button.pck-row', '.pck-list ~ .pck-tile'], CODE = ['#payCheckIn', '.pck-help button', '.pck-line--now [data-say="diff"]'];
-  /** Forget what was half done on the line in hand. */
-  const settle = () => { draft = ''; check.open = null; check.extra = null; check.missing = null; };
+  /** Forget what was half done on the line in hand. A deduction this page has no name for is an answer, so it stands. */
+  const settle = () => { draft = ''; check.open = null; check.missing = null; if (check.extra !== 'else' || last?.view.half !== 'ded') check.extra = null; };
   /** An answer to the line in hand, given for the figure it shows NOW: after a write, the new one. @param {string} k @param {'same'|'diff'} said @param {number} [typed] what they typed off the payslip */
   const answer = (k, said, typed) => {
     const m = view().view, fig = k === 'bank' ? m.net : k === 'total' ? m.total : m.rows.find(r => r.line.k === k)?.money ?? asShown(/** @type {CheckPass} */ (pass).figuresOn(check.slip), check.moved).money[k];
@@ -247,7 +247,7 @@ export function createPayslipCheck({ setOther, goTo }) {
     hours() { theirKind('hours'); },
     plain() { theirKind('plain'); },
     undo() { const back = check.undo; settle(); back?.(); Object.assign(check, { undo: null, note: '' }); draw(NEXT); say('Undone'); },   // back on the line that was changed
-    next() { const k = asked(); check.skip[k] = true; if (check.extra) check.extra = null; settle(); draw(NEXT); },
+    next() { const k = asked(); check.skip[k] = true; settle(); draw(NEXT); },
     none() { draft = '0'; boxOf('payCheckIn').value = '0'; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('[data-do="mine"]'))?.focus({ preventScroll: true }); },
     theirs(v) {
       const k = asked(), mins = minsOf(v) ?? 0, { hId, mId } = hoursFields(k), was = [boxOf(hId).value, boxOf(mId).value], mine = ownMins(k);

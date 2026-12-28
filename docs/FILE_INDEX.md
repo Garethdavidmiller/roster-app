@@ -568,6 +568,7 @@ roster-app/
 │   ├── firebase-sdk/ ← a RECORDING fake of the Firebase SDK, for unit tests
 │   ├── firebase-in-node.mjs ← lets an app module that reaches the Firebase SDK load in Node
 │   ├── notice-page.mjs ← a page for the notice tests
+│   ├── new-link-start.mjs ← newlink-config.js with an EXAMPLE start day, so moving the real one breaks no test
 │   ├── premium-situations.mjs ← EVERY SITUATION the Holiday Pay Premium card can be in
 │   ├── xlsx-write.mjs ← an .xlsx built at test time. Invented people only
 │   ├── vendor/ ← test-only libraries kept in the tree (linkedom); never served
@@ -582,6 +583,8 @@ roster-app/
 ├── .nojekyll ← makes a branch-built Pages site skip Jekyll
 ├── test/ ← the Node unit suites. Run one from the repo root: `node [flags] scripts/run-tests.mjs test/<file>`; each names its own lane (`// @lane`) and reaches the repo through `REPO_ROOT_URL`
 │   ├── lib/source-scan.mjs ← the shared loop of the "never in the source" parity tests; a helper
+│   ├── lib/fake-select.mjs ← a `<select>` without a page, for the Pay Calculator's Grade and Settings boxes; a helper
+│   ├── lib/workflows.mjs ← a workflow file as its jobs RUN it, the shared browser set-up's steps written in; a helper
 │   ├── lib/roster-rows.mjs ← the roster rows the pay tests sign in as, chosen by shape, never by name; a helper
 │   ├── lib/fake-session.mjs ← ONE pretend sign-in (`fakeSession`, every call kept in order) and one empty database (`quietFirebase`) for the unit suites: the real module's own export names, strict where there is no answer; a helper
 │   ├── lib/fake-firestore.mjs ← the ONE pretend Firestore the unit tests share: it records every read and write, and refuses a call the test did not ask for; a helper
@@ -1353,8 +1356,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-panel.js` — `resetNavPanel` · `initNavPanel`
 - `nav-places.js` — `PAGE_WORDS` · `NAV_PLACES` · `MENU_ROWS` · `MENU_BUTTONS` · `placesFor` · `inOrder`
 - `nav-rail.js` — `isNavRail` · `menuStands` · `setNavRail`
-- `nav-search-match.js` — `FILLER` · `readQuery` · `stem` · `matchPlaces` · `matchGlossary` · `paydayAnswer` · `slipsApart` · `searchApp` · `searchStatusText`
-- `nav-search.js` — `EXAMPLES` · `initNavSearch`
+- `nav-search-match.js` — `FILLER` · `readQuery` · `stem` · `matchPlaces` · `matchGlossary` · `slipsApart` · `searchApp` · `searchStatusText`
+- `nav-search.js` — `initNavSearch`
 - `newlink-app.js` — `init`
 - `newlink-boot.js` — none
 - `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `linkStarted` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `PREFERENCE_TO` · `PREFERENCE_LAST_DAY` · `CHOSEN` · `pageLine` · `FOR_WHOM` · `refusalWords` · `chosenProposal` · `PACK_BASE` · `FILM`
@@ -1423,7 +1426,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-calendar-figures.js` — `unsavedCalendarFigures` · `unsavedCalendarCats` · `markUnsavedCalendarFigures` · `fillReceiptWords`
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
 - `paycalc-check-card.js` — `createPayslipCheck`
-- `paycalc-check-html.js` — `askName` · `askLine` · `noteText` · `EXTRA_LINE` · `lumpAdded` · `TO_CHECK` · `headOf` · `headOfLast` · `checkHtml` · `moveBy` · `minsOf` · `unreadHtml` · `missingWhich` · `whichHtml`
+- `paycalc-check-html.js` — `askName` · `noteText` · `EXTRA_LINE` · `lumpAdded` · `headOf` · `headOfLast` · `checkHtml` · `moveBy` · `minsOf` · `unreadHtml` · `missingWhich` · `whichHtml`
 - `paycalc-check-names.js` — `nameOf` · `fullNameOf` · `PLACE` · `codePlace` · `isWeekly` · `whatOf`
 - `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `MATCH_FIELD` · `matchText` · `readMatch` · `ASK_FIELD` · `askText` · `readAsk` · `toAsk` · `PENCE` · `checkFigures` · `newCheck` · `checkFrom` · `answerFor` · `minsOn` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
 - `paycalc-clear-confirm.js` — `createClearConfirm`

@@ -68,7 +68,7 @@ const face = (answer, name, sub, figure) => `<span class="pck-mark" aria-hidden=
 const row = (k, answer, more = '') => `<li class="pck-line${answer ? ` pck-line--${answer}` : ''}${more}" data-line="${k}">`;
 
 /** One of the two totals, asked. @param {'bank'|'total'} k @param {string} name @param {string} where @param {number} figure */
-const askTotal = (k, name, where, figure) => `<ul class="pck-list">${row(k, null, ' pck-line--now pck-line--total')}<div class="pck-row">${face(null, name, where, fmt(figure))}</div>${seg(k, name, fmt(figure), null)}</li></ul>`;
+const askTotal = (k, name, where, figure) => `<ul class="pck-list" role="list">${row(k, null, ' pck-line--now pck-line--total')}<div class="pck-row">${face(null, name, where, fmt(figure))}</div>${seg(k, name, fmt(figure), null)}</li></ul>`;
 /** One answered: a tap asks it again. @param {'bank'|'total'} k @param {string} name @param {'same'|'diff'|null} answer @param {number} figure @param {string} [sub] */
 const saidTotal = (k, name, answer, figure, sub = '') => `${row(k, answer, ' pck-line--total')}<button type="button" class="pck-row" data-again="${k}">${face(answer, name, sub, fmt(figure))}</button></li>`;
 
@@ -156,9 +156,9 @@ function endHtml(view, facts, check) {
   // The pay before tax matched, so whatever is left is in the deductions; what the pay half found is still said, first.
   const { copy, next: helpsNext } = facts.ytd, out = view.rows.filter(r => r.answer === 'diff').map(r => r.line.k), taxOut = out.includes('tax');
   if (out.length || check.extra === 'else') {
-    const found = foundWords(facts, view, check), first = !found && !view.disputes.length;
+    const found = foundWords(view, check), first = !found && !view.disputes.length;
     const rest = out.length ? `The only ${first ? '' : 'other '}difference is ${listWords(out.map(k => TAKEN[k]))}.${taxOut && helpsNext && !copy ? ` ${NEXT_TIME}` : ''}`
-      : 'This estimate only takes off tax, National Insurance, your pension and student loans. Your payslip takes off something more, so your bank is that much less.';
+      : `This estimate only takes off tax, National Insurance, your pension and student loans. Your payslip takes off something more, so your bank is that much less. If you don’t know what it’s for, ask ${WHO}.`;
     const open = taxOut && (copy || helpsNext) ? act('ytd', 'Open Year to Date Figures') : '', then = `<p>${rest}</p>${open}`;
     if (view.disputes.length) return askHtml(view, facts, check, then);
     return first ? okHtml(PAY_MATCHES, rest, facts, open) : okHtml(PAY_MATCHES, found, facts, calendarBehind(view, facts, check) + then);
@@ -172,7 +172,7 @@ const disputed = (view, facts, check) => view.disputes.filter(cat => cat !== 'hp
 /** What to ask about, by the page's own names. @param {string} cat */
 export const askName = cat => (cat === 'hpp' ? `your ${LUMP.hpp}` : HOURS_LABELS[cat]);
 /** …as a heading, and as the folded card's own line. @param {string[]} cats */
-export const askLine = cats => `Ask ${WHO} about ${listWords(cats.map(askName))}`;
+const askLine = cats => `Ask ${WHO} about ${listWords(cats.map(askName))}`;
 
 /**
  * The note to copy: what the payslip says, what they worked and when. No £, no name.
@@ -192,8 +192,10 @@ export function noteText(view, facts, check) {
 /** What a line this page has no name for is called. */
 export const EXTRA_LINE = 'The extra line';
 /** What this check changed, said once it matches. @param {Check['changes']} changes */
-const changedWords = changes => (changes.length === 1 ? `${changes[0].name} was the difference. ${changes[0].now}` : changes.length ? `The differences were ${listWords(changes.map(c => c.name.replace(/^The /, 'the ')))}.` : '')
-  + (changes.some(c => c.name === EXTRA_LINE) ? ` If you don’t know what the extra line is for, ask ${WHO}.` : '');
+const changedWords = changes => (changes.length === 1 ? `${changes[0].name} was the difference. ${changes[0].now}` : changes.length ? `The differences were ${listWords(changes.map(c => c.name.replace(/^The /, 'the ')))}.` : '');
+/** That line, where there is one: money nobody here can account for. @param {Check} check */
+const extraLine = check => check.changes.find(c => c.name === EXTRA_LINE);
+const ASK_EXTRA = `If you don’t know what the extra line is for, ask ${WHO}.`;
 
 /** What is still out on a line with no box of its own. Pence are rounding: nothing to ask about. @param {Check} check @returns {string[]} */
 const stillOut = check => Object.entries(check.moved).filter(([, by]) => Math.abs(by) > PENCE + 1e-9).map(([k, by]) => `${lineOf(k)?.name} is ${fmt(Math.abs(by))} ${by < 0 ? 'less' : 'more'} on your payslip than this page works out. If you don’t know why, ask ${WHO}.`);
@@ -207,7 +209,7 @@ function countedHtml({ mine: { hours, money, peer } }) {
     ...(peer ? [chip('basic', 'Peer Training', plural(peer, 'day'))] : []),
     ...(/** @type {const} */ (['hpp', 'bp'])).filter(k => money[k] > 0).map(k => chip(k, `${LUMP[k][0].toUpperCase()}${LUMP[k].slice(1)}`, fmt(money[k]))),
     ...(money.other ? [chip('other', 'Any other payslip adjustment', fmt(money.other))] : [])];
-  return `<p>Your payslip and this page both have your contracted hours and ${extras.length ? 'these:' : 'no extras.'}</p>${extras.length ? `<ul class="pck-had">${extras.join('')}</ul>` : ''}`
+  return `<p>Your payslip and this page both have your contracted hours and ${extras.length ? 'these:' : 'no extras.'}</p>${extras.length ? `<ul class="pck-had" role="list">${extras.join('')}</ul>` : ''}`
     + `<p><strong>Did you work anything that isn’t here?</strong></p>${act('more', 'Yes, I did')}`;
 }
 /** A good end. @param {string} head @param {string} words @param {CheckFacts} facts @param {string} [more] */
@@ -218,13 +220,14 @@ function missingHtml(cat, view, facts) {
   if (!cat) return `<div class="pck-tile" tabindex="-1"><h3 aria-level="4">What’s missing?</h3><p>Which kind of work was it?</p><div class="pck-chips">${view.kinds.map(k =>
     `<button type="button" class="btn-action btn-secondary btn-small" data-line="${k}" data-missing="${k}">${HOURS_LABELS[k]}</button>`).join('')}</div><p class="pck-hint">Peer Training? Add its days in Your Hours This Period.</p></div>`;
   const has = minsOn(facts.mine, cat);
-  return `<ul class="pck-list">${row(cat, 'diff', ' pck-line--now')}<div class="pck-row">${face(null, HOURS_LABELS[cat], `<span class="pck-chip">This page has ${said(has)}</span>`, '')}</div>`
+  return `<ul class="pck-list" role="list">${row(cat, 'diff', ' pck-line--now')}<div class="pck-row">${face(null, HOURS_LABELS[cat], `<span class="pck-chip">This page has ${said(has)}</span>`, '')}</div>`
     + `${box('How many hours are missing?', { hint: 'For example 8, or 7:30 for seven and a half.' })}</li></ul>`;
 }
 
-/** What the check found on the way to a good end. @param {CheckFacts} facts @param {CheckView} view @param {Check} check */
-const foundWords = (facts, view, check) => [changedWords(check.changes), ...stillOut(check),
-  'hpp' in check.slip && !view.disputes.includes('hpp') ? `There’s no ${LUMP.hpp} on it. It’s paid each January for overtime and rest days in the tax year before, so if you worked any, ask ${WHO}.` : ''].filter(Boolean).join(' ');
+/** No premium on it, and none estimated here: said, with nothing to put in the note. @param {CheckView} view @param {Check} check @returns {string[]} */
+const noPremium = (view, check) => ('hpp' in check.slip && !view.disputes.includes('hpp') ? [`There’s no ${LUMP.hpp} on it. It’s paid each January for overtime and rest days in the tax year before, so if you worked any, ask ${WHO}.`] : []);
+/** What the check found on the way to a good end. @param {CheckView} view @param {Check} check */
+const foundWords = (view, check) => [changedWords(check.changes), extraLine(check) && ASK_EXTRA, ...stillOut(check), ...noPremium(view, check)].filter(Boolean).join(' ');
 
 /** Where the calendar still says otherwise: hours the payslip was right about, and hours of the member's own that it hasn't got.
  *  @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
@@ -237,16 +240,17 @@ function calendarBehind(view, facts, check) {
 /** Every line the same, or only the pay before tax (`halfway`): the end of a check. @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
 function doneHtml(view, facts, check) {
   if (view.disputes.length) return askHtml(view, facts, check);
-  return okHtml(view.halfway ? PAY_MATCHES : 'Your payslip matches', foundWords(facts, view, check), facts, calendarBehind(view, facts, check));
+  return okHtml(view.halfway ? PAY_MATCHES : 'Your payslip matches', foundWords(view, check), facts, calendarBehind(view, facts, check));
 }
 
 /** What is kept against the payslip: what to ask, and the note. It ends every check that has any, or a payslip short of hours is called right
  *  because the tax differs too. @param {CheckView} view @param {CheckFacts} facts @param {Check} check @param {string} [more] what else is out */
 function askHtml(view, facts, check, more = '') {
-  const list = disputed(view, facts, check), off = stillOut(check), gap = facts.mine.money.net - view.net, only = view.step === 'done' && view.disputes.length === 1 && !off.length && !more;
+  const list = disputed(view, facts, check), extra = extraLine(check), gap = facts.mine.money.net - view.net;
+  const off = [...(extra ? [`${EXTRA_LINE} was a difference too. ${extra.now} ${ASK_EXTRA}`] : []), ...stillOut(check), ...noPremium(view, check)], only = view.step === 'done' && view.disputes.length === 1 && !off.length && !more;
   const each = list.map(d => `You worked <strong>${said(d.mine)}</strong>${view.disputes.length > 1 ? ` of ${d.name}` : ''}, and your payslip shows <strong>${said(d.theirs)}</strong>.`);
   return `<div class="pck-tile pck-tile--ask" tabindex="-1"><h3 aria-level="4">${askLine(view.disputes)}</h3>`
-    + (list.length ? `<p>${each.join(' ')} That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank${only ? ', and it’s the only difference' : ''}.</p>` : '')
+    + (list.length ? `<p>${each.join(' ')} ${Math.abs(gap) < 0.005 ? 'It comes to the same pay' : `That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank`}${only ? ', and it’s the only difference' : ''}.</p>` : '')
     + (view.disputes.includes('hpp') ? `<p>Your ${LUMP.hpp} isn’t on your payslip, and it’s paid each January. This page’s estimate of it is <strong>${fmt(facts.premium?.estimate ?? 0)}</strong>, before tax.</p>` : '') + off.map(o => `<p>${o}</p>`).join('')
     + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}${calendarBehind(view, facts, check)}${more}</div>`;
 }
@@ -264,7 +268,7 @@ function lumpsHtml(/** @type {CheckFacts['lumps']} */ lumps) {
 export const lumpAdded = k => `Your ${LUMP[k]} is added`;
 
 /** The folded card's line while a payslip is still to be checked: its chip says which. */
-export const TO_CHECK = 'Got this payslip? See if it matches';
+const TO_CHECK = 'Got this payslip? See if it matches';
 /**
  * How the check stands, for the folded card's own line and its tile. The pay before tax the same is an end too: only the deductions
  * are left. Anything to ask about is said from the moment it is found: the card can be left at any point. @param {CheckView} view @param {Check} check @param {boolean} due it is the payslip to check now
@@ -319,7 +323,7 @@ function totalHtml(k, view, facts, check) {
 function saidTotals({ answers, rough, net, total, keptNet, matchedNet }, { kind }) {
   const before = keptNet ?? matchedNet, theirs = before === null || Math.abs(before - net) < 0.005 ? '' : keptNet === null ? `It matched at ${fmt(before)}` : `${fmt(before)} when you last checked`;
   const said = [answers.bank ? saidTotal('bank', nameOf('bank', kind), answers.bank, net, theirs) : '', answers.total ? saidTotal('total', nameOf('total', kind), answers.total, total) : ''];
-  return said.some(Boolean) ? `<ul class="pck-list">${(rough ? said.reverse() : said).join('')}</ul>` : '';
+  return said.some(Boolean) ? `<ul class="pck-list" role="list">${(rough ? said.reverse() : said).join('')}</ul>` : '';
 }
 
 /** Which of the two payslips it is. */
@@ -346,7 +350,7 @@ function stepHtml(view, facts, check) {
   if (view.step === 'total') return note + tile + top + totalHtml('total', view, facts, check);
   if (view.step === 'kind') return note + top + KIND_TILE;
   return note + top + lead(view.half === 'pay' ? `So it’s one of these. Select the line that’s different. ${ROUNDING.total}` : `${PAY_MATCHES}, so it’s one of these.`)
-    + `<ul class="pck-list">${view.rows.map(r => lineHtml(r, facts, check)).join('')}</ul>${view.now ? '' : endHtml(view, facts, check)}`;
+    + `<ul class="pck-list" role="list">${view.rows.map(r => lineHtml(r, facts, check)).join('')}</ul>${view.now ? '' : endHtml(view, facts, check)}`;
 }
 
 /** What a typed £ changes a line by. @param {number} now @param {number} v */

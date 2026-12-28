@@ -406,7 +406,9 @@ export function januaryDays(a) {
  * Why a Save of this file is refused before anything is written, or null. Codes the card puts into words:
  *   · 'old-year'    — a sheet for a year before last: the logs that protect its first January are no longer kept
  *     (al-leave-log.js → `oldestKeptLogYear`);
- *   · 'age-unknown' — the file cannot say when the clerks last saved, so it cannot be ordered or aged;
+ *   · 'age-unknown' — the file cannot say when the clerks last saved, so it cannot be ordered or aged. A day still to come
+ *     (a computer's clock set wrong) says it no better: it would call leave booked today older than the sheet, so a Save
+ *     removed it, and would refuse every real copy after it as older;
  *   · 'too-old'     — older than the limit (decision 4, LEAVE_FILE_MAX_AGE_DAYS): get a fresh copy;
  *   · 'older-copy'  — a newer copy of the workbook has already been saved (`judgeUploads`).
  * @param {{ file: import('./al-leave-file.js').LeaveFile, todayStr: string, judged: ReturnType<typeof import('./al-leave-log.js').judgeUploads> }} a
@@ -415,7 +417,7 @@ export function januaryDays(a) {
 export function saveRefusal({ file, todayStr, judged }) {
     if (!(file?.year >= oldestSaveableYear(todayStr))) return 'old-year';
     const age = leaveFileAgeDays(file, todayStr);
-    if (age === null) return 'age-unknown';
+    if (age === null || age < 0) return 'age-unknown';
     if (age > LEAVE_FILE_MAX_AGE_DAYS) return 'too-old';
     if (judged.older) return 'older-copy';
     return null;

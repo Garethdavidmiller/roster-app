@@ -34,7 +34,7 @@ export const ITEMS = [
     ['tips-settings', 'Settings: a section ?', async p => { await settings(p); await tap(p, '.btn-card-tips'); }],
     ['tips-ops', 'Operations: Daily Huddle ?', async p => { await ops(p); await p.locator('[aria-controls="huddle-section-body"], #huddleChevron').first().click(); await tap(p, '.btn-card-tips[data-card="daily-huddle"]'); }],
     ['tips-newlink', 'New CEA Link: status ?', async p => { await newlink(p); await tap(p, '#nlStatusCard .btn-card-tips'); }],
-    ['tips-selector', 'Links Selector: help', async p => { await selector(p); await tap(p, '.sp-sheet .btn-card-tips, #selectorHelpBtn, .selector-help-btn'); }],
+    ['tips-selector', 'Links Selector: help', async p => { await selector(p); await tap(p, '.sp-sheet .btn-card-tips'); }],
     // ── The Calendar's own ──
     ['calendar-day', 'Calendar: tap today', async p => { await calendar(p); await tap(p, '.calendar-day.today'); }],
     ['calendar-period', 'Calendar: a payday → Your period in numbers', async p => { await calendar(p); await tap(p, '.calendar-day:not(.other-month)[data-payday-iso]'); await tap(p, '#dayDetailPeriodBtn'); }],
@@ -89,5 +89,5 @@ export const ITEMS = [
     ['selector-day', 'Links Selector: tap a day', async p => { await selector(p); await tap(p, '.calendar-day:not(.other-month)'); }],
     // ── New CEA Link ──
     ['newlink-film', 'New CEA Link: the film, started from a stop', async p => { await newlink(p); await tap(p, '.nl-stop:nth-child(1), .nl-stop'); await wait(p, 2500); }],
-    ['newlink-pdf', 'New CEA Link: a pack file', async p => { await newlink(p); await openSection(p, 'nlPackCard'); await wait(p); await tap(p, '#nlPackCard a, #nlPackCard button.nl-file, #nlPackCard .nl-pack-row'); await wait(p, 900); }],
+    ['newlink-pdf', 'New CEA Link: a pack file', async p => { await newlink(p); await openSection(p, 'nlPackCard'); await wait(p); await tap(p, '#nlPackCard a, #nlPackCard button.nl-file'); await wait(p, 900); }],
 ];

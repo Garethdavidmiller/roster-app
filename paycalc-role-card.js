@@ -15,7 +15,7 @@
  *     the admin.
  *
  * Every version but the last says what the calculator DOES, and links the guide (.claude/rules/staff-copy.md): the
- * page's own guide link is hidden on the refusal (paycalc.css → role-unsupported).
+ * page's own guide link is hidden on the refusal (paycalc-fields.css → role-unsupported).
  *
  * It also holds the page's SIGN-IN card's explanation (`PAYCALC_SIGN_IN_ABOUT`).
  */

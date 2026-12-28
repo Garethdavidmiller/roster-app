@@ -74,7 +74,7 @@
             font-size: var(--type-badge);
             cursor: pointer;
             white-space: nowrap;
-            transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
+            transition: background var(--dur-fast), color var(--dur-fast);
             font-family: inherit;
         }
 

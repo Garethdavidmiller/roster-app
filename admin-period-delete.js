@@ -53,18 +53,30 @@ import { scrollMotion } from './card-collapse.js';
  *   landDelete: (ids: Set<string>, draw: () => void) => void,
  *   afterDelete: () => void,
  *   syncWeek: (rows: any[]) => string[],
- *   showToast: (msg: string) => void,
- *   offerUndo?: (line: HTMLElement|null, landed: import('./admin-undo.js').Landed, said: string) => void,
+ *   offerUndo: (line: HTMLElement|null, landed: import('./admin-undo.js').Landed, said: string) => void,
  * }} deps
  *   `allowance` — what the page knows of the clerks' allowances; `commit` — the checked transaction, sent alone (`sendAlone`),
  *     with its claim retry and slow-save notice; `landDelete` — `landWrite` (admin-override-store.js), given what to draw; `afterDelete` —
- *     redraws Saved Changes and every view of leave and absence; `syncWeek` — admin-own-write.js.
+ *     redraws Saved Changes and every view of leave and absence; `syncWeek` — admin-own-write.js;
+ *     `offerUndo` — says it at the foot of the page, with its Undo (admin-undo.js).
  * @returns {(type: string, memberName: string, start: string, end: string, feedbackEl: HTMLElement|null,
  *            btn: HTMLButtonElement, listedCount?: number,
  *            ask?: { resume?: (atPress: any) => void, atPress?: { shown: any[], said: string } }) => Promise<void|'asked'>}
  *   the list's `onDelete`: 'asked' when the question is up and nothing was deleted
  */
 export function createPeriodDelete(deps) {
+    /** The card's line. An earlier delete's fade must not take this one down. An error has to be READ, so it is brought into
+     *  view: the control can be a screen below it. @param {HTMLElement|null} el @param {'success'|'error'} kind
+     *  @param {string} text @param {boolean} [atFootToo] the foot says the same words, so they are heard from there */
+    const say = (el, kind, text, atFootToo = false) => {
+        if (!el) return;
+        holdFeedback(el);
+        el.setAttribute('aria-live', atFootToo ? 'off' : 'polite');
+        setStatus(el, text);
+        offerReload(el);
+        el.className = `feedback ${kind}`;
+        if (kind === 'error') el.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });
+    };
     return async function deletePeriodOverrides(type, memberName, start, end, feedbackEl, btn, listedCount, ask = {}) {
         // `periodDelete` keeps a Sunday RD correction another range still needs and a stored Christmas day, and
         // counts the DAYS the row listed, not documents.
@@ -94,12 +106,7 @@ export function createPeriodDelete(deps) {
         try {
             await deps.sessionReady;
             if (!deps.signedIn()) {
-                if (feedbackEl) {
-                    holdFeedback(feedbackEl);
-                    setStatus(feedbackEl, `⚠ ${SIGNED_OUT_LINE}`);
-                    feedbackEl.className = 'feedback error';
-                }
-                feedbackEl?.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });
+                say(feedbackEl, 'error', `⚠ ${SIGNED_OUT_LINE}`);
                 return;
             }
             await deps.commit(shown);
@@ -107,29 +114,14 @@ export function createPeriodDelete(deps) {
             const cleared = [];
             // `afterDelete` draws the previews too: a range already picked was drawn over the deleted days.
             deps.landDelete(idSet, () => { deps.afterDelete(); cleared.push(...deps.syncWeek(shown)); });
-            if (feedbackEl) {
-                // An earlier delete's fade must not take this line down; one naming a cleared change stays.
-                holdFeedback(feedbackEl);
-                setStatus(feedbackEl, withClearedDays(said, cleared));
-                feedbackEl.className = 'feedback success';
-                if (!cleared.length) fadeFeedback(feedbackEl, 'feedback', 6000);
-            }
+            say(feedbackEl, 'success', withClearedDays(said, cleared), !cleared.length);
+            if (!cleared.length) fadeFeedback(feedbackEl, 'feedback', 6000);   // one naming a cleared change stays
             // The inline line can be a screen above the deleted row.
-            deps.showToast(said);
-            deps.offerUndo?.(feedbackEl, { removed: shown }, said);
+            deps.offerUndo(feedbackEl, { removed: shown }, said);
         } catch (err) {
             console.error('[Admin] Period delete failed:', err);
-            if (feedbackEl) {
-                // Never blamed on the connection when it was a refusal, and never "Couldn't save"
-                // (`deleteFailureLine`).
-                holdFeedback(feedbackEl);
-                setStatus(feedbackEl, deleteFailureLine(err, 'Couldn’t delete', memberName));
-                offerReload(feedbackEl);
-                feedbackEl.className = 'feedback error';
-                // An error has to be READ, so it stays inline and is brought into view: the control can be a screen
-                // below it.
-                feedbackEl.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });
-            }
+            // Never blamed on the connection when it was a refusal, and never "Couldn't save" (`deleteFailureLine`).
+            say(feedbackEl, 'error', deleteFailureLine(err, 'Couldn’t delete', memberName));
         } finally {
             btn.disabled = false;
         }

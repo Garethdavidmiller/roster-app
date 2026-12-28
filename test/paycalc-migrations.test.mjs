@@ -1204,6 +1204,47 @@ describe('"No — delete it" keeps its promise when a delete fails (storage audi
     });
 });
 
+describe('the question answered while a first-name (`cea_`) figure is still waiting to be renamed', () => {
+    const A = MEMBER;
+    /** Nearly full: one figure will not copy to its new name on this load, and the rest do. */
+    const waiting = () => {
+        const ls = makeLocalStorage({ cea_code: '1257L', cea_rate: '20.74' });
+        ls.ctl.set = k => k === 'myb_pc_rate';
+        global.localStorage = ls;
+        load(A);
+        assert.equal(ls.getItem('cea_rate'), '20.74', 'premise: the rename did not finish');
+        assert.equal(hasPendingLegacyMigration(A.name), true, 'premise: the member is asked');
+        return ls;
+    };
+    const unowned = (/** @type {any} */ ls) => Object.keys(ls.dump()).filter(k => /^cea_|^myb_pc_(code|rate)$/.test(k));
+
+    test('"mine": it reaches the member once there is room, and is not left under a name nobody owns', () => {
+        const ls = waiting();
+        resolveLegacyMigration(A.name, 'mine');
+        assert.equal(ls.getItem(`myb_pc_${memberSlug(A.name)}_code`), '1257L', 'what was renamed moves at once');
+        ls.ctl.set = () => false;
+        load(A);
+        assert.equal(ls.getItem(`myb_pc_${memberSlug(A.name)}_rate`), '20.74', 'the figure was stranded');
+        assert.deepEqual(unowned(ls), []);
+        assert.equal(ls.getItem('myb_pc_ns_migrated'), '1');
+        assert.equal(ls.getItem('myb_pc_ns_claim'), null, 'nothing is waiting, so the claim closes');
+    });
+
+    test('"No — delete it" deletes that too, at once or when the delete works', () => {
+        for (const refused of [false, true]) {
+            const ls = waiting();
+            ls.ctl.set = () => false;
+            ls.ctl.del = k => refused && k === 'cea_rate';
+            resolveLegacyMigration(A.name, 'fresh');
+            assert.equal(ls.getItem('cea_rate'), refused ? '20.74' : null);
+            ls.setItem('myb_pc_cea_migrated', '1');   // the rename is done with: only the answer's own list can remove it
+            ls.ctl.del = () => false;
+            load(A);
+            assert.deepEqual(unowned(ls), [], 'a figure the member said to delete is still on the device');
+        }
+    });
+});
+
 describe('a claim moves only what is legacy, and keeps its list short (storage audit T6, T7)', () => {
     const A = MEMBER;
     const B = { name: /** @type {string} */ (teamMembers.find(m => !m.hidden && !m.managerOnly && m.name !== A.name)?.name), role: 'CEA' };

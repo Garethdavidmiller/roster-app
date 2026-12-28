@@ -57,7 +57,7 @@ algorithm**, not a theme in the app, which has none (`.claude/rules/css-tokens.m
 - **Workaround, per device** (the menu moves between versions; these are Samsung owners' own accounts, 2025–26): Samsung Internet → Settings →
   Webpage view and scrolling → Dark mode → turn off *Force dark mode for web content*; on others, Labs → *Use website dark theme*. Or use
   or install from Chrome.
-- **Decision:** the only code answer is a real dark theme, which reverses the no-dark-mode decision on every page; declined (ROADMAP.md →
+- **Decision:** if no label works, the only code answer left is a real dark theme, which reverses the no-dark-mode decision on every page; declined (ROADMAP.md →
   "Dark mode (toggleable)" is where it would reopen). A darker palette or an inverted override would be repainted too.
 
 ### Printing from the installed app on iOS 27 does nothing — so the app says so
@@ -224,7 +224,7 @@ What it leaves open — the admin's own look at each person before confirming is
   written; a column-E value with no comment has lost its dates for good (AL_WORKBOOK.md §8 defect 5).
 - **The carry-over is matched by count, not by day** (earliest moved-back January days first), so a
   carry the app has not moved, or more moved days than carried, shows as a difference.
-- **An old copy is compared, not saved**: past 14 days, with no save date, or a sheet for a year before
+- **An old copy is compared, not saved**: past 14 days, with no save date or one still to come, or a sheet for a year before
   last (the records of Saves that protect its first January are no longer kept).
 - **An update waits** while an answer is on screen or answers wait unsaved; Clear lets it in. A
   notification tap waits only for an unsaved confirmation or an answer that writes ("Use a leave day", "Yes,

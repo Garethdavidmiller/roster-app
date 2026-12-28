@@ -541,9 +541,6 @@ export function init() {
     /** The over-allowance bar as one card asks it (admin-confirm-bar.js → `show`). @param {'al'|'sick'|'saved'} owner
      *  @returns {(q: { msg: string, sub: string, yes?: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void} */
     const askAs = (owner) => (q) => _confirmBar.show({ ...q, owner });
-    /** A range card's success is the bottom toast ONLY (owner decision): Change a Shift's line would replace its
-     *  receipt, and its fade take the week's question down. */
-    const rangeSuccess = (/** @type {string} */ m) => showToast('✓ ' + m);
     // The clerks' allowances landing (or failing) late: ask a question already up again.
     onAllowanceFiguresSettled(() => _confirmBar.recheck());
     /** Take the question down; given a card, only that card's. @param {'week'|'al'|'sick'|'saved'} [onlyFor] */
@@ -562,6 +559,8 @@ export function init() {
         send: (write) => sendAlone(() => withSlowSaveNotice(writeWithClaimRetry(write), { held: false })),
         afterWrite: () => { renderTable(); refreshLeaveViews(); }, syncWeek: syncWeekAfterOwnWrite, mayImport: () => currentIsAdmin, toast: showToast,
     });
+    /** A range card's success is said on that card and at the foot ONLY (owner decision): Change a Shift's line would replace
+     *  its receipt, and its fade take the week's question down. */
     const offerUndo = (/** @type {string} */ line, /** @type {import('./admin-undo.js').Landed|undefined} */ landed, /** @type {string} */ said) => undo.offer(document.getElementById(line), landed, said);
 
     _refreshAlPreview = initALSection({
@@ -572,7 +571,7 @@ export function init() {
         // ONLY the AL picker: the Absence card has no per-year figure.
         setALPickerYear: (/** @type {number} */ y) => { alPickerViewYear = y; },
         getCurrentUser: () => currentUser, showALConfirm: askAs('al'), hideALConfirm: () => hideALConfirm('al'), showInChangeAShift,
-        showSuccess: rangeSuccess, offerUndo, allowance,
+        offerUndo, allowance,
     })?.updateAlPreview ?? null;
 
     _refreshSickPreview = initSickSection({
@@ -580,7 +579,7 @@ export function init() {
         syncSickMemberDisplay, populateMemberDropdown, whose,
         updateSickBookedBox, refreshLeaveViews, showBooked: (days) => _bookedPeriods.showBooked('sickBookedBox', days),
         getCurrentUser: () => currentUser, showInChangeAShift,
-        showSuccess: rangeSuccess, offerUndo,
+        offerUndo,
         // An absence can take back a day in lieu, so this card asks too.
         showALConfirm: askAs('sick'),
         hideALConfirm: () => hideALConfirm('sick'),
@@ -597,7 +596,7 @@ export function init() {
         landDelete: (ids, draw) => landWrite([], ids, draw),
         afterDelete: () => { renderTable(); refreshLeaveViews(); },
         syncWeek: syncWeekAfterOwnWrite,
-        showToast, offerUndo: undo.offer,
+        offerUndo: undo.offer,
     });
 
     const _bookedPeriods = createBookedPeriods({

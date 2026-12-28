@@ -185,7 +185,7 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
     // ITS OWN TRY AGAIN: the card can need a month the grid does not (a Saturday ending a month, a Sunday the 1st),
     // so the grid's may not be on screen.
     if (display === 'unavailable') {
-        return { html: shell('', '<p class="tv-onwith-note" role="alert"><span aria-hidden="true">⚠️</span> Couldn’t check who is on — shift changes couldn’t be loaded.'
+        return { html: shell('', '<p class="tv-onwith-note" role="alert"><span aria-hidden="true">⚠</span> Couldn’t check who is on — shift changes couldn’t be loaded.'
             + '<button type="button" class="btn-action btn-secondary card-retry-btn" id="tvOnWithRetry">Try again</button></p>'), months, dates };
     }
     if (display === 'loading') {
@@ -221,11 +221,11 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
         // over "No confirmed overlap".
         const count = on.length ? ` data-count="${on.length}"` : '';
         return `<div class="tv-onwith-group"><h3 class="tv-onwith-role" id="${id}"${count}>${escapeHtml(role)}</h3>`
-            + (on.length ? `<ul class="tv-onwith-list" aria-labelledby="${id}">${on.join('')}</ul>`
+            + (on.length ? `<ul class="tv-onwith-list" role="list" aria-labelledby="${id}">${on.join('')}</ul>`
                 // Untimed work last night (or tomorrow) that could reach the shift is not "nobody" either (rule 8).
                 : `<p class="tv-onwith-none">${noOverlapWords(unknown.length + mayOverlap.filter(m => m.role === role).length)}</p>`)
             + (unknown.length ? '<p class="tv-onwith-sub">Also working, times not recorded</p>'
-                + `<ul class="tv-onwith-list">${unknown.join('')}</ul>` : '') + '</div>';
+                + `<ul class="tv-onwith-list" role="list">${unknown.join('')}</ul>` : '') + '</div>';
     });
     const cut = secondColumnFrom(lines), column = (/** @type {string[]} */ of) => `<div class="tv-onwith-col">${of.join('')}</div>`;
     return { html: shell(shiftChip(cellDisplay, shown, date), `<div class="tv-onwith-roles">${column(sections.slice(0, cut))}${column(sections.slice(cut))}</div>`), months, dates };

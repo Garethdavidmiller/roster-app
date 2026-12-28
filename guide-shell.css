@@ -275,11 +275,12 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
    link rather than the whole row. 44px tall is the touch target. The
    staff and pay-calculator guides close with a `.guide-footer` credit line instead and have none. */
 .guide-back-link {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block;   /* never flex, which swallows the space after the arrow */
     width: fit-content;
     min-height: 44px;
+    box-sizing: border-box;
+    padding: 13px 0;
+    line-height: 1.4;
     margin: 6px auto 0;
     font-size: var(--type-label);
     font-weight: 600;
@@ -629,6 +630,7 @@ input, textarea, select { caret-color: var(--navy); }
     .check-item > .check-num { width: 22px; height: 22px; min-width: 22px; margin-top: 0; border-radius: 7px; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); }
     strong, b { font-weight: 700; }
     @media (prefers-reduced-motion: reduce) {
+        :where(body) * { transition-property: none; }   /* starts none of its own: shared-cards.css has why */
         body *, body *::before, body *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
     }
     .sp-gname .sp-w1, .sp-gname .sp-w2 { display: inline-block; white-space: nowrap; }

@@ -60,22 +60,11 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 }
 .btn-contact-remove { padding: 0; cursor: pointer; line-height: 1.4; position: relative; touch-action: manipulation; }   /* its look is the Satin block's */
 .btn-contact-remove[hidden] { display: none; }   /* the companion page-visibility-parity.test.mjs asks for */
-.contact-feedback {
-    min-height: 18px;
-    font-size: var(--type-small);
-}
-/* An EMPTY line reserves nothing, or the password card's, its last child, leaves an 18px gap at the foot. */
-.contact-feedback:empty { min-height: 0; }
 
 /* ---- Notifications card ---- */
 /* One button at a time, on a line of its own. */
 #notifEnableBtn, #notifDisableBtn { display: block; }
 #notifEnableBtn[hidden], #notifDisableBtn[hidden] { display: none; }
-/* Shown and hidden by its `hidden` attribute (notif-card.js), as the two buttons are. */
-#notifDeniedMsg {
-    font-size: var(--type-small);
-    color: var(--text-mid);
-}
 
 /* The printed note (the page's .print-notice): hidden on screen; Satin's paper (the end of shared-cards.css) draws it in print. */
 .print-notice[hidden] { display: none; }
@@ -93,9 +82,6 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     .nav-panel,
     .nav-panel-overlay { display: none !important; }
 }
-
-/* The install steps have no width cap: one stops them short of every other line in the section, on the right only.
-   Their look is the Satin block's, which shows them only `:not([hidden])` (page-visibility-parity.test.mjs). */
 
 /* An address on any domain (an Other Staff login) has no suffix: settings-email-card.js removes it, and the field, now the
    row's last child, takes all four corners back. */
@@ -193,7 +179,6 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 }
 
 /* What this device is holding. Empty, and so hidden, until the inventory has been read. */
-.pay-data-inventory { font-weight: 600; color: var(--text-dark); }
 .pay-data-inventory:empty { display: none; }
 
 /* The ROW is the target, because clicking a label ticks the box it wraps: with no height of its own the 20px box was
@@ -281,7 +266,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
       display: block; margin: 12px 0 4px; letter-spacing: 0; text-transform: none;
     }
     :is(.pw-help, .pw-forgot) { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
-    body[data-app-page="settings"] .btn-action:not([hidden]) { display: flex; margin: 12px 0 0; padding: 0 16px; }
+    body[data-app-page="settings"] .btn-action:not([hidden]) { display: flex; gap: 4px; margin: 12px 0 0; padding: 0 16px; }
     .btn-action.btn-primary { border: 0; }
     /* A warning: the orange tile with ⚠ (the password is the surname). */
     .pw-nudge:not([hidden]) {

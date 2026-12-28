@@ -1059,6 +1059,10 @@ describe('what the logs already written say about a new file', () => {
     test('a Save is refused before anything is written: no save time, too old, or an older copy', () => {
         const judged = judgeUploads({ logs: [], file: file('2026-11-06T10:00:00Z') });
         assert.equal(saveRefusal({ file: file(null), todayStr: TODAY, judged }), 'age-unknown');
+        // Saved on a day still to come: leave booked today would look older than the sheet, so the Save would remove it,
+        // and every real copy after it would be refused as older.
+        assert.equal(saveRefusal({ file: file('2026-11-15T10:00:00Z'), todayStr: TODAY, judged }), 'age-unknown', 'the day after TODAY');
+        assert.equal(saveRefusal({ file: file(`${TODAY}T10:00:00Z`), todayStr: TODAY, judged }), null, 'saved today is allowed');
         assert.equal(LEAVE_FILE_MAX_AGE_DAYS, 14, 'premise: the two dates below are 14 and 15 days before TODAY');
         assert.equal(saveRefusal({ file: file('2026-10-31T10:00:00Z'), todayStr: TODAY, judged }), null, 'exactly 14 days is allowed');
         assert.equal(saveRefusal({ file: file('2026-10-30T10:00:00Z'), todayStr: TODAY, judged }), 'too-old');

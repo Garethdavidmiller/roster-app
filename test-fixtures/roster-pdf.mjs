@@ -111,8 +111,3 @@ export function buildPdf(pages) {
     tail += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
     return Buffer.concat([out, enc(tail)]);
 }
-
-/** The whole fixture as a single-page PDF buffer — the common case both suites want. */
-export function rosterPdfBuffer() {
-    return buildPdf([rosterPage(ROSTER_FIXTURE)]);
-}

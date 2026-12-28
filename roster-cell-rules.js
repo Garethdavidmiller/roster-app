@@ -122,10 +122,8 @@ export function shiftValueToOverrideType(value, date = null) {
     // RD becomes a correction rather than the type it claimed to be.
     const isSun = date !== null && isSunday(date);
     if (isSun) {
-        const safe = sundaySafeValue(value);
-        if (safe === 'RD' && value !== 'RD') return 'correction';
         // A timed Other day is Sunday work at its times: rest-day working, never an `other` record on a Sunday.
-        value = safe;
+        value = sundaySafeValue(value);
     }
     if (value === 'AL')    return 'annual_leave';
     if (value === 'SICK')  return 'sick';

@@ -38,7 +38,7 @@ function tipHtml({ icon, html, kind }) {
     // Words after a list stand clear of it, as the words before it do.
     const said = text.replace(/<\/ul>([^]+)$/, '</ul><div class="tips-lb-after">$1</div>');
     return `<li class="tips-lb-item${tone}"><span class="tips-lb-icon${step ? ' tips-lb-step' : ''}" aria-hidden="true">${step ?? icon}</span>`
-        + `<div class="tips-lb-words">${name && `<div class="tips-lb-name">${name}</div> `}${said}</div></li>`;
+        + `<div class="tips-lb-words">${name && `<div class="tips-lb-name">${name}</div> `}${said.replaceAll('<ul>', '<ul role="list">')}</div></li>`;
 }
 
 /**

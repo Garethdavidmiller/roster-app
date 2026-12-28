@@ -274,12 +274,12 @@ notes, sent to the review.
 - **A cell the rules cannot read goes to the review naming what is printed**, never to the AI: a second reader of the
   same cell would be believed, and the admin holds the PDF.
 - **Its times taken out, a cell ending in TRG is a training day whatever comes before it, and one starting with
-  Assessment (or Assess) is an assessment day** (owner, 24 Dec 2026: "PIDD TRG is a training day", and the rule "is right for all
+  Assessment (or Assess) is an assessment day** (owner, 24 Dec 2026: "PIDD TRG is a training day"; it "is right for all
   of them"). RDW is kept. Another kind of day beside it ("AL TRG") sends it to the review
   (`wordyOtherDay`, `functions/roster-other-days.js`). The AI's code table says the same.
-- **A cell is read WHOLE, its lines joined** — never "take the first line". Every non-first line measured is a DUTY
+- **A cell is read WHOLE, its lines joined** — never "take the first line". Every other line measured is a DUTY
   code (`CEA 10`, `SUP 1`, `Dispatch`), dropped after a time; a non-worked day's code, annual leave included, is
-  printed exactly where a duty code would be. **A status code beside a time goes to the review, however it is joined on**
+  printed where a duty code would be. **A status code, or a second clock time, beside a time goes to the review, however it is joined on**
   (`/SC`, `*SC*`, `[AL]`: `NAMES_A_STATUS`), never dropped as a duty code: over the same base shift no row would show it.
 - **An empty cell keeps the day's rule**: rest on a Sunday, a question Monday to Saturday.
 - **Text printed across two days' cells is a question on each** (`ACROSS_DAYS`), never the day it starts in.

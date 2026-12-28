@@ -39,6 +39,8 @@ body.mirror-moved-page {
   border-radius: var(--radius-button); background: var(--primary-blue); color: white; text-decoration: none;
   font-size: var(--type-button); font-weight: 600; box-shadow: var(--shadow-1);
 }
+:is(.mm-go, .mm-pay-go) { -webkit-tap-highlight-color: color-mix(in srgb, var(--text-light) 40%, transparent); }   /* a press answers on an iPhone too (not-found.css) */
+:is(.mm-go, .mm-pay-go):active { opacity: 0.72; }
 .mm-go:focus-visible { outline: var(--focus-outline); outline-offset: 3px; }
 .mm-go-arrow { font-size: 18px; line-height: 1; }
 

@@ -153,6 +153,36 @@ describe('the end says only what the check changed, and the page still holds', (
     });
 });
 
+// The whole-app check of v31.68 (28 Dec 2026): 2,000 honest checks run by script. What the check found was lost from an ending that asks.
+describe('an ending that asks still says all that was found', () => {
+    /** The rest day worked is kept against the payslip, which then shows no other line for it. */
+    const kept5 = () => { openPage(); walkTo('rdw'); press(now(DIFF)); type('5'); press('[data-do="mine"]'); };
+    test('a line this page has no name for is said with its money and who to ask, and the hours are not “the only difference”', () => {
+        kept5(); walkTo('none'); press('[data-extra="else"]'); type('107.44'); press('[data-do="take"]'); press(now(SAME));
+        assert.match(ending(), /^Ask Resources or your manager about Rest Day Working/, 'premise');
+        assert.match(ending(), /The extra line was a difference too\. It’s £107\.44 less\. If you don’t know what the extra line is for, ask Resources or your manager\./);
+        assert.doesNotMatch(ending(), /only difference/);
+    });
+    test('hours put on another line at the same rate: never “£0.00 more”', () => {
+        openPage(); walkTo('rdw'); press(now(DIFF)); type('0'); press('[data-do="mine"]');
+        walkTo('ot'); press(now(DIFF)); type('10'); press('[data-do="mine"]');
+        press(now(SAME));
+        assert.match(ending(), /It comes to the same pay\./);
+        assert.doesNotMatch(ending(), /£0\.00/);
+    });
+    test('a deduction with no name here is asked about once: hours found missing after it show the note, not that question again', () => {
+        openPage(); press(DIFF); hoursKind(); press(SAME); press(now(SAME)); press(now(SAME)); press('[data-extra="else"]');
+        assert.match(ending(), /takes off something more.*If you don’t know what it’s for, ask Resources or your manager\./s, 'premise');
+        press('[data-do="more"]'); press('[data-do="back"]');
+        assert.match(ending(), /takes off something more/, 'gone to look, and back');
+        press('[data-do="more"]'); press('[data-missing="ot"]'); type('2'); press('[data-do="add-missing"]');
+        assert.ok(el('#payCheckNote'), 'the note just written');
+        assert.match(ending(), /about Overtime.*takes off something more/s);
+        press('[data-again="total"]'); press(DIFF); walkTo('none');
+        assert.ok(el('[data-extra="else"]'), 'the pay half asks its own question, not for the deduction’s £');
+    });
+});
+
 // THE FIVE FIXES (owner, 27 Dec 2026): what is to be asked about is kept with the payslip, in a box of the page's own.
 describe('what is to be asked about, kept', () => {
     const ask = () => /** @type {any} */ (doc.getElementById('askAboutInput')).value;

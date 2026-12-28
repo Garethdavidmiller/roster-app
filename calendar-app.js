@@ -16,7 +16,7 @@
 
 import { enhanceSelect } from './select-sheet.js';
 import { computeEaster, resolveMemberRoster } from './roster-data.js';
-import { formatClock, printedStamp } from './date-format.js';
+import { printedNow } from './date-format.js';
 import { authReady, getLatestNewsletter, getLatestCircular } from './firebase-client.js';
 import { checkLatest } from './doc-dates.js';
 import { lsGet } from './ls.js';
@@ -238,7 +238,7 @@ const updateLegend = () => legend.update();
 const _showStaleMemberBanner = (staleName, fallbackName, inTeamView = false) =>
     showStaleMemberBanner(staleName, fallbackName, inTeamView, getSession()?.name ?? null);
 
-const START_FAILED_WORDS = `⚠️ Couldn’t start the calendar. ${RENDER_FAILED_WORDS.body}`;
+const START_FAILED_WORDS = `⚠ Couldn’t start the calendar. ${RENDER_FAILED_WORDS.body}`;
 /** Say what went wrong at start-up, in the banner above the page. @param {string} words */
 function sayInBanner(words) {
     const banner = document.getElementById('errorBanner');
@@ -446,7 +446,7 @@ try {
         if (allErrors.length > 0) {
             console.error('⚠️ ROSTER DATA VALIDATION ERRORS:');
             allErrors.forEach(error => console.error('  - ' + error));
-            sayInBanner('⚠️ Some roster details couldn’t load — please tell the admin.');
+            sayInBanner('⚠ Some roster details couldn’t load — please tell the admin.');
         }
 
         populateTeamMemberDropdown();
@@ -542,11 +542,9 @@ try {
 
 // Stamped on load as well as on beforeprint: iOS Safari fires no beforeprint for AirPrint.
 function stampPrintDate() {
-    // `printedStamp`, not a locale string, so this sheet spells a day as every other printable surface does.
-    const now    = new Date();
     const header = document.querySelector('.header');
     if (!header) return;
-    header.setAttribute('data-print-date', printedStamp(now, formatClock(now)));
+    header.setAttribute('data-print-date', printedNow());   // the shared stamp, never a locale string: every sheet spells a day alike
     // First run: no default member on the print header (this also runs on `beforeprint`). A LOCKED page keeps the
     // attribute and prints no name: the masthead reads it only on an unlocked page (print-masthead.js, printDocument).
     if (isFirstRun()) { header.removeAttribute('data-member-name'); return; }

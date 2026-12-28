@@ -1170,6 +1170,9 @@ describe('booked leave on a new line: one person, one transaction', () => {
     const only = async () => (await readMoveRecords('2027-01-01'))[0];
     /** @type {any} */ const MOVE = { name: NAME, from: '2027-01-17', holidays: [], held: [], beside: [], marked: [BACK], left: [], leaving: [], years: [],
         add: [{ date: ADD, leaveYear: null }], back: [JAN, BACK] };
+    // The server's day, the week before the move: a confirmation clears moves over a year old, so by the real clock it cleared its own from 18 January 2028.
+    const TODAY = '2027-01-10';
+    beforeEach(() => { fs.serverNow = Date.parse(`${TODAY}T12:00:00Z`); });
     /** The leave as booked: a January day last year pays for, and one recorded over a swapped shift, at an id of its own. */
     function booked() {
         seed(CEA, JAN, manualOverrideId(NAME, JAN), { leaveYear: 2026 });
@@ -1302,7 +1305,7 @@ describe('booked leave on a new line: one person, one transaction', () => {
     });
 
     test('a confirmation clears the records of moves over a year old, and no others', async () => {
-        const ago = (/** @type {number} */ n) => plus(new Date().toISOString().slice(0, 10), -n);
+        const ago = (/** @type {number} */ n) => plus(TODAY, -n);
         serverWrite('leaveMoves/old', { moveFrom: ago(400) });
         serverWrite('leaveMoves/recent', { moveFrom: ago(300) });
         booked();
