@@ -222,7 +222,7 @@ describe('the words a notice borrows from where it points', () => {
         const each = `about £${Math.round(HPP_FRACTION * 100)} for every £100 of that`;
         for (const said of [short.words[0], short.record.body, PREMIUM_NOTICE.record.body]) assert.ok(said.includes(`by ${each}`) && !/a little/.test(said), said);
         // The payslip it draws is the one the card's box asks about, and marks the line the box is named after.
-        assert.match(short.words[1], /<span>16&nbsp;January&nbsp;2026<\/span>[\s\S]*payslip-peek-line"><span>Holiday Pay Premium<\/span>/);
+        assert.match(short.words[1], /<span>16 January 2026<\/span>[\s\S]*payslip-peek-line"><span>Holiday Pay Premium<\/span>/);
         assert.match(read('paycalc-hpp-view.js'), /label: `Holiday Pay Premium on \$\{on\}`/);
         assert.equal(short.alsoAnswers, NOTICE_HPP_KEY);
         assert.equal(short.go.href, './paycalc.html#hppCard');

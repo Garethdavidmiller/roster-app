@@ -369,7 +369,7 @@ test('period in numbers: when its file cannot be fetched, the tap is answered', 
     await expect(page.locator('.lb-overlay.open .dialog-title')).toHaveText('Couldn’t open that');
 });
 
-for (const [width, height, k] of /** @type {const} */ ([[360, 780, 1], [360, 780, 1.3], [360, 780, 2], [320, 568, 1], [780, 360, 1], [1280, 650, 1]])) {
+for (const [width, height, k] of /** @type {const} */ ([[360, 780, 1], [360, 780, 1.3], [320, 568, 2], [320, 568, 1], [780, 360, 1], [1280, 650, 1]])) {
     test(`period in numbers: whole at ${width}×${height}, text ×${k}`, async ({ page }, info) => {
         await page.setViewportSize({ width, height });
         await calendar(page);
@@ -383,8 +383,7 @@ for (const [width, height, k] of /** @type {const} */ ([[360, 780, 1], [360, 780
             await page.evaluate(() => { for (const e of document.querySelectorAll('[style*="font-size"]')) /** @type {HTMLElement} */ (e).style.fontSize = ''; });
             await scaleText(page, k);
             expect(await sheet.evaluate(e => e.scrollWidth - e.clientWidth), `${words}: runs off the side`).toBeLessThanOrEqual(0);
-            // At twice the size the tax year's table may still scroll inside its own border, by a letter; nothing else moves sideways.
-            expect(await page.locator('.pn-tablewrap').evaluate(e => e.scrollWidth - e.clientWidth), `${words}: the hours are cut off`).toBeLessThanOrEqual(k === 2 && words === 'Year to Date' ? 16 : 0);
+            expect(await page.locator('.pn-tablewrap').evaluate(e => e.scrollWidth - e.clientWidth), `${words}: the hours are cut off`).toBeLessThanOrEqual(0);
             expect(await clippedText(page, '#periodSheetContent'), `${words}: cut words`).toEqual([]);
         }
         expect(await tooWide(page)).toEqual([]);
