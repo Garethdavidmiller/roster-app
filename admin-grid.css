@@ -70,7 +70,6 @@
             gap: 8px;
             align-items: center;
             transition: background var(--dur-fast) var(--ease-standard),
-                        border-color var(--dur-fast) var(--ease-standard),
                         box-shadow var(--dur-fast) var(--ease-standard);
         }
         .day-row .col-check { position: relative; z-index: 1; grid-column: 1; grid-row: 1; }
@@ -168,7 +167,7 @@
            left edge. */
         .day-row.active.fixed-type .col-time .time-input,
         .day-row.active.fixed-type .col-time .time-sep { display: none; }
-        .time-note { display: none; font-size: var(--type-badge); color: var(--text-light); font-style: italic; }
+        .time-note { display: none; font-size: var(--type-badge); color: var(--text-light); }
         .day-row.active.fixed-type .time-note { display: block; }
 
         /* RD disambiguation hint — shown when Shift is chosen on a base rest day */
@@ -216,8 +215,7 @@
             padding: 6px 12px;
             font: inherit;
             cursor: pointer;
-            transition: background var(--dur-fast) var(--ease-standard),
-                        border-color var(--dur-fast) var(--ease-standard);
+            transition: background var(--dur-fast) var(--ease-standard);
         }
         .al-swap-btn:active { scale: var(--press-scale); }
 
@@ -229,26 +227,6 @@
             vertical-align: middle;
             white-space: nowrap;
             transition: background var(--dur-fast) var(--ease-standard);
-        }
-
-        /* TODAY IS NOT SAID IN COLOUR ALONE: the word, for a screen reader; the ring and the navy disc are its look. */
-        .day-today-tag {
-            background: none;
-            color: var(--gold-text);
-            font-size: var(--type-small);
-            font-weight: 700;
-            letter-spacing: 0;
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-            white-space: nowrap;
-            margin: 0;
-            padding: 0;
-            display: inline-block;
-            border-radius: var(--radius-pill);
-            vertical-align: 1px;
         }
 
         /* Row with a validation error (e.g. time not filled) — highlighted red */

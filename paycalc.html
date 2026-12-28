@@ -470,9 +470,9 @@
     <label for="periodSelect" class="period-pick-label" aria-hidden="true">Which payslip?</label>
     <select id="periodSelect"></select>
     <p class="period-link-note note-box" id="periodLinkNote" role="status" hidden></p>
-    <!-- The payslip's quiet line: how often Chiltern pays, then — once you have paged away from today's payslip — the pin
-         back to it, as Admin's week has "This week" beneath its arrows. Its name says what it shows (WCAG 2.5.3): the
-         stylesheet writes "Back to this pay period" on it (paycalc-satin.css). -->
+    <!-- Once you have paged away from today's payslip, the pin back to it, as Admin's week has "This week" beneath its
+         arrows. Its name says what it shows (WCAG 2.5.3): the stylesheet writes "Back to this pay period" on it
+         (paycalc-satin.css). -->
     <div class="sp-sub"><button type="button" class="nav-pill-today hidden" id="todayPeriodBtn" aria-label="Back to this pay period">📍</button></div>
     <div class="period-nav">
       <button type="button" class="nav-pill" id="prevBtn"><span aria-hidden="true">←</span> Earlier</button>
@@ -492,7 +492,7 @@
       <span class="visually-hidden" id="saveStatusLive" role="status" aria-live="polite"></span>
       <button type="button" class="clear-btn" id="clearBtn">Clear all entries</button>
     </div>
-    <a class="roster-view-link" id="rosterViewLink" href="./"><span class="rvl-arrow" aria-hidden="true">← </span>View on your calendar</a>
+    <a class="roster-view-link" id="rosterViewLink" href="./">View on your calendar</a>
   </div>
 
   <!-- CHECK YOUR PAYSLIP (paycalc-check-card.js draws it). Folded, on the first screen: used one day a month and wanted
@@ -834,7 +834,7 @@
     <!-- Hidden by the CLASS, which is what paycalc-payslip-header.js toggles: an inline display:none as well would keep
          this warning hidden for good. -->
     <div id="resultRateNotice" class="payslip-note hidden">
-      ⚠️ <strong>This year’s pay award has been accepted but isn’t confirmed on payslips yet.</strong> This estimate still uses the current rate — the app switches to the new rate automatically once the award lands on a payslip.
+      ⚠ <strong>This year’s pay award has been accepted but isn’t confirmed on payslips yet.</strong> This estimate still uses the current rate — the app switches to the new rate automatically once the award lands on a payslip.
     </div>
     <button type="button" class="bd-btn" id="bdBtn" aria-expanded="false" aria-controls="bdBody">
       Full pay breakdown <span class="bd-arrow disclosure-arrow" aria-hidden="true">▾</span>
@@ -849,7 +849,7 @@
         ℹ️ Your pension (£<span id="pensionRef">–</span> on this payslip) is taken off before tax, so your payslip’s <strong>Pay And Allowance Totals</strong>, or <strong>Payments</strong> (your pay before tax), is lower than Total pay. This is normal.
       </div>
       <div id="absenceCaveat" class="payslip-note">
-        ⚠️ Less accurate on payslips with absence, back pay, or payroll corrections — those may not match your payslip line for line.
+        ⚠ Less accurate on payslips with absence, back pay, or payroll corrections — those may not match your payslip line for line.
       </div>
     </div>
   </div>
@@ -1167,7 +1167,7 @@
       <!-- Shown when the London Allowance pair is inverted (likely swapped boxes) and the rate pair
            is not: the lump is then priced without its London part, and nothing else says so. An
            inverted RATE pair is said by the story and the notice (calcBackPay's 'rate-order'). -->
-      <div class="field-hint" id="bpOrderWarn" style="display:none" role="status"><span aria-hidden="true">⚠️</span> The new London Allowance should be higher than the old one — check the two boxes aren’t swapped. Until then, the London Allowance part is left out of the lump sum.</div>
+      <div class="field-hint" id="bpOrderWarn" style="display:none" role="status"><span aria-hidden="true">⚠</span> The new London Allowance should be higher than the old one — check the two boxes aren’t swapped. Until then, the London Allowance part is left out of the lump sum.</div>
       </div><!-- /bpComputeFields -->
       <!-- Per-period breakdown — collapsible, secondary to the total -->
       <button type="button" class="bd-btn" id="bpBreakdownBtn" style="display:none" aria-expanded="false" aria-controls="backPayRows">
@@ -1254,7 +1254,7 @@
       <div id="ptSavePart">
         <div class="sec-hd first">Save a copy</div>
         <p class="pt-summary" id="ptSummary"></p>
-        <ul class="pt-inventory" id="ptInventory" hidden></ul>
+        <ul class="pt-inventory" role="list" id="ptInventory" hidden></ul>
         <div class="pt-actions">
           <!-- Android's share sheet, where the phone will send a text file; an iPhone's is Download's own
                (paycalc-transfer-card.js). -->

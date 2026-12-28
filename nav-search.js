@@ -60,7 +60,7 @@ const PAGE_CLAIM_EVIDENCE_LABELS = {
 const PLACES_FIRST = 5, GUIDES_FIRST = 3, GUIDES_ALONE = 8;
 
 /** Words that work, for somebody whose own did not. */
-export const EXAMPLES = Object.freeze(['Leave', 'Payslip', 'Railcard']);
+const EXAMPLES = Object.freeze(['Leave', 'Payslip', 'Railcard']);
 
 /** @param {string} tag @param {string} className @param {string} [text] */
 function el(tag, className, text) {

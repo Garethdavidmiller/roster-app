@@ -12,7 +12,7 @@
  * ── FOUR RULES EVERY FIGURE KEEPS ──
  * · A NUMBER SAYS WHAT IT IS. Each panel's big figure is the share that was QUICK, while its colour comes from the
  *   slow share, so it carries the word "quick": a red "46%" reads as "46% bad".
- * · NOTHING IN COLOUR ALONE. The slow segment is striped as well as red (operations.css), and every bar's figures are
+ * · NOTHING IN COLOUR ALONE. The slow segment is striped as well as red (operations-accounts.css), and every bar's figures are
  *   in its label.
  * · AN EXPLANATION IS ON SCREEN, beneath its row, never in the screen-reader label alone.
  * · A SHARE NEVER ROUNDS TO A LIE: a real share under 1% reads "<1%", one short of the whole ">99%" (`compactPct`).

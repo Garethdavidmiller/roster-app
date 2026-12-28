@@ -26,7 +26,8 @@
          only the max-width wrapper), and the WRAPPERS are ordered, not their cards through
          display: contents, which does not reliably honour `order`. */
       .app { max-width: 100% !important; display: block !important; padding: 0 !important; }
-      .pc-work, .pc-side { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+      /* Never on the refusal (paycalc-fields.css → role-unsupported): `!important` printed its empty form and a take-home of £–. */
+      body:not(.role-unsupported) :is(.pc-work, .pc-side) { display: flex !important; flex-direction: column !important; gap: 10px !important; }
       .pc-side    { order: 1 !important; }
       .pc-work    { order: 2 !important; }
       /* Settings BEFORE hours on paper (print audit, 18 Nov 2026): they are the assumptions the

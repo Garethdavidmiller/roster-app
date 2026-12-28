@@ -282,15 +282,13 @@ test('operations error log: "Resolve all shown" signed out mid-write is unconfir
 // A row's Resolve counts down the list it was pressed in. When it lands after the card has read again (a
 // notification tap), that list is gone — and its count went on into the chip and the attention strip, over a
 // newer list that says something else.
-test('operations error log: a Resolve that lands after a re-read leaves the newer count alone', async ({ page }) => {
+test('operations error log: a Resolve that lands after a re-read has the list read again, and never counts down the newer one', async ({ page }) => {
     await stubErrorLog(page, ERR_ROWS);
     await holdResolves(page);
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html#error-log');
     const chip = page.locator('#errorLogCountChip');
     await expect(chip).toHaveText('3');
-    // The row itself, kept in hand: the re-read below takes it off the page, and its Resolve still finishes ON it.
-    const oldRow = await page.locator('.error-row').first().elementHandle();
     await page.locator('.error-row').first().locator('.error-resolve-btn').click();   // e0 — held
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.calls.length)).toBe(1);
     // A fourth error arrives, and the card reads again (the notification tap's re-read).
@@ -301,12 +299,19 @@ test('operations error log: a Resolve that lands after a re-read leaves the newe
         location.hash = '#error-log';
     });
     await expect(chip, 'premise: the newer read').toHaveText('4');
-    await page.evaluate(() => /** @type {any} */ (window).__E2E.calls[0].res());     // the old list's Resolve lands
-    // Waited FOR, not slept through (test audit, 22 Dec 2026 — it was a 300 ms sleep): the old row is marked resolved
-    // only AFTER its handler has counted its own list down, so once it is, the overwrite has had its chance.
-    await page.waitForFunction(row => !!row && row.classList.contains('error-row--resolved'), oldRow);
-    await expect(chip, 'the older list\'s count overwrote the newer one').toHaveText('4');
-    await expect(page.locator('#attentionStrip .attn-item')).toHaveText(/Unresolved errors\s*4/);
+    // The old list's Resolve lands, so the newest list is stale about that one row and the card reads once more: three left.
+    // The old list's own count would have been two.
+    await page.evaluate(() => {
+        const w = /** @type {any} */ (window), chipEl = /** @type {HTMLElement} */ (document.getElementById('errorLogCountChip'));
+        w.__counts = [];
+        new MutationObserver(() => w.__counts.push(chipEl.textContent)).observe(chipEl, { childList: true, characterData: true, subtree: true });
+        w.__E2E.errorRows = w.__E2E.errorRows.map((/** @type {any} */ r) => (r.id === 'e0' ? { ...r, resolved: true } : r));
+        w.__E2E.calls[0].res();
+    });
+    await expect(page.locator('.error-row', { hasText: 'boom zero' }), 'the row resolved is drawn resolved').toHaveClass(/error-row--resolved/);
+    await expect(chip).toHaveText('3');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__counts), 'the older list\'s count overwrote the newer one').not.toContain('2');
+    await expect(page.locator('#attentionStrip .attn-item')).toHaveText(/Unresolved errors\s*3/);
 });
 
 // ── "RESOLVE ALL SHOWN" NAMES THE ROWS THAT FAILED (Nov 2026 review) ────────────────────────────

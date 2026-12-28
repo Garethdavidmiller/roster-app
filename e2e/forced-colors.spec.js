@@ -885,6 +885,8 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
         await pastDoubleTap(page);
         await bin.click();
         await expectEdges(page, ['#saveToast', '.toast-act']);
+        await page.locator('#weekNavLabel').click();
+        await expectEdges(page, ['.dp-nav-btn', '.dp-quick-btn']);
     });
 
     test('Settings: the ☰, and a navy act and a quiet one', async ({ page }) => {
@@ -901,9 +903,23 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
         await page.goto('/settings.html');
         await expect(page.locator('#loginSubmit')).toBeVisible();
         await expectForced(page);
-        await expectEdges(page, ['#loginSubmit']);
+        await expectEdges(page, ['#loginSubmit', '#loginUseCode']);
         await page.locator('#loginUseCode').click();
         await expectEdges(page, ['#loginCodeSubmit']);
+    });
+
+    test('the sign-in card that asks for "Try again" gives that button an edge', async ({ page }) => {
+        await page.addInitScript(() => {
+            /** @type {any} */ (window).__E2E = { failSignIn: true };
+            Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => false });
+            localStorage.setItem('myb_auth_nodefault_G. Miller', String(Date.now() - 60_000));
+        });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/settings.html');
+        await expect(page.locator('.login-lead')).toBeVisible({ timeout: 20_000 });
+        await expectForced(page);
+        await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.blur());   // it opens focused, and the ring is not its edge
+        await expectEdges(page, ['.login-lead']);
     });
 
     test('the Calendar\'s name picker, and the Links Selector\'s line picker, start and way to New CEA Link', async ({ page }) => {
@@ -927,7 +943,7 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
         await expectBurger(page);
         await openCards(page);
         await page.locator('.nl-tile').first().click();
-        await expectEdges(page, ['.nl-tile[aria-pressed="false"]', '.nl-back']);
+        await expectEdges(page, ['.nl-tile[aria-pressed="false"]', '.nl-back', '.nl-files', '.nl-side']);
         await page.setViewportSize({ width: 700, height: 1000 });   // one proposal's weeks at a time, so its tabs
         await expectEdges(page, ['.nl-tab[aria-pressed="false"]']);
     });

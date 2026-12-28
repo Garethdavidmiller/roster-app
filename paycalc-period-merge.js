@@ -17,7 +17,8 @@
  *   - only the disk changed it                 → the disk's value (and the form is brought up to it);
  *   - both, to the same value                  → that value;
  *   - both, to different values                → a CONFLICT: nothing is written and the member is
- *                                                asked which to keep. Never a silent pick.
+ *                                                asked which to keep. Never a silent pick — unless both would
+ *                                                read the same in the question, where this screen's stands.
  * A payslip CLEARED elsewhere is asked about too: merging would write back half of what the other tab removed, and
  * dropping this tab's edit would lose what the member just typed. So is one changed elsewhere into something
  * unreadable. A disk byte-identical to the base takes the form exactly as it is (the single-tab path).
@@ -147,7 +148,8 @@ export function planPeriodSave({ base, diskRaw, form, suggested = new Set() }) {
         if (!mineChanged) {                                        // only the other tab: storage's
             for (const f of u.fields) merged[f] = _field(disk.data, f);
             fromDisk.push(u.id);
-        } else if (!_same(u, form, disk.data)) {                   // both, differently: ask
+        } else if (!_same(u, form, disk.data) && unitValueText(u, form) !== unitValueText(u, disk.data)) {
+            // both, differently: ask — but never with the same words on each side, a choice nobody could make
             conflicts.push({ unit: u,
                 mine: Object.fromEntries(u.fields.map(f => [f, _field(form, f)])),
                 theirs: Object.fromEntries(u.fields.map(f => [f, _field(disk.data, f)])) });
@@ -181,6 +183,8 @@ export function fieldsOfUnits(unitIds) {
 
 /** @param {number} n @param {string} one @param {string} many */
 const _count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/** Hours in words, '' for none. @param {number} h @param {number} m */
+const _hoursText = (h, m) => [h ? _count(h, 'hr', 'hrs') : '', m ? _count(m, 'min', 'mins') : ''].filter(Boolean).join(' ');
 
 /**
  * A unit's value said plainly: "3 hrs 30 mins", "£12.50", "ticked", "the usual amount".
@@ -189,16 +193,16 @@ const _count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  */
 export function unitValueText(u, v) {
     const x = _field(v, u.fields[0]);
-    if (u.kind === 'hours') {
-        const h = +x || 0, m = +_field(v, u.fields[1]) || 0;
-        if (!h && !m) return 'none';
-        return [h ? _count(h, 'hr', 'hrs') : '', m ? _count(m, 'min', 'mins') : ''].filter(Boolean).join(' ');
-    }
+    if (u.kind === 'hours') return _hoursText(+x || 0, +_field(v, u.fields[1]) || 0) || 'none';
     if (u.kind === 'tick') return x ? 'ticked' : 'not ticked';
     if (u.kind === 'days') return +x ? _count(+x, 'day', 'days') : 'none';
     if (u.kind === 'pension' && x === null) return 'the usual amount';
-    if (u.kind === 'ask') return listWords(Object.keys(readAsk(x).slip).map(askName)) || 'nothing';
-    if (u.kind === 'match') return listWords(Object.entries(readMatch(x)).map(([k, fig]) => `${MATCHED[k]} at ${fmt(fig)}`)) || 'nothing';
+    if (u.kind === 'ask') {   // with the hours the payslip shows, or two tabs that keep different ones read alike
+        const { slip } = readAsk(x);
+        return listWords([...HM_PAIRS.map(p => p.cat), 'hpp'].filter(k => k in slip)
+            .map(k => askName(k) + (k === 'hpp' ? '' : ` (it shows ${_hoursText(Math.floor(slip[k] / 60), slip[k] % 60) || '0 hrs'})`))) || 'nothing';
+    }
+    if (u.kind === 'match') { const m = readMatch(x); return listWords(Object.keys(MATCHED).filter(k => k in m).map(k => `${MATCHED[k]} at ${fmt(m[k])}`)) || 'nothing'; }
     if (x === null) return 'blank';
     const n = +x;
     if (u.id === 'otherAdj' && !n) return 'none';

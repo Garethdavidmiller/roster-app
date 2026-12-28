@@ -493,6 +493,7 @@ describe('2. stuck after FAILURE — what the original catch was for', () => {
         // string, which is the property that let the migration happen without touching assertions.
         assert.match(el('listFeedback').textContent, /You appear to be offline/);
         assert.equal(el('listFeedback').className, 'list-feedback error');
+        assert.equal(el('listFeedback').getAttribute('aria-live'), 'polite', 'a refusal is said here alone');
     });
 });
 
@@ -670,6 +671,7 @@ describe('6. deleting a day takes its older duplicate with it, from both Saved C
         await bulkDelete(['new-rd']);
         assert.deepEqual([..._deleted].sort(), ['new-rd', 'old-al'], 'the import is not a duplicate and stays');
         assert.match(el('listFeedback').textContent, /Deleted 1 saved change, and 1 earlier entry for that day/);
+        assert.equal(el('listFeedback').getAttribute('aria-live'), 'off', 'heard once, from the foot of the page, which has the Undo');
     });
 
     // Over several days, "for that day" named none of them (5 Dec 2026): the receipt says which.
@@ -1145,6 +1147,7 @@ describe('16. the week grid follows the page\'s own delete, and a cleared change
         assert.equal(el('listFeedback').textContent, `✓ Deleted 2026-09-01 (Annual Leave) for G. Miller. ${LINE}`);
         t.mock.timers.tick(10_000);
         assert.equal(el('listFeedback').className, 'list-feedback success', 'the line faded before it could be read');
+        assert.equal(el('listFeedback').getAttribute('aria-live'), 'polite', 'the foot does not name it, so it is heard here');
     });
 
     test('Delete selected hands the week every row it deleted, and names what it cleared', async () => {

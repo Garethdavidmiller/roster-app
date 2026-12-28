@@ -21,6 +21,7 @@ import { CONFIG } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { unfoldBulkBar } from './admin-helpers.js';
+import { STATES } from './satin-states.js';
 import { mountNotices, seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, waitForOverlayAtRest, paintedColour, paintedContrast, atRest } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
@@ -587,6 +588,44 @@ test('satin pages: Pay\'s guide link keeps a gap after its 📖 and before its �
     expect(g.before, 'the 📖 touches the words').toBeGreaterThanOrEqual(6);
     expect(g.after, 'the → touches the words').toBeGreaterThanOrEqual(6);
 });
+
+// A row of its own drops the space typed beside an arrow ("← Back" was drawn "←Back" in four places), and a picker's words stood at the
+// top of their box, in a field shorter than the app's (whole-app check, 28 Dec 2026).
+for (const state of /** @type {const} */ (['pay-signin', 'settings-all-open', 'guide-rangers'])) {
+    test(`satin pages: words keep the space written beside an arrow, and a field holds its words in its middle — ${state}`, async ({ page }) => {
+        await STATES[state](page);
+        const { asked, faults } = await page.evaluate(() => {
+            const faults = []; let asked = 0;
+            /** Where a thing's own words stand, the spaces round them left out. @param {Node} n */
+            const at = n => {
+                if (n instanceof Element) return n.getBoundingClientRect();
+                const r = document.createRange(), t = n.textContent ?? '';
+                r.setStart(n, t.search(/\S/)); r.setEnd(n, t.trimEnd().length);
+                return r.getBoundingClientRect();
+            };
+            for (const box of document.querySelectorAll('a, button')) {
+                if (!/flex|grid/.test(getComputedStyle(box).display) && !box.matches('.guide-back-link')) continue;
+                const kids = [...box.childNodes].filter(n => n.nodeType === 1 || n.textContent?.trim());
+                kids.slice(1).forEach((b, i) => {
+                    const a = kids[i], typed = (a.nodeType === 3 && /\s$/.test(a.textContent ?? '')) || (b.nodeType === 3 && /^\s/.test(b.textContent ?? ''));
+                    if (!typed || !at(a).width || !at(b).width) return;
+                    asked++;
+                    const gap = at(b).left - at(a).right;
+                    if (gap < 2.5) faults.push(`${box.textContent?.trim()}: ${gap.toFixed(1)}px`);
+                });
+            }
+            for (const field of document.querySelectorAll('.login-field :is(.fieldpick, input)')) {
+                const r = field.getBoundingClientRect(), face = field.querySelector('.fieldpick-face')?.getBoundingClientRect();
+                if (!r.width) continue;
+                if (r.height < 44) faults.push(`${field.id}: ${r.height}px tall`);
+                if (face && Math.abs(face.top + face.height / 2 - r.top - r.height / 2) > 1.5) faults.push(`${field.id}: its words are off its middle`);
+            }
+            return { asked, faults };
+        });
+        expect(asked, 'premise: an arrow beside words').toBeGreaterThan(0);
+        expect(faults).toEqual([]);
+    });
+}
 
 test('satin pages: the page head on screen does not print (a guide\'s door: print.spec.js)', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'paper is one width');
@@ -1467,7 +1506,6 @@ test('satin pages: Pay — the payslip\'s facts are one card with the calendar a
             fills: [bg('.period-meta'), bg('.save-row'), bg('#rosterViewLink')],
             tile: getComputedStyle(link, '::before').content, go: getComputedStyle(link, '::after').content,
             goPos: getComputedStyle(link, '::after').position, underline: getComputedStyle(link).textDecorationLine,
-            arrowShown: /** @type {HTMLElement} */ (link.querySelector('.rvl-arrow')).checkVisibility(),
             how: getComputedStyle(/** @type {Element} */ (document.getElementById('pmSub')), '::after').content,
             secondLine: [...document.querySelectorAll('.period-controls > .sp-sub > *')].some(e => /every 4 weeks/.test(e.textContent ?? '')),
         };
@@ -1481,7 +1519,6 @@ test('satin pages: Pay — the payslip\'s facts are one card with the calendar a
     expect(facts.go, 'and ends with a ›, never read aloud').toBe('"›" / ""');
     expect(facts.goPos, 'the › sits in the row, not loose beside it').toBe('static');
     expect(facts.underline, 'a row, not an underlined line').toBe('none');
-    expect(facts.arrowShown, 'the ← is today\'s, not the row\'s').toBe(false);
     expect(facts.how, 'how often Chiltern pays is a fact on the card').toMatch(/every 4 weeks/);
     expect(facts.secondLine, 'and not a second line under the payslip').toBe(false);
     // Where this year's Holiday Pay Premium comes from: one white list, no row a card of its own.

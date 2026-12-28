@@ -140,7 +140,8 @@ Shift", "Absent", "Year to Date").
   deliberately left out:** its fractional columns are no more stable here than in Chromium, and
   a flaky baseline is worse than none, so the Calendar is represented by the day panel. Report-only
   in branch CI, with a check of its own (`visual baselines (webkit)`).
-- **`npm run test:webkit`** — the smoke suite under Safari's engine, in branch CI. The deploy gate runs
+- **`npm run test:webkit`** — the smoke suite under Safari's engine. Branch CI runs it on the iPhone project, and on desktop Safari
+  only the browser tests the branch changed; the rest of desktop Safari runs nightly (`webkit-nightly.yml`). The deploy gate runs
   one file of it, `e2e/every-page.spec.js`, on the iPhone project (`docs/DECISIONS.md` → A few Safari
   tests gate the release). **The browser is not in a fresh dev
   container:** `npx playwright install webkit && npx playwright install-deps webkit`. The second step

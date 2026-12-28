@@ -367,20 +367,32 @@ test('operations date fields: each sits beside its file button, and no field is 
     for (const [width, scale] of [[320, 1], [360, 1], [375, 1], [393, 1], [320, 1.5]]) {
         await page.setViewportSize({ width, height: 900 });
         if (scale !== 1) await scaleText(page, scale);
-        const fields = await page.evaluate(() => [...document.querySelectorAll('.huddle-row > .date-trigger')].map(t => {
-            const tr = t.getBoundingClientRect(), row = /** @type {HTMLElement} */ (t.parentElement).getBoundingClientRect();
-            const btn = /** @type {HTMLElement} */ (t.parentElement).querySelector('.huddle-file-label')?.getBoundingClientRect();
-            return {
-                text: t.textContent,
-                spoken: t.getAttribute('aria-label') ?? '',
-                clipped: t.scrollWidth > t.clientWidth + 1,
-                outside: tr.left < row.left - 1 || tr.right > row.right + 1,
-                covered: !!btn && btn.left < tr.right - 1 && btn.right > tr.left + 1 && btn.top < tr.bottom - 1 && btn.bottom > tr.top + 1,
-                oneLine: !!btn && Math.abs(btn.top - tr.top) < 2 && btn.left >= tr.right,
-                // Satin (only, since 2.5) stacks the two at full width where one line would squeeze the date.
-                stacked: !!btn && btn.top >= tr.bottom - 1 && Math.abs(btn.left - tr.left) < 2 && Math.abs(btn.right - tr.right) < 2,
+        const fields = await page.evaluate(() => {
+            /** How much wider the two could be and still share the line. @param {Element} date */
+            const spareRoom = date => {
+                const row = /** @type {HTMLElement} */ (date.parentElement), cs = getComputedStyle(row);
+                const both = [date, row.querySelector('.huddle-file-label')].map(e => /** @type {HTMLElement} */ (e)), was = both.map(e => e.style.cssText);
+                for (const e of both) { e.style.flex = 'none'; e.style.width = 'max-content'; }
+                const need = both.reduce((sum, e) => sum + e.getBoundingClientRect().width, parseFloat(cs.columnGap));
+                both.forEach((e, i) => { e.style.cssText = was[i]; });
+                return row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - need;
             };
-        }));
+            return [...document.querySelectorAll('.huddle-row > .date-trigger')].map(t => {
+                const tr = t.getBoundingClientRect(), row = /** @type {HTMLElement} */ (t.parentElement).getBoundingClientRect();
+                const btn = /** @type {HTMLElement} */ (t.parentElement).querySelector('.huddle-file-label')?.getBoundingClientRect();
+                return {
+                    text: t.textContent,
+                    spoken: t.getAttribute('aria-label') ?? '',
+                    clipped: t.scrollWidth > t.clientWidth + 1,
+                    outside: tr.left < row.left - 1 || tr.right > row.right + 1,
+                    covered: !!btn && btn.left < tr.right - 1 && btn.right > tr.left + 1 && btn.top < tr.bottom - 1 && btn.bottom > tr.top + 1,
+                    oneLine: !!btn && Math.abs(btn.top - tr.top) < 2 && btn.left >= tr.right,
+                    // Satin (only, since 2.5) stacks the two at full width where one line would squeeze the date.
+                    stacked: !!btn && btn.top >= tr.bottom - 1 && Math.abs(btn.left - tr.left) < 2 && Math.abs(btn.right - tr.right) < 2,
+                    spare: spareRoom(t),
+                };
+            });
+        });
         expect(fields.map(f => f.text), 'four short dates: the three documents, then the roster week')
             .toEqual(['Wed 20 May 2026', 'Wed 20 May 2026', 'Wed 20 May 2026', 'Sat 30 May 2026']);
         for (const f of fields) expect(f.spoken, 'the spoken name contains the words on the button (Label in Name)').toContain(f.text);
@@ -394,6 +406,8 @@ test('operations date fields: each sits beside its file button, and no field is 
         if (width >= 360 && scale === 1) {
             expect(fields.map(f => f.oneLine), `at ${width}px each date shares ONE line with its file button (operations.md: "from 360px")`)
                 .toEqual([true, true, true, true]);
+            // The 📅 is a few pixels wider on some machines, so a line that only just fits here is two on a phone (28 Dec 2026).
+            expect(Math.min(...fields.map(f => f.spare)), `at ${width}px a date and its file button have 2px to spare`).toBeGreaterThanOrEqual(2);
         } else {
             expect(fields.map(f => f.oneLine || f.stacked), `at ${width}px and ${scale}× text each date and its file button share a line or stack cleanly`)
                 .toEqual([true, true, true, true]);

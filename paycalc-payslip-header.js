@@ -9,7 +9,7 @@
  *   priced on. Every write here is a label, a disabled state or a visibility toggle; none touches storage.
  */
 
-import { printedStamp, formatClock } from './date-format.js';
+import { printedNow } from './date-format.js';
 import { CONFIG, periodByNum, todaysPeriodNum, payslipPeriodNum, hasBoxingDay, jumpToTaxYear, isTaxYearVisible, visiblePeriods } from './paycalc-periods.js';
 import { wireIosTap } from './paycalc-inputs.js';
 import { fdShort, fdLong, fdRange } from './paycalc-format.js';
@@ -55,7 +55,8 @@ export function paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeri
   // The hidden Boxing Day boxes are not blanked: loadPeriodData writes every box from the payslip's saved
   // entries, and calculate() reads Boxing Day hours only where the payslip has one.
 
-  // Which year the back-pay and Year to Date cards are editing, even shut. COMPACT ("26/27"): the full form wraps the
+  // Which year the back-pay and Year to Date cards are editing, even shut (beside the title, a Year to Date status
+  // takes its place: paycalc-satin.css). COMPACT ("26/27"): the full form wraps the
   // longest title on a phone. The premium card's chip names the year it LEADS with (renderHppLead).
   const _chipYear = /^\d{4}\/\d{2}$/.test(ty.label) ? ty.label.slice(2) : ty.label;   // drop the century
   for (const _cid of ['bpYearChip', 'ytdYearChip']) {
@@ -106,9 +107,7 @@ export function stampPaycalcPrintLine() {
   if (!hdr) return;
   const periodSel = /** @type {HTMLSelectElement | null} */ (document.getElementById('periodSelect'));
   const p = periodSel ? periodByNum(+periodSel.value) : null;
-  // With a time, in the app's own words (`printedStamp`, date-format.js).
-  const printedNow = new Date();
-  const now = printedStamp(printedNow, formatClock(printedNow));
+  const now = printedNow();
   // The payday with its whole year, as the result card says it.
   const label = p ? `Paid ${fdLong(p.payday)} (P${payslipPeriodNum(p)}) · ${now}` : `Pay Calculator · ${now}`;
   hdr.setAttribute('data-print-line', label);

@@ -394,7 +394,8 @@ locks out the middle tier.
   admin-only collections the tier exists to deny. A manager's token carries `manager` only after Set up accounts and a
   token refresh.
 - **The server-owned lists carry all three tiers** (`functions/roster-members.json`, generated from `roster-data.js` — B4), so
-  a tampered client payload cannot promote itself. Count tiers from that file: managers are `hidden` from the sign-in list.
+  a tampered client payload cannot promote itself. Count tiers from that file: a manager's row is `hidden`, so no list of staff
+  shows it, though the sign-in list does.
 - **The risk sits in the privileged accounts**: a guessed staff password reaches only that member's own overrides; an admin's
   or a manager's reaches everybody's.
 

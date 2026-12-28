@@ -777,6 +777,13 @@ describe('the January days the Admin card offers to move', () => {
         // one day short of used up: room for exactly one
         const one = leaveYearChoices({ overrides: [...spent.slice(1), al(JAN[0])], member: MEMBER, todayStr: NOV });
         assert.equal(one[0].prevOpen, true);
+        // With every listed day moved already there is none left to try, so the panel's sentence rests on the count alone:
+        // "2026 has no days left" only at 0, never beside the one day still there.
+        const back = { ...al(JAN[0]), leaveYear: 2026 };
+        for (const [used, left, open] of /** @type {[number, number, boolean][]} */ ([[2, 1, true], [1, 0, false]])) {
+            const [g] = leaveYearChoices({ overrides: [...spent.slice(used), back], member: MEMBER, todayStr: NOV });
+            assert.deepEqual([g.positions[2026].remaining, g.prevOpen], [left, open]);
+        }
     });
 
     // B2 (admin audit, 16 Dec 2026): the earlier year at exactly 0, with its Boxing Day worked. A January day

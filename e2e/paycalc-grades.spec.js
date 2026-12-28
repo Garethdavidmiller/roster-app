@@ -67,6 +67,10 @@ test('paycalc: a Dispatcher is told the calculator does not cover their pay, and
     if (await page.evaluate(() => document.body.classList.contains('sp-rail'))) await expect(page.locator('#navPanel')).toBeVisible();
     else await expect(page.locator('#navMenuBtn')).toBeVisible();
     await expect(card.locator('a.role-card-back')).toHaveAttribute('href', './');
+    // …and on paper too (28 Dec 2026): the print rules drew the empty form and "Estimated take-home pay £–" under the refusal.
+    await page.emulateMedia({ media: 'print' });
+    for (const part of ['.pc-work', '.pc-side']) await expect(page.locator(part), `${part} on paper`).toBeHidden();
+    await expect(card, 'the refusal itself prints').toBeVisible();
     expect(errors, 'Uncaught JS exceptions on the unsupported-role gate').toHaveLength(0);
 });
 

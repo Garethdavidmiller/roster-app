@@ -116,7 +116,7 @@ function weeksShape(p) {
     const tile = (/** @type {number} */ n, /** @type {string} */ words, cls = '') => `<li class="nl-count${cls}"><b>${n}</b> <span>${words}</span></li>`;
     // "IF A COVER WEEK FALLS BADLY" IS SAID HERE, ONCE (owner decision: "for dummies"), and so is WHAT A LINK IS.
     // The worst place includes the cover week's Sunday worked as overtime, as RULES.md counts every worst case.
-    return `<ul class="nl-counts">${tile(weeks.length, 'weeks in all')}${tile(weeks.length - cover, 'of set shifts')}${tile(cover, 'cover weeks', ' nl-count--cover')}</ul>
+    return `<ul class="nl-counts" role="list">${tile(weeks.length, 'weeks in all')}${tile(weeks.length - cover, 'of set shifts')}${tile(cover, 'cover weeks', ' nl-count--cover')}</ul>
     <div class="nl-words"><p class="nl-lead">A <strong>link</strong> is the set of weeks everyone works through in turn: one week each, then on to
         the next, and from the last back to the first.</p>
     <p class="nl-lead">A <strong>cover week</strong> is kept free to cover leave and absence. It has four shifts between Monday and
@@ -136,8 +136,8 @@ export function renderChanges(c, newTimes) {
     const side = (/** @type {string} */ kind, /** @type {string} */ id, /** @type {string} */ icon, /** @type {string} */ title, /** @type {string} */ body) => `<section class="nl-side nl-side--${kind}" aria-labelledby="${id}"><h4 class="nl-side-h" id="${id}"><span aria-hidden="true">${icon}</span> ${title}</h4>${body}</section>`;
     const times = newTimes.length ? `<li class="nl-change"><span class="nl-change-what">New shift times to learn</span><span class="nl-change-fig"><b>${newTimes.length}</b></span><span class="nl-times">${newTimes.map(t => `<span class="nl-time">${esc(t.replace('-', '–'))}</span>`).join(' ')}</span></li>` : '';
     return `<p class="nl-gist nl-change-key">Counts are for one year: <span class="nl-change-was">today</span> <span aria-hidden="true">→</span><span class="visually-hidden">, then</span> <b>the new link</b></p>
-    <div class="nl-common">${side('gain', 'nlGainsH', '✅', 'What gets better', `<ul class="nl-changes">${c.better.map(row).join('')}</ul>`)}
-    ${side('cost', 'nlCostsH', '➖', 'What gets harder', `<ul class="nl-changes">${c.harder.map(row).join('')}${times}</ul><p class="nl-why"><strong>Why more lates?</strong> ${esc(c.whyLates)}</p>`)}
+    <div class="nl-common">${side('gain', 'nlGainsH', '✅', 'What gets better', `<ul class="nl-changes" role="list">${c.better.map(row).join('')}</ul>`)}
+    ${side('cost', 'nlCostsH', '➖', 'What gets harder', `<ul class="nl-changes" role="list">${c.harder.map(row).join('')}${times}</ul><p class="nl-why"><strong>Why more lates?</strong> ${esc(c.whyLates)}</p>`)}
     ${side('same', 'nlSameH', '🟰', 'What stays the same', renderList(c.same))}</div>
     <p class="nl-note"><strong>Fatigue warnings</strong> come from the Office of Rail and Road’s good-practice list of tiring
         patterns, and are never a pass or a fail. They leave out the two that every link has: starts before 07:00, and shifts
@@ -169,7 +169,7 @@ export function renderDiffers({ differs, rule, glance, base }) {
     </section>`;
     const ordered = aToZ(differs.map(d => ({ ...d, name: d.design })));
     return `<div class="nl-differ">${ordered.map(one).join('')}</div>
-    <p class="nl-note">${esc(rule)}</p>${glance ? `<ul class="nl-files">${fileRow(glance, base)}</ul>` : ''}`;
+    <p class="nl-note">${esc(rule)}</p>${glance ? `<ul class="nl-files" role="list">${fileRow(glance, base)}</ul>` : ''}`;
 }
 
 /** "…prefer earlies" → "If you prefer earlies". @param {string} who */
@@ -207,7 +207,7 @@ export const figuresKey = (p) => p.rows.some(r => r.cells.some(c => /up to/.test
  */
 export function renderPersonas(personas, columns, chosen) {
     if (!chosen) {
-        return `<ul class="nl-gists">${personas.map(p => `<li><span class="nl-gist-icon" aria-hidden="true">${esc(p.icon)}</span><span><strong>${esc(ifYou(p.who))}.</strong> ${esc(p.gist)}</span></li>`).join('')}</ul>`;
+        return `<ul class="nl-gists" role="list">${personas.map(p => `<li><span class="nl-gist-icon" aria-hidden="true">${esc(p.icon)}</span><span><strong>${esc(ifYou(p.who))}.</strong> ${esc(p.gist)}</span></li>`).join('')}</ul>`;
     }
     const shown = chosen === 'all' ? personas : personas.filter(p => p.id === chosen);
     // A way back that says where it goes: nothing on screen says that pressing the chosen tile again does it.
@@ -281,7 +281,7 @@ export function renderWeeks(p, { calendar = false, winner = null, started = fals
     // is room.
     const mid = Math.ceil(weeks.length / 2);
     const grid = halves ? `<div class="nl-halves">${table(weeks.slice(0, mid), name)}${table(weeks.slice(mid), `<caption class="nl-half-two"><span>Weeks ${weeks[mid]} to ${weeks[weeks.length - 1]}</span></caption>`, `${designName(p)}, weeks ${weeks[mid]} to ${weeks[weeks.length - 1]}`)}</div>` : table(weeks, name);
-    return `<p class="nl-flag"><span aria-hidden="true">⚠️</span> ${p.id !== winner ? 'A proposal — not your roster' : started ? 'The new link' : 'The new link — not on your roster yet'}</p>
+    return `<p class="nl-flag">${p.id !== winner ? 'A proposal — not your roster' : started ? 'The new link' : 'The new link — not on your roster yet'}</p>
     <div class="nl-weeks-wrap" tabindex="0" role="group" aria-label="${esc(designName(p))}’s ${weeks.length} weeks">${grid}</div>${calendar && p.id === winner ? selectorRow('See it as a calendar', selectorHref(p), designName(p)) : ''}`;
 }
 
@@ -303,7 +303,7 @@ export function renderAllWeeks(proposals, chosen, opts = {}) {
 export function renderWeeksKey(proposals = [], { started = false } = {}) {
     const night = proposals.some(p => Object.values(p.patterns).some(r => DAYS.some(d => dutyKind(r[d]) === 'night')));
     const late = night ? 'Late — starts from 11:00 to 20:59' : 'Late — starts at 11:00 or after';
-    return `<ul class="nl-key">
+    return `<ul class="nl-key" role="list">
         <li><span class="nl-swatch nl-d--early" aria-hidden="true"></span>Early — starts before 11:00</li>
         <li><span class="nl-swatch nl-d--late" aria-hidden="true"></span>${late}</li>
         ${night ? '<li><span class="nl-swatch nl-d--night" aria-hidden="true"></span>Night — starts at 21:00 or after, or before 04:00</li>' : ''}
@@ -368,7 +368,7 @@ export const filmRow = (film, base) => `<li><a class="nl-file" href="${esc(base 
  */
 export function renderPack(pack, base, film = null) {
     const designs = aToZ([...new Set(pack.filter(f => f.design).map(f => /** @type {string} */ (f.design)))].map(name => ({ name }))).map(d => d.name);
-    const list = (/** @type {PackFile[]} */ files, lead = '') => `<ul class="nl-files">${lead}${files.map(f => fileRow(f, base)).join('')}</ul>`;
+    const list = (/** @type {PackFile[]} */ files, lead = '') => `<ul class="nl-files" role="list">${lead}${files.map(f => fileRow(f, base)).join('')}</ul>`;
     if (designs.length < 2) return `${list([...pack], film ? filmRow(film, base) : '')}<p class="nl-note">${film ? 'The PDFs open on this page, and the film on its own. They all need a connection.' : 'The files open on this page, and need a connection.'}</p>`;
     return [...designs, null].map(d => ({ d, files: pack.filter(f => (f.design ?? null) === d) })).filter(g => g.files.length)
         .map(g => `<h5 class="nl-sub">${esc(g.d ?? FOR_ALL_THREE)}</h5>${list(g.files)}`).join('');

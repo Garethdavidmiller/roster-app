@@ -177,7 +177,9 @@ describe('normaliseShift', () => {
         const quiet = (/** @type {() => any} */ fn) => { const w = console.warn; console.warn = () => {}; try { return fn(); } finally { console.warn = w; } };
         for (const cell of ['06:00-10:00 / 14:00-18:00', '06:00-10:00 14:00-18:00', '0600-1000/1400-1800', '06:00-10:00 RDW 14:00-18:00',
             // …and joined by whatever the roster happened to print (external review of v26.69)
-            '06:00-10:00 / 14:00 to 18:00', '06:00-10:00 / 14:00—18:00', '06:00-10:00 & 14.00 till 18.00', '06:00-10:00 + 600 / 1000', '06:00-10:00 / 2:00-6:00']) {
+            '06:00-10:00 / 14:00 to 18:00', '06:00-10:00 / 14:00—18:00', '06:00-10:00 & 14.00 till 18.00', '06:00-10:00 + 600 / 1000', '06:00-10:00 / 2:00-6:00',
+            // …and one more time is enough where it is written as a clock: over the same base shift no row would show it (28 Dec 2026)
+            '06:00-14:00 FROM 08:00', '06:00-14:00-16.00', 'RDW 06:00-14:00 START 7:00']) {
             const got = quiet(() => normaliseShift(cell));
             assert.match(got, /^UNKNOWN\|two times in one cell \(.+\) — check the PDF$/, `${cell} → ${got}`);
             assert.ok(got.includes(cell.toUpperCase().slice(0, 11)), 'the cell is shown as it was printed');
@@ -186,6 +188,7 @@ describe('normaliseShift', () => {
         assert.equal(quiet(() => normaliseShift('6:00-9:30 GER')), '06:00-09:30', 'and past hours that lost their leading zeros');
         assert.equal(normaliseShift('06:00-12:00 CEA 10'), '06:00-12:00', "a duty code's number is not a time");
         assert.equal(normaliseShift('0600-1200 CEA16'), '06:00-12:00');
+        assert.equal(quiet(() => normaliseShift('06:00-12:00 D1234')), '06:00-12:00', "nor is a long duty number, one of them");
     });
 
     // The other way round was already right ("SC 06:00-14:00"); this one became a plain shift, matched the same base shift,

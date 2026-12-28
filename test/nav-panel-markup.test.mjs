@@ -136,7 +136,7 @@ test('Travel: under Latest, ONE row that opens the Travel sheet, naming the firs
     assert.equal(row.getAttribute('aria-haspopup'), 'dialog');
     assert.equal(row.querySelector('.nav-link-title').textContent, 'Live Trains & Tube');
     assert.equal(row.querySelector('.nav-link-sub').textContent, 'Departures, delays, routes');
-    assert.ok(row.querySelector('.nav-link-out') === null, 'no ↗: the row itself does not leave the app');   // a boolean: an element here would hang the failure
+    assert.doesNotMatch(row.textContent, /↗/, 'no ↗: the row itself does not leave the app');
     assert.equal($$('#navPanel a[target="_blank"]').length, 0, 'no website is linked from the drawer itself');
 });
 

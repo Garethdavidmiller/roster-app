@@ -578,7 +578,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     .cal-lock-card > .login-hint { margin: 14px 0 0; color: var(--text-dark); font-size: var(--type-body) !important; line-height: 1.4; text-align: left; }
     #loginCard .login-about, .role-card .login-about { padding: 0; background: none; border-radius: 0; }
     #loginCard .login-about-line + .login-about-line, .role-card .login-about-line + .login-about-line { margin-top: 6px; }
-    #loginCard .login-about-link, .role-card .login-about-link { display: inline-flex; min-height: 32px; align-items: center; color: var(--primary-blue); font-weight: 600; font-size: var(--type-label); position: relative; }
+    #loginCard .login-about-link, .role-card .login-about-link { display: inline-flex; gap: 4px; min-height: 32px; align-items: center; color: var(--primary-blue); font-weight: 600; font-size: var(--type-label); position: relative; }
     .role-card .login-about { margin: 16px -16px 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); }
     #loginCard .login-about-link::before, .role-card .login-about-link::before { content: ''; position: absolute; inset: -6px 0; }
     .role-card .field-eyebrow { margin: 0 0 2px; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
@@ -603,7 +603,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     #loginCard .login-reset-clause + .login-reset-clause { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; padding: 8px 12px; text-align: center; text-wrap: balance; box-sizing: border-box; }
     #loginCard .login-reset-request--prompted .login-reset-clause + .login-reset-clause { background: color-mix(in oklab, var(--primary-blue) 12%, white); box-shadow: inset 0 0 0 1.5px var(--primary-blue); }
     .pwf-escape:not([hidden]) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
-    #loginCard .login-back:not([hidden]), .cal-lock-card .login-back:not([hidden]), .role-card .role-card-back:not([hidden]) { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 8px 0 0; padding: 0; width: 100%; border-radius: var(--radius-button); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+    #loginCard .login-back:not([hidden]), .cal-lock-card .login-back:not([hidden]), .role-card .role-card-back:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; margin: 8px 0 0; padding: 0; width: 100%; border-radius: var(--radius-button); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
     #loginCard .login-help, .role-card .login-help { color: var(--text-mid); font-size: var(--type-small); text-align: left; margin-top: 6px; }
     .role-card > .login-help { margin-top: 12px; }
    @media (min-width: 1024px) and (max-height: 820px) {
@@ -998,6 +998,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
         body:is(.card-page, .roster-page) :is(.btn-save, .dialog-btn-confirm:not(.danger), .notice-cta, .btn-action.btn-primary):hover:not(:disabled) { background: var(--primary-blue-dark); }
         body:is(.card-page, .roster-page) :is(.btn-card-tips, .dialog-btn-cancel, .notices-item-more, .btn-action.btn-secondary):hover:not(:disabled), :is(.picker-sheet, .dp-content, .notice-lb-content:not(.notice-lb-content--season), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navInfoContent, #travelSheetContent, #periodSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .dialog-btn-confirm.danger:hover:not(:disabled) { background: var(--error-banner); }
+        body:is(.card-page, .roster-page) button.btn-destroys.btn-destroys.btn-destroys:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 12%, white); }
         .dialog-other:hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         /* A fold's arrow deepens with its heading, which is what the click works, and the name pickers in their sunken pill.
            `background-color`: Admin's chevron is an image. */
@@ -1006,14 +1007,14 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
         body .sp-sub .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
         #loginCard .login-reset-request:hover:not(:disabled) .login-reset-clause + .login-reset-clause, .pwf-escape:not([hidden]):hover:not(:disabled), .dp-quick-btn:hover:not(:disabled), :is(#loginCard, #pwForceContent) .login-pw-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         :is(#loginCard, .cal-lock-card) .login-back:not([hidden]):hover { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
-        .login-about-link:hover, :is(.pck-link, .setup-restore-link, .setup-settings-link, .actuals-import-link):hover { text-decoration-thickness: 2px; }   /* words with an underline: as every link's */
-        .back-now:hover, #todayPeriodBtn:hover, #thisWeekBtn:hover { text-decoration: underline; text-underline-offset: 3px; }   /* 📍 the way back to now, on three pages */
+        .login-about-link:hover, :is(.pck-link, .setup-restore-link, .setup-settings-link, .actuals-import-link, .banner-link, .disclaimer-toggle):hover { text-decoration-thickness: 2px; }   /* words with an underline: as every link's */
+        .back-now:hover, #todayPeriodBtn:hover, #thisWeekBtn:hover, :is(.save-receipt, .pt-paste-fold, .al-sheet-more, .error-stack-details) > summary:hover { text-decoration: underline; text-underline-offset: 3px; }   /* 📍 the way back to now, on three pages, and a line of words that opens */
     }
     /* ── A PRESS ANSWERS, EVERYWHERE (SATIN_DESIGN_LANGUAGE.md §7.1): the browser's grey tap flash is off (shared-base.css), so
        something must say it. One rule, by what a thing IS, so a new control has it already; an act that also moves in
        (`--press-scale`) keeps that. Opacity, so it shows on paper, navy and a tint alike and moves nothing. Safari draws
        `:active` only on a page that listens for a touch: page-shell.js. Held by e2e/press.spec.js. ── */
-    body:is(.card-page, .roster-page) :where(button, a[href], summary, [role="button"], [role="gridcell"][tabindex], .calendar-day, .month-year):not(:disabled, [aria-disabled="true"], .other-month):active { opacity: 0.72; }
+    body:is(.card-page, .roster-page) :where(button, a[href], summary, [role="button"], [role="gridcell"][tabindex], .calendar-day, .month-year, .huddle-file-label):not(:disabled, [aria-disabled="true"], .other-month):active { opacity: 0.72; }
     /* …AND THE WORDS THAT ACT TINT AS WELL: an iPhone's engine matches the rule above on a button set in a line of words
        (`inline-block`) and does not draw the fade (e2e/press.spec.js on WebKit). A tint of its own ink it does draw. */
     :is(.net-ytd-btn, .banner-link, .bp-ytd-link, .actuals-import-link, .top-prompt-dismiss, .top-prompt-later):active:not(:disabled) { background-color: color-mix(in oklab, currentColor 14%, transparent); }
@@ -1022,6 +1023,8 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
        After every resting rule above. Admin's, Settings' and each other page's own acts: at the end of their own rules. ── */
     @media (forced-colors: active) {
         body:is(.card-page, .roster-page) :is(.btn-save, .btn-action.btn-primary, .btn-action.btn-secondary), body:is(.card-page, .roster-page) .notice-actions .btn-action[class] { border: 1px solid ButtonText; }
+        /* The sign-in card's other acts (the one its notice asks for, "I have a code", the request for one) and the date picker's. */
+        #loginCard .login-lead, .pwf-escape:not([hidden]), #loginCard .login-reset-clause + .login-reset-clause, .dp-nav-btn, .dp-quick-btn { border: 1px solid ButtonText; }
     }
     /* ── THE EMOJI on Windows (windows-emoji.js → emojiOnWindows) ── */
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-0.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F1E6, U+1F1E7, U+1F1E8, U+1F1E9, U+1F1EA, U+1F1EB, U+1F1EC, U+1F1ED, U+1F1EE, U+1F1F0, U+1F1F1, U+1F1F2, U+1F1F3, U+1F1F4, U+1F1F5, U+1F1F7, U+1F1F8, U+1F1F9, U+1F1FA, U+1F1FB, U+1F1FD, U+1F1FF; }

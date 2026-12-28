@@ -42,7 +42,7 @@ test('from another page: "change my password" opens Settings with the Password c
     await expect.poll(() => landed(page, 'passwordCard')).toBe(true);
     // The menu's entry was REPLACED by the page (nav-panel.js), so one Back is the Calendar and not a step nothing answers.
     await page.goBack();
-    await expect(page.locator('#calendarGrid, .calendar-grid').first()).toBeVisible();
+    await expect(page.locator('.calendar-grid').first()).toBeVisible();
     await expect(page.locator('#navPanel.open')).toHaveCount(0);
 });
 
@@ -88,7 +88,7 @@ test('on a computer, beside the page: a result chosen here gives the menu its ow
     await seedMemberSession(page);
     await page.goto('/');
     const box = page.locator('#navGuideSearchInput'), admin = page.locator('#navPanel .nav-panel-body > :not(#navGuideSearchZone) .nav-panel-pill--admin');
-    for (const [q, card, shown] of [['annual leave', 'leave', '#alLightbox.open'], ['team view', 'team', '.team-table, .team-view-table, [data-place-shown="team"]']]) {
+    for (const [q, card, shown] of [['annual leave', 'leave', '#alLightbox.open'], ['team view', 'team', '.team-table']]) {
         await box.fill(q);
         await expect(admin, 'the results never stood in for the menu').toBeHidden();
         await link(page, card).click();
@@ -245,6 +245,18 @@ test('an Other Staff login is led to nothing it may not open, and to no payday t
         await expect(page.locator('.nav-gs-answer'), `"${q}" was answered with a payday`).toHaveCount(0);
         await page.locator('#navGuideSearchInput').fill('');
     }
+});
+
+test('a card the page being looked at is not showing is not offered there: pressing it would do nothing', async ({ page }) => {
+    await seedMemberSession(page);
+    await page.goto('/settings.html');
+    await expect(page.locator('#contactCard')).toBeVisible();
+    await search(page, 'my email');
+    await expect(link(page, 'contactCard'), 'premise: it is what "my email" leads to').toBeVisible();
+    await page.locator('#contactCard').evaluate(e => { e.hidden = true; });
+    await page.locator('#navGuideSearchInput').fill('email');
+    await expect(page.locator(results)).toBeVisible();
+    await expect(link(page, 'contactCard')).toHaveCount(0);
 });
 
 test('Sign out and About by name press the menu\'s own buttons', async ({ page }) => {

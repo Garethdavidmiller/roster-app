@@ -150,8 +150,6 @@
             cursor: pointer;
             transition: background var(--dur-med), color var(--dur-med);
         }
-        /* A chip a Sunday or Boxing Day refuses: there the Other pill offers Spare alone (admin-day-pills.js). Drawn as a
-           refused type pill is (shared-header.css → "A KIND THIS DAY CANNOT TAKE"). */
         /* Spare has no RDW tick, no times, and no "pick a type / times optional" hint — hide them. */
         .day-row.other-spare .other-rdw-label,
         .day-row.other-spare .other-rdw-auto,

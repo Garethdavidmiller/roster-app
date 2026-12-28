@@ -492,6 +492,7 @@ body.lb-open #stickyTotal { display: none !important; }
     cap still applies on top, and the face still ellipsises under it. */
     display: grid;
     grid-template-columns: auto;
+    align-content: center;   /* in the middle of a box its page makes 44px, as a `<select>`'s words are: at the top they sat 3px high */
 }
 .fieldpick:disabled { opacity: 0.55; cursor: default; }
 /* `display: grid` out-specifies the UA `[hidden]` rule, so without this `enhanceSelect`'s

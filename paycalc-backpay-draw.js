@@ -142,7 +142,7 @@ const _lumpIsEstimate = (ty) => !!ty?.rateUnconfirmed || !awardFromForYear(ty?.l
 function _surfaceCorruptReset(noticeEl, pass) {
   if (!pass.reset) return;
   noticeEl.hidden = false;
-  noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved back-pay entries couldn’t be read and were reset. Check the figures above again — and if you had added the lump sum to your take-home, tick it again on the payslip it’s paid on.</span>`;
+  noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠</span> Your saved back-pay entries couldn’t be read and were reset. Check the figures above again — and if you had added the lump sum to your take-home, tick it again on the payslip it’s paid on.</span>`;
 }
 
 /** The "which payslip?" selector, shown only for an undecided award. @param {BpPass} pass */
@@ -199,7 +199,7 @@ function _drawTotal(pass, { amount, basis, estimated }) {
   const noticeEl = _card('backPayNotice');
   noticeEl.hidden = false;
   if (pass.paidIn) noticeEl.innerHTML = _lumpTaxLine(pass.paidIn);
-  else setStatus(noticeEl, '⚠️ Choose the payslip the lump sum lands on, above, to see how it is taxed.');
+  else setStatus(noticeEl, '⚠ Choose the payslip the lump sum lands on, above, to see how it is taxed.');
 }
 
 /**
@@ -257,7 +257,7 @@ export function workedOutLump(pass, est, rates, allLocked, oneGrade) {
   }
   // An unreadable period was excluded, so say the lump may be too low.
   const unread = est.skipped.length;
-  if (unread) noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${unread} saved payslip${unread > 1 ? 's' : ''} (${est.skipped.map(fdShort).join(', ')}), so this total may be too low. ${skippedAdvice({ unread: est.unread, damaged: unread - est.unread }, { where: ' on the calculator' }).replace(/^o/, 'O')}, then check again.</span>`;
+  if (unread) noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠</span> Couldn’t read ${unread} saved payslip${unread > 1 ? 's' : ''} (${est.skipped.map(fdShort).join(', ')}), so this total may be too low. ${skippedAdvice({ unread: est.unread, damaged: unread - est.unread }, { where: ' on the calculator' }).replace(/^o/, 'O')}, then check again.</span>`;
   if (est.unpriced) noticeEl.innerHTML += `<span class="bp-notice-sep">${unpricedLeftOut(est.unpriced)}</span>`;
   _surfaceCorruptReset(noticeEl, pass);
 

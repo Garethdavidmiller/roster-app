@@ -741,6 +741,16 @@ describe('the card’s replace question, apart from the Huddle (doc-upload.js `r
         assert.equal(asked, 0);
     });
 
+    test('a question that fails to open is not a yes: what is filed stays', async () => {
+        let calls = 0;
+        const els = card({ uploadFn: async () => { calls++; return 'url'; }, noun: 'Huddle',
+            replacing: { filedOn: async () => ({ storageUrl: 'x' }), question: () => ({ title: 't', message: 'm' }),
+                ask: async () => { throw new Error('no dialog'); } } });
+        await pick(els, pdf('huddle.pdf'));
+        await els.btn.fire('click');
+        assert.equal(calls, 0, 'it replaced tomorrow’s plan without being told to');
+    });
+
     test('while the question is open the card is shut: a second press starts nothing', async () => {
         /** @type {(v: boolean) => void} */ let reply = () => {};
         let calls = 0;

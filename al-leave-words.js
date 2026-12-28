@@ -292,7 +292,7 @@ export const CARD_WORDS = Object.freeze({
     readFailed: 'The app’s records couldn’t be read. Check your connection and try again.',
     failed: 'The check stopped part way. Nothing was saved. Try again, and if it happens again, make a fresh leave file.',
     notByClerk: 'Somebody other than the clerks saved the sheet last, so its date may say less about when the leave was checked.',
-    ageUnknown: 'Without that date, the card can’t tell how old the copy is. Ask the clerks for a fresh copy before relying on what follows.',
+    ageUnknown: 'So the card can’t tell how old the copy is. Ask the clerks for a fresh copy before relying on what follows.',
     needsALook: 'Needs a look',
     agree: 'Agree with the app',
     notCompared: 'On the sheet, not compared',
@@ -391,14 +391,15 @@ const dateOf = at => {
 
 /**
  * How old the clerks' copy is, with the warning when past the limit. A file with no save time is valid (the workbook
- * may have none) and is `unknown`, never "too old".
+ * may have none) and is `unknown`, never "too old"; so is one saved on a day still to come (`saveRefusal`).
  * @param {{ saved: string|null, ageDays: number|null, maxAge: number }} a  `saved` is the ISO instant
  * @returns {{ line: string, old: boolean, unknown: boolean }}
  */
 export function ageWords({ saved, ageDays, maxAge }) {
     if (!saved || ageDays === null) return { line: 'This file does not say when the clerks last saved the sheet.', old: false, unknown: true };
     const when = dateOf(saved);
-    const ago = ageDays <= 0 ? 'today' : ageDays === 1 ? 'yesterday' : `${ageDays} days ago`;
+    if (ageDays < 0) return { line: `This file says the clerks last saved the sheet on ${when}, which is still to come, so a computer’s clock may be wrong.`, old: false, unknown: true };
+    const ago = ageDays === 0 ? 'today' : ageDays === 1 ? 'yesterday' : `${ageDays} days ago`;
     return { line: `The clerks last saved this sheet on ${when} (${ago}). Anything booked since then shows as only in the app.`,
              old: ageDays > maxAge, unknown: false };
 }
@@ -614,7 +615,7 @@ export const savingWords = (done, total, allowances = 0) => (total === 0 && allo
  */
 export function refusalWords(code, { maxAge, year, newest = null }) {
     const fresh = 'Ask the clerks for a fresh copy and make a new leave file.';
-    if (code === 'age-unknown') return `This file doesn’t say when the clerks last saved the sheet, so it can’t be saved. ${fresh}`;
+    if (code === 'age-unknown') return `It isn’t clear when the clerks last saved this sheet, so it can’t be saved. ${fresh}`;
     if (code === 'too-old') return `This copy is more than ${maxAge} days old, so it can’t be saved. ${fresh}`;
     if (code === 'old-year') return `${year ? `This is the ${year} sheet` : 'This is an earlier year’s sheet'}. Only this year’s sheet and last year’s can be saved here, so this one is a check only.`;
     const when = newest?.savedAt instanceof Date ? ` on ${dateOf(newest.savedAt)}` : '';

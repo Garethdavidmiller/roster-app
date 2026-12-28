@@ -29,15 +29,15 @@ test.use(TAB ? { isMobile: true, hasTouch: true, deviceScaleFactor: 1, viewport:
 /** The topmost open surface's measures. */
 function measure() {
     const shown = (/** @type {Element} */ e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-    const surfaces = [...document.querySelectorAll('.lb-overlay.visible .lb-content, .lb-overlay.open .lb-content, .nav-panel.open, #navPanel.open, .save-toast.visible, #saveToast.visible')].filter(shown);
+    const surfaces = [...document.querySelectorAll('.lb-overlay.visible .lb-content, .lb-overlay.open .lb-content, .nav-panel.open, #navPanel.open, #saveToast.visible')].filter(shown);
     const s = surfaces.at(-1);
     if (!s) return null;
     const cs = getComputedStyle(s), r = s.getBoundingClientRect();
     const firstOf = (/** @type {string} */ q) => [...s.querySelectorAll(q)].find(shown);
     const title = firstOf('h1, h2, h3, .lb-title, .lightbox-app-name, .picker-title, .dp-title, [id$="Title"]');
-    const body = [...s.querySelectorAll('p, li, .lb-body, .notice-body, .lb-message')].find(x => shown(x) && (x.textContent ?? '').trim().length > 20);
+    const body = [...s.querySelectorAll('p, li, .notice-body')].find(x => shown(x) && (x.textContent ?? '').trim().length > 20);
     const t = title && getComputedStyle(title), b = body && getComputedStyle(body);
-    const buttons = [...s.querySelectorAll('button, a.btn-action, a.notice-cta, .lb-actions a, a.al-lb-link')].filter(x => shown(x) && !x.matches('.lb-close, .picker-opt, .dp-day, [class*="dp-"]:not(.dp-quick-btn)'))
+    const buttons = [...s.querySelectorAll('button, a.btn-action, a.notice-cta, a.al-lb-link')].filter(x => shown(x) && !x.matches('.lb-close, .picker-opt, .dp-day, [class*="dp-"]:not(.dp-quick-btn)'))
         .slice(0, 6).map(x => { const c = getComputedStyle(x), q = x.getBoundingClientRect();
             return { text: (x.textContent ?? '').trim().slice(0, 28), h: Math.round(q.height), size: c.fontSize, weight: c.fontWeight, bg: c.backgroundColor, color: c.color, radius: c.borderTopLeftRadius }; });
     const close = /** @type {Element|undefined} */ (firstOf('.lb-close'));

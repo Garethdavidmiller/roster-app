@@ -5,10 +5,11 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { areaHolds, commentsOnly, reader, testsFor, versionOnly } from '../scripts/tests-for.mjs';
-import { leavesOut } from '../e2e/changed-pages.js';
-import { read } from './lib/source-scan.mjs';
+import { leavesOut, wantedPages } from '../e2e/changed-pages.js';
+import { read, ROOT } from './lib/source-scan.mjs';
 
 const app = reader();
 /** @param {Record<string, string>} files each with its changed lines */
@@ -43,6 +44,17 @@ test('a spec runs when it changes, or a helper it imports does, and the browser 
         const all = ask({ [f]: 'x' });
         assert.equal(all.first.length + all.rest.length, app.specs.length, `${f}: every spec`);
     }
+});
+
+/** The command itself reads code with acorn; everything else here loads with nothing installed. */
+const skip = await import('acorn').then(() => false, () => 'acorn is not installed (npm ci)');
+test('"--first", for a script, gives the specs a change edits or its helper reaches, and nothing only when there is nothing to run', { skip }, () => {
+    const said = (/** @type {string[]} */ ...files) => execFileSync(process.execPath, ['scripts/tests-for.mjs', ...files, '--first'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
+    assert.deepEqual(said('e2e/press.spec.js'), ['npx playwright test e2e/press.spec.js']);
+    const [own, next, ...more] = said('e2e/press.spec.js', 'e2e/satin-states.js');
+    assert.deepEqual([own, more], ['npx playwright test e2e/press.spec.js', []]);
+    assert.match(next, /^npx playwright test .*e2e\/satin-states\.spec\.js/);
+    assert.deepEqual(said('docs/DECISIONS.md'), ['']);
 });
 
 test('the lanes with a setup of their own are asked for by the files they read', () => {
@@ -87,4 +99,7 @@ test('E2E_PAGES stops a test at a page the change cannot reach, unless the test 
     assert.equal(leavesOut(['settings.html'], '/', src, 4), true);
     assert.equal(leavesOut(['index.html'], '/admin.html', "test('a', async ({ page }) => {\n    await page.goto(url, { waitUntil: 'commit' }).catch(() => {});\n});\n", 1), false, 'it would catch the skip, and fail on a blank page');
     assert.match(read('e2e/fixtures.js'), /keepToChangedPages\(page, info\)/);
+    assert.match(read('e2e/changed-pages.js'), /const want = wantedPages\(\);/);
+    assert.deepEqual([wantedPages('index.html,paycalc.html'), wantedPages('')], [['index.html', 'paycalc.html'], []]);
+    for (const wrong of ['setings.html', 'paycalc.js', 'index.html, paycalc.html']) assert.throws(() => wantedPages(wrong), /names no page of the app/, `"${wrong}": every test skipped, and the run passed`);
 });

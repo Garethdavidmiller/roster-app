@@ -75,7 +75,6 @@ function recordedCore(n, m, held, free, capFreed, lieu = []) {
  * @param {(q: any) => void} deps.showALConfirm the over-allowance bar (admin-range-booking.js, `cfg.showALConfirm`)
  * @param {Function} deps.hideALConfirm
  * @param {Function} deps.showInChangeAShift points Change a Shift at a member and date
- * @param {Function} deps.showSuccess the bottom toast
  * @param {(line: string, landed: import('./admin-undo.js').Landed|undefined, said: string) => void} [deps.offerUndo]
  * @param {{ state: () => string, whenReady: () => Promise<any>, held?: () => boolean }} [deps.allowance] what the
  *   page knows of the clerks' allowances (admin-override-store.js); omitted, they are taken as known
@@ -85,7 +84,7 @@ export function initALSection({
     syncMemberDisplay,
     populateMemberDropdown, whose,
     updateALBanner, updateALBookedBox, refreshLeaveViews, showBooked, setALPickerYear,
-    getCurrentUser, showALConfirm, hideALConfirm, showInChangeAShift, showSuccess, offerUndo, allowance,
+    getCurrentUser, showALConfirm, hideALConfirm, showInChangeAShift, offerUndo, allowance,
 }) {
     /**
      * The over-allowance answer for a booking, on the figures held now and the projection the preview renders and the
@@ -174,8 +173,7 @@ export function initALSection({
             : null,
         renderReady,
         successFeedback: (n, m, held = 0, free = 0, capFreed = 0, shift = '', lieu = []) => `✓ ${recordedWords(n, m, held, free, capFreed, shift, lieu)}`,
-        successToast:    (n, m, held = 0, free = 0, capFreed = 0, shift = '', lieu = []) => recordedWords(n, m, held, free, capFreed, shift, lieu),
-        getCurrentUser, showInChangeAShift, showSuccess, offerUndo,
+        getCurrentUser, showInChangeAShift, offerUndo,
         beforePreview: () => hideALConfirm?.(),
         // THE RANGE SKIPS EVERY REST DAY, AND ASKS NOTHING (owner decision): nothing is written there, and the
         // preview and receipt name each one. Leave on a rest day that should count is the week grid's, behind its

@@ -908,6 +908,14 @@ describe('a Save the server refused or never confirmed', () => {
         assert.deepEqual(sets().map(r => [r.memberName, r.date]), [[A.name, TUE]], 'refused over somebody this sheet does not hold');
     });
 
+    // A manual record always outranks an import's, so one made meanwhile is safe from a Save that only adds.
+    test('…nor does a day somebody changed by hand meanwhile stop a Save that only adds', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        weekRecords = [manual('by-hand', A, TUE)];
+        await tap($('#rosterApplyBtn'));
+        assert.deepEqual([sets().map(r => [r.memberName, r.date]), deletes()], [[[A.name, TUE]], []]);
+    });
+
     test('…and with no answer to that check, a Save that only adds still goes', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         fs.failReads({ error: new Error('no answer') });

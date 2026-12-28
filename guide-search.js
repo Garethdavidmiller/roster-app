@@ -60,7 +60,7 @@ export function tokeniseText(text) {
 export const ALSO_MEANS = Object.freeze({
     sick: 'absence', sickness: 'absence', ill: 'absence', illness: 'absence', poorly: 'absence', bereavement: 'absence',
     log: 'sign', logout: 'sign out', logoff: 'sign out', signout: 'sign out', signin: 'sign in', locked: 'password', forgot: 'forgotten',
-    recovery: 'code', alerts: 'notifications', wages: 'pay', edit: 'change', mutual: 'swap', nights: 'night', rota: 'roster', ytd: 'year date',
+    recovery: 'code', alerts: 'notifications', wages: 'pay', edit: 'change', mutual: 'swap', exchange: 'swap', nights: 'night', rota: 'roster', ytd: 'year date',
 });
 
 /** What a typed word may match: itself, and what it also means, looked up by its start from three letters while it is still

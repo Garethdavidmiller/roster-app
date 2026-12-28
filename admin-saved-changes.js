@@ -241,13 +241,13 @@ function _updateBulkDeleteVisibility(disarm = true) {
 }
 
 /** Every write to `#listFeedback`: ONE fade per line, cancelled by each new message, so one delete's fade never takes
- *  down the next one's refusal. @param {string} text @param {'success'|'error'} kind @param {number} [fade] */
+ *  down the next one's refusal. @param {string} text @param {'success'|'error'} kind @param {number} [fade] and the foot says it too: heard once */
 function _sayList(text, kind, fade = 0) {
     const el = document.getElementById('listFeedback');
     if (!el) return;
     holdFeedback(el);
-    setStatus(el, text);
-    offerReload(el);
+    el.setAttribute('aria-live', fade ? 'off' : 'polite');
+    setStatus(el, text); offerReload(el);
     el.className = `list-feedback ${kind}`;
     if (fade) fadeFeedback(el, 'list-feedback', fade);
 }

@@ -318,6 +318,21 @@ describe('a member promoted OUT of a priced grade: CES payslips priced, the rest
         });
     });
 
+    // Which payslip the figures came from is not said: only the payslips PAID are taken to be in them. Its cut-off is not its payday,
+    // and one still to be paid would take a whole payslip's basic pay out of the Taxable Pay, and out of the premium.
+    test('with no payslip named, the rough premium counts the payslips paid, not the one past its cut-off', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(BEFORE.payday.getTime() - 86_400_000) });
+        const own = getPeriods().filter((/** @type {any} */ p) => taxYearForPeriod(p).label === TY.label);
+        asManager([], () => {
+            _ls.set(ytdPayKey(TY), '60000.00'); _ls.set(ytdSrcKey(TY), '0');
+            try {
+                assert.equal(ytdRoughHpp(TY).upTo?.num, BEFORE.num - 1);
+                t.mock.timers.setTime(BEFORE.payday.getTime() + 3_600_000);
+                assert.deepEqual([ytdRoughHpp(TY).upTo?.num, ytdRoughHpp(TY).count], [BEFORE.num, own.indexOf(BEFORE) + 1], 'paid, so counted');
+            } finally { _ls.delete(ytdPayKey(TY)); _ls.delete(ytdSrcKey(TY)); }
+        });
+    });
+
     test('the CES payslip is priced at the CES rate; the two after the promotion have NO rate', () => {
         asManager([], () => {
             assert.deepEqual(periodRate(TY, BEFORE), { rate: rate2627('ces'), preAward: false });

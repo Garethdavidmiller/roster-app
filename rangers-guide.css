@@ -403,8 +403,6 @@ h2.section { margin: 0 0 10px; }
     .check-item { padding-block: 6px; }
     .foot { margin-top: 10px; padding-top: 8px; break-inside: avoid; }
     .rr-notes h3 { font-size: 13px; font-weight: 700; color: var(--navy); }   /* paper keeps its sub-heading; screen: guide-shell.css */
-    /* A shadow is a screen's edge; on paper the stripe is the card's, as on the Railcard guide's print. */
-    .rr-card, .rr-no-item, .check-steps, .check-item, .rr-notes, .key { box-shadow: none; }
 }
 
 /* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES ──────────────────────────────────────────────────────

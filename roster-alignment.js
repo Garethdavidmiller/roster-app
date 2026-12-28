@@ -174,7 +174,7 @@ export function geometryCopy(geometry) {
  *   say the same: the sheet, or a real change of pattern, is what is left to check
  */
 export function driftCopy(drift, escapedName, fromGrid = false) {
-    const lead = '<span aria-hidden="true">⚠️</span> <strong>These days may be one day out — nothing here is selected.</strong> ';
+    const lead = '<span aria-hidden="true">⚠</span> <strong>These days may be one day out — nothing here is selected.</strong> ';
     const tail = ` Check each day against the PDF and tick only what you have confirmed${fromGrid ? '' : ', or read the roster again'}.`;
     if (drift === 'geometry') {
         return `${lead}A day was read for ${escapedName} where the PDF’s own table has an empty cell, which usually means the row was read a column out.${tail}`;

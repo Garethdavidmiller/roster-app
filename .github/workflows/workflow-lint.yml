@@ -57,10 +57,10 @@ jobs:
                              glob.glob('.github/workflows/*.yaml'))
           actions   = sorted(glob.glob('.github/actions/*/action.yml') +
                              glob.glob('.github/actions/*/action.yaml'))
-          if not workflows:
+          if not workflows or not actions:
               # A glob that matches nothing passes vacuously, which is the one way this job could
               # report success while validating no files at all.
-              print('::error::no workflow files matched — the glob is wrong, nothing was validated')
+              print('::error::no workflow or no shared action files matched — a glob is wrong, and those were not validated')
               sys.exit(1)
 
           for path in workflows + actions:

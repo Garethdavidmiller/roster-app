@@ -84,7 +84,7 @@ export const formatClock = d => (usable(d)
     ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
     : NO_DATE);
 
-/** The same stamp for this moment, by this device's own clock: what a page prints when it keeps no print time itself. */
+/** `printedStamp` for this moment, by this device's own clock: every page's own "Printed …". */
 export const printedNow = (now = new Date()) => printedStamp(now, formatClock(now));
 
 /**

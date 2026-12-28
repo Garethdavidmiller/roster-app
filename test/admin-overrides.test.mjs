@@ -2038,3 +2038,56 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         assert.equal(getAllOverrides().length, 0);
     });
 });
+
+// The real checked commit under admin-undo.js, whose words and offers are admin-undo.test.mjs's (which pretends the commit).
+describe('an Undo of a delete, as it reaches the server', () => {
+    const WHO = inventedRow({}), DAY = '2027-01-12', DELETED_BY = 'A. Example';
+    const rec = (id, more) => ({ id, memberName: WHO.name, date: DAY, note: '', createdAt: { toMillis: () => 1 }, changedBy: 'B. Example', ...more });
+    const PDF = rec('from-the-pdf', { type: 'shift', value: '10:00-18:00', source: 'roster_import' });
+    const LEAVE = rec('an-old-id', { type: 'annual_leave', value: 'AL', source: 'manual', replacedType: 'shift', leaveYear: 2026 });
+    const node = () => ({ press: () => {}, setAttribute() {}, appendChild() {}, addEventListener(_type, fn) { this.press = fn; } });
+    /** Delete `rows` as the page does, then press the Undo it is offered. @returns what the foot said, and the button it holds */
+    async function deleteThenUndo(t, rows) {
+        const { createUndo } = await import('../admin-undo.js');
+        const { deleteIfUnchanged } = await import('../admin-override-store.js');
+        const foot = [];
+        let now = 0;
+        t.mock.method(performance, 'now', () => now);
+        setAllOverrides(rows);
+        await deleteIfUnchanged(rows);
+        await landWrite([], rows.map(r => r.id), () => {});
+        assert.equal(_server.size, 0, 'premise: they are gone');
+        createUndo({ doc: { createElement: node, createTextNode: () => ({}) }, members: [WHO], getOverrides: getAllOverrides, by: () => DELETED_BY,
+            send: (write) => write(), afterWrite() {}, syncWeek: () => [], mayImport: () => true, toast: (said, button = null) => { foot.push({ said, button }); } })
+            .offer(null, { removed: rows }, '✓ Deleted');
+        now = 5000;
+        foot.at(-1).button.press();
+        await new Promise(r => setImmediate(r));
+        return foot.at(-1);
+    }
+
+    test('a day goes back whole, at the one id a day changed by hand has', async (t) => {
+        await deleteThenUndo(t, [LEAVE]);
+        const { manualOverrideId } = await import('../override-id.js');
+        const [[id, { createdAt: _at, ...back }]] = [..._server];
+        assert.equal(id, manualOverrideId(WHO.name, DAY));
+        assert.deepEqual(back, { memberName: WHO.name, date: DAY, type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: DELETED_BY, replacedType: 'shift', leaveYear: 2026 });
+    });
+
+    // At the hand-made id, the next change by hand would write over it, and removing that change would no longer show it.
+    test('a roster PDF\'s entry goes back at its own id, where a change by hand stands over it', async (t) => {
+        await deleteThenUndo(t, [PDF]);
+        assert.deepEqual([..._server].map(([id, r]) => [id, r.source, r.value]), [['from-the-pdf', 'roster_import', '10:00-18:00']]);
+    });
+
+    // Held on the device it would land unchecked, perhaps hours later and over a colleague's change.
+    test('with no signal it writes nothing and holds nothing for later: it says so, and the button stays', async (t) => {
+        t.mock.method(console, 'error', () => {});
+        fs.onCommit = () => { if (fs.commits.length) throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
+        const { said, button } = await deleteThenUndo(t, [LEAVE]);
+        assert.equal(fs.commits.length, 1, 'the delete alone');
+        assert.equal(fs.units.filter(u => u.kind === 'batch').length, 0, 'an Undo was held to land unchecked');
+        assert.match(said, /You appear to be offline/);
+        assert.ok(button, 'and it can be pressed again');
+    });
+});

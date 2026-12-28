@@ -386,6 +386,11 @@ test('the age line: today, yesterday, days ago, old only PAST the limit, and unk
     // A save time the card could not turn into an age is unknown too: never "(null days ago)".
     assert.deepEqual(ageWords({ saved: '2026-11-06T09:12:00Z', ageDays: null, maxAge: 14 }), { line: unknown.line, old: false, unknown: true });
     assert.doesNotMatch(CARD_WORDS.ageUnknown, /\d+ days old/);
+    // A day still to come (a computer's clock set wrong) is never "(today)": it is named, and as unknown as no date.
+    const ahead = ageWords({ saved: '2027-02-01T10:00:00Z', ageDays: -35, maxAge: 14 });
+    assert.deepEqual([ahead.old, ahead.unknown], [false, true]);
+    assert.match(ahead.line, /on 1 February 2027, which is still to come/);
+    assert.doesNotMatch(ahead.line, /today|days ago/);
 });
 
 test('the voice: calm, and never names the admin — the reader is the admin', () => {
@@ -654,7 +659,7 @@ test('a day answered "Rest day — nothing recorded" is named in the receipt: a 
 
 test('the refusals each say why, and what to do instead', () => {
     assert.equal(refusalWords('age-unknown', { maxAge: 14 }),
-        'This file doesn’t say when the clerks last saved the sheet, so it can’t be saved. Ask the clerks for a fresh copy and make a new leave file.');
+        'It isn’t clear when the clerks last saved this sheet, so it can’t be saved. Ask the clerks for a fresh copy and make a new leave file.');
     assert.equal(refusalWords('too-old', { maxAge: 14 }),
         'This copy is more than 14 days old, so it can’t be saved. Ask the clerks for a fresh copy and make a new leave file.');
     assert.equal(refusalWords('older-copy', { maxAge: 14, newest: { clerksLastSaved: '2026-11-10T09:00:00Z', savedAt: new Date('2026-11-12T12:00:00Z') } }),

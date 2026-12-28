@@ -48,6 +48,8 @@ function fakeEl() {
         appendChild(/** @type {any} */ k) { kids.push(k); return k; },
         focus() { this.focused++; },
         scrollIntoView() { this.scrolled++; },
+        /** @type {Record<string, string>} */ attrs: {},
+        setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this.attrs[k] = v; },
     });
 }
 
@@ -80,7 +82,7 @@ function build({ sessionReady = Promise.resolve(), signedIn = () => true, cleare
         landDelete: (ids, draw) => { order.push(`removed ${[...ids].join(',')}`); draw(); },
         afterDelete: () => { order.push('redrawn'); },
         syncWeek: (rows) => { order.push('week'); synced.push(rows); return cleared(); },
-        showToast: (m) => { toasts.push(m); },
+        offerUndo: (_line, _landed, m) => { toasts.push(m); },
     });
 }
 
@@ -102,6 +104,7 @@ describe('a period delete', () => {
         assert.match(fb.textContent, /Deleted 2 days of Annual Leave for Q\. Tester/);
         assert.equal(fb.className, 'feedback success');
         assert.deepEqual(toasts, [fb.textContent], 'and the toast says the same, since the line can be a screen above the row');
+        assert.equal(fb.attrs['aria-live'], 'off', 'so it is heard from there, once');
         assert.deepEqual(synced, commits, 'the week is handed the rows that went, or their days go on comparing with records that are gone');
         assert.equal(btn.disabled, false, 'the control is given back');
     });
@@ -132,6 +135,7 @@ describe('a period delete', () => {
         clears = ['2026-11-03'];
         await del('annual_leave', WHO, '2026-11-03', '2026-11-03', fb, btn, 1, { resume: () => {} });
         assert.match(fb.textContent, /cleared/, 'premise: the line names the cleared change');
+        assert.equal(fb.attrs['aria-live'], 'polite', 'which the toast does not, so it is heard here');
         mock.timers.tick(60000);
         assert.equal(fb.className, 'feedback success', 'the first delete’s fade took the cleared-change line down');
     });
@@ -167,6 +171,7 @@ describe('a period delete', () => {
         assert.equal(fb.textContent, '⚠ Couldn’t delete — check your connection and try again.');
         assert.doesNotMatch(fb.textContent, /save/i);
         assert.equal(fb.className, 'feedback error');
+        assert.equal(fb.attrs['aria-live'], 'polite', 'only this line says it');
         assert.deepEqual(order, ['commit'], 'nothing is redrawn as deleted');
         assert.deepEqual([fb.scrolled, toasts], [1, []], 'the line can be a screen above the row, and there is no toast: it is brought into view');
 

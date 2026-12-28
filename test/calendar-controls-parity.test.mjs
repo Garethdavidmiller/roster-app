@@ -182,6 +182,8 @@ test('9. Team View\'s arrows are the month view\'s arrows', () => {
         assert.ok(drawn(month, prop), `premise: the month view's arrows state their ${prop}`);
         assert.equal(drawn(team, prop), drawn(month, prop), prop);
     }
+    const moves = NESTED.filter(r => /(?:#(?:prev|next)Month|\.tv-week-nav)[^,]*:(?:hover|active)/.test(r.selector) && declared(r.body, 'transform'));
+    assert.deepEqual(moves.map(r => r.selector), [], 'one lifted and shrank under the pointer, and the other never did');
 });
 
 // "A TAB is a button" (css-tokens.md → Corners), and the owner's decision (10 Nov 2026) for the two the
