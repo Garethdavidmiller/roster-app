@@ -1,6 +1,6 @@
-/* Marylebone Roster — paycalc-fields.css, part 7 of the 9 files paycalc.css is served as:
+/* Marylebone Roster — paycalc-fields.css, part 7 of the 8 files paycalc.css is served as:
    the field layout utilities, the adjustment box, Back up your pay data, the rates and payslip refusals, Fill the year and "Check Your Payslip".
-   paycalc.css's header names all 9 and says why their order is the cascade. */
+   paycalc.css's header names all 8 and says why their order is the cascade. */
 
   /* ── LAYOUT UTILITIES ── (replaces inline styles in paycalc.html) */
 
@@ -36,6 +36,9 @@
     border-top: 1px solid var(--border-light);
     padding-top: 8px;
     margin-top: 4px;
+  }
+  @media screen {
+      .bd-body.open #absenceCaveat { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
   }
 
   .adj-controls { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
@@ -73,7 +76,9 @@
     resize: none; field-sizing: content; min-height: 6lh; max-height: 40vh; overflow: auto;
     /* The app's field, not the browser's bare box. */
     padding: 10px 12px; color: var(--text-dark); }
+  body[data-app-page="paycalc"] .actuals-textarea { border: 0; border-radius: var(--radius-field); box-shadow: inset 0 0 0 1px var(--border-control); background: white; }
   .actuals-status { font-size: var(--type-small); min-height: 18px; margin: 6px 0; color: var(--text-mid); }
+  .actuals-status:empty { min-height: 0; margin: 0; }
 
 /* ── Back up your pay data ── deliberately plain, a safety net most staff open once: .btn-action and
    .card-explainer give it the app's focus rings and press feedback. */
@@ -99,7 +104,8 @@
     position: absolute;
     left: 4px;
 }
-/* Its buttons are a wrapping row in Satin (below, `#payTransferCard .pt-actions`), which clears the shared
+.pt-inventory li::marker, .pt-inventory li::before { color: var(--text-light); }   /* never gold: gold is now */
+/* Its buttons are a wrapping row (below, `#payTransferCard .pt-actions`), which clears the shared
    `.btn-action + .btn-action { margin-top: 8px }` so the row's gap is the only space between them. */
 .pt-actions { margin-bottom: 12px; }
 /* The card's two halves are divided by their `.sec-hd` eyebrows alone — a rule as well would be two
@@ -107,6 +113,12 @@
    prose, there a field row. */
 #payTransferBody .sec-hd { margin-bottom: 10px; }
 #payTransferBody .sec-hd.first { margin-top: 0; }
+#payTransferCard .sec-hd:not(.first) { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); }
+#payTransferCard .pt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#payTransferCard .pt-actions > .btn-action { flex: 1 1 auto; width: auto; margin: 0; }   /* each from its words' one-line width, so "Download backup" keeps one line beside "Copy as text"; where both cannot (320px, larger text) they stack */
+#payTransferCard .pt-actions > .btn-secondary:only-child { flex: 0 1 auto; }
+#payTransferCard .pt-paste-label { display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+#payTransferCard .pt-inventory { margin: 4px 0 8px; }
 .pt-paste {
     width: 100%;
     font-size: var(--type-small);
@@ -178,7 +190,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
   #bpActiveBanner, #hppActiveBanner, #resultRateNotice, #payCheck, #bdBtn, #bdBody,
   #stickyTotal, #ytdYearSoFar, #ytdJanHppHint, #pensionWarn) { display: none !important; }
 
-/* ── Fill-the-year receipt — lives in the year-so-far block; its act is the quiet line's words (Satin, below) ── */
+/* ── Fill-the-year receipt — lives in the year-so-far block; its act is the quiet line's words (`.yearso-act`) ── */
 .yearso-receipt {
     margin-top: 8px;
     padding: 8px 10px;
@@ -211,6 +223,9 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
 .pck-list > .pck-line:first-child, .pck-line--now, .pck-line--now + .pck-line { border-top-color: transparent; }
 .pck-row { display: flex; flex-wrap: wrap; column-gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--text-dark); font: inherit; font-size: var(--type-body); text-align: left; }
 button.pck-row { cursor: pointer; }
+@media (hover: hover) and (pointer: fine) {
+    button.pck-row:hover { --tint: color-mix(in oklab, var(--primary-blue) 4%, transparent); border-radius: var(--radius-sm); background: var(--tint); box-shadow: -6px 0 var(--tint), 6px 0 var(--tint); }
+}
 .pck-mark + span { flex: 1 1 0; min-width: min-content; }   /* very large text: the £ goes under its name, never into it */
 .pck-mark { display: grid; flex: none; place-items: center; width: max(20px, 1.4em); aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--border-control); font-size: var(--type-small); font-weight: 700; line-height: 1; }
 .pck-line--same .pck-mark::before { content: '✓'; content: '✓' / ''; }
@@ -227,6 +242,9 @@ button.pck-row { cursor: pointer; }
 .pck-seg button { position: relative; min-height: 40px; padding: 4px 8px; border: 0; border-radius: var(--radius-button); background: white; box-shadow: var(--white-edge); color: var(--primary-blue); font: 600 var(--type-button) var(--font-sans); cursor: pointer; }
 .pck-seg button::before { content: ''; position: absolute; inset: -2px -4px; }
 .pck-seg button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--primary-blue); font-weight: 700; }
+@media (hover: hover) and (pointer: fine) {
+    .pck-seg button[aria-pressed="false"]:hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+}
 .pck-help { margin: 12px 0 0; }
 .pay-check :is(.pck-help, .pck-tile, .pck-which) p { margin: 0 0 10px; font-size: var(--type-label); line-height: 1.4; }
 .pay-check .field-eyebrow { margin: 0 0 4px; }
@@ -266,3 +284,16 @@ button.pck-row { cursor: pointer; }
 .pck-link { position: relative; border: 0; background: none; color: var(--primary-blue); font: 600 var(--type-label) var(--font-sans); text-decoration: underline; text-underline-offset: 2px; text-align: left; cursor: pointer; }
 .pck-link::before { content: ''; position: absolute; inset: -13px -8px; }
 .pay-check :is(button, .pck-tile):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+
+/* ── WINDOWS HIGH CONTRAST ── what many parts share, so it stands after them all */
+@media screen and (forced-colors: active) {
+    /* UNDER WINDOWS HIGH CONTRAST A FILLED BUTTON KEEPS ITS SHAPE: the theme paints fills as the page. System colours only
+       (native-surface-parity 14). */
+    body[data-app-page="paycalc"] :is(.btn-action, .fill-roster-btn, .show-more-btn, .bd-btn, .hpp-toggle-btn, .roster-days-toggle, .adj-sign-btn, .stepper button, .roster-row--matched, .roster-row--differs, .pck-seg button) { border: 2px solid ButtonText; }
+    /* EVERY TILE AND CHIP KEEPS ITS EDGE: the theme drops the tint and the inset shadow, which are all they were drawn with. */
+    :is(.result-net, .hpp-result, #backPayTotal, .pck-tile, .pck-weeks, .pck-note, .pck-line--now, .pck-mark, .card-year-chip:not(:empty), .ytd-status-chip:not(:empty), .ytd-upto-note:not(:empty), .setup-defaults, .prov-chip, .period-badge, .roster-state-badge, .roster-row-icon, .bp-active-banner, .hpp-active-banner, .hpp-receipt, .hpp-mode-toggle, .bp-mode-toggle) { border: 1px solid CanvasText; }
+    :is(#hppCardBody, #hppNextBody) .hpp-result, #payslipCardBody > :is(.field:has(.field-pair), #ytdSrcField) { border: 1px solid CanvasText; }
+    #payslipCardBody > #ytdSrcField { border-top: 0; }
+    /* The calendar's figure KEPT (gold) looked like a typed one: a double edge, as the one not saved takes the dash. */
+    body .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(.roster-unsaved):not(:focus-visible) { border-style: double; border-width: 3px; }
+}

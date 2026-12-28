@@ -115,7 +115,6 @@ const APP_FILES = [
     'paycalc-panels.css',
     'paycalc-paper.css',
     'paycalc-result.css',
-    'paycalc-satin.css',
     'paycalc.css',
     'settings.css',
     'shared-base.css',

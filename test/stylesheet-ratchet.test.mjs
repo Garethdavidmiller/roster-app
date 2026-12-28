@@ -50,8 +50,8 @@ const CAPS = {
     'shared-nav.css':      650,   // the nav drawer and the rail, App Notices, and the Travel sheet
     'shared-login.css':    550,   // the sign-in card, the boot placeholder and the page behind a full-page door
     'shared-cards.css':    700,   // the card components: header system, buttons, fields, Tips, notes, the status strip, the receipt; the paper masthead
-    // Admin: split in seven (4 Dec 2026); its Satin rules open admin.css (2.9).
-    'admin.css':          550,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
+    // Admin, in seven (4 Dec 2026). admin.css's block of Satin rules went to the parts they restyled on 28 Dec 2026.
+    'admin.css':          350,   // the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
     'admin-bulk.css':     200,   // the bulk bar
     'admin-grid.css':     450,   // the week grid, the change preview, feedback, the over-allowance question, the toast
     'admin-saved.css':    250,   // Saved Changes
@@ -65,16 +65,16 @@ const CAPS = {
     'operations-accounts.css': 450,   // work email, account status, account setup, error log, reset requests
     'operations-leave.css':    250,   // the Annual Leave sheet card
     'operations-reports.css':   450,  // Usage and App Speed
-    // The Pay Calculator: split in six (4 Dec 2026), then nine (22 Dec, when three parts stood at their caps).
+    // The Pay Calculator, in eight. Four raised 28 Dec 2026: the ninth file, Satin's rules laid over the others, was joined to the
+    // parts it restyled, 170 lines fewer in all.
     'paycalc.css':             250,   // the page's tokens, the shared recipes it leans on, the period selector
-    'paycalc-result.css':      250,   // the result card, the content cards, the ? panels, Show more
+    'paycalc-result.css':      350,   // the result card, the content cards, the ? panels, Show more
     'paycalc-cards.css':       150,   // the money cards' own parts: premium, back pay, what Year to Date changed, Coming up
-    'paycalc-hours.css':       500,   // the hours rows, the refusal card, the no-storage state, About
+    'paycalc-hours.css':       600,   // the hours rows, the refusal card, the no-storage state, About
     'paycalc-layouts.css':     140,   // the widths, the Year to Date notice, reduced motion
-    'paycalc-panels.css':      375,   // converter, collapsibles, tax-year tabs, ticks, take-home bar, roster suggestion
-    'paycalc-fields.css':      280,   // field utilities, Back up, refusals, Fill the year, the comparison
-    'paycalc-satin.css':       350,   // Satin's rules for the screen
-    'paycalc-paper.css':       345,   // what prints, then Satin's ledger
+    'paycalc-panels.css':      400,   // converter, collapsibles, tax-year tabs, ticks, take-home bar, roster suggestion
+    'paycalc-fields.css':      315,   // field utilities, Back up, refusals, Fill the year, the comparison
+    'paycalc-paper.css':       345,   // what prints, then how the sheet looks
     'newlink.css':    650,    // New CEA Link, its Satin rules (2.3)
 };
 

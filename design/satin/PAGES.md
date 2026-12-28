@@ -127,7 +127,7 @@ the sheet; and by `e2e/newlink.spec.js` → "the weeks" and "the days of the wee
 
 ## Pay Calculator
 
-Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in `paycalc-satin.css` (owner, 9, 10 and 19 Dec 2026).
+Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in its own files (owner, 9, 10 and 19 Dec 2026).
 
 **The payslip and its answer**
 

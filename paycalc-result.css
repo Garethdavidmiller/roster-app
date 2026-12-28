@@ -1,26 +1,56 @@
-/* Marylebone Roster — paycalc-result.css, part 2 of the 9 files paycalc.css is served as:
+/* Marylebone Roster — paycalc-result.css, part 2 of the 8 files paycalc.css is served as:
    the result card, the content cards, the settings new-year notice, the ? panels and Show more.
-   paycalc.css's header names all 9 and says why their order is the cascade. */
+   paycalc.css's header names all 8 and says why their order is the cascade. */
 
     /* ── RESULT CARD ── */
     @media print { .result-card { overflow: hidden; page-break-inside: avoid !important; margin-bottom: 0 !important; display: flex !important; flex-direction: column !important; } }
-    .net-label {   /* small, not micro: in sentence case (v27.45) 10px left the figure's name the card's smallest text */
-      margin-bottom: 4px;
+    @media screen {
+        .result-card { border: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; color: var(--text-dark); }
+        @media (max-width: 1023px) { .result-card { margin: 4px 16px 2px; } }
+        @media (min-width: 1024px) { .result-card { margin-inline: 16px; } }
+        .result-net { padding: 14px 14px 12px; border: 0; border-radius: 10px; text-align: left; background: color-mix(in oklab, var(--green) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); }
+        .result-net::before, .result-net::after, .result-card::before, .result-card::after { display: none; }
     }
+    .net-label {
+        /* small, not micro: in sentence case (v27.45) 10px left the figure's name the card's smallest text */
+        margin-bottom: 4px;
+    }
+    @media screen { .net-label { color: var(--success-text); font-size: var(--type-label); font-weight: 600; } }
     .net-amount {
-      font-feature-settings: 'tnum' 1;
+        font-feature-settings: 'tnum' 1;
     }
+    @media screen { .net-amount { margin: 2px 0 0; color: var(--primary-blue); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; text-shadow: none; text-align: left; } }
     @media print { .net-period { margin-top: 8px; } }
+    @media screen {
+        .net-period { margin: 2px 0 0; color: var(--text-dark); font-size: var(--type-button); font-weight: 600; opacity: 1; text-align: left; }
+        @container pc-sheet (max-width: 13em) {
+            /* The take-home tile runs to the sheet's edges (B3): at 60px "£2,904.72" is 293px of ink, and it had 254. */
+            .result-card { margin-inline: 0; padding-inline: 10px; }
+            .result-net { margin-inline: -10px; padding-inline: 10px; border-radius: 0; }
+            .net-amount { letter-spacing: -0.03em; }
+        }
+    }
     .net-hint   { letter-spacing: 0.1px; }
+    @media screen {
+        .net-hint, .net-ytd, .net-unpriced { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; text-align: left; opacity: 1; }
+    }
     .net-unpriced { max-width: 34em; }
     @media print { .net-unpriced { font-size: var(--type-label); margin: 10px auto 0; line-height: 1.45; } }
     /* Provenance chips: quiet labels naming what is inside the £. Green = money ADDED to the total (back pay, HPP); gold =
-       hours from the calendar; neutral = how it was worked out (paycalc-satin.css). :empty hides the row, so a normal
+       hours from the calendar; neutral = how it was worked out. :empty hides the row, so a normal
        payslip pays no space for it. */
     .prov-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-start; margin: 10px 0 0; }
     .prov-chips:empty { display: none; }
     .prov-chip {
-      display: inline-flex; align-items: center; gap: 5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    @media screen {
+        .prov-chip { border: 0; border-radius: var(--radius-button); text-wrap: balance; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
+        /* Money added is yours, so green (§6.7); hours the calendar gave are gold, as their boxes are. Each on paper or its own tint, over the green tile. */
+        .prov-chip--add { background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); color: var(--success-text); }
+        .prov-chip--calendar { background: color-mix(in oklab, var(--accent-gold) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-gold) 46%, white); color: var(--gold-text); }
     }
     /* The Year to Date pointer (owner): shown only where the latest figures would sharpen this
        estimate (`ytdUpdateFrom`). Quiet like the hint below it; the button is navy and underlined
@@ -46,6 +76,9 @@
     /* The navy ring: Satin draws this line on the pale green take-home tile, where gold measured 1.26:1 (the drawing
        audit's B5); gold was right only on the old navy panel. */
     .net-ytd-btn:focus-visible { outline-offset: 1px; border-radius: var(--radius-xs); }
+    @media (hover: hover) and (pointer: fine) {
+        :is(.clear-btn:not(.confirming), .net-ytd-btn):hover, #disclaimerToggle:hover #disclaimerToggleLabel { text-decoration-thickness: 2px; }   /* words with an underline: the app's links' own answer */
+    }
 
     #payBreakBar { display: none; margin: 14px 0 0; height: 10px; border-radius: var(--radius-pill); overflow: clip; gap: 2px; background: none; }
     #payBreakBar.pbb-visible { display: flex; }
@@ -54,18 +87,40 @@
         transition: flex-grow var(--dur-slower) var(--ease-standard);
         border-radius: 0;
     }
+    .pbb-tax { background: var(--primary-blue); }
+    .pbb-ni { background: var(--blue-sky); }
+    .pbb-pension { background: var(--pay-pension); }
+    .pbb-sl { background: var(--purple); }
+    .pbb-net { background: var(--green); }
+    @media (forced-colors: active) {
+        /* WHERE EACH POUND GOES was fills alone, so the bar and its key drew nothing. Each part opts out and takes a pattern of
+           its own in the theme's ink, its key square the same one: tax solid, National Insurance slanted, pension upright,
+           Student Loan crossed, and what you take home open. */
+        .pbb-seg, .pbl-dot { forced-color-adjust: none; box-shadow: inset 0 0 0 1px CanvasText; }
+        .pbb-tax.pbb-tax { background: CanvasText; }
+        .pbb-ni.pbb-ni { background-color: Canvas; background-image: repeating-linear-gradient(135deg, CanvasText 0 1.5px, transparent 1.5px 4px); }
+        .pbb-pension.pbb-pension { background-color: Canvas; background-image: repeating-linear-gradient(90deg, CanvasText 0 1px, transparent 1px 3px); }
+        .pbb-sl.pbb-sl { background-color: Canvas; background-image: repeating-linear-gradient(45deg, CanvasText 0 1px, transparent 1px 4px), repeating-linear-gradient(135deg, CanvasText 0 1px, transparent 1px 4px); }
+        .pbb-net.pbb-net { background: Canvas; }
+    }
     /* A LINE OF WORDS, so `balance` shares the parts between its lines: a wrapping flex row left "Take-home" alone on every phone. */
     #payBreakLegend { display: none; margin: 6px -12px 0 0; line-height: 1.7; text-wrap: balance; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
     #payBreakLegend.pbb-visible { display: block; }
     .pbl-item { display: inline-block; margin-right: 12px; }
     .pbl-dot  { display: inline-block; width: 7px; height: 7px; margin-right: 3px; vertical-align: 0.05em; border-radius: 3px; }
 
+    @media screen { .summary { margin: 10px 0 0; background: none; border: 0; } }
     /* `gap` is load-bearing, not spacing taste: `space-between` puts the figure hard against the label
        the moment the label fills the row — reported from a phone as "Back pay lump sum (pay award —
        estimate)+£977.69", no space at all between the words and the money. */
     .sum-row {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+    }
+    @media screen {
+        .sum-row { padding: 11px 0; border: 0; border-top: 1px solid var(--border-light); color: var(--text-dark); font-size: var(--type-button); font-variant-numeric: tabular-nums; background: none; }
     }
     /* Two lines split evenly, "Estimated / take-home pay", never one word alone; and never after take-home's hyphen. */
     .sum-row .lbl { color: var(--text-mid); text-wrap: balance; }
@@ -79,26 +134,52 @@
         color: var(--text-dark) !important;
         font-weight: 600;
     }
+    @media screen {
+        .sum-ded { align-items: baseline; }   /* a line may explain its figure in a sentence or two: the figure stays level with its name */
+        @container pc-sheet (max-width: 13em) {
+            /* A summary figure wraps under its label, right-aligned, never off the screen (B3), and never within itself. */
+            .sum-row { flex-wrap: wrap; row-gap: 2px; }
+            .sum-row .val { margin-left: auto; }
+        }
+    }
     .sum-row.sum-gross .lbl { font-weight: 700; color: var(--text-dark); }
     .sum-row.sum-gross .val { font-size: var(--type-button); font-weight: 700; }
     .sum-row.sum-net .lbl  { font-weight: 700; color: var(--primary-blue); font-size: var(--type-button); }
     /* Baseline, not centre: the qualifier below turns the label into two lines of unequal size, and
        centring would float the £ figure between them instead of sitting on the headline. */
-    .sum-row.sum-net       { align-items: baseline; }
+    .sum-row.sum-net { align-items: baseline; }
+    @media screen { .sum-row.sum-net { color: var(--primary-blue); font-weight: 700; } }
     .sum-net-sub {
       display: block; margin-top: 3px;
       font-size: var(--type-small); font-weight: 600; color: var(--text-mid);
+    }
+    @media screen {
+        .sum-ded .sum-net-sub { margin-top: 3px; font-weight: 400; line-height: 1.4; }
+        .sum-ded .sum-net-sub strong { font-weight: 700; }
     }
     .sum-row.sum-net .val  { font-size: var(--type-medium); color: var(--success-text) !important; font-weight: 700; }
     /* A loan's £0 explainer: information, not a deduction — muted, not red, and smaller so the WHY
        fits on a phone. */
     .sum-row.sum-sl-zero .lbl { color: var(--text-light); font-size: var(--type-small); }
+    @media screen {
+        .sum-row.sum-bp .val, .sum-row.sum-hpp .val { color: var(--success-text) !important; font-weight: 700; }
+        .sum-row.sum-sl-zero .val { color: var(--text-light) !important; }
+        .sum-row.sum-compare .val { color: var(--text-light) !important; }
+    }
     .sum-est { font-size: var(--type-badge); font-weight: 400; color: var(--text-light); margin-left: 4px; }
     /* Green "included on this payslip" banners — back pay (on its paid-in period) and HPP (on the
        January period it lands). Shared styling so the two read as one pattern. */
-    .bp-active-banner, .hpp-active-banner { padding: 8px 12px;
-      font-size: var(--type-small); line-height: 1.4;
+    .bp-active-banner, .hpp-active-banner {
+        padding: 8px 12px;
+        font-size: var(--type-small);
+        line-height: 1.4;
+        margin: 10px 0 0;
+        border: 0;
+        border-radius: 10px;
+        background: color-mix(in oklab, var(--green) 10%, white);
+        color: var(--success-text);
     }
+    @media screen { .bp-active-banner, .hpp-active-banner { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); } }
     @media print { .bp-active-banner, .hpp-active-banner { margin: 0 16px 0; border-radius: var(--radius-xs); background: var(--success-green-bg); border: 1px solid var(--success-green); color: var(--success-text); } }
     @media print { .hpp-active-banner { margin-top: 8px; } }   /* space it from the back-pay banner when both show */
     .banner-text { display: block; }
@@ -129,27 +210,41 @@
     /* Accuracy / confirm-your-payslip note line; hidden when its text is empty. */
     .bp-banner-note { margin-top: 4px; font-weight: 400; }
     .bp-banner-note:empty { display: none; }
+    @media screen {
+        /* The award that is agreed but not on a payslip yet: a warning, so the orange tile (§6 "Warning"), never a yellow banner. */
+        #resultRateNotice { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); }
+    }
 
     /* Payslip gross note */
     .sum-row.sum-compare { margin-top: 6px; }
+    @media screen { .sum-row.sum-compare { padding: 6px 0; color: var(--text-light); font-size: var(--type-small); } }
     .payslip-note { padding: 6px 16px 8px; color: var(--text-mid); font-size: var(--type-small); background: none; border: 0; }
+    @media screen {
+        .bd-body.open .payslip-note { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 5%, white); color: var(--text-dark); }
+    }
 
     /* Breakdown */
     .bd-btn { padding: 10px 16px;
       cursor: pointer; touch-action: manipulation; transition: background var(--dur-med);
     }
-    @media print { .bd-btn { align-items: center; justify-content: center; gap: 0.25em;   /* the printed button is still this rule's: Satin's is for the screen */ } }
+    @media print { .bd-btn { align-items: center; justify-content: center; gap: 0.25em; } }
+    @media screen {
+        .result-card > .bd-btn { margin: 7px 0 14px; }   /* 7px: its reach stops at the row above */
+    }
     .bd-btn:focus-visible { outline-offset: -2px; }
     /* A containing block, so the clip reaches a picker's 1px select (select-sheet-parity contract 12;
        `.collapsible-body`, below, has the measurement). */
     .bd-body { position: relative; max-height: 0; overflow: hidden; transition: max-height var(--dur-slower) var(--ease-standard); }
     /* A FINITE cap so the open/close can animate, well above the tallest real content (~550–800px). Print
        unclips it. In `em`, as every cap here is: 1400px at 14px, growing with the text. */
-    .bd-body.open { max-height: 100em; }
+    .bd-body.open { max-height: 100em; padding-bottom: 14px; }   /* its last box stood 2px off the next section's line */
     .bd-row {
       display: flex; justify-content: space-between; align-items: center;
       padding: 8px 16px; border-bottom: 1px solid var(--border-light);
       font-size: var(--type-label); gap: 8px;
+    }
+    @media screen {
+        #bdRows .bd-row { padding-inline: 0; }   /* the ledger's one left edge (polish pass 1) */
     }
     .bd-row:last-child { border-bottom: none; }
     /* "Left empty: …", the PAPER's list of rows left empty (Release 10, notEnteredRow; its print rule is paycalc-paper.css's). */
@@ -165,15 +260,33 @@
       font-variant-numeric: tabular-nums;
       font-feature-settings: 'tnum' 1;
     }
+    @media screen {
+        .bd-row.bd-extra .b-val { color: var(--success-text); }
+    }
     .bd-row.bd-extra .b-lbl { color: var(--text-mid); }
 
     /* ── CONTENT CARDS ── sections of one sheet, a hairline over each */
     .content-card { overflow: hidden; background: none; box-shadow: none; border: 0; border-radius: 0; border-top: 1px solid var(--border-light); }
+    @media screen {
+        .content-card .card-header { background: none; border-bottom: 0; }
+        .sec-hd { margin: 16px 0 8px; border: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: normal; }
+        /* a description starts at its title's words; the tile grows with the title: 1.75em of its 14px is 2.042em of this 12px */
+        :is(.card-header-toggle, .card-header--row):has(h2 > span[aria-hidden="true"]) :is(.sp-hintline, :not(.sp-hintline) > .hint, .sp-chip-up .sp-hintline > .hint) { padding-left: calc(max(28px, 2.042em) + 8px); }
+    }
+    body .ytd-status-chip:not(:empty) { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
+    /* The payslip the figures were copied from points on to the one that uses them (call 12): sunken, never the orange. */
+    body .ytd-status-chip.ytd-status-chip--plain { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
+    body .ytd-status-chip.ytd-status-chip--live { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
+    .content-card:has(.collapsible-body.open) .sp-hintline > .card-year-chip:not(.ytd-status-chip) { display: none; }
+    /* Beside a title there is one place for a tag: a Year to Date status takes the year's, or it is printed over it. */
+    .sp-chip-up .sp-hintline > .card-year-chip:has(+ .ytd-status-chip:not(:empty)) { display: none; }
+    .card-header-toggle:not(.sp-chip-up) .sp-hintline > .card-year-chip { max-width: 100%; white-space: normal; }
 
     /* ── SETTINGS NEW-YEAR NOTICE ── */
   .settings-notice {
     margin-bottom: 12px;
   }
+  .settings-notice, .joiner-notice, .backpay-estimate-note { border: 0; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-small); line-height: 1.4; }
 
   /* ── THE ? PANELS ── the shared Tips panel (#tipsLightbox, shared-overlays.css → "Tips lightbox content"), raised
      for this page as the sheet it replaced was; nothing of its look is restated here. */
@@ -186,6 +299,16 @@
         touch-action: manipulation;
         transition: border-color var(--dur-med), color var(--dur-med);
         margin: 12px 0 0;
+    }
+    @media screen {
+        /* AN ACT THAT ONLY OPENS MORE OF ITS CARD: 30px drawn, 44 to touch (owner, 26 Dec 2026: "Is show days quite padded?"; SATIN §0.1, Acts). */
+        :is(.show-more-btn, .bd-btn, .hpp-toggle-btn, .roster-days-toggle) { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; max-width: 100%; min-height: 30px; padding: 4px 10px 4px 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; text-decoration: none; }
+        :is(.show-more-btn, .bd-btn, .hpp-toggle-btn, .roster-days-toggle)::before { content: ''; position: absolute; inset: -7px -3px; }
+    }
+    @media screen and (hover: hover) and (pointer: fine) {
+        /* A MOUSE GETS HOVER — the thing's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1): the quiet acts' 7% navy to 12%,
+           the navy acts to the darker navy, a white row to the sunken ground. A chosen source row keeps its look. */
+        :is(.show-more-btn, .bd-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
     }
     .hours-extra { display: none; }
     .hours-extra.open { display: block; margin-top: 8px; }

@@ -134,7 +134,7 @@ do nothing never wear a button's box.
 | **Finishes** a form, a card, an upload | `.btn-action.btn-primary` (Admin's `.btn-save`) | 44px, navy | **full**, at the foot of what it finishes | `--type-button` 15px / 600 |
 | The quiet second, **right under it** ("Cancel", "Upload a different file") | `.btn-action.btn-secondary` | 44px | full too: they are a pair | 15px / 600 |
 | **Any other act on a page** ("Try again", "Add another"), and **a link standing on its own**: it finishes nothing | `.btn-action.btn-secondary` | 44px, navy words on the quiet tint | **its words'** | 15px / 600 |
-| **Only opens more** of its own card ("Show days ▾") | the page's own (`paycalc-satin.css`) | 30px, reaching 44 | **its words'** | 13px / 600 |
+| **Only opens more** of its own card ("Show days ▾") | the page's own (`paycalc-result.css`) | 30px, reaching 44 | **its words'** | 13px / 600 |
 | On **one thing in a list** — a person, a fault, a day | add **`.btn-small`** | 30px, reaching 44, the same quiet tint | **its words'**, on one line beside its neighbours | `--type-label` 13px / 600 |
 | **A pop-up's** | `.dialog-btn` | 44px | the pop-up's: side by side, or stacked at one width (§6.1). The sign-in card's stack too, at a page's 15px | `--type-body` **14px** / 600 |
 | One of several **answers** | the segment (§6.1) | 30–34px, reaching 44 | its share of the track | 13px / 600 |
@@ -186,7 +186,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | A box for pasted text | long text nobody types | `<textarea rows="3">` in the field's look, 16px, its name above it | `#ptPaste` (Pay) |
 | A search | find one in a long list | the field with a magnifier inside, 44px, no clear button; the sheet keeps its height while it filters | the name picker (`.picker-search`, `shared-overlays.css`) |
 | **A row that opens something** | go to a page, a card, a file | the whole row is the control, 44px or more, ending in a quiet **›**; **↗** where it leaves the app; ▾ where it unfolds in place. **A pop-up whose acts only LEAD somewhere is one white list of these rows** under its card, never a stack of navy buttons: navy finishes a thing, and these finish nothing | Settings' to-do rows, the Travel sheet, the day and leave panels' `.day-detail-actions`, `.al-lb-actions` ([`index-panels.css`](../../index-panels.css)); the whole box: §6.1 |
-| A one-line choice (tabs) | two to four answers | the **compact segment** (§6.1) — no shared class yet: copy Pay's `.ty-tabs` and `.ty-tab` (`paycalc-panels.css`, `paycalc-satin.css`) | Pay `#tyTabs`, New CEA Link `#nlWeeksTabs` |
+| A one-line choice (tabs) | two to four answers | the **compact segment** (§6.1) — no shared class yet: copy Pay's `.ty-tabs` and `.ty-tab` (`paycalc-panels.css`) | Pay `#tyTabs`, New CEA Link `#nlWeeksTabs` |
 | A pill | a state or datum beside a title | `.card-year-chip` | `#contactStatusChip` |
 | A folded section's status | where it stands | `.card-year-chip.ops-status-chip`, words from [`operations-status-chips.js`](../../operations-status-chips.js) | Operations |
 | A note or banner | something to know | `.note-box` (`shared-cards.css`): plain or `--gold` is a breath of navy (the name is older than the look), `--amber` a warning, `--error` a failure | [`settings.html`](../../settings.html) → `#passwordNudge` |
@@ -819,7 +819,7 @@ quiet line under a hairline, never a third coloured layer.
 
 ### 6.0 The messages an edit gives — the states above, applied
 
-Every box Admin shows while you change something (the rules open `admin.css`):
+Every box Admin shows while you change something (`admin-grid.css`):
 
 | Message | Looks like |
 |---|---|

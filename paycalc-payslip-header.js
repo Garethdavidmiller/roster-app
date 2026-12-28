@@ -56,7 +56,7 @@ export function paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeri
   // entries, and calculate() reads Boxing Day hours only where the payslip has one.
 
   // Which year the back-pay and Year to Date cards are editing, even shut (beside the title, a Year to Date status
-  // takes its place: paycalc-satin.css). COMPACT ("26/27"): the full form wraps the
+  // takes its place: paycalc-cards.css). COMPACT ("26/27"): the full form wraps the
   // longest title on a phone. The premium card's chip names the year it LEADS with (renderHppLead).
   const _chipYear = /^\d{4}\/\d{2}$/.test(ty.label) ? ty.label.slice(2) : ty.label;   // drop the century
   for (const _cid of ['bpYearChip', 'ytdYearChip']) {

@@ -904,7 +904,7 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
 });
 
 // THE DRAWING AUDIT (16 Dec 2026)
-// Satin's Pay rules (paycalc-satin.css, on every device since v29.34) out-ranked base rules that mattered, and drew
+// Pay's later rules out-ranked base rules that mattered, and drew
 // some states not at all. Each test below reads what a member sees and failed with its rule deleted
 // (scripts/mutate.mjs; the fix report names the line). The owner's calls: a calendar suggestion is marked gold (O1);
 // the ± deduct state keeps a tint (O2); 2× text on a 320px phone is supported (O3).

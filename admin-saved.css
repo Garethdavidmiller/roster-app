@@ -5,6 +5,7 @@
         /* ---- Overrides list ---- */
         /* The overrides body manages its own internal spacing */
         #overridesBody { padding: 0; }
+        #overridesToggleHeader .card-year-chip::after { content: ' saved'; }
 
         /* ONE BAND, NOT FOUR THINGS: a count, a tick, a button and a select, the controls all as tall as the select, which
            cannot shrink (16px text, or an iPhone zooms the page on focus). */
@@ -35,11 +36,15 @@
             white-space: nowrap;
         }
 
+        body .overrides-month-filter.fieldpick { height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative; border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; width: fit-content; min-width: 0; max-width: none; flex: 0 0 auto; align-content: center; }   /* centred when a thumb's 44px makes the box taller */
+        .overrides-month-filter .fieldpick-sizer { display: none; }
+        .overrides-month-filter.fieldpick::before { content: ''; position: absolute; inset: -6px -4px; }
+        .overrides-month-filter.fieldpick:focus-visible { box-shadow: var(--focus-ring); }
         /* Saved Changes — discrete cards (matches the day-card / roster-review row treatment):
-           each recorded change is a card of its own, in a gapped stack (its look: admin.css). */
+           each recorded change is a card of its own, in a gapped stack. */
         /* INSET FROM THE CARD: the body has no padding (its toolbar and feedback run edge to edge), and these are cards IN a
            card, like the week grid's day rows. */
-        .override-cards { display: flex; flex-direction: column; padding: 12px 14px 14px; container: saved-rows / inline-size; }
+        .override-cards { display: flex; flex-direction: column; gap: 6px; padding: 0 16px 14px; container: saved-rows / inline-size; }
         /* ONE ROW, TWO LINES OF TEXT, TWO CONTROLS SIDE BY SIDE (owner): the text sets the row's height, never the controls. */
         .override-card {
             background: white;
@@ -52,6 +57,8 @@
             display: flex;
             gap: 10px;
         }
+        .override-card[data-type="correction"] { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
+        .override-card[data-type="annual_leave"], .override-card[data-type="shift"], .override-card[data-type="rdw"], .override-card[data-type="sick"], .override-card[data-type="other"], .override-card[data-type="spare_shift"] { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
         /* THE MEMBER'S NAME IS NOT REPEATED ON EVERY ROW when the list is already filtered to one
            member — the STAFF MEMBER control at the top of the page states it once. It returns for
            the All-staff view, where it is the thing that distinguishes one row from the next. */
@@ -75,6 +82,9 @@
         .oc-date   { color: var(--primary-blue); font-weight: 700; font-size: var(--type-body); font-variant-numeric: tabular-nums; }
         .oc-member { font-size: var(--type-label); color: var(--text-mid); }
         .oc-detail { align-items: center; gap: 4px 8px; margin-top: 2px; display: flex; flex-wrap: wrap; }
+        .oc-value { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; font-size: var(--type-small); }
+        .list-type-pill { --k: var(--border-mid); --ink: var(--text-mid); display: inline-block; padding: 1px 7px; border-radius: 7px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0.3px; white-space: nowrap; }
+        .lpill-correction { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }
         .oc-actions { gap: 8px; display: flex; flex-direction: row; align-items: center; flex-shrink: 0; }
         /* A small laptop's side column (1200 to 1300px wide): the row's own air goes to its date, which stood on two lines. */
         @media (min-width: 1024px) { @container saved-rows (max-width: 290px) {
@@ -143,6 +153,7 @@
             transition: color var(--dur-fast) var(--ease-standard),
                         background var(--dur-fast) var(--ease-standard);
         }
+        .btn-edit::before, .btn-delete::before { content: ''; position: absolute; inset: -4px; }
         .btn-delete.confirming {
             width: auto;
             padding: 0 12px;

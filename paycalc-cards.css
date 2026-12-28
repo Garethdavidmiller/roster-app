@@ -1,6 +1,6 @@
-/* Marylebone Roster — paycalc-cards.css, part 3 of the 9 files paycalc.css is served as:
+/* Marylebone Roster — paycalc-cards.css, part 3 of the 8 files paycalc.css is served as:
    the money cards' own parts: the Holiday Pay Premium card, the back-pay card, what the Year to Date figures changed, and the result
-   card's "Coming up" rows. paycalc.css's header names all 9 and says why their order is the cascade. Cut out of paycalc-result.css
+   card's "Coming up" rows. paycalc.css's header names all 8 and says why their order is the cascade. Cut out of paycalc-result.css
    and paycalc-panels.css on 22 Dec 2026, when both stood at their caps, as whole blocks with no rule changed. */
 
 /* ── THE HOLIDAY PAY PREMIUM CARD'S FOUR PARTS (Release 1 of the evolution plan, sketches S1–S2) ──────────
@@ -92,6 +92,25 @@
   .ytd-premium-note--used { color: var(--success-text); font-weight: 600; }
   .ytd-premium-part[hidden] { display: none; }
 }
+/* A TITLE'S TILE SAYS HOW ITS CARD STANDS. Orange, something to do: the Year to Date figures are not this payslip's, the payslip
+   check is waiting or has a question (paycalc-check-html.js → headOf), Your Settings are not checked for this tax year
+   (paintSettingsForYear). Green, done. */
+@media screen {
+    #payslipCard:has(.ytd-status-chip:not(:empty):not(.ytd-status-chip--live):not(.ytd-status-chip--plain)) .card-header h2 > span[aria-hidden="true"],
+    #payCheck:is([data-state="todo"], [data-state="ask"]) .card-header h2 > span[aria-hidden="true"],
+    #settingsCard[data-checked="no"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); --fill: 16%; --edge: 46%; }
+    #payslipCard:has(.ytd-status-chip--live) .card-header h2 > span[aria-hidden="true"],
+    #payCheck[data-state="ok"] .card-header h2 > span[aria-hidden="true"],
+    #settingsCard[data-checked="yes"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
+}
+#payslipCardBody > .field:has(.field-pair) { margin: 0; padding: 12px 12px 10px; border-radius: 14px 14px 0 0; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px 1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
+#payslipCardBody > #ytdSrcField { margin: 0 0 12px; padding: 2px 12px 12px; border-radius: 0 0 14px 14px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px -1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
+/* The well is green only where the pair is used FOR TAX (the note's own live state) — "✓ for the premium" greens the chip, not the well. */
+#payslipCard:has(.ytd-upto-note--live) #payslipCardBody > .field:has(.field-pair), #payslipCard:has(.ytd-upto-note--live) #payslipCardBody > #ytdSrcField { background: color-mix(in oklab, var(--green) 7%, white); }
+#payslipCardBody > .field:has(.field-pair) .field-pair { gap: 10px; }
+#payslipCardBody .field-hint { margin-top: 8px; }
+#payslipCardBody > .field:has(.field-pair) input:not([type="checkbox"]):not([type="radio"]), #payslipCardBody > .field:has(.field-pair) .pfx { background-color: white; }
+#payslipCard .field-eyebrow, #decimalConverterCard .field-eyebrow { margin: 0 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
 
 /* ── "COMING UP" — the result card's green-note slot (evolution plan, Release 4; call 6) ─────────────────────────────
    On the two payslips BEFORE the one that carries a lump (owner, 19 Dec 2026: "Before only, clearly marked"): a quiet
@@ -100,7 +119,7 @@
    group. Each row the `.sum-row` recipe as a whole-row button: its title, a quieter line under it (which payslip, and
    what is known of the figure — its £ in that quiet ink, never the figures' own) and a trailing ›, at a 44px reach;
    the rows split by hairlines, the first sitting straight under the label. Through the slot's id,
-   so it outranks the ledger's own `.sum-row` rules, which paycalc-satin.css (later in the cascade) sets. The words
+   so it outranks the ledger's own `.sum-row` rules, which paycalc-result.css sets. The words
    wrap at the one reading rhythm, 1.4. Empty, the slot takes no room. On paper it is hidden (paycalc-paper.css):
    it opens a card, and the cards do not print. */
 @media screen {

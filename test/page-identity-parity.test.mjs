@@ -216,7 +216,6 @@ const FILL = /(?:^|[;\s])background(?:-color)?\s*:\s*([^;]+)/;
  */
 const MEANING = {
     'admin.css': {
-        // Satin's own since 2.9, opening admin.css: the same meanings, said Satin's way.
         'Satin: the filter or row you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts)': [
             '.day-row.active .overwrite-badge',
         ],

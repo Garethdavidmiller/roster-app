@@ -478,7 +478,7 @@ roster-app/
 ├── index-layouts.css / index-team.css / index-print.css / index-panels.css / index-viewers.css / index-loading.css ← the rest of index.css, in link order
 ├── admin-bulk.css / admin-grid.css / admin-saved.css / admin-leave.css / admin-layouts.css / admin-staged.css ← the rest of admin.css, in link order
 ├── operations-roster.css / operations-review.css / operations-accounts.css / operations-leave.css / operations-reports.css ← the rest of operations.css, in link order
-├── paycalc-result.css / paycalc-cards.css / paycalc-hours.css / paycalc-layouts.css / paycalc-panels.css / paycalc-fields.css / paycalc-satin.css / paycalc-paper.css ← the rest of paycalc.css, in link order
+├── paycalc-result.css / paycalc-cards.css / paycalc-hours.css / paycalc-layouts.css / paycalc-panels.css / paycalc-fields.css / paycalc-paper.css ← the rest of paycalc.css, in link order
 ├── overflow-hint.js ← a "swipe the table" line, only while its table scrolls
 ├── newlink.html ← New CEA Link: the guide to the link from January 2027, its pack and the record. Signed-in only
 ├── newlink.css ← its stylesheet

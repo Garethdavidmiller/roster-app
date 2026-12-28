@@ -83,7 +83,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
             const words = rules.errors.join(' · ');
             if (!canOverride(rules.broken)) return showError(words);
             if (!mayOverride()) return showError(`${words}. If it’s right, ask ${CONFIG.MASTER_ADMIN} to save it.`);
-            // A line each: the bar keeps the breaks (admin.css).
+            // A line each: the bar keeps the breaks (admin-grid.css).
             return askOverride({ msg: overrideHeadline(memberName, rules.broken), sub: rules.errors.map(e => (rules.errors.length > 1 ? `• ${e}` : e)).join('\n'),
                 resume: () => save(rules.errors),
                 onCancel: () => showError(words) });   // or the days stay marked with nothing saying why

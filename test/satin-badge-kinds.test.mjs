@@ -27,7 +27,7 @@ const rulesOf = f => [...read(f).replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/([^
 
 // The two families that show a badge each name every kind: Rest's outline and the unreadable value's edge in their own
 // sheets, the rest in the kinds' one block.
-for (const [files, family] of [[['shared-header.css', 'index-panels.css'], '.ddc-badge'], [['shared-header.css', 'shared-cards.css', 'admin.css'], '.shift-badge']]) {
+for (const [files, family] of [[['shared-header.css', 'index-panels.css'], '.ddc-badge'], [['shared-header.css', 'shared-cards.css', 'admin-grid.css'], '.shift-badge']]) {
     test(`${family} dresses every kind of shift badge`, () => {
         const selectors = files.flatMap(rulesOf).map(([sel]) => sel).join(', ');
         assert.deepEqual(KINDS.filter(k => !new RegExp(`\\${family}\\.${k}(?![\\w-])`).test(selectors)), [], `no Satin rule for these, so they keep the plain badge (${files.join(', ')})`);

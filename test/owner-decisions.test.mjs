@@ -46,7 +46,7 @@ const HELD = [
         words: 'a title starting "Back up" read as back pay data, beside "Pay Rise Back Pay" (paycalc-transfer-card.js → NAMING)', file: 'paycalc.html',
         holds: /id="payTransferCard">[\s\S]{0,300}?<\/span> Move Your Pay Data<\/h2>\s*(?:<div[^>]*>)?<span class="hint">Keep a copy\b/ },
     { decision: 'Pay: a button that only opens more of its card is 30px drawn and 44px to touch',
-        words: '"Is show days quite padded?" (26 Dec 2026)', file: 'paycalc-satin.css',
+        words: '"Is show days quite padded?" (26 Dec 2026)', file: 'paycalc-result.css',
         holds: /:is\(([^)]*\.roster-days-toggle)\) \{[^}]*min-height: 30px;[^}]*\}\s*:is\(\1\)::before \{[^}]*inset: -7px -3px;/ },
     // ── Admin, leave and shift types ──
     { decision: 'Admin\'s card for an Other Staff login: its Staff Guide link carries no `?from=admin`, so the guide\'s ‹ goes to the Calendar',
@@ -116,7 +116,7 @@ const HELD = [
     { decision: 'One tab holds the saved copy; a second tab has none', words: 'accepted, 4 Dec 2026 (KNOWN_LIMITATIONS.md)', file: 'firebase-client.js', holds: /localCache: persistentLocalCache\(\) \}/ },
     { decision: 'The FIP guide gives Eurostar Red\'s fares, never "a fixed fare"', words: '16 Dec 2026 (GUIDE_SOURCES.md)', file: 'fip-guide.html', holds: /data-guide-source="fip-eurostar-red-fares">(?:\s*<div class="fare-row">\s*<span class="fare-route">[^<]*<\/span>\s*<span class="fare-price">£\d+\.\d\d<\/span>\s*<\/div>){4}/ },
     { decision: 'A FIP ferry card prints alone, as a country\'s does', words: 'fip-guide.js', file: 'fip-guide.js', holds: /printableCards = [^;]*details\[id\^="ferry-"\]/ },
-    { decision: 'A day being changed wears the colour of what it becomes, never gold', words: 'gold is now (SATIN_DESIGN_LANGUAGE.md §12)', file: 'admin.css', holds: /\.day-row\.has-override\.active \{ background: color-mix\(in oklab, var\(--k\)[^}]*inset 0 0 0 2px color-mix\(in oklab, var\(--k\)/ },
+    { decision: 'A day being changed wears the colour of what it becomes, never gold', words: 'gold is now (SATIN_DESIGN_LANGUAGE.md §12)', file: 'admin-grid.css', holds: /\.day-row\.has-override\.active \{ background: color-mix\(in oklab, var\(--k\)[^}]*inset 0 0 0 2px color-mix\(in oklab, var\(--k\)/ },
 ];
 
 /** The design guide's §12, "Decided against": every idea they refused. A row leaves it only when they change their mind. */

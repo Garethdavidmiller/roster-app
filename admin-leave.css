@@ -24,6 +24,7 @@
             text-align: center;
             align-self: stretch;   /* the pair stays one height when only one chip takes two lines (below) */
         }
+        .rp-chip.rp-chip-set { background: color-mix(in oklab, var(--page-accent) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--page-accent) 46%, white); color: var(--primary-blue); font-weight: 700; }
         /* "Sun" / "13 Dec" on a narrow chip, never "Sun 13" / "Dec" — and the pair stays one height when only
            one of them takes two lines (the arrow and ✕ between them stay centred). */
         .rp-chip-date { white-space: nowrap; }
@@ -43,6 +44,7 @@
         .rp-clear:active { color: var(--error-text); }
         .rp-nav { margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; }
         .rp-nav-btn {
+            font-weight: 600;
             width: 36px;
             height: 36px;
             min-height: 0;
@@ -58,9 +60,13 @@
             cursor: pointer;
             justify-content: center;
         }
+        .rp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
         /* An arrow at a bound is `aria-disabled` and drawn as an outline (admin-rangepicker.js), never `disabled`, which
            would drop a keyboard user's focus. It does nothing there, so it offers a mouse no hand and no fill. */
         .rp-nav-btn[aria-disabled="true"] { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); opacity: 1; cursor: default; }
+        @media (hover: hover) and (pointer: fine) {
+            .rp-nav-btn:hover:not([aria-disabled="true"]) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
+        }
         .rp-label { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; font-weight: 700; }
         .rp-clip {
             position: relative;
@@ -79,6 +85,7 @@
             width: 100%;
             pointer-events: none; /* off-screen panels must not intercept taps */
         }
+        .rp-grid:not(.rp-adj-panel) { margin-bottom: 0; }
         .rp-dow {
             color: var(--text-light);
             height: 28px;
@@ -106,6 +113,10 @@
         /* The light-surface ring: gold is ~1.5:1 on the white panel, and vanishes on a gold end. */
         .rp-day:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 50%; }
         .rp-filler { cursor: default; pointer-events: none; min-height: 44px; }
+        @media (hover: hover) and (pointer: fine) {
+            .rp-day:is([data-kind="rest"], [data-kind="unknown"], :not([data-kind])):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today):not(.rp-filler):hover { background: color-mix(in oklab, var(--primary-blue) 6%, transparent); }
+            .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-filler):hover { border-radius: 7px; background-color: color-mix(in oklab, var(--primary-blue) 6%, transparent); }
+        }
         /* The chosen range wears the PAGE's colour, as the date picker's chosen day does: a pale tint for the days inside, the
            full colour on the two ends, and fainter tints of it while a range is still being drawn. */
         /* The ends are TRUE CIRCLES, the date picker's idiom (shared.css, `.dp-inweek.dp-sel`): a
@@ -129,14 +140,31 @@
             background: radial-gradient(circle closest-side, var(--page-accent) 95%, transparent 100%),
                         linear-gradient(to right, transparent 50%, color-mix(in oklch, var(--page-accent) 10%, white) 50%);
         }
+        .rp-day[data-kind]:not([data-kind="rest"]):not([data-kind="unknown"]):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today) { border-radius: 7px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+        .rp-day[data-kind="rest"]:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today) { border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
+        .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):hover { background: var(--sp-today-disc); }
+        .rp-day.rp-from, .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }
+        @media (hover: hover) and (pointer: fine) {
+            /* A day in the leave and absence pickers: its kind's own tint deeper, a plain one the quiet tint; today keeps its disc. */
+            .rp-day[data-kind]:not([data-kind="rest"]):not([data-kind="unknown"]):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today):hover { background: color-mix(in oklab, var(--k) 28%, white); }
+        }
+        @media (forced-colors: active) {
+            .rp-day.rp-today:not(.rp-from, .rp-to, .rp-in-range, .rp-preview) { border: 2px solid CanvasText; border-radius: 50%; }   /* today's navy disc, which this mode does not draw */
+        }
         .rp-in-range + .rp-to, .rp-from + .rp-to {
             background: radial-gradient(circle closest-side, var(--page-accent) 95%, transparent 100%),
                         linear-gradient(to left, transparent 50%, color-mix(in oklch, var(--page-accent) 20%, white) 50%);
         }
+        .rp-today:not(.rp-from):not(.rp-to) { color: var(--accent-gold); font-weight: 700; background: var(--sp-today-disc); }
+        .rp-today.rp-in-range:not(.rp-from):not(.rp-to) { color: var(--primary-blue); background: radial-gradient(circle closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), color-mix(in oklch, var(--page-accent) 20%, white); }
 
         /* ---- Booked AL dates collapsible box ---- */
         .al-booked-box { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); margin-top: 12px; overflow: hidden; }
+        .al-booked-box .collapse-chevron { flex: none; }
         .al-booked-header {
+            min-height: 44px;
+            padding: 2px 8px 2px 14px;
+            background: none;
             display: flex;
             align-items: center;
             cursor: pointer;
@@ -147,6 +175,7 @@
         .al-booked-title { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; flex: 1; }
         .al-booked-body { padding: 4px 12px 12px; display: none; }
         .al-booked-body.open { display: block; }
+        .al-booked-box:not(:has(> .al-booked-body.open)) .collapse-chevron:not(:hover) { background: none; }   /* folded: a bare arrow, as every folded row's */
         /* YEAR CHIPS. The list ran Jan 2026 → Jun 2027 in one scroll, and every month
            header repeated the year because nothing else on the card said which one a row was in.
            The chips own the year now, so the headers below are the month alone. Rendered even for
@@ -171,9 +200,11 @@
             transition: background var(--dur-fast) var(--ease-standard),
                         color var(--dur-fast) var(--ease-standard);
         }
+        .al-year-chip::before, .leaveyear-opt::before { content: ''; position: absolute; inset: -5px 0; }
         @media (hover: hover) and (pointer: fine) {
             :is(.al-year-chip:not(.is-active), .leaveyear-opt[aria-pressed="false"]:not(:disabled)):hover { color: var(--text-dark); }
         }
+        .al-year-chip.is-active, .leaveyear-opt[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
 
         /* One row a booking, as Saved Changes' rows beside it: white with its own hairline, 6px apart, under its month's
            quiet label. */
@@ -184,6 +215,7 @@
             margin-bottom: 6px;
             overflow: hidden;
         }
+        .al-period-month-hdr { background: none; border: 0; padding: 8px 2px 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
         /* THE ROW NEVER WRAPS; the dates do, inside it. A wrapping row breaks on its items' full widths, before any of
            them shrinks, so the ✕ dropped to a line of its own at 360px. */
         .al-period-row {
@@ -219,21 +251,17 @@
         .al-period-cont { margin: 0 8px; font-size: var(--type-label); font-weight: 400; color: var(--text-light); }
         .al-period-dates > .al-period-cont:first-child { margin-left: 0; }
         .al-period-dates > .al-period-cont:last-child  { margin-right: 0; }
-        /* THE SAME PILL VOCABULARY AS SAVED CHANGES (`.list-type-pill`; its face is admin.css's). A
+        /* THE SAME PILL VOCABULARY AS SAVED CHANGES (`.list-type-pill`, admin-saved.css). A
            minimum width makes the counts a column the eye can run down: "1 day" and "12 days"
            packed against the delete control zig-zagged. */
-        .al-period-count,
-        .sick-period-count,
-        .al-period-free {
-            flex: 0 0 auto;
-            display: inline-block;
-            min-width: 5.5em;
-            text-align: center;
-            white-space: nowrap;
-            font-variant-numeric: tabular-nums;
-        }
+        body .al-period-count, body .sick-period-count, body .al-period-free { border: 0; border-radius: 7px; padding: 2px 7px; font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); color: var(--al-text); flex: 0 0 auto; display: inline-block; min-width: 5.5em; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        /* The Absence list's pill is the same pill in absence's colour. */
+        body .sick-period-count { --al: var(--absence); --al-text: var(--absence-text); }
+        body .al-period-free { background: none; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
+        /* Its row has nothing to delete, so the pill holds the column a ✕ would: 36px and the row's gap. */
+        .al-period-free:last-child { margin-right: calc(36px + 8px); }
         /* CHRISTMAS LEAVE — on record but never counted. Its pill is the same day count in the same column as every other
-           row's, HOLLOW: leave on record, nothing taken. A row with nothing to delete keeps the ✕'s room (admin.css), so
+           row's, HOLLOW: leave on record, nothing taken. A row with nothing to delete keeps the ✕'s room (above), so
            the pills stay one column; one with a record stored on a Christmas day has the ✕ itself. */
         /* What makes a row different, said under its dates rather than in place of its count: the
            Christmas row's "🎄 Not counted". A quiet second line, so the dates keep the
@@ -245,7 +273,7 @@
             margin-top: 1px;
             font-size: var(--type-small);
         }
-        /* A 36px circle with a 44px reach (admin.css), not a text link. The glyph is named by `aria-label` (the dates it would
+        /* A 36px circle with a 44px reach, not a text link. The glyph is named by `aria-label` (the dates it would
            delete), so nothing is lost by dropping the word — fifteen buttons all announcing
            "Delete" told a screen-reader user nothing about which row they were on. */
         .btn-period-delete {
@@ -269,6 +297,7 @@
             transition: color var(--dur-fast) var(--ease-standard),
                         background var(--dur-fast) var(--ease-standard);
         }
+        .btn-period-delete::before { content: ''; position: absolute; inset: -4px; }
         .btn-period-delete.confirming {
             width: auto;
             padding: 0 12px;
@@ -278,6 +307,10 @@
             box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
             font-size: var(--type-badge);
             font-weight: 700;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            :is(.btn-edit, .btn-delete, .btn-period-delete):not(.confirming):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+            :is(.btn-delete, .btn-period-delete).confirming:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 20%, white); }
         }
 
         /* A SENTENCE, NOT A ROW. This was `display: flex; gap: 8px`, which turns each
@@ -294,12 +327,15 @@
             border: 0;
             margin-bottom: 10px;
         }
-        .al-preview.error { font-weight: 600; }
         /* What the headline leaves out, under it. */
         .preview-also { display: block; margin-top: 4px; }
 
         /* No fill, so no side padding: the hint stays on the card's one left edge. */
         .al-preview.empty { color: var(--text-light); }
+        .al-preview.ready { background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 34%, white); color: var(--text-dark); }
+        .al-preview.ready strong { color: var(--primary-blue); }
+        .sick-preview.ready { background: color-mix(in oklab, var(--absence) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--absence) 34%, white); color: var(--text-dark); }
+        .al-preview.error { font-weight: 600; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
 
         /* WHICH YEAR'S ALLOWANCE — a panel on the AL card, drawn by admin-leave-year.js.
            The same box as the Recorded dates list beneath it, and its years are that list's own year switch, so the
