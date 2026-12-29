@@ -736,6 +736,44 @@ test('paycalc: a line taken as the payslip’s (“Use £…”) ends on the car
     await expect(hintOf(page)).not.toContainText('Ask Resources');
     await page.reload();
     await expect(hintOf(page), 'nor once the page is opened again, whatever was saved of it').not.toContainText('Ask Resources');
+    // …asleep, not forgotten: the adjustment put back to what “Use £…” left is the line taken again.
+    await page.locator('#otherAdj').fill('246.36');
+    await expect(hintOf(page), 'the box holds what it held: asked about again').toHaveText('Ask Resources or your manager about Basic Pay');
+    expect((await stored()).askAbout).toBe('hours basic:-24636 other:-24636');
+    expect(errors).toHaveLength(0);
+});
+
+// An independent read of v31.77 (29 Dec 2026), repeated here in a browser: the ± pressed twice, or one digit deleted and typed back, and the card went from "Ask Resources or
+// your manager about Basic Pay" to "✓ It matches" with the adjustment holding exactly what "Use £…" had left. The line was forgotten the moment the box differed, and the page's
+// next save wrote that down.
+test('paycalc: the adjustment touched and put back after “Use £…” is the line taken still — the card asks, and what is saved still names the line', async ({ page }) => {
+    const errors = collectFatalErrors(page), { stored } = await open(page);
+    await walkCheck(page, 'DD');
+    const theirs = (await checkFigure(page, 'Basic Pay') - 246.36).toFixed(2);
+    await walkCheck(page, `D =${theirs} move S`);
+    const KEPT = 'hours basic:-24636 other:-24636', sign = page.locator('#adjSignBtn'), box = page.locator('#otherAdj');
+    const saved = async () => { const { otherAdj, askAbout } = await stored(); return [otherAdj, askAbout]; };
+    /** Asked about, with the adjustment and the line both saved. @param {string} why */
+    const asking = async why => {
+        await expect(check(page), why).toHaveAttribute('data-state', 'ask');
+        await expect(hintOf(page), why).toHaveText('Ask Resources or your manager about Basic Pay');
+        await expect(check(page).locator('.pck-tile--ok'), 'never the tick').toHaveCount(0);
+        await expect.poll(saved, why).toEqual([-246.36, KEPT]);
+    };
+    /** Not counted while the box holds this, and still kept. @param {number} holding @param {string} why */
+    const asleep = async (holding, why) => {
+        await expect(check(page), why).not.toHaveAttribute('data-state', 'ask');
+        await expect.poll(saved, why).toEqual([holding, KEPT]);
+    };
+    await asking('premise: the line is taken, and the bank the same');
+    await sign.click(); await asleep(246.36, 'the sign turned');
+    await sign.click(); await asking('…and turned back');
+    await box.press('End'); await box.press('Backspace'); await asleep(-246.3, 'one digit deleted');
+    await box.pressSequentially('6'); await asking('…and typed again');
+    await sign.click(); await asleep(246.36, 'the sign turned once more');
+    await page.reload(); await openCheck(page);
+    await asleep(246.36, 'the page opened again with the sign still turned');
+    await sign.click(); await asking('…and turned back after that');
     expect(errors).toHaveLength(0);
 });
 
@@ -815,6 +853,16 @@ test('paycalc: money already in “Any other payslip adjustment” is asked abou
     await expect(onSaturdays(page), 'and the line is answered').toBeVisible();
     await expect(check(page)).not.toContainText('The line you added');
     expect((await stored()).askAbout, '“Yes” is kept with the payslip: which line the money is for').toBe('hours basic:-5000 other:-5000');
+    // “Yes” has its Undo, where every other is (an independent read of v31.77): tapped by mistake, the only ways back took the money out of the box.
+    await expect(check(page).locator('.pck-lead').first(), 'what “Yes” did, and the way back').toHaveText(/^Basic Pay is now £[\d,]+\.\d\d\. Undo$/);
+    await walkCheck(page, 'undo');
+    await expect(now(page), 'back on the line').toHaveText('Basic Pay');
+    expect((await checkFigure(page, 'Basic Pay')).toFixed(2), 'at this page’s own figure').toBe((Number(theirs) + 50).toFixed(2));
+    expect([(await stored()).otherAdj, (await stored()).askAbout ?? ''], 'the money stays in the box, and is no line’s').toEqual([-50, '']);
+    await walkCheck(page, `=${theirs}`);
+    await expect(check(page), 'and the question is asked again').toContainText('Is that for this line?');
+    await walkCheck(page, 'claim');
+    expect((await stored()).askAbout).toBe('hours basic:-5000 other:-5000');
     // Two lines can share the box: once it is this line's, only what is left is moved.
     await walkCheck(page, `restart DD D =${(Number(theirs) - 5).toFixed(2)} move`);
     expect(await stored()).toMatchObject({ otherAdj: -55, askAbout: 'hours basic:-5500 other:-5500' });
@@ -1168,6 +1216,40 @@ test('paycalc: the question is brought back into view once the keyboard is put a
     await page.waitForTimeout(450);   // longer than the card waits (300 ms): a call that must NOT come cannot be polled for
     expect(await brought(), 'gone to another box: nothing pulls the page back').toBe(then);
     await expect(page.locator('#otM')).toBeFocused();
+});
+
+// MEASURED, 29 DEC 2026: on three phones of six the question came to the screen's top edge after a change, and the note over it ("Overtime is now 3h… Undo") was just out
+// of sight above. The note says what the page has just changed, asks the question, and has the only Undo.
+test('paycalc: after a change the note comes into view with the question under it, Undo and all — and after “Yes”, with the next line’s', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.setViewportSize({ width: 360, height: 640 });
+    await open(page, { otherAdj: -50 });
+    const note = check(page).locator('.pck-lead', { has: page.locator('[data-do="undo"]') }), same = check(page).locator('.pck-line--now [data-say="same"]');
+    /** Both on the screen, whole, and the question clear of the take-home bar. @param {RegExp} words @param {string} line */
+    const bothSeen = async (words, line) => {
+        await expect(note).toHaveText(words);
+        await expect(note, `${line}: the note, whole`).toBeInViewport({ ratio: 1 });
+        await expect.poll(async () => (await note.boundingBox())?.y ?? -1, `${line}: with air over it, and all of Undo’s press area`).toBeGreaterThanOrEqual(15);
+        await expect(same, `${line}: the question’s answers, whole`).toBeInViewport({ ratio: 1 });
+        await expect.poll(() => page.evaluate(() => /** @type {Element} */ (document.querySelector('#payCheck .pck-line--now [data-say="same"]')).getBoundingClientRect().bottom
+            <= /** @type {Element} */ (document.getElementById('stickyTotal')).getBoundingClientRect().top), `${line}: and not under the take-home bar`).toBe(true);
+    };
+    // An hours line, well down the list: the page changes to the payslip's hours, and the bank is asked again at the top of the card.
+    await walkCheck(page, 'DD');
+    while (await now(page).textContent() !== 'Overtime 1.25') await walkCheck(page, 'S');
+    await walkCheck(page, 'D =3 theirs');
+    await bothSeen(/^Overtime is now 3h, not 6h 30m\. Is this the same on yours now\? Undo$/, 'Overtime, taken as the payslip’s');
+    await expect(now(page)).toHaveText('Credited to Bank');
+    // "Yes": the note is at the top of the card, and the question is the next line's, further down.
+    await walkCheck(page, 'undo restart DD');
+    const theirs = (await checkFigure(page, 'Basic Pay') - 50).toFixed(2);
+    await walkCheck(page, `D =${theirs} claim`);
+    await bothSeen(/^Basic Pay is now £[\d,]+\.\d\d\. Undo$/, 'after “Yes”');
+    await expect(onSaturdays(page)).toBeVisible();
+    // "Use £…": the bank is asked again.
+    await walkCheck(page, `undo =${(Number(theirs) - 20).toFixed(2)} apart move`);
+    await bothSeen(/^Basic Pay is now £[\d,]+\.\d\d\. Is this the same on yours now\? Undo$/, 'after “Use £…”');
+    expect(errors).toHaveLength(0);
 });
 
 // "-12.50" on an hours line of a payslip with no Hours column is money taken OFF. It was read as £12.50 of pay, and offered as hours to change the page to.

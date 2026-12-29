@@ -129,7 +129,9 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
   const keepAsk = () => put(ASK_FIELD, askNow());
   /** …and where everything is put back or begun again, keep it even if the box holds it already: a pass may have put it there, with no save of its own (`view`). */
   const keepAskAgain = () => { keepAsk(); quiet?.add(ASK_FIELD); };
-  const askNow = () => askText(check.slip, kind, check.late, check.rate, check.moved, check.carried);
+  /** The lines taken as the payslip's, as they are kept: those ASLEEP too (paycalc-check.js → dropStale). Left out, the next save of the page forgot them, and the box put back was a tick again. */
+  const taken = () => check.asleep ?? check;
+  const askNow = () => askText(check.slip, kind, check.late, check.rate, taken().moved, taken().carried);
   /** Keep one question's answer as what it was (paycalc-check.js rule 4), or forget it. @param {string} k @param {{ same?: number, typed?: number }} [as] same — this page's figure, said to be near enough; typed — the payslip's own */
   const keep = (k, { same, typed } = {}) => {
     if (!(k in KEPT_FIELD)) return;
@@ -273,8 +275,15 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
     if (hint.textContent !== words) setStatus(hint, words);   // its tick is drawn, not read out, as on every other card
   }
 
-  /** The question in hand, and what it asks now, clear of the take-home bar. */
-  const bringIn = () => body.querySelector('.pck-line--now, .pck-list ~ .pck-tile, .pck-tile')?.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
+  /** The question in hand, and what it asks now, clear of the take-home bar. AND THE NOTE OVER IT, where the two fit the screen together: what has just changed, with its
+   *  Undo. Brought in alone, the question stopped at the screen's top edge with the note just out of sight above it (three phones of six, measured 29 Dec 2026). */
+  const bringIn = () => {
+    const el = body.querySelector('.pck-line--now, .pck-list ~ .pck-tile, .pck-tile'), note = body.querySelector('[data-do="undo"]')?.closest('.pck-lead');
+    // The note with the air over it (its scroll margin, paycalc-fields.css): where that is above the screen, and the question's foot would still be clear of the bar.
+    const air = note ? parseFloat(getComputedStyle(note).scrollMarginTop) || 0 : 0, top = (note?.getBoundingClientRect().top ?? air) - air;
+    const both = !!el && top < 0 && el.getBoundingClientRect().bottom - top <= window.innerHeight - (byId('stickyTotal')?.offsetHeight ?? 0);
+    (both ? note : el)?.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
+  };
   /** @type {ReturnType<typeof setTimeout>|undefined} */ let typed;
   /** The last press was on a control outside the card: they have gone to it. Safari gives a pressed button no focus to say so. */
   let away = false;
@@ -344,8 +353,8 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
    *   (the boxes are `wrote`'s to say); entry — for the end's words: a thing changed twice is one change, and one put back to how it began is none
    */
   function change({ told, write, undo, ask = ' Is this the same on yours now?', entry, stands = () => true }) {
-    const { said, skip, slip, late, rate, look, refused, moved, carried, apart, changes, wrote, codeOk, at: before } = check, keeps = KEEPS.map(f => boxOf(`${f}Input`).value), boxes = Object.fromEntries(held()), net = bankNow(), line = last?.view.now ?? null;
-    const was = structuredClone({ said, skip, slip, late, rate, look, refused, moved, carried, apart, changes, wrote, codeOk, at: before });
+    const { said, skip, slip, late, rate, look, refused, moved, carried, asleep, apart, changes, wrote, codeOk, at: before } = check, keeps = KEEPS.map(f => boxOf(`${f}Input`).value), boxes = Object.fromEntries(held()), net = bankNow(), line = last?.view.now ?? null;
+    const was = structuredClone({ said, skip, slip, late, rate, look, refused, moved, carried, asleep, apart, changes, wrote, codeOk, at: before });
     write(); keepAsk();
     check.wrote = { ...was.wrote, ...Object.fromEntries(held().filter(([id, v]) => v !== boxes[id])) };
     if (entry) {
@@ -362,10 +371,10 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
   /** @type {Record<string, (typed: number|null, b?: HTMLElement) => void>} */
   const ACTS = {
     // Begun again, what was ANSWERED goes; what the page still CARRIES stays: a line taken as the payslip's is one for as long as the adjustment holds its money
-    // (owner, 29 Dec 2026). Forgotten here, the bank matched at once, and the tick came back over the same difference.
+    // (owner, 29 Dec 2026), and one asleep until it holds it again. Forgotten here, the bank matched at once, and the tick came back over the same difference.
     restart() {
-      const { moved, carried } = check;
-      check = Object.assign(newCheck(), { moved, carried }); checks.set(/** @type {CheckPass} */ (pass).key, check); draft = '';
+      const { moved, carried, asleep } = check;
+      check = Object.assign(newCheck(), { moved, carried, asleep }); checks.set(/** @type {CheckPass} */ (pass).key, check); draft = '';
       forgetting(() => { for (const f of KEEPS) put(f, ''); keepAskAgain(); }); draw(NEXT);
     },
     hours() { theirKind('hours'); },
@@ -455,15 +464,26 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
       change({ told: `${row.line.name} is now ${fmt(row.money + by)}`, undo: () => setOther(wasOther),
         write() { check.moved[k] = pennies((check.moved[k] ?? 0) + by); carry(wasOther + by); answer(k, 'same'); } });
     },
+    // "Yes" changes nothing on the page (the box holds what it held), so it is no `change`: it saves the check's own field alone. IT HAS ITS UNDO ALL THE SAME. A line taken
+    // ends the check on the card that asks (owner, 29 Dec 2026), and tapped by mistake the only ways back took out of the box money that was for something else.
     claim(v) {
-      const k = asked();
-      check.moved[k] = pennies((check.moved[k] ?? 0) + spare()); check.carried = inTheBox();
+      const k = asked(), { moved, carried, asleep, changes } = check, was = structuredClone({ moved, carried, asleep, changes, said: check.said[k] ?? null, skip: !!check.skip[k] });
+      check.moved[k] = pennies((check.moved[k] ?? 0) + spare()); Object.assign(check, { carried: inTheBox(), asleep: null });
       check.changes = check.changes.filter(c => c.name !== EXTRA_LINE);   // it was this line all along
-      const all = Math.abs((view().view.rows.find(r => r.line.k === k)?.money ?? 0) - (v ?? 0)) < 0.005;
+      const now = view().view.rows.find(r => r.line.k === k)?.money ?? 0, all = Math.abs(now - (v ?? 0)) < 0.005;
       // Which line the box's money is for is kept with the payslip, and vouches for nothing else on the page.
       forgetting(() => { keepAsk(); if (!all) answer(k, 'diff'); });
       if (all) { answer(k, 'same'); settle(); }
-      draw(all ? NEXT : HELP);
+      // Only what "Yes" did goes back: an answer given since stands, as nothing it was given for has moved.
+      const back = () => {
+        const { said, skip, ...rest } = was;
+        Object.assign(check, rest, { open: k });
+        if (said) check.said[k] = said; else delete check.said[k];
+        if (skip) check.skip[k] = true; else delete check.skip[k];
+        keepAskAgain(); return true;
+      };
+      Object.assign(check, { note: `${lineOf(k)?.name} is now ${fmt(now)}.`, at: bankNow(), first: false, undo: Object.assign(back, { stands: () => true }) });
+      draw(all ? NEXT : HELP); say(check.note);
     },
     apart() { check.apart[asked()] = true; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('.pck-which button'))?.focus({ preventScroll: true }); },
     plus(v) { addedLine(v ?? 0); },
@@ -534,8 +554,8 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
   function setHours(k, mins) { const { hId, mId } = hoursFields(k); boxOf(mId).value = mins % 60 ? minutesFieldText(mins % 60) : ''; type(hId, mins ? String(Math.floor(mins / 60)) : ''); }
   /** What "Any other payslip adjustment" holds, whatever lines it is for. */
   const inTheBox = () => /** @type {CheckPass} */ (pass).figuresOn({}).money.other;
-  /** Put `v` in it, with what is moved onto other lines still in it. @param {number} v */
-  function carry(v) { check.carried = pennies(v); setOther(check.carried); }
+  /** Put `v` in it, with what is moved onto other lines still in it. A line ASLEEP is let go: the box is given a new use here, and woken beside it the two would be counted in one sum. @param {number} v */
+  function carry(v) { check.carried = pennies(v); check.asleep = null; setOther(check.carried); }
   /** Take the student loan on this payslip, or leave it out. @param {boolean} taken @param {string} told */
   function loan(taken, told) {
     change({ told, entry: { name: 'The student loan', from: !taken, to: taken, now: () => (taken ? 'It was taken after all.' : 'It wasn’t taken this time. If it has stopped for good, say so in Your Settings.') },
