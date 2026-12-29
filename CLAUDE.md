@@ -187,7 +187,7 @@ regression somewhere the author was not looking.
 | any `overlay.js` lifecycle | every lightbox in the app, including the one-time notices | `overlay.test.mjs` · `overlay-history.test.mjs` |
 | adding a PAGE | ONE entry in `scripts/app-pages.mjs`, a `PAGE_POLICIES` entry and a nav pill (whose name the Operations reports read), then `npm run generate:copies`, which writes the SW, stylesheet links, rules analytics id and guide back-arrow lists | `page-contract-parity.test.mjs` names each list the page has not joined |
 | adding a MODULE or changing its exports | `npm run generate:copies`, same commit | `generated-copies.test.mjs` · `githooks/pre-commit` |
-| `CONFIG.ADMIN_NAMES` / `MASTER_ADMIN` / `MANAGER_NAMES` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy, and the rules' `otherStaffNames()` — run `npm run generate:copies` in the same commit | `generated-copies.test.mjs` · `sw-asset-check.test.mjs` |
+| `CONFIG.ADMIN_NAMES` / `MASTER_ADMIN` / `MANAGER_NAMES`, `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS` (`special-days.js`), or any `teamMembers` row | the SERVER's copy, and the rules' `otherStaffNames()` — run `npm run generate:copies` in the same commit | `generated-copies.test.mjs` · `sw-asset-check.test.mjs` |
 | a Firebase SDK bump (`package.json`'s exact `firebase`, its one pin) | `firebase-client.js`'s URLs, `FIREBASE_SDK_VERSION` and every page's SDK preloads — `npm run generate:copies` writes them | `generated-copies.test.mjs` |
 | the VAPID key | `functions/index.js` **and** `notif.js` — a mismatch is silent AND permanent | `sw-asset-check.test.mjs` |
 
@@ -420,7 +420,7 @@ rates, allowances and pension defaults live in `docs/PAYCALC_REFERENCE.md` alone
 `paycalc-calc.js`) — never restate them. The pay-maths regression net is real payslips kept OUT of the
 repo: paycalc.md → Example payslips.
 
-**Paydays and cut-offs** come from `getPaydaysAndCutoffs` / `isPayday` / `isCutoffDate` (`roster-data.js`)
+**Paydays and cut-offs** come from `getPaydaysAndCutoffs` / `isPayday` / `isCutoffDate` (`special-days.js`)
 and draw as 💷 / ✂️ on the Calendar; the rest is `docs/PAYCALC_REFERENCE.md` → "Paydays, cut-offs and
 the roster-assist".
 

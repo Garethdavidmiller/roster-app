@@ -18,7 +18,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { computeTax, computeNI, computeSL, getThresholds } from '../paycalc-calc.js';
-import { getPaydaysAndCutoffs } from '../roster-data.js';
+import { getPaydaysAndCutoffs } from '../special-days.js';
 
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 const FIXTURE_SPEC = './test-fixtures/payslip-actuals-2627.local.js';

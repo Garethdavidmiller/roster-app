@@ -10,7 +10,7 @@
  */
 
 import { TAX_YEARS, getTaxYearForOffset, periodInTaxYear, offsetOf, pNumAt, firstPNumOf, lastPNumOf } from './paycalc-calc.js';
-import { getBankHolidays } from './roster-data.js';
+import { getBankHolidays } from './special-days.js';
 import { periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { fdLong } from './paycalc-format.js';
 import { MONTH_NAMES } from './date-format.js';
@@ -197,7 +197,7 @@ const _bhsByList = new WeakMap();
  * @param {number} year @returns {Date[]}
  */
 export function bhsForYear(year) {
-  const all = /** @type {Date[]} */ (getBankHolidays(year));   // kept per year by roster-data.js
+  const all = /** @type {Date[]} */ (getBankHolidays(year));   // kept per year by special-days.js
   let bhs = _bhsByList.get(all);
   if (!bhs) {
     bhs = all.filter((/** @type {Date} */ d) => !(d.getMonth() === 11 && d.getDate() === 26));

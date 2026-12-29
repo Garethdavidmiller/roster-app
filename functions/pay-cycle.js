@@ -5,11 +5,11 @@
  * it reaches is pay-reminder.js. Requires no Firebase. Held to the browser's cycle by payday-cutoff-parity.test.mjs.
  */
 
-/** The cycle's anchor payday and length, GENERATED from CONFIG (roster-data.js) by `npm run generate:roster-members`:
+/** The cycle's anchor payday and length, GENERATED from special-days.js by `npm run generate:roster-members`:
  *  never written here. */
 const PAY_CYCLE = require('./roster-members.json').payCycle;
 
-/** True on a pay cut-off day, the Saturday before payday: isCutoffDate() in roster-data.js.
+/** True on a pay cut-off day, the Saturday before payday: isCutoffDate() in special-days.js.
  *  @param {Date} date midnight local @returns {boolean} */
 function isPayCutoffDay(date) {
     // Anchored in UTC, so the arithmetic is correct on any server timezone.

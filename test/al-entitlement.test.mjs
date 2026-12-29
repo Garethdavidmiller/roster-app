@@ -20,7 +20,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { allowanceSource, countedAlDates, alPosition, consumesEntitlement, dispatcherBreakdown, winningEntriesOfType, leaveYearChoices, entitlementFor, entitlementNote, isWorkingDate, balanceFace, lowersAllowance, spareUnderneath } from '../al-entitlement.js';
-import { teamMembers, getBaseShift, getBankHolidays, CONFIG } from '../roster-data.js';
+import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
+import { getBankHolidays } from '../special-days.js';
 import { parseISODate, formatISO, isSunday } from '../date-format.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { getALEntitlement, dispatcherBaseAL, dispatcherLieuDays, allowanceRole, gradeAllowance } from '../al-contract.js';
@@ -1184,7 +1185,7 @@ describe('a Dispatcher’s allowance does not count bank holidays worked', () =>
 
 // ── THE LAST NAVIGABLE YEAR'S BOXING DAY (review, 16 Nov 2026) ──────────────────────────────────
 // A Boxing Day worked in MAX_YEAR earns a day in MAX_YEAR + 1's allowance — a year no screen can open
-// until MAX_YEAR is raised (roster-data.js → CONFIG.MAX_YEAR says so). The wording that names the year
+// until MAX_YEAR is raised (special-days.js → MAX_YEAR says so). The wording that names the year
 // stays true (it IS that year's allowance), and the figure is already right for the day the range
 // grows. Pinned so raising MAX_YEAR needs nothing else here.
 describe('a Boxing Day worked in the last navigable year', () => {

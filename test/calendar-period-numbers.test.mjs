@@ -12,7 +12,8 @@
 import { describe, it, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
-import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, isCutoffDate } from '../roster-data.js';
+import { teamMembers, getBaseShift, getPatternShift, isWorkedShift } from '../roster-data.js';
+import { isCutoffDate } from '../special-days.js';
 import { getPeriods } from '../paycalc-periods.js';
 import { shiftSpan } from '../team-overlap.js';
 import { formatISO } from '../date-format.js';

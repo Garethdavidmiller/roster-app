@@ -1,15 +1,15 @@
 // @lane hygiene
 /**
  * The pay-cutoff cycle, answered on both sides of the ESM/CommonJS boundary:
- *   - browser:   getPaydaysAndCutoffs() / isCutoffDate() in roster-data.js, from CONFIG.FIRST_PAYDAY and
- *                CONFIG.PAYDAY_INTERVAL_DAYS
+ *   - browser:   getPaydaysAndCutoffs() / isCutoffDate() in special-days.js, from its FIRST_PAYDAY and
+ *                PAYDAY_INTERVAL_DAYS
  *   - functions: isPayCutoffDay() in functions/pay-cycle.js, for the scheduled pay-reminder push.
  * If the two drift, the reminder goes out on the WRONG Saturday and nothing else says so:
  *   1. The anchor is GENERATED, not copied (25 Nov 2026) — `npm run generate:roster-members` writes
- *      CONFIG's anchor and interval into functions/roster-members.json (`payCycle`), and the function
- *      reads them there. This file pins that it reads them and that they are CONFIG's; until then it
- *      compared two hand-kept literals with CONFIG.
- *   2. Behavioural — isPayCutoffDay() must recognise every roster-data cutoff. It does not model a
+ *      that anchor and interval into functions/roster-members.json (`payCycle`), and the function
+ *      reads them there. This file pins that it reads them and that they are the app's; until then it
+ *      compared two hand-kept literals.
+ *   2. Behavioural — isPayCutoffDay() must recognise every cutoff the app marks. It does not model a
  *      bank holiday moving a payday; the last test holds that none in the app's years does.
  *
  * Pure — no Firebase, no network. Run: node scripts/run-tests.mjs test/payday-cutoff-parity.test.mjs
@@ -24,7 +24,8 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require = createRequire(REPO_ROOT_URL);
 const { isPayCutoffDay } = require('./functions/pay-cycle.js');
-const { CONFIG, getPaydaysAndCutoffs } = await import('../roster-data.js');
+const { CONFIG } = await import('../roster-data.js');
+const { getPaydaysAndCutoffs, FIRST_PAYDAY: fp, PAYDAY_INTERVAL_DAYS } = await import('../special-days.js');
 
 const DAY = 86_400_000;
 const at = (/** @type {string} */ iso) => new Date(iso + 'T12:00:00'); // local-noon, matches the callers
@@ -47,12 +48,11 @@ describe('pay-cutoff cycle — browser ↔ functions parity', () => {
         const fortnightly = onCycle({ ...real.payCycle, intervalDays: 14 });
         assert.deepEqual([fortnightly(at('2026-02-07')), fortnightly(at('2026-02-21'))], [true, true], 'isPayCutoffDay does not take its interval from roster-members.json');
         assert.equal(isPayCutoffDay(at('2026-02-21')), false, 'premise: on the real cycle that Saturday is not a cut-off');
-        // And the generated values ARE CONFIG's, read here without the generator.
+        // And the generated values ARE the app's, read here without the generator.
         const { payCycle } = require('./functions/roster-members.json');
-        const fp = CONFIG.FIRST_PAYDAY;
         const iso = `${fp.getFullYear()}-${String(fp.getMonth() + 1).padStart(2, '0')}-${String(fp.getDate()).padStart(2, '0')}`;
-        assert.deepEqual(payCycle, { firstPayday: iso, intervalDays: CONFIG.PAYDAY_INTERVAL_DAYS },
-            'functions/roster-members.json payCycle is not CONFIG\'s — run npm run generate:roster-members');
+        assert.deepEqual(payCycle, { firstPayday: iso, intervalDays: PAYDAY_INTERVAL_DAYS },
+            'functions/roster-members.json payCycle is not special-days.js\'s — run npm run generate:roster-members');
     });
 
     test('recognises the anchor cutoff and its ±28-day neighbours, rejects adjacent days', () => {
@@ -66,7 +66,7 @@ describe('pay-cutoff cycle — browser ↔ functions parity', () => {
         assert.equal(isPayCutoffDay(at('2026-02-14')), false, 'nor is the Saturday after it');
     });
 
-    test('isPayCutoffDay recognises every cutoff roster-data produces (2026–2027)', () => {
+    test('isPayCutoffDay recognises every cutoff the app marks (2026–2027)', () => {
         let checked = 0;
         for (const year of [2026, 2027]) {
             const { paydays, cutoffs } = getPaydaysAndCutoffs(year);
@@ -76,7 +76,7 @@ describe('pay-cutoff cycle — browser ↔ functions parity', () => {
                 checked++;
                 assert.equal(isPayCutoffDay(cutoff), true,
                     `isPayCutoffDay missed a cutoff ${cutoff.toDateString()} (payday ${payday.toDateString()}) ` +
-                    `— the functions anchor/interval no longer matches roster-data's cycle.`);
+                    `— the functions anchor/interval no longer matches the app's cycle.`);
             });
         }
         assert.ok(checked >= 20, `expected to exercise ≥20 cutoffs across two years, only checked ${checked}`);

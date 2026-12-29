@@ -22,6 +22,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as rosterData from '../roster-data.js';
+import * as specialDays from '../special-days.js';
 import * as rosterMemberData from '../roster-member-data.js';
 import * as rosterCycleData from '../roster-cycle-data.js';
 
@@ -230,8 +231,6 @@ const PUBLIC_CONFIG_KEYS = /** @type {const} */ ({
     BILINGUAL_ROSTER_WEEKS:           'The length of a rota cycle. On the printed roster.',
     CES_ROSTER_WEEKS:                 'The length of a rota cycle. On the printed roster.',
     DISPATCHER_ROSTER_WEEKS:          'The length of a rota cycle. On the printed roster.',
-    PAYDAY_INTERVAL_DAYS:             'Paydays fall every four weeks: the company calendar, nobody’s pay.',
-    FIRST_PAYDAY:                     'A company payday date. Carries no figure.',
     MAIN_ROSTER_REFERENCE_DATE:       'The date a rota cycle is counted from.',
     CEA2027_ROSTER_REFERENCE_DATE:    'The date a rota cycle is counted from. Already on the New CEA Link page.',
     BILINGUAL_ROSTER_REFERENCE_DATE:  'The date a rota cycle is counted from.',
@@ -268,8 +267,8 @@ const CONFIG_KEYS_NAMING_PEOPLE = new Set([
 ]);
 
 /**
- * Every DATA export (anything that is not a function) of the three world-readable roster modules.
- * Functions are code, and the code is public by nature; data is what this file is about. The two
+ * Every DATA export (anything that is not a function) of the four world-readable roster modules.
+ * Functions are code, and the code is public by nature; data is what this file is about. The
  * sub-modules are read too, so an export added there and not re-exported is not missed.
  */
 const PUBLIC_DATA_EXPORTS = /** @type {const} */ ({
@@ -284,6 +283,10 @@ const PUBLIC_DATA_EXPORTS = /** @type {const} */ ({
     FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS: 'Which fixed patterns rest on bank holidays: part of those patterns, public as they are.',
     ROSTER_TYPES:     'The roster types: the shift patterns above, with each one’s cycle length and its week name.',
     TEAM_GRADES:      'The grade groups Team Week offers.',
+    MIN_YEAR:         'The earliest year the Calendar navigates to.',
+    MAX_YEAR:         'The latest year the Calendar navigates to.',
+    FIRST_PAYDAY:     'A company payday date. Carries no figure.',
+    PAYDAY_INTERVAL_DAYS: 'Paydays fall every four weeks: the company calendar, nobody’s pay.',
     DAY_NAMES:        'Calendar words.',
     MONTH_ABB:        'Calendar words.',
     MONTH_NAMES:      'Calendar words.',
@@ -293,10 +296,10 @@ const PUBLIC_DATA_EXPORTS = /** @type {const} */ ({
     SWIPE_VELOCITY:   'Gesture tuning.',
 });
 
-/** Every non-function export of the three modules, by name. */
+/** Every non-function export of the four modules, by name. */
 function dataExports() {
     const names = new Set();
-    for (const mod of [rosterData, rosterMemberData, rosterCycleData]) {
+    for (const mod of [rosterData, rosterMemberData, rosterCycleData, specialDays]) {
         for (const [k, v] of Object.entries(mod)) if (typeof v !== 'function') names.add(k);
     }
     return names;

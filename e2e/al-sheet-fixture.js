@@ -19,7 +19,8 @@
  * member who has LEFT since the file was made — on the roster, hidden — whose records the card must not read.
  */
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
-import { getBaseShift, isBankHoliday } from '../roster-data.js';
+import { getBaseShift } from '../roster-data.js';
+import { isBankHoliday } from '../special-days.js';
 import { parseISODate, isSunday } from '../date-format.js';
 import { entitlementFor } from '../al-entitlement.js';
 import { sealLeaveFile, londonDayOf, LEAVE_FILE_FORMAT, LEAVE_FILE_VERSION } from '../al-leave-file.js';

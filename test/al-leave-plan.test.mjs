@@ -27,7 +27,8 @@ import { LOG_MAX_DAYS, LOG_MAX_ALLOWANCES, HELD_STATES, judgeUploads, logLists, 
     logBegan, saveStart, uploadLogYears, oldestKeptLogYear } from '../al-leave-log.js';
 import { receiptWords, savedCounts } from '../al-leave-words.js';
 import { comparePerson, DAY_STATES } from '../al-leave-compare.js';
-import { getBaseShift, isBankHoliday } from '../roster-data.js';
+import { getBaseShift } from '../roster-data.js';
+import { isBankHoliday } from '../special-days.js';
 import { parseISODate, isSunday } from '../date-format.js';
 import { manualOverrideId } from '../override-id.js';
 import { SUNDAY_FORBIDDEN_TYPES, LEGACY_OVERRIDE_TYPES, nextReplacedType } from '../override-utils.js';

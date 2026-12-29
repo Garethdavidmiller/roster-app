@@ -29,7 +29,8 @@ mock.module('../install-prompt.js', { namedExports: {
 const { CALENDAR_NOTICES, REVISED_RECORDS } = await import('../calendar-notice-list.js');
 const { READ_AGAIN_IDS } = await import('../notice-archive.js');
 const { runsOf } = await import('../notice-card.js');
-const { teamMembers, isOtherStaff, hasTeamGradeLine, isPayday, isCutoffDate } = await import('../roster-data.js');
+const { teamMembers, isOtherStaff, hasTeamGradeLine } = await import('../roster-data.js');
+const { isPayday, isCutoffDate } = await import('../special-days.js');
 const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
 // The readers, one of each kind the questions tell apart, each on the roster the page reads. No colleague among them.
 const CEA = 'Q. Example', BILINGUAL = 'B. Sample', OTHER = 'O. Exampleton', UNPRICED = 'D. Miexample';

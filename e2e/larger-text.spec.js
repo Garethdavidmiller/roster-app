@@ -13,7 +13,8 @@ import { test, expect, withInventedMember } from './fixtures.js';
 import { crowdedText, isTouchProject, mountNotices, openRosterReview, scaleText, seedCalendarMember, seedMemberSession, seedSession, stubUsageReads, waitForPageSettled, atRest } from './helpers.js';
 import { STATES } from './satin-states.js';
 import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
-import { CONFIG, isCutoffDate, teamMembers } from '../roster-data.js';
+import { CONFIG, teamMembers } from '../roster-data.js';
+import { isCutoffDate } from '../special-days.js';
 import { sundayOf } from '../date-format.js';
 
 test('premise: the set week holds a pay cut-off', () => {

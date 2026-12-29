@@ -8,7 +8,8 @@
 import { test, expect } from './fixtures.js';
 import { isTouchProject, seedSession, seedMember, chooseType, clickInView, seedMemberSession, pastDoubleTap, waitForReadsToLand } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
-import { getBaseShift, getPatternShift, CONFIG, isBankHoliday } from '../roster-data.js';
+import { getBaseShift, getPatternShift, CONFIG } from '../roster-data.js';
+import { isBankHoliday } from '../special-days.js';
 import { parseISODate, formatISO } from '../date-format.js';
 import { entitlementFor } from '../al-entitlement.js';
 import { inventedCea, serveInventedMember, LEAVE_LIST_DAY } from './admin-helpers.js';

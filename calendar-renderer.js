@@ -8,7 +8,8 @@
  * (calendar-member.js), or the words for a day (shift-words.js).
  */
 
-import { DAY_NAMES, MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, isWorkedShift, getPatternShift, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
+import { DAY_NAMES, MONTH_NAMES, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, isWorkedShift, getPatternShift, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
+import { isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate } from './special-days.js';
 import { escapeHtml } from './html-utils.js';
 import { isSameDay, formatISO, DAY_NAMES_FULL } from './date-format.js';
 import { isBeforeMemberStart, isOtherValue, christmasDayName, isRestShift, hoursSlotTime, ROSTER_IMPORT } from './override-utils.js';

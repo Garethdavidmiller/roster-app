@@ -18,9 +18,9 @@ row to the code. “Its header” is the comment at the top of the owner's file,
 | Which record wins, when a day has two? | `override-utils.js` → `shouldReplaceOverride`, `winnersByDate` | `al-entitlement.js`, `al-leave-compare.js`, `admin-overrides.js`, `roster-review-states.js` | `override-utils` | its header |
 | What may a Sunday not hold? | `override-utils.js` → `SUNDAY_FORBIDDEN_TYPES`, `isOverrideDisplaySuppressed` | `paycalc-roster-suggestions.js`, `al-swapped-days.js`, `christmas-leave.js`, and the seven layers in `CLAUDE.md` | `override-utils`, `admin-bulk-apply` | `CLAUDE.md` |
 | Is a shift early, late or night, and what is it called? | `roster-data.js` → `getShiftKind`, `shiftBadgeParts` | `calendar-team-view.js`, `shift-words.js` | `roster-data` | `.claude/rules/roster-data.md` |
-| Which days are paydays and cut-offs? | `roster-data.js` → `getPaydaysAndCutoffs`, `isPayday`, `isCutoffDate` | `calendar-renderer.js`; the next row's copy, held equal | `roster-data`, `payday-cutoff-parity` | `PAYCALC_REFERENCE.md` |
+| Which days are paydays and cut-offs? | `special-days.js` → `getPaydaysAndCutoffs`, `isPayday`, `isCutoffDate` | `calendar-renderer.js`; the next row's copy, held equal | `special-days`, `payday-cutoff-parity` | `PAYCALC_REFERENCE.md` |
 | Which morning does the pay reminder go? | `functions/pay-cycle.js` → `isPayCutoffDay` | `functions/documents.js` (to whom: pay-reminder.js, beside it); settings-tips.js tells staff the day | `payday-cutoff-parity` | its header |
-| Which days are bank holidays? | `roster-data.js` → `getBankHolidays`, `isBankHoliday` | `calendar-renderer.js`, `paycalc-periods.js` | `roster-data` | `MAINTENANCE_CALENDAR.md` |
+| Which days are bank holidays? | `special-days.js` → `getBankHolidays`, `isBankHoliday` | `calendar-renderer.js`, `paycalc-periods.js` | `special-days` | `MAINTENANCE_CALENDAR.md` |
 | What is an Other day, and what does it pay? | `other-day.js` → `OTHER_FLAVOURS`, `resolveOtherPay` | `shift-words.js`, `admin-week-editor.js`, `paycalc-roster-suggestions.js` | `override-utils`, `paycalc-roster-suggestions` | `OTHER_DAYS.md` Phase B |
 | What time did somebody type? | `clock-input.js` → `readClockBox` | `admin-time-inputs.js`, `roster-review-table.js` | `clock-input` | its header |
 
