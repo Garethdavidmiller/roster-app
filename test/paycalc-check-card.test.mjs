@@ -409,7 +409,9 @@ describe('a line taken as the payslip’s (“Use £…”) is asked about, and 
     test('…and opened again before the bank was answered, the line already shows the payslip’s figure: nothing more can be taken for it', () => {
         takeBasic(); reopen();
         assert.deepEqual(head(), ['ask', 'Ask Resources or your manager about Basic Pay']);
+        assert.equal(el('[data-do="restart"]'), null, 'nothing answered, and the line stays through Start again: it is not offered');
         walkTo('basic');
+        assert.notEqual(el('[data-do="restart"]'), null, 'CONTROL: an answer given, and there is something to start again');
         assert.equal(el('.pck-line--now .pck-amt').textContent, '£2,590.32', 'the payslip’s figure, as it was left');
         press(now(DIFF)); type('2590.32');
         assert.match(el('.pck-help').textContent, /That’s the same as this page\./);
@@ -439,6 +441,7 @@ describe('a line taken as the payslip’s (“Use £…”) is asked about, and 
         assert.equal(el(now(SAME)).dataset.k, 'bank');
         assert.match(el('.pck-tile--ask').textContent, /^Ask Resources or your manager about Basic PayBasic Pay is £246\.36 less on your payslip than this page works out\. If you know why, you don’t need to ask\.Hello\./, 'not yet “the only difference”: the bank has not been answered');
         assert.equal(el('.pck-tile--ok'), null);
+        assert.equal(el('[data-do="restart"]'), null, 'and nothing is left that Start again would forget, so it is not offered: it did nothing');
         press(now(SAME));
         assert.match(ending(), ASKS);
         assert.doesNotMatch(el('#payCheckBody').textContent + el('#payCheckHint').textContent, /✓|matches/);

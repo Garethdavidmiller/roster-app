@@ -1014,6 +1014,10 @@ describe('an earlier payslip’s hours in the rules: which question comes next, 
         assert.deepEqual([disputed.step, disputed.halfway], ['bank', true], 'hours kept against the payslip');
         const owing = view(f, Object.assign(moved(), { late: { '2026-11-20/rdw': 180 } }), kept, { owed: [owe()] });
         assert.deepEqual([owing.step, owing.halfway, owing.owed.owing[0].left], ['bank', true, 300], 'and what an earlier payslip is still short of');
+        const taken = view(f, Object.assign(moved(), { moved: { basic: -246.36 }, carried: -246.36 }), kept);
+        assert.deepEqual([taken.step, taken.halfway], ['bank', true], 'and a line taken as the payslip’s that is still out by pounds (owner, 29 Dec 2026)');
+        const pence = view(f, Object.assign(moved(), { moved: { basic: -0.03 }, carried: -0.03 }), kept);
+        assert.deepEqual([pence.step, pence.halfway], ['bank', false], 'but not one out by pence: that is rounding, and nothing to ask');
     });
     test('a line kept against the payslip is let go when this page’s hours WITH the earlier payslip’s come to it, and kept when only its own do', () => {
         const priced = (/** @type {Record<string, number>} */ slip, /** @type {Record<string, number>} */ late) => figures({ rdw: (slip.rdw ?? 480 + (late.rdw ?? 0)) / 60 });
