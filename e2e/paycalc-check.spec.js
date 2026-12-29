@@ -211,7 +211,7 @@ test('paycalc: the Tax line folded shut on its question — the end sends them b
     await expect(check(page).locator('[data-do="codeyes"]'), 'the Tax line, open at its question, the focus on its first answer').toBeFocused();
     await expect(page.locator('#payCheckSay'), 'and the question is said: it stands above where the focus went').toHaveText('Check the Tax Code first. It’s in the middle of your payslip, under Tax Details. Is it 1257L? It can be printed “1257L / 0”.');
     await walkCheck(page, 'codeyes');
-    await expect(page.locator('#payCheckSay'), 'what the answer means, which is above the button the focus is now on').toHaveText('The code is right, so it’s only how payroll worked your tax out, over your whole year so far. Copy this payslip’s Year to Date figures, and your next estimate will be closer.');
+    await expect(page.locator('#payCheckSay'), 'what the answer means, which is above the button the focus is now on').toHaveText('The code is right. This estimate counts your Year to Date figures as copied from your 20 Nov payslip, so check they came from that one.');
     await walkCheck(page, 'next');
     await expect(end).toContainText('The difference is the tax. Copy this payslip’s Year to Date figures, and your next estimate will be closer.');
     await expect(check(page).locator('[data-do="ytd"]')).toBeVisible();

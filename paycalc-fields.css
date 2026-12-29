@@ -252,6 +252,7 @@ button.pck-row { cursor: pointer; }
 .pay-check input#payCheckIn:focus-visible { border-color: var(--primary-blue); outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring); }
 .pay-check p.pck-hint { margin: 6px 0 0; color: var(--text-mid); font-size: var(--type-small); }
 .pck-which:not(:empty) { margin-top: 12px; }
+.pay-check .pck-which > p:last-child { margin-bottom: 0; }   /* a warning standing alone ends the line: the line's own foot is its space */
 .pck-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .pck-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr)); gap: 8px; }   /* em: one above the other once the text is large */
 .pay-check .btn-action.btn-secondary { margin: 0; background: white; box-shadow: var(--white-edge); }

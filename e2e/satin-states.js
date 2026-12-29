@@ -239,6 +239,13 @@ export const STATES = {
     // The two other things said of a box once it is left: a slip of the finger, in the app's own red, and a tax code this page does not know, in plain words.
     'pay-check-unread': async p => { await check('DDSSSS D =8..25')(p); await p.locator('#payCheckIn').blur(); },
     'pay-check-code-unknown': async p => { await check('DS D codeno =1257')(p); await p.locator('#payCheckIn').blur(); },
+    // The audit, 29 Dec 2026: the code as a payslip prints it, the same code typed that way, the end with the code still to check, a missing-hours slip, the pension tick named.
+    'pay-check-code-ask': check('DS D'),
+    'pay-check-code-same': check('DS D codeno =1257L/0'),
+    'pay-check-end-code': async p => { await check('DS D')(p); await p.locator('#payCheck button.pck-row[data-open="tax"]').click(); await walkCheck(p, 'S'); },
+    'pay-check-missing-unread': async p => { await check('S more !rdw =abc')(p); await p.locator('#payCheckIn').blur(); },
+    'pay-check-pension-out': async p => { await check('')(p); await p.evaluate(() => { const t = /** @type {HTMLInputElement} */ (document.getElementById('pensionOptOutCheck')); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); });
+        await walkCheck(p, 'DD'); for (let i = 0; i < 12 && await p.locator('#payCheck [data-extra="pension"]').count() === 0; i++) await walkCheck(p, 'S'); await walkCheck(p, '+pension'); },
     'pay-check-loan-stopped': check('DSSS +sl', {}, { ...YTD_18_DEC, sl: 'plan1', sl_paid_off: '58' }),
     'pay-check-loan-mine': check('DSSSD =173 myloan', {}, { ...YTD_18_DEC, sl: 'plan1' }),
     'pay-check-loan-too': check('SDD codeyes next S', {}, {}),
