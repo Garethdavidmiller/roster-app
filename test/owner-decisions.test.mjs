@@ -116,6 +116,9 @@ const HELD = [
     { decision: 'One tab holds the saved copy; a second tab has none', words: 'accepted, 4 Dec 2026 (KNOWN_LIMITATIONS.md)', file: 'firebase-client.js', holds: /localCache: persistentLocalCache\(\) \}/ },
     { decision: 'The FIP guide gives Eurostar Red\'s fares, never "a fixed fare"', words: '16 Dec 2026 (GUIDE_SOURCES.md)', file: 'fip-guide.html', holds: /data-guide-source="fip-eurostar-red-fares">(?:\s*<div class="fare-row">\s*<span class="fare-route">[^<]*<\/span>\s*<span class="fare-price">£\d+\.\d\d<\/span>\s*<\/div>){4}/ },
     { decision: 'A FIP ferry card prints alone, as a country\'s does', words: 'fip-guide.js', file: 'fip-guide.js', holds: /printableCards = [^;]*details\[id\^="ferry-"\]/ },
+    { decision: 'Check Your Payslip: a line taken as the payslip’s (“Use £…”) and still more than pence out ends on the card that asks, never a tick',
+        words: '"Yes, change that ending" (29 Dec 2026), to: the amber “Ask Resources or your manager” card and a note to copy, instead of the tick', file: 'paycalc-check-html.js',
+        holds: /const toAskAbout = \(\{ disputes, out, owed: \{ owing \} \}\) => \[\.\.\.new Set\(\[\.\.\.disputes, \.\.\.out\.map\(o => o\.k\), \.\.\.owing\.map\(o => o\.cat\)\]\)\];/ },
     { decision: 'A day being changed wears the colour of what it becomes, never gold', words: 'gold is now (SATIN_DESIGN_LANGUAGE.md §12)', file: 'admin-grid.css', holds: /\.day-row\.has-override\.active \{ background: color-mix\(in oklab, var\(--k\)[^}]*inset 0 0 0 2px color-mix\(in oklab, var\(--k\)/ },
 ];
 

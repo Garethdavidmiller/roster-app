@@ -310,6 +310,25 @@ describe('the stored payslips', () => {
         _ls.delete(hppActualKey(TY('2025/26'))); _failRead.add(hppActualKey(TY('2025/26')));
         assert.equal(owedBefore(p(61)), null, 'and a figure it cannot read is not “none”');
     });
+    // OWNER, 29 DEC 2026: a line taken as the payslip's ("Use £…") is one to ask about. Matched, with only that against it, the next payslip's page said nothing.
+    test('a line taken as the payslip’s is said on the next payslip’s page, while the adjustment box still holds what it held then', () => {
+        mock.timers.setTime(new Date(2027, 0, 16, 9).getTime());
+        const taken = 'hours basic:-24636 other:-24636';
+        save(60, { actualNet: 2000, otherAdj: -246.36, askAbout: taken });
+        assert.deepEqual(lastToCheck(p(61)), { num: 60, day: '15 Jan', ask: ['basic'], owed: [] });
+        save(60, { actualNet: 2000, rdwH: 8, otherAdj: -246.36, askAbout: 'hours rdw:0 basic:-24636 london:1250 other:-23386' });
+        assert.deepEqual(lastToCheck(p(61))?.ask, ['rdw'], 'the box holds another figure than the words say: nothing in it is known to be a line’s, and the hours are still asked about');
+        save(60, { actualNet: 2000, rdwH: 8, otherAdj: -233.86, askAbout: 'hours rdw:0 basic:-24636 london:1250 other:-23386' });
+        assert.deepEqual(lastToCheck(p(61))?.ask, ['rdw', 'basic', 'london'], 'beside hours kept against it, and in the payslip’s order');
+        for (const [why, o] of /** @type {[string, object][]} */ ([['the box changed by hand since', { otherAdj: -100, askAbout: taken }], ['the box emptied', { askAbout: taken }],
+            ['pence are rounding', { otherAdj: -0.05, askAbout: 'hours basic:-5 other:-5' }], ['a line with no figure for the box', { otherAdj: -246.36, askAbout: 'hours basic:-24636' }]])) {
+            save(60, { actualNet: 2000, ...o });
+            assert.equal(lastToCheck(p(61)), null, why);
+        }
+        save(60, { otherAdj: -246.36, askAbout: taken });
+        assert.deepEqual(lastToCheck(p(61))?.ask, ['basic'], 'and with nothing matched yet it is still said');
+        assert.deepEqual(owedBefore(p(61)), [], 'never owed as hours: a £ line is not looked for on a later payslip');
+    });
     test('the week after payday the next payslip’s page says what to look for on it, and what to ask about once looked', () => {
         mock.timers.setTime(new Date(2027, 0, 16, 9).getTime());   // the day after 15 January paid: its page is in hand, February's is today's
         save(59, { rdwH: 8, askAbout: 'hours rdw:0' });
@@ -353,6 +372,11 @@ describe('the stored payslips', () => {
             const back = agreeWithPayslip(59, 'rdw');
             assert.deepEqual(now(), { ...was, rdwH: 3, rdwM: 30, askAbout: 'hours ot:0' });
             back?.(); assert.deepEqual(now(), was);
+        });
+        test('a line taken as the payslip’s on it stands too, with what the adjustment box held', () => {
+            save(59, { ...was, askAbout: 'hours rdw:210 basic:-1250 other:-1250' });
+            agreeWithPayslip(59, 'rdw');
+            assert.equal(now().askAbout, 'hours basic:-1250 other:-1250');
         });
         test('and never as a change made since is lost', () => {
             save(59, was); const back = agreeWithPayslip(59, 'rdw');

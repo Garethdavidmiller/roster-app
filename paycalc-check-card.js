@@ -129,7 +129,7 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
   const keepAsk = () => put(ASK_FIELD, askNow());
   /** …and where everything is put back or begun again, keep it even if the box holds it already: a pass may have put it there, with no save of its own (`view`). */
   const keepAskAgain = () => { keepAsk(); quiet?.add(ASK_FIELD); };
-  const askNow = () => askText(check.slip, kind, check.late, check.rate);
+  const askNow = () => askText(check.slip, kind, check.late, check.rate, check.moved, check.carried);
   /** Keep one question's answer as what it was (paycalc-check.js rule 4), or forget it. @param {string} k @param {{ same?: number, typed?: number }} [as] same — this page's figure, said to be near enough; typed — the payslip's own */
   const keep = (k, { same, typed } = {}) => {
     if (!(k in KEPT_FIELD)) return;
@@ -361,7 +361,13 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
 
   /** @type {Record<string, (typed: number|null, b?: HTMLElement) => void>} */
   const ACTS = {
-    restart() { check = newCheck(); checks.set(/** @type {CheckPass} */ (pass).key, check); draft = ''; forgetting(() => { for (const f of KEEPS) put(f, ''); keepAskAgain(); }); draw(NEXT); },
+    // Begun again, what was ANSWERED goes; what the page still CARRIES stays: a line taken as the payslip's is one for as long as the adjustment holds its money
+    // (owner, 29 Dec 2026). Forgotten here, the bank matched at once, and the tick came back over the same difference.
+    restart() {
+      const { moved, carried } = check;
+      check = Object.assign(newCheck(), { moved, carried }); checks.set(/** @type {CheckPass} */ (pass).key, check); draft = '';
+      forgetting(() => { for (const f of KEEPS) put(f, ''); keepAskAgain(); }); draw(NEXT);
+    },
     hours() { theirKind('hours'); },
     plain() { theirKind('plain'); },
     undo() {
@@ -454,8 +460,9 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
       check.moved[k] = pennies((check.moved[k] ?? 0) + spare()); check.carried = inTheBox();
       check.changes = check.changes.filter(c => c.name !== EXTRA_LINE);   // it was this line all along
       const all = Math.abs((view().view.rows.find(r => r.line.k === k)?.money ?? 0) - (v ?? 0)) < 0.005;
-      if (all) answer(k, 'same'); else forgetting(() => answer(k, 'diff'));
-      if (all) settle();
+      // Which line the box's money is for is kept with the payslip, and vouches for nothing else on the page.
+      forgetting(() => { keepAsk(); if (!all) answer(k, 'diff'); });
+      if (all) { answer(k, 'same'); settle(); }
       draw(all ? NEXT : HELP);
     },
     apart() { check.apart[asked()] = true; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('.pck-which button'))?.focus({ preventScroll: true }); },
@@ -599,7 +606,7 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
       const text = boxOf(`${ASK_FIELD}Input`)?.value ?? '', mine = text === asks.get(p.key);
       if (p.key !== pass?.key || !mine) {
         const held = readAsk(text);
-        check = (mine && checks.get(p.key)) || checkFrom(held.slip, held.late, held.rate); checks.set(p.key, check); asks.set(p.key, text); draft = drawn = '';   // drawn afresh: two payslips can come to the same words, and the box would keep the other's half-typed figure
+        check = (mine && checks.get(p.key)) || checkFrom(held.slip, held.late, held.rate, held.moved, held.carried); checks.set(p.key, check); asks.set(p.key, text); draft = drawn = '';   // drawn afresh: two payslips can come to the same words, and the box would keep the other's half-typed figure
         kind ||= held.kind;
       }
       pass = p;

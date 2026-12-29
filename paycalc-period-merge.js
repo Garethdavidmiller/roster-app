@@ -35,7 +35,7 @@
 
 import { MONTH_NAMES } from './date-format.js';
 import { HM_PAIRS, HOURS_LABELS, fmt, listWords } from './paycalc-format.js';
-import { readAsk, readMatch } from './paycalc-check.js';
+import { movedOut, readAsk, readMatch } from './paycalc-check.js';
 import { askName } from './paycalc-check-html.js';
 import { emptyPeriodData } from './paycalc-form-data.js';
 import { isSavedPeriodShape } from './paycalc-inventory.js';
@@ -199,9 +199,10 @@ export function unitValueText(u, v) {
     if (u.kind === 'days') return +x ? _count(+x, 'day', 'days') : 'none';
     if (u.kind === 'pension' && x === null) return 'the usual amount';
     if (u.kind === 'ask') {   // with the hours the payslip shows, or two tabs that keep different ones read alike
-        const { slip, late, rate } = readAsk(x), time = (/** @type {number} */ mins) => _hoursText(Math.floor(mins / 60), mins % 60) || '0 hrs';
+        const { slip, late, rate, moved } = readAsk(x), time = (/** @type {number} */ mins) => _hoursText(Math.floor(mins / 60), mins % 60) || '0 hrs';
+        const taken = movedOut(moved).map(({ k, by }) => `${askName(k)} (${fmt(Math.abs(by))} ${by < 0 ? 'less' : 'more'} on it)`);   // a line taken as the payslip's, still out
         const earlier = Object.entries(late).map(([id, n]) => { const [day, k] = id.split('/'); return `${askName(k)} from the ${+day.slice(8)} ${MONTH_NAMES[+day.slice(5, 7) - 1]} payslip (${k === 'hpp' ? fmt(n / 100) : time(Math.abs(n))} on this one)`; });
-        return listWords([...(rate ? [`${askName('rate')} (it shows ${fmt(rate)})`] : []), ...[...HM_PAIRS.map(p => p.cat), 'hpp'].filter(k => k in slip).map(k => askName(k) + (k === 'hpp' ? '' : ` (it shows ${time(slip[k])})`)), ...earlier]) || 'nothing';
+        return listWords([...(rate ? [`${askName('rate')} (it shows ${fmt(rate)})`] : []), ...[...HM_PAIRS.map(p => p.cat), 'hpp'].filter(k => k in slip).map(k => askName(k) + (k === 'hpp' ? '' : ` (it shows ${time(slip[k])})`)), ...taken, ...earlier]) || 'nothing';
     }
     if (u.kind === 'match') { const m = readMatch(x); return listWords(Object.keys(MATCHED).filter(k => k in m).map(k => `${MATCHED[k]} at ${fmt(m[k])}`)) || 'nothing'; }
     if (x === null) return 'blank';

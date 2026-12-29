@@ -177,10 +177,10 @@ const disputed = (view, facts, check) => view.disputes.filter(cat => cat in HOUR
   const mine = minsOn(facts.mine, cat), theirs = check.slip[cat], back = mine < 0 || theirs < 0 ? Math.min(0, facts.late[cat] ?? 0) : 0;
   return { cat, name: HOURS_LABELS[cat], line: facts.kind ? fullNameOf(cat, facts.kind) : HOURS_LABELS[cat], mine: mine - back, theirs: theirs - back, own: minsOn(facts.own, cat), weeks: facts.weeks(cat) ?? [] };
 });
-/** What to ask about, by the page's own names. @param {string} cat */
-export const askName = cat => (cat === 'hpp' ? `your ${LUMP.hpp}` : cat === 'rate' ? 'your hourly rate' : HOURS_LABELS[cat]);
-/** Everything there is to ask about: this payslip's own lines, then an earlier one's still not put right. @param {CheckView} view */
-const toAskAbout = ({ disputes, owed: { owing } }) => [...new Set([...disputes, ...owing.map(o => o.cat)])];
+/** What to ask about, by the page's own names: a line with no Hours row (Basic Pay, London Allowance) by the payslip's, which is this page's too. @param {string} cat */
+export const askName = cat => (cat === 'hpp' ? `your ${LUMP.hpp}` : cat === 'rate' ? 'your hourly rate' : HOURS_LABELS[cat] ?? lineOf(cat)?.name ?? '');
+/** Everything there is to ask about: this payslip's own lines, those taken as the payslip's and still out (`out`), then an earlier one's still not put right. @param {CheckView} view */
+const toAskAbout = ({ disputes, out, owed: { owing } }) => [...new Set([...disputes, ...out.map(o => o.k), ...owing.map(o => o.cat)])];
 /** …as a heading, and as the folded card's own line. @param {string[]} cats */
 const askLine = cats => `Ask ${WHO} about ${listWords(cats.map(askName))}`;
 
@@ -192,6 +192,7 @@ export function noteText(view, facts, check) {
   const lines = disputed(view, facts, check).map(d => `it ${claimWords({ ...d, plain: facts.kind !== 'hours' })}`), owing = owingNotes(view, facts);
   if (facts.rate) lines.unshift(rateNote(facts.rate, facts.rates));
   if (view.disputes.includes('hpp')) lines.unshift(`my ${LUMP.hpp} isn’t on it`);
+  lines.push(...view.out.map(({ k, by }) => `it shows ${by < 0 ? 'less' : 'more'} ${lineOf(k)?.name} than I expected`));   // which line, and which way: never by how much
   const rest = owing.map(o => `${o[0].toUpperCase()}${o.slice(1)}`);
   return `Hello. I’ve checked my ${facts.payslip} payslip${lines.length ? `: ${[lines.join('; '), ...rest].join('. ')}` : `, and ${[owing[0], ...rest.slice(1)].join('. ')}`}. Could you look into it, please?`;
 }
@@ -204,8 +205,11 @@ const changedWords = changes => (changes.length === 1 ? `${changes[0].name} was 
 const extraLine = check => check.changes.find(c => c.name === EXTRA_LINE);
 const ASK_EXTRA = `If you don’t know what the extra line is for, ask ${WHO}.`;
 
-/** What is still out on a line with no box of its own. Pence are rounding: nothing to ask about. @param {Check} check @returns {string[]} */
-const stillOut = check => Object.entries(check.moved).filter(([, by]) => Math.abs(by) > PENCE + 1e-9).map(([k, by]) => `${lineOf(k)?.name} is ${fmt(Math.abs(by))} ${by < 0 ? 'less' : 'more'} on your payslip than this page works out. If you don’t know why, ask ${WHO}.`);
+/** A line taken as the payslip's and still out: by how much, and that NOBODY HAS SAID WHICH IS RIGHT. Whoever knows why (it is theirs to know, never this page's to
+ *  guess) has nothing to ask: ABOUT THAT LINE, where hours are asked about beside it, or "you don't need to ask" reads as all of it.
+ *  @param {CheckView} view @param {boolean} only it is all that differs @param {boolean} others something else is asked about too @returns {string} */
+const outHtml = ({ out }, only, others) => (out.length ? `<p>${out.map(({ k, by }) => `${lineOf(k)?.name} is <strong>${fmt(Math.abs(by))} ${by < 0 ? 'less' : 'more'}</strong> on your payslip than this page works out`).join('. ')}${only ? ', and it’s the only difference' : ''}.`
+  + ` If you know why, you don’t need to ask${others ? ` about ${out.length > 1 ? 'them' : 'it'}` : ''}.</p>` : '');
 /** The pay before tax the same: never “right”, which would be an all-clear. */
 const PAY_MATCHES = 'Your pay before tax matches';
 
@@ -235,7 +239,7 @@ function missingHtml(cat, view, facts) {
 /** No premium on it, and none estimated here: said, with nothing to put in the note. @param {CheckView} view @param {Check} check @returns {string[]} */
 const noPremium = (view, check) => ('hpp' in check.slip && !view.disputes.includes('hpp') ? [`There’s no ${LUMP.hpp} on it. It’s paid each January for overtime and rest days in the tax year before, so if you worked any, ask ${WHO}.`] : []);
 /** What the check found on the way to a good end. @param {CheckView} view @param {Check} check */
-const foundWords = (view, check) => [...rightedWords(view), changedWords(check.changes), extraLine(check) && ASK_EXTRA, ...stillOut(check), ...noPremium(view, check)].filter(Boolean).join(' ');
+const foundWords = (view, check) => [...rightedWords(view), changedWords(check.changes), extraLine(check) && ASK_EXTRA, ...noPremium(view, check)].filter(Boolean).join(' ');
 
 /** Where the calendar still says otherwise: hours the payslip was right about, and hours of the member's own that it hasn't got.
  *  @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
@@ -255,13 +259,17 @@ function doneHtml(view, facts, check) {
 /** What is kept against the payslip: what to ask, and the note. It ends every check that has any, or a payslip short of hours is called right
  *  because the tax differs too. @param {CheckView} view @param {CheckFacts} facts @param {Check} check @param {string} [more] what else is out */
 function askHtml(view, facts, check, more = '') {
-  const list = disputed(view, facts, check), about = toAskAbout(view), extra = extraLine(check), gap = facts.mine.money.net - view.net;
-  const off = [...rightedWords(view), ...sinceWords(view, facts), ...(extra ? [`${EXTRA_LINE} was a difference too. ${extra.now} ${ASK_EXTRA}`] : []), ...stillOut(check), ...noPremium(view, check)], alone = !off.length && !more, only = view.step === 'done' && view.disputes.length === 1 && about.length === 1 && !view.owed.owing.length && alone;
+  const list = disputed(view, facts, check), about = toAskAbout(view), extra = extraLine(check), gap = facts.mine.money.net - view.net, { out } = view;
+  const off = [...rightedWords(view), ...sinceWords(view, facts), ...(extra ? [`${EXTRA_LINE} was a difference too. ${extra.now} ${ASK_EXTRA}`] : []), ...noPremium(view, check)], alone = !off.length && !more, one = view.step === 'done' && about.length === 1 && !view.owed.owing.length && alone;
   const each = [...(facts.rate ? [rateAsk(facts.rate, facts.rates)] : []), ...list.map(d => `You worked <strong>${said(d.mine)}</strong>${about.length > 1 ? ` of ${d.name}` : ''}, and your payslip shows <strong>${said(d.theirs)}</strong>.`)];
+  // The next payslip's check asks about hours and the premium, never a £ line or the rate: said only of what it will ask.
+  const asked = about.filter(k => k !== 'rate' && !out.some(o => o.k === k)), sure = asked.length > 0 || about.includes('rate');
+  const then = !sure ? 'This payslip can’t be changed now. If it needs putting right, that should be on your next one, ' : 'This payslip can’t be changed now, so it should be put right on your next one, ';
   return `<div class="pck-tile pck-tile--ask" tabindex="-1"><h3 aria-level="4">${askLine(about)}</h3>`
-    + (each.length ? `<p>${each.join(' ')} ${Math.abs(gap) < 0.005 ? 'It comes to the same pay' : `That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank`}${only ? ', and it’s the only difference' : ''}.</p>` : '')
-    + (view.disputes.includes('hpp') ? `<p>Your ${LUMP.hpp} isn’t on your payslip, and it’s paid each January. This page’s estimate of it is <strong>${fmt(facts.premium?.estimate ?? 0)}</strong>, before tax.</p>` : '') + owingHtml(view, about.length > 1, alone) + off.map(o => `<p>${o}</p>`).join('')
-    + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}${calendarBehind(view, facts, check)}${more}${facts.next ? `<p class="pck-hint">This payslip can’t be changed now, so it should be put right on your next one, ${nb(facts.next)}.${about.some(k => k !== 'rate') ? ' This check will ask you about it then.' : ''}</p>` : ''}</div>`;
+    + (each.length ? `<p>${each.join(' ')} ${Math.abs(gap) < 0.005 ? 'It comes to the same pay' : `That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank`}${one && view.disputes.length === 1 ? ', and it’s the only difference' : ''}.</p>` : '') + outHtml(view, one && out.length === 1, about.length > out.length)
+    + (view.disputes.includes('hpp') ? `<p>Your ${LUMP.hpp} isn’t on your payslip, and it’s paid each January. This page’s estimate of it is <strong>${fmt(facts.premium?.estimate ?? 0)}</strong>, before tax.</p>` : '') + owingHtml(view, about.length > 1, alone && !out.length) + off.map(o => `<p>${o}</p>`).join('')
+    + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}${calendarBehind(view, facts, check)}${more}`
+    + (facts.next ? `<p class="pck-hint">${then}${nb(facts.next)}.${asked.length ? ` This check will ask you about ${out.length ? listWords(asked.map(askName)) : 'it'} then.` : ''}</p>` : '') + '</div>';
 }
 
 /** Money this payslip should carry and the estimate leaves out: offered before the first question, or the two can never match. */
@@ -301,13 +309,14 @@ const OTHER_KIND = { hours: 'My payslip has no Hours column', plain: 'My payslip
 /** What the last change did, and the way back. @param {Check} check */
 const noteHtml = check => (check.note ? lead(`${check.note}${check.undo ? ` ${link('undo', 'Undo')}` : ''}`) : '');
 
-/** The links under it all. Nothing answered yet is nothing to start again. @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
+/** The links under it all. Nothing answered yet is nothing to start again (`anew`): nor is a line taken as the payslip's, which Start again keeps (`restart`), so
+ *  with that alone the link did nothing. Which payslip it is can still be changed then. @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
 function footHtml(view, facts, check) {
-  const { step, half, now, halfway, answers, owed } = view, about = toAskAbout(view).length > 0;
+  const { step, half, now, halfway, answers, owed, disputes } = view, about = toAskAbout(view).length > 0;
   const ended = step === 'done' || halfway || (step === 'lines' && half === 'ded' && !now);
-  const begun = step === 'done' || !!check.note || check.look || about || owed.righted.length > 0 || answers.bank !== null || answers.total !== null;
-  const links = check.missing !== null ? [link('back', 'Back')] : step === 'owed' ? owedLinks(view, begun) : [begun && link('restart', 'Start again'), ended && about && link('more', 'Something else is missing'),
-    begun && facts.kind && step !== 'done' && link(facts.kind === 'plain' ? 'hours' : 'plain', OTHER_KIND[facts.kind])].filter(Boolean);
+  const anew = step === 'done' || !!check.note || check.look || disputes.length + owed.owing.length > 0 || owed.righted.length > 0 || answers.bank !== null || answers.total !== null;
+  const links = check.missing !== null ? [link('back', 'Back')] : step === 'owed' ? owedLinks(view, anew) : [anew && link('restart', 'Start again'), ended && about && link('more', 'Something else is missing'),
+    (anew || about) && facts.kind && step !== 'done' && link(facts.kind === 'plain' ? 'hours' : 'plain', OTHER_KIND[facts.kind])].filter(Boolean);
   return links.length ? `<p class="pck-foot">${links.join('')}</p>` : '';
 }
 

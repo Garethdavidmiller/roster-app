@@ -212,6 +212,9 @@ describe('the question — plain UK English, naming the row and both figures', (
                 ...['pension', 'actualNet', 'actualGross', 'actualPension', 'actualTax', 'actualNi'].map(id => [id, '£2.00', '£0.00']), ['askAbout', 'nothing', 'nothing'], ['matched', 'nothing', 'nothing']]);
         const ask = /** @type {any} */ (PERIOD_UNITS.find(u => u.id === 'askAbout'));
         assert.deepEqual(['hours rdw:0 ot:330', 'hpp:0', 'hours rate:21486 rdw:0', null].map(askAbout => unitValueText(ask, { askAbout })), ['Overtime (it shows 5 hrs 30 mins) and Rest Day Working (it shows 0 hrs)', 'your Holiday Pay Premium', 'your hourly rate (it shows £21.49) and Rest Day Working (it shows 0 hrs)', 'nothing']);
+        // A line taken as the payslip's ("Use £…"): by its name and how far out. Pence are rounding, and a line without the adjustment box's figure is not read at all.
+        assert.deepEqual(['hours rdw:0 basic:-24636 london:1250 other:-23386', 'basic:5000 other:5000', 'hours basic:-5 other:-5', 'hours basic:-24636'].map(askAbout => unitValueText(ask, { askAbout })),
+            ['Rest Day Working (it shows 0 hrs), Basic Pay (£246.36 less on it) and London Allowance (£12.50 more on it)', 'Basic Pay (£50.00 more on it)', 'nothing', 'nothing']);
         const matched = /** @type {any} */ (PERIOD_UNITS.find(u => u.id === 'matched'));
         assert.equal(unitValueText(matched, { matched: 'bank:3301.93 total:4000.00 pension:151.86 tax:412.20 ni:209.80' }),
             'take-home at £3,301.93, pay before tax at £4,000.00, pension at £151.86, tax at £412.20 and National Insurance at £209.80', 'every one the check keeps, by name');
