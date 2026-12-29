@@ -148,8 +148,8 @@ export function checkFigures({ parts, inputs, priced, peerDays, other }) {
  *    `rate`: £ an hour the payslip paid, where the member says theirs is another (paycalc-check-rate.js); 0, this page's.
  *  - `moved`: £ the payslip pays differently on a line with no box of its own, carried in "Any other payslip adjustment",
  *    which holds `carried` while it is so. KEPT WITH THE PAYSLIP (`askText`): a line still more than pence out is one to ask about
- *    (`movedOut`), and forgotten on a reload it went back to a tick. After Start again it is not known, so money already in that box
- *    is asked about before more is moved, or the same difference is taken twice; `apart`: the lines it was said not to be for.
+ *    (`movedOut`), and forgotten on a reload, or at Start again, it went back to a tick. Money in that box that no line is known to be
+ *    (put there by hand) is asked about before more is moved, or the same difference is taken twice; `apart`: the lines it was said not to be for.
  *  - `open`: the line opened by hand. `extra`: a line the payslip has and the estimate does not. `codeOk`: the tax code the
  *    member says is right. `missing`: '' while they pick what neither has (rule 8), then its category.
  *  - `changes`: what this check has changed on the page, one a thing, with what it was before the first (`from`; `cat` and `mins`: an Hours row, and what it is now). `note` says the last one over the question it asks again, at the
