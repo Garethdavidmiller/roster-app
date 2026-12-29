@@ -707,6 +707,8 @@ test('guides: every guide draws its section headings the same way', async ({ pag
                 const h = /** @type {HTMLElement} */ ([...document.querySelectorAll('h2')]
                     .find(el => !el.closest('.guide-header') && el.previousElementSibling));
                 const s = getComputedStyle(h), before = getComputedStyle(h, '::before'), after = getComputedStyle(h, '::after');
+                /** Hidden, or never made: a dash only paper asks for has no `content` on screen. @param {CSSStyleDeclaration} p */
+                const undrawn = p => p.display === 'none' || p.content === 'none';
                 const probe = document.createElement('span');
                 probe.style.cssText = 'color: var(--navy)';
                 document.body.append(probe);
@@ -727,8 +729,8 @@ test('guides: every guide draws its section headings the same way', async ({ pag
                 return {
                     media: m, file: f, size: s.fontSize, weight: s.fontWeight, tracking: s.letterSpacing, caps: s.textTransform,
                     navyWords: s.color === navy,
-                    dash: before.display === 'none' ? 'none' : `${before.borderTopWidth} ${before.borderTopStyle} ${before.borderTopColor === navy ? 'navy' : before.borderTopColor}`,
-                    hairlineAfter: after.display === 'none' ? 'none' : `${after.borderTopWidth} ${after.borderTopStyle}`,
+                    dash: undrawn(before) ? 'none' : `${before.borderTopWidth} ${before.borderTopStyle} ${before.borderTopColor === navy ? 'navy' : before.borderTopColor}`,
+                    hairlineAfter: undrawn(after) ? 'none' : `${after.borderTopWidth} ${after.borderTopStyle}`,
                     topRule: `${s.borderTopWidth} ${s.borderTopStyle}`,
                     // Not compared across guides: the guides' grounds differ by a shade.
                     ruleColour: ruleBox.borderTopColor, ground,

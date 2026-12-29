@@ -109,7 +109,7 @@ test('satin: a value the app cannot read stays on show in its cell, and its shee
 });
 
 test('satin: a computer wears it — the menu a rail, the bar a dock under the month', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'the computer\'s layout (the end of shared-cards.css)');
+    test.skip(isTouchProject(info), 'the computer\'s layout (index-layouts.css)');
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedCalendarMember(page, ADMIN);
     await openCalendar(page);

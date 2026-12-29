@@ -264,7 +264,7 @@ test('calendar: with reduced motion the header logo does not grow under the mous
 // drops a keyboard user's focus — and pressing it does nothing. It still darkened and lifted under the mouse, so to a
 // mouse it looked like a way forward; Prev beside it still answers. IN SATIN (the Calendar's only design since 2.11) the
 // arrows are quiet circles that darken under the mouse, flat (Satin 1.1), and the arrow at the bound is an empty ring — and the first Satin cut darkened THAT too, its hover rule naming the arrows without excepting the bound
-// (shared-cards.css; found by this test on the move). Satin offers no hand on any button, so the cursor is not read.
+// (found by this test on the move). Satin offers no hand on any button, so the cursor is not read.
 test('calendar: a month arrow at the last month offers a mouse no hover and no press', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a mouse');
     await page.clock.setFixedTime(new Date(`${CONFIG.MAX_YEAR}-12-10T09:00:00Z`));
@@ -531,8 +531,8 @@ for (const k of [1, 1.3, 1.6]) {
 }
 
 // EVERY SHIFT TIME FITS ITS DAY (28 Nov 2026). "06:20-" is the widest half of a time, and at 320–359px it overran
-// every cell's box; at 375 and 390 Today's thicker border left "22:30" reading "22:3" (index.css → "EVERY SHIFT
-// TIME FITS ITS DAY"). Measured on the words themselves against the cell's inside edge (the cell clips), and on the
+// every cell's box; at 375 and 390 Today's thicker border left "22:30" reading "22:3".
+// Measured on the words themselves against the cell's inside edge (the cell clips), and on the
 // line's own scroll width, from the narrowest phone to 414px — a Today on a late turn included.
 // IN SATIN (the Calendar's only design since 2.11) a day's words are its face — the kind over the start over the end, each
 // a line of its own drawn from `data-t` (calendar-renderer.js → cellFace) — and the old one-line `.shift-time` is not drawn.

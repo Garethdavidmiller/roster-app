@@ -10,14 +10,13 @@
            centres on its own. */
         .bulk-step {
             border-top: 0;
-            padding: 0;
-            margin: 0;
             gap: 6px;
             margin-top: 6px;
             display: flex;
             align-items: center;
             flex-wrap: wrap;
         }
+        .bulk-bar .bulk-step + .bulk-step { border-top: 1px solid var(--border-light); margin-top: 10px; padding-top: 10px; }
 
         .bulk-step-label {
             color: var(--text-mid);
@@ -30,21 +29,34 @@
             min-width: 70px;
         }
 
-        /* The bulk bar is a 1 → 2 → 3 sequence: its numbers lead each step's label, "1 · Tick days" (admin.css). Decorative:
+        /* The bulk bar is a 1 → 2 → 3 sequence: its numbers lead each step's label, "1 · Tick days". Decorative:
            each is aria-hidden, and the labels carry the order. */
         .bulk-step-num {
+            width: auto;
+            height: auto;
+            min-width: 0;
+            border-radius: 0;
+            background: none;
+            color: var(--primary-blue);
+            font-size: var(--type-small);
+            font-weight: 700;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
         }
+        .bulk-step-num::after { content: '·'; margin-left: 4px; color: var(--text-light); font-weight: 600; }
+        .bulk-step-num--on-navy { color: inherit; }
+        .bulk-step-num--on-navy::after { color: inherit; opacity: 1; }
 
         .bulk-select-group { flex: 1 1 240px; max-width: 420px; display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); gap: 2px; padding: 3px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px; overflow: visible; }
 
-        .bulk-sel-count { white-space: nowrap; align-self: center; }   /* its pill is admin.css's, and only while it says something */
+        .bulk-sel-count { white-space: nowrap; align-self: center; }   /* a pill, and only while it says something */
+        .bulk-sel-count:not(:empty) { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; color: var(--primary-blue); border-radius: var(--radius-pill); padding: 1px 9px; font-size: var(--type-small); font-weight: 600; }
         .bulk-sel-count:empty { display: none; }
 
         .btn-bulk-select {
+            position: relative;
             min-height: 34px;
             padding: 0 6px;
             border: 0;
@@ -54,12 +66,12 @@
             color: var(--primary-blue);
             font-size: var(--type-label);
             font-weight: 600;
-            font-family: inherit;
             cursor: pointer;
             white-space: nowrap;
             transition: background var(--dur-fast);
         }
-
+        .btn-bulk-select::before { content: ''; position: absolute; inset: -5px 0; }
+        .btn-bulk-select:active { background: white; }
 
         /* LEFT-ALIGNED, like the "Tick days" chips above them and the per-row pills (`.col-pills`): the card has one edge. */
         .bulk-type-group { display: flex; gap: 12px 4px; flex-wrap: wrap; justify-content: flex-start; }
@@ -68,6 +80,15 @@
            the bulk bar: wider than tall is what makes a short word (AL, RDW) a pill. A thumb's 44px is REACH, not height
            (admin-layouts.css's touch block), so two lines of them stand 12px apart. */
         .type-pill-btn {
+            --k: var(--border-mid);
+            justify-content: center;
+            min-width: 52px;
+            border: 0;
+            border-radius: var(--radius-pill);
+            color: var(--ink);
+            background: color-mix(in oklab, var(--k) 10%, white);
+            box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+            font-weight: 700;
             position: relative;
             min-height: 34px;
             padding: 5px 15px;
@@ -75,11 +96,15 @@
             cursor: pointer;
             white-space: nowrap;
             transition: background var(--dur-fast), color var(--dur-fast);
-            font-family: inherit;
         }
 
         /* A tint of the pill's own colour, never on the chosen one, and never an opacity: that fades its white words too. */
         @media (hover: hover) and (pointer: fine) { .type-pill-btn:not(.active):hover:not(:disabled) { background: color-mix(in oklab, var(--k) 20%, white); } }
+        .type-pill-btn.active { background: var(--k); color: white; box-shadow: none; }
+        /* REST DAY IS REST'S OUTLINE, not Early's orange: one meaning per colour. It has no fill to turn solid, so chosen is
+           raised paper with a navy edge, as a chosen row is (SATIN_DESIGN_LANGUAGE.md §3.2). */
+        .pill-correction { --ink: var(--text-mid); background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }
+        .pill-correction.active { background: white; box-shadow: inset 0 0 0 2px var(--primary-blue); color: var(--primary-blue); }
 
         .bulk-time-group {
             display: flex;
@@ -103,6 +128,7 @@
         .bulk-time-sep { font-size: var(--type-label); color: var(--text-light); }
 
         .btn-bulk-apply {
+            margin-top: 12px;
             border-radius: var(--radius-button);
             border: 0;
             background: var(--primary-blue);
@@ -123,11 +149,22 @@
             max-width: 100%;
             text-align: left;
             transition: background var(--dur-fast);
-            font-family: inherit;
         }
         #bulkApplyLabel { min-width: 0; text-wrap: balance; }
 
         @media (hover: hover) and (pointer: fine) { .btn-bulk-apply:hover:not(:disabled) { background: var(--primary-blue-dark); } }
+        #bulkApplyHint { margin-top: 2px; }
         #bulkFeedback { margin-top: 8px; white-space: pre-line; }   /* what Apply refused, said under it (admin.html) */
         /* Greyed out until it can act, in Save changes' own disabled look (shared.css `.btn-save:disabled`). */
-        .btn-bulk-apply:disabled { cursor: not-allowed; }
+        body.card-page .btn-bulk-apply:disabled { cursor: not-allowed; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); box-shadow: none; }
+        #bulkBar .sp-bulk-toggle { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 32px; border: 0; background: none; cursor: pointer; text-align: start; font: inherit; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: normal; }
+        #bulkBar .sp-bulk-toggle::before { content: ''; position: absolute; inset: -8px -6px; }
+        #bulkBar .sp-bulk-toggle::after { content: ''; flex: none; width: 0.75em; height: 0.75em; background: var(--caret-chevron) no-repeat center / contain; transform: rotate(180deg); transition: transform var(--dur-fast) var(--ease-standard); }
+        #bulkBar.sp-folded .sp-bulk-toggle::after { transform: none; }
+        #bulkBar .sp-bulk-toggle:focus-visible { outline-offset: 4px; border-radius: var(--radius-xs); }
+        #bulkBar.sp-folded > :not(.sp-bulk-toggle) { display: none !important; }
+        #bulkBar.sp-folded { padding-block: 8px; }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-bulk-select:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
+            .btn-bulk-delete:hover:not(:disabled) { background: var(--error-banner); }
+        }

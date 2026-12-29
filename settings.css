@@ -1,14 +1,7 @@
 /* settings.css — what Settings has and the other card pages do not. The masthead, the sheet, the folded headers, the
-   forms and the pop-ups are the card recipe's (the end of shared-cards.css). */
+   forms and the pop-ups are the shared files'. Nothing here is printed: the note at the end stands in for the page. */
 
 body { font-size: var(--type-body); color: var(--text-dark); }
-
-/* The sub-pages' one column (shared.css, --sub-page-max-width), which the header shares: below 1024px one
-   column of cards, from 1024px the desktop band and two columns. */
-.app { max-width: var(--sub-page-max-width); }
-
-/* ── CARD ── the card's look is the shared card recipe's (the end of shared-cards.css); the page keeps only the clip. */
-.card { overflow: hidden; }
 
 /* The page's colour, indigo: the About badge and any chosen control all
    read it (shared.css :root → "Page identity"). Declared once, here. */
@@ -18,62 +11,202 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     --page-accent-text: var(--indigo);
 }
 
-/* ── Desktop: 1024px ── the app's band, and columns to fill it
-   A lone email field stretched across 1100px looks broken, but shrinking the PAGE to fix the FIELD
-   moves the burger, the brand and the badge on every hop (css-tokens.md → Desktop layout). So the
-   page takes the band and COLUMNS fill it: two equal columns (the Satin block below sets them). */
-@media (min-width: 1024px) {
-    .app {
-        display: grid;
-        column-gap: 24px;
-        align-items: start;
-    }
+/* The sheet: paper, the 24px corner, 3px from the screen's edges. The sub-pages' one column (shared.css,
+   --sub-page-max-width), which the header shares. */
+.app { max-width: var(--sub-page-max-width); }
+main.app { margin: 0 0 16px; padding: 12px 0 6px; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-3); }
+.card { overflow: hidden; }
 
+/* TWO EQUAL COLUMNS ON A COMPUTER (owner): a lone email field stretched across 1100px looks broken, but shrinking the PAGE to fix
+   the FIELD moves the burger, the brand and the badge on every hop (css-tokens.md → Desktop layout). So the page takes the band and
+   columns fill it: each form at a reading width (~600px), and room for the device sections. Your data stands under Your account
+   (settings-app.js → yourDataUnderAccount), which evens the two. satin-pages.spec.js → "Settings in two equal columns…". */
+@media (min-width: 1024px) {
+    main.app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; align-items: start; }
     .col-main { grid-column: 1; }
     .col-side { grid-column: 2; }
-    /* Each column a stack of sections; the gaps and the group labels are the Satin block's. */
     .col-main, .col-side { display: flex; flex-direction: column; }
 }
 
-/* ---- Work Email card ---- */
-/* The field labels are the app's `.field-eyebrow` (shared.css); the Satin block makes them blocks with their margin. */
+/* ── THE ANSWER AT THE TOP: "is my account and this device set up?" before anything is opened, and a list only when something is
+   outstanding. Its shell, line and tones are the shared STATUS STRIP (shared-cards.css), which Operations wears too; its to-do
+   list is here. The tone is ONE attribute, `data-tone`, so two can never be on it at once. ── */
+.settings-summary .status-strip-line { letter-spacing: -0.01em; }
+.settings-summary[data-tone="todo"] .status-strip-line::before { content: '⚠ '; content: '⚠ ' / ''; }
+.settings-summary[data-tone="error"] .status-strip-line { font-size: var(--type-label); font-weight: 600; }   /* grey: nothing was learnt; the section's tile and its chip agree */
+/* EACH THING TO FINISH LEADS TO ITS CARD (settings-app.js opens it on the way): a row to tap, the menu's — its words in navy, its ›
+   at the end, a hairline between. The rows keep their 44px and the list's foot reaches the box's edge, so the words stand as far
+   from the strip's bottom as from its top. */
+.settings-summary-items { margin: -6px 0 -12px; color: var(--text-mid); list-style: none; }
+.settings-summary-items:empty { display: none; }
+.settings-summary-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
+body[data-app-page="settings"] .settings-summary-items a {
+    display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 10px 0;   /* a name on two lines stands clear of the hairlines */
+    color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none;
+}
+.settings-summary-items a:focus-visible { border-radius: var(--radius-xs); }
+/* The › stands apart from its words: on a computer it ran straight on ("password›"). */
+.settings-summary-items a::after { content: '›'; content: '›' / ''; margin-left: 8px; color: var(--orange-text); font-size: var(--type-title); font-weight: 600; line-height: 1; }
+/* ON A COMPUTER THEY ARE PILLS TO TAP, in a row after their count: stacked, three short lines left the strip nearly empty, and in one
+   line of navy words neither the count nor a target stood out. The strip spans the page, because it speaks for all of it. */
+@media (min-width: 1024px) {
+    .settings-summary { grid-column: 1 / -1; flex-flow: row wrap; align-items: center; }
+    .settings-summary[data-tone="todo"] { gap: 8px 16px; padding: 10px 12px 10px 16px; }
+    .settings-summary-items { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+    .settings-summary-items li + li { border: 0; }
+    body[data-app-page="settings"] .settings-summary-items a {
+        position: relative; min-height: 36px; padding: 0 10px 0 14px; border-radius: var(--radius-pill); font-size: var(--type-label);
+        background: var(--surface); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+    }
+    .settings-summary-items a::after { margin-left: 6px; font-size: var(--type-large); }
+    .settings-summary-items a::before { content: ''; position: absolute; inset: -4px 0; }   /* 44px to a thumb: a tablet on its side is this wide */
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+    body .settings-summary-items a:hover { box-shadow: inset 0 0 0 1.5px var(--orange-text); }
+}
+
+/* ── THE GROUPS: quiet labels on the sheet, each opening its sections under a hairline. BOTH columns' first labels stand alike, not
+   just the side's, or every left card sits 4px below its right-hand neighbour. ── */
+:is(.col-main, .col-side) > .group-label:first-child { margin-top: 0; }
+.col-main > .group-label:first-child { border-top: 0; padding-top: 12px; }
+@media (min-width: 1024px) {   /* two columns: "This device" heads the right one, level with "Your account" */
+    .col-side > .group-label:first-child { border-top: 0; padding-top: 12px; }
+}
+
+/* ── A SECTION'S STATE: its chip in Satin's colours (with none, the shared sunken grey), and its tile read from that chip, so the two
+   never disagree: done green, to do or blocked orange, could not check grey, no status a breath of navy. Only where sections HAVE a
+   status: elsewhere a section keeps a bare emoji (SATIN_DESIGN_LANGUAGE.md §3.4). ── */
+body .card-year-chip[data-tone="ok"] { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
+body .card-year-chip:is([data-tone="action"], [data-tone="blocked"]) { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
+.card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
+.card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); --fill: 16%; --edge: 46%; }
+.card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }   /* a check that failed learnt nothing */
+/* A section that needs looking at opens itself; its chip then stays on its quiet line (the body explains, but the
+   state is what the section is ABOUT) — unlike Admin's figures, which the open body repeats. */
+.card:has(.card-collapsible-body.open) .sp-hintline > .card-year-chip:not(:empty) { display: inline-block; }
+
+/* ── THE BODIES: Admin's forms ── */
+/* Admin's open section pads its body 16px; Settings' body sits in a .card-body of its own, so that one adds none. */
+.card-collapsible-body > .card-body { padding: 0 0 6px; }
+/* A section's opening line at 13px, the size every card's opening line has in the app. The reading measure, at every width
+   (SATIN_DESIGN_LANGUAGE.md §8): beside another window a line ran to 113 characters. A boxed note takes it as padding. */
+.card-explainer, .install-note { max-width: 64ch; margin: 0 0 12px; color: var(--text-dark); font-size: var(--type-label); }
+.install-note { margin-bottom: 8px; }
+.card-explainer strong { color: var(--primary-blue); }
+:is(.field-eyebrow, .contact-label):not(.dialog-lb-content *) {   /* a dialog spaces its own; colour, size and weight: Admin's ONE FIELD LABEL rule */
+    margin: 12px 0 4px; letter-spacing: 0; text-transform: none;
+}
 .contact-email-input {
-    min-height: 44px;   /* a thumb: its padding and line alone come to 42px */
     width: 100%;
-    box-sizing: border-box;
-    display: block;
+    min-height: 44px;   /* a thumb: its padding and line alone come to 42px */
     padding: 10px 12px;
     border: var(--field-border);
     border-radius: var(--radius-field);
     background-color: var(--field-bg);
     font-size: var(--type-medium); /* 16px — prevents iOS zoom on focus */
-    font-family: var(--font-sans);
     color: var(--text-dark);
 }
-.contact-email-input:focus-visible {
-    border-color: var(--primary-blue);
-    outline: var(--focus-outline);
-    outline-offset: 2px;
-    box-shadow: var(--focus-ring);
-    /* Brighten to white when active — matches the field focus ring on admin/operations */
-    background-color: white;
+.contact-email-input:focus-visible { border-color: var(--primary-blue); outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring); background-color: white; }
+body[data-app-page="settings"] .btn-action:not([hidden]) { display: flex; gap: 4px; margin: 12px 0 0; padding: 0 16px; }
+.btn-action.btn-primary { border: 0; }
+/* What a save says: the box and its colours are shared-cards.css's receipt. */
+.contact-feedback:not(:empty) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
+
+/* ── WORK EMAIL ── */
+/* Its explainer is a note, as notes are on Pay and Operations. */
+#contactBody .card-explainer {
+    --note-end: max(12px, calc(100% - 64ch - 12px)); max-width: none; margin: 0 0 14px; padding: 10px var(--note-end) 10px 12px; border-radius: 10px;
+    background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+    font-size: var(--type-small);
 }
-.btn-contact-remove { padding: 0; cursor: pointer; line-height: 1.4; position: relative; touch-action: manipulation; }   /* its look is the Satin block's */
-.btn-contact-remove[hidden] { display: none; }   /* the companion page-visibility-parity.test.mjs asks for */
+/* THE ROW STACKS WHEN ITS TEXT NEEDS IT, NOT AT A SCREEN WIDTH: what has to fit is TEXT (the address, the domain and
+   their padding, about 346px at the default size), so the card body is the container and the threshold is in its em.
+   24.75em is 346.5px at 14px: a 390px iPhone joins, a 384px one stacks, and larger text stacks sooner. An address on any domain
+   (an Other Staff login) has no suffix: settings-email-card.js removes it. */
+.card-body:has(> .contact-email-row) { container: email-row / inline-size; }
+.contact-email-row { display: flex; margin-bottom: 14px; }
+.contact-email-row > .contact-email-input { flex: 1 1 auto; min-width: 0; }
+.contact-email-domain { display: flex; align-items: center; color: var(--text-mid); white-space: nowrap; }
+/* STACKED, THE SUFFIX IS TEXT: no edge and no fill, aligned with the typed address. A filled box under the field
+   reads as a second field, one that cannot take a caret. */
+@container email-row (width < 24.75em) {
+    .contact-email-row { flex-direction: column; }
+    .contact-email-domain { margin-top: 4px; padding: 0 14px; font-size: var(--type-small); font-weight: 600; }
+}
+/* SIDE BY SIDE, THE EMAIL BOX IS ONE FIELD: the domain sits quietly inside its right end, so the ROW wears the fill, the edge, the
+   focus and the error's tint (shared-base.css), and the input and the domain none. e2e/pages.spec.js measures it. */
+@container email-row (width >= 24.75em) {
+    .contact-email-row { min-height: 44px; border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); }
+    .contact-email-row > .contact-email-input { min-height: 0; border: 0; background: transparent; }
+    .contact-email-row > .contact-email-input:focus-visible { outline: none; box-shadow: none; }
+    .contact-email-row > input.contact-email-input[aria-invalid="true"] { background-color: transparent !important; box-shadow: none !important; }
+    .contact-email-domain { padding: 0 14px 0 6px; font-size: var(--type-body); font-weight: 400; }
+    .contact-email-row:has(> [aria-invalid="true"]) { border-color: var(--error-red); background: var(--error-bg); box-shadow: inset 0 0 0 1px var(--error-red); }
+    .contact-email-row:has(> :focus-visible) { outline: var(--focus-outline); outline-offset: 2px; border-color: var(--primary-blue); background: white; box-shadow: var(--focus-ring); }
+    .contact-email-row:has(> [aria-invalid="true"]:focus-visible) { box-shadow: inset 0 0 0 1px var(--error-red), var(--focus-ring); }
+}
+/* Removing a saved email destroys a record: the error's ink, a full-width act. It takes no wider reach than its own 44px: 6px more
+   put a press meant for Save on Remove. */
+.btn-contact-remove {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0;
+    background: none; border: 0; border-radius: var(--radius-button); color: var(--error-text); font-size: var(--type-body); font-weight: 600; line-height: 1.4;
+    cursor: pointer; touch-action: manipulation;
+}
+.btn-contact-remove[hidden] { display: none; }
+@media (hover: hover) and (pointer: fine) { .btn-contact-remove:hover { background: color-mix(in oklab, var(--error-red) 7%, white); } }
 
-/* ---- Notifications card ---- */
-/* One button at a time, on a line of its own. */
-#notifEnableBtn, #notifDisableBtn { display: block; }
-#notifEnableBtn[hidden], #notifDisableBtn[hidden] { display: none; }
+/* ── NOTIFICATIONS ── */
+/* WHAT THEY BRING: an emoji and a name each, in plain words (owner, 27 Dec 2026): in a pill they looked like
+   buttons. The words come from the kind's `data-kind` and its emoji from `data-e` (settings.html). The span's own
+   text ("Daily Huddle ·", punctuated by notif-card.js → punctuateKinds) stays for a screen reader, drawn at
+   nothing, and the drawn words have an empty alternative, so they are not read twice. */
+#notifKinds { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; }
+#notifKindsLead { flex-basis: 100%; margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+#notifKinds .notif-kind { display: inline-flex; font-size: 0; }
+#notifKinds[hidden], #notifKinds .notif-kind[hidden] { display: none; }
+#notifKinds .notif-kind::before {
+    content: attr(data-e) "\2002" attr(data-kind); content: attr(data-e) "\2002" attr(data-kind) / "";
+    color: var(--text-dark); font-size: var(--type-label); font-weight: 400; line-height: 1.6;
+}
+/* The state line at 13px and the way to unblock at 12: a size larger, the blocked note ran a line longer at
+   385px. */
+#notifStatusMsg:not(:empty), #notifDeniedMsg:not([hidden]) { margin-top: 4px; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
+#notifDeniedMsg:not([hidden]) { max-width: 64ch; font-size: var(--type-small); }
 
-/* The printed note (the page's .print-notice): hidden on screen; Satin's paper (the end of shared-cards.css) draws it in print. */
+/* ── CHANGING A PASSWORD IS ONE ACT, ON ONE TILE: the three fields, their help lines and Show passwords; Set
+   password under it. The fields go white on the tile. ── */
+/* A warning: the orange tile with ⚠ (the password is the surname). */
+.pw-nudge:not([hidden]) {
+    --note-end: max(12px, calc(100% - 64ch - 12px)); margin: 0 0 10px; padding: 10px var(--note-end) 10px 12px; border: 0; border-radius: 14px;   /* a note's corner; 10px over the tile under it */
+    background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+    color: var(--text-dark); line-height: 1.4;
+}
+.pw-nudge:not([hidden])::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); font-weight: 700; }
+#pwForm .pw-tile {
+    display: grid; padding: 12px; margin: 0 0 12px; border-radius: 14px;
+    background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+#pwForm .pw-tile .contact-email-input { background-color: white; }
+/* A password's help line is ITS field's: 6px under its own, and each field's name 16px under the line before it. */
+#pwForm .pw-tile > .contact-label { margin-top: 16px; }
+#pwForm .pw-tile > .contact-label:first-child { margin-top: 0; }
+:is(.pw-help, .pw-forgot) { margin: 6px 0 0; color: var(--text-mid); font-size: var(--type-small); }
+/* One reveal control for all three fields: a checkbox, because it says which of its two states it is in. The tile's last line, 8px
+   under Confirm and 12px over the tile's foot. The ROW is the target, because clicking a label ticks the box it wraps: under a finger
+   its own 44px is the gap, so it takes no margin. */
+.pw-show-row { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-label); cursor: pointer; }
+@media (pointer: coarse) { .pw-show-row { min-height: 44px; margin: -4px 0 -12px; } }
+
+/* ── YOUR DATA: what this device is holding. Empty, and so hidden, until the inventory has been read. ── */
+.pay-data-inventory { margin: 0 0 4px; color: var(--text-dark); font-size: var(--type-label); font-weight: 600; }
+.pay-data-inventory:empty { display: none; }
+
+/* ── ON PAPER ── the page is interactive only: every surface hidden, white behind, and the note in their place (`.print-notice`,
+   drawn by shared-cards.css). */
 .print-notice[hidden] { display: none; }
-
 @media print {
     /* A4, stated: with no size the browser picks, and on a US-locale build it picks Letter. */
     @page { size: A4 portrait; }
-    /* Settings is an interactive-only page: nothing here is meaningful on paper. White behind it, every
-       interactive surface hidden; the note in their place is drawn by Satin's paper (the end of shared-cards.css). */
     html, body { background: white !important; }
     .app,
     .app-header,
@@ -81,285 +214,4 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     .lb-overlay,
     .nav-panel,
     .nav-panel-overlay { display: none !important; }
-}
-
-/* An address on any domain (an Other Staff login) has no suffix: settings-email-card.js removes it, and the field, now the
-   row's last child, takes all four corners back. */
-.contact-email-row .contact-email-input:last-child { border-radius: var(--radius-field); }
-
-/* THE SUMMARY STRIP: one line that answers "is my account and this device set up?" before anything is opened, and a
-   list only when something is outstanding. Its shell, line and tones are the shared STATUS STRIP
-   (shared-overlays.css), which Operations wears too; its to-do list is here. The tone is ONE attribute, `data-tone`,
-   so two can never be on it at once. */
-.settings-summary-items { color: var(--text-mid); list-style: none; margin: -6px 0 -12px; padding: 0; }
-.settings-summary-items:empty { display: none; }
-/* EACH TO-DO LEADS TO ITS CARD: settings-app.js opens it on the way. The rows' look is the Satin block's. */
-.settings-summary-items a:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-xs); }
-/* On a desktop they run ALONG the band, beside the line that counts them: stacked, three short lines leave the strip
-   nearly empty. */
-@media (min-width: 1024px) {
-    .settings-summary {
-        /* The summary speaks for the whole page, so it spans it. Without this it becomes an ordinary
-        grid item and sits in column 1, where it reads as a heading for the account cards rather
-        than as the page's answer. */
-        grid-column: 1 / -1;
-        flex-direction: row;
-        flex-wrap: wrap;
-    }
-    .settings-summary-items { display: flex; flex-wrap: wrap; gap: 0 20px; }
-}
-
-/* BOTH columns' first labels, not just the side's, or every left card sits 4px below its right-hand neighbour. */
-.col-main > .group-label:first-child,
-.col-side > .group-label:first-child { margin-top: 0; }
-
-/* THE ROW STACKS WHEN ITS TEXT NEEDS IT, NOT AT A SCREEN WIDTH: what has to fit is TEXT (the address, the domain and
-   their padding, about 346px at the default size), so the card body is the container and the threshold is in its em.
-   24.75em is 346.5px at 14px: a 390px iPhone joins, a 384px one stacks, and larger text stacks sooner. */
-.card-body:has(> .contact-email-row) { container: email-row / inline-size; }
-/* The ROW carries the bottom margin, not the input, or the domain box stretches through it and hangs below the field. */
-.contact-email-row { display: flex; align-items: stretch; gap: 0; margin-bottom: 14px; }
-.contact-email-row .contact-email-input {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin-bottom: 0;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-}
-.contact-email-domain {
-    display: flex;
-    align-items: center;
-    padding: 0 10px;
-    font-size: var(--type-small);
-    font-weight: 600;
-    color: var(--text-mid);
-    /* The field's own fill, edge and corner: a second grey or a fainter edge shows the join the row exists to hide. */
-    background: var(--field-bg);
-    border: var(--field-border);
-    border-left: none;
-    border-top-right-radius: var(--radius-field);
-    border-bottom-right-radius: var(--radius-field);
-    white-space: nowrap;
-}
-/* STACKED, THE SUFFIX IS TEXT: no edge and no fill, aligned with the typed address. A filled box under the field
-   reads as a second field, one that cannot take a caret. */
-@container email-row (width < 24.75em) {
-    .contact-email-row { flex-direction: column; }
-    .contact-email-row .contact-email-input { border-radius: var(--radius-field); }
-    .contact-email-domain {
-        border: none;
-        background: none;
-        margin-top: 4px;
-        padding: 0 14px;
-    }
-}
-/* SIDE BY SIDE, THE JOINED FIELD IS FOCUSED AS ONE: the ROW is the field (the Satin block gives it the fill and the
-   edge), so the row wears the outline, the ring, the navy edge and the white fill, and the input none of them.
-   e2e/pages.spec.js measures it. */
-@container email-row (width >= 24.75em) {
-    .contact-email-row:has(.contact-email-input:focus-visible) {
-        outline: var(--focus-outline);
-        outline-offset: 2px;
-        border-radius: var(--radius-field);
-        border-color: var(--primary-blue);
-        background: white;
-        box-shadow: var(--focus-ring);
-    }
-    .contact-email-row .contact-email-input:focus-visible { outline: none; box-shadow: none; }
-}
-
-/* One reveal control for all three password fields: a checkbox, because it says which of its two states it is in. */
-.pw-show-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--type-label);
-    color: var(--text-mid);
-    cursor: pointer;
-}
-
-/* What this device is holding. Empty, and so hidden, until the inventory has been read. */
-.pay-data-inventory:empty { display: none; }
-
-/* The ROW is the target, because clicking a label ticks the box it wraps: with no height of its own the 20px box was
-   all there was to tap. "Remove saved email" takes no wider reach than its own 44px: 6px more put a press meant for
-   Save on Remove. */
-
-@media (pointer: coarse) {
-    .pw-show-row { min-height: 44px; }
-}
-
-/* ══ SATIN — Settings' own rules ══
-   On top of the card recipe (the end of shared-cards.css). Last in the file. Screen only: a printout keeps the page's
-   own print rules. */
-@media screen {
-    /* What is Settings' own: THE ANSWER AT THE TOP, a tile in its meaning's tint (orange to finish, green all set,
-       grey a check that failed, sunken while checking; gold is only "now"), each thing to finish a row to tap; the
-       THREE GROUPS, quiet labels on the sheet; and the CHIPS, green, orange or grey. */
-
-    /* The sheet: paper, the 24px corner, 3px from the screen's edges. */
-    main.app {
-      background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 12px 0 6px;
-      box-shadow: var(--shadow-3);
-    }
-    /* TWO EQUAL COLUMNS ON A COMPUTER (owner): each form at a reading width (~600px), and room for the device
-       sections. Your data stands under Your account (settings-app.js → yourDataUnderAccount), which evens the two.
-       satin-pages.spec.js → "Settings in two equal columns…". */
-    @media (min-width: 1024px) {
-      main.app { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    }
-
-    /* The answer at the top is the shared status strip (shared-overlays.css): its words stand as far from its bottom edge
-       as from its top, because the rows keep their 44px and the list's foot reaches the box's edge. */
-    .settings-summary .status-strip-line { letter-spacing: -0.01em; }
-    .settings-summary[data-tone="todo"] .status-strip-line::before { content: '⚠ '; content: '⚠ ' / ''; }
-    .settings-summary[data-tone="error"] .status-strip-line { font-size: var(--type-label); font-weight: 600; }   /* grey: nothing was learnt; the section's tile and its chip agree */
-    /* Each thing to finish: a row to tap, the menu's — its words in navy, its › at the end, a hairline between. */
-    .settings-summary-items li { margin: 0; }
-    .settings-summary-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
-    body[data-app-page="settings"] .settings-summary-items a {
-      display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 10px 0;   /* a name on two lines stands clear of the hairlines */
-      color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none;
-    }
-    .settings-summary-items a::after {
-        content: '›';
-        content: '›' / '';
-        color: var(--orange-text);
-        font-size: var(--type-title);
-        font-weight: 600;
-        line-height: 1;
-        /* The › stands apart from its words: on a computer it ran straight on ("password›"). */
-        margin-left: 8px;
-    }
-
-    /* ── THE GROUPS: quiet labels on the sheet, each opening its sections under a hairline ───────────────── */
-    .col-main > .group-label:first-child { border-top: 0; padding-top: 12px; }
-    @media (min-width: 1024px) {   /* two columns: "This device" heads the right one, level with "Your account" */
-      .col-side > .group-label:first-child { border-top: 0; padding-top: 12px; }
-    }
-
-    /* The chips: a state in Satin's colours; with none, the shared sunken grey. */
-    body .card-year-chip[data-tone="ok"] {
-      background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text);
-    }
-    body .card-year-chip:is([data-tone="action"], [data-tone="blocked"]) {
-      background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text);
-    }
-    /* A section that needs looking at opens itself; its chip then stays on its quiet line (the body explains, but the
-       state is what the section is ABOUT) — unlike Admin's figures, which the open body repeats. */
-    .card:has(.card-collapsible-body.open) .sp-hintline > .card-year-chip:not(:empty) { display: inline-block; }
-
-    /* ── THE BODIES: Admin's forms ──────────────────────────────────────────────────────────────────────────── */
-    /* Admin's open section pads its body 16px; Settings' body sits in a .card-body of its own, so that one adds none. */
-    .card-collapsible-body > .card-body { padding: 0 0 6px; }
-    /* A section's opening line at 13px, the size every card's opening line has in the app. */
-    .card-explainer, .install-note {
-      color: var(--text-dark); font-size: var(--type-label); margin: 0 0 12px;
-    }
-    /* The reading measure, at every width (SATIN_DESIGN_LANGUAGE.md §8): beside another window a line ran to 113 characters. A boxed note takes it as padding. */
-    .card-explainer, .install-note, #notifDeniedMsg { max-width: 64ch; }
-    #contactBody .card-explainer { max-width: none; }
-    #contactBody .card-explainer, .pw-nudge:not([hidden]) { --note-end: max(12px, calc(100% - 64ch - 12px)); }
-    .install-note { margin-bottom: 8px; }
-    .card-explainer strong { color: var(--primary-blue); }
-    :is(.field-eyebrow, .contact-label):not(.dialog-lb-content *) {   /* a dialog spaces its own; colour, size and weight: Admin's ONE FIELD LABEL rule */
-      display: block; margin: 12px 0 4px; letter-spacing: 0; text-transform: none;
-    }
-    :is(.pw-help, .pw-forgot) { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
-    body[data-app-page="settings"] .btn-action:not([hidden]) { display: flex; gap: 4px; margin: 12px 0 0; padding: 0 16px; }
-    .btn-action.btn-primary { border: 0; }
-    /* A warning: the orange tile with ⚠ (the password is the surname). */
-    .pw-nudge:not([hidden]) {
-      margin: 0 0 10px; padding: 10px var(--note-end) 10px 12px; border: 0; border-radius: 14px;   /* a note's corner; 10px over the tile under it */
-      background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
-      color: var(--text-dark); font-size: var(--type-small); line-height: 1.4;
-    }
-    .pw-nudge:not([hidden])::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); font-weight: 700; }
-    /* What a save says: the box and its colours are shared-cards.css's receipt. */
-    .contact-feedback:not(:empty) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
-    /* Removing a saved email destroys a record: the error's ink, a full-width act with its reach. */
-    .btn-contact-remove:not([hidden]) {
-      display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0;
-      background: none; border: 0; border-radius: var(--radius-button); color: var(--error-text); font-size: var(--type-body); font-weight: 600; text-decoration: none;
-    }
-    @media (hover: hover) and (pointer: fine) { .btn-contact-remove:not([hidden]):hover { background: color-mix(in oklab, var(--error-red) 7%, white); } }
-    /* WHAT NOTIFICATIONS BRING: an emoji and a name each, in plain words (owner, 27 Dec 2026): in a pill they looked like
-       buttons. The words come from the kind's `data-kind` and its emoji from `data-e` (settings.html). The span's own
-       text ("Daily Huddle ·", punctuated by notif-card.js → punctuateKinds) stays for a screen reader, drawn at
-       nothing, and the drawn words have an empty alternative, so they are not read twice. */
-    #notifKinds { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; }
-    #notifKinds[hidden] { display: none; }
-    #notifKindsLead { flex-basis: 100%; margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
-    #notifKinds .notif-kind:not([hidden]) { display: inline-flex; font-size: 0; }
-    #notifKinds .notif-kind::before {
-      content: attr(data-e) "\2002" attr(data-kind); content: attr(data-e) "\2002" attr(data-kind) / "";
-      color: var(--text-dark); font-size: var(--type-label); font-weight: 400; line-height: 1.6;
-    }
-
-    /* The work email's explainer is a note, as notes are on Pay and Operations. */
-    #contactBody .card-explainer {
-      margin: 0 0 14px; padding: 10px var(--note-end) 10px 12px; border-radius: 10px;
-      background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
-      color: var(--text-dark); font-size: var(--type-small);
-    }
-    /* THE EMAIL BOX IS ONE FIELD: the domain sits quietly inside its right end, so the row wears the fill and the
-       edge, and the input and the domain none. */
-    @container email-row (width >= 24.75em) {
-      .contact-email-row { min-height: 44px; border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); }
-      .contact-email-row > .contact-email-input { min-height: 0; border: 0; background: transparent; }
-      .contact-email-row > .contact-email-domain { border: 0; background: none; padding: 0 14px 0 6px; font-size: var(--type-body); font-weight: 400; }
-      /* At fault, the row wears the error's edge and tint (shared-base.css), the input inside it none. */
-      .contact-email-row:has(> [aria-invalid="true"]) { border-color: var(--error-red); background: var(--error-bg); box-shadow: inset 0 0 0 1px var(--error-red); }
-      .contact-email-row:has(> [aria-invalid="true"]:focus-visible) { box-shadow: inset 0 0 0 1px var(--error-red), var(--focus-ring); }
-      .contact-email-row > .contact-email-input[aria-invalid="true"] { background-color: transparent !important; box-shadow: none !important; }
-    }
-    /* CHANGING A PASSWORD IS ONE ACT, ON ONE TILE: the three fields, their help lines and Show passwords; Set
-       password under it. The fields go white on the tile. */
-    #pwForm .pw-tile {
-      display: grid; padding: 12px; margin: 0 0 12px; border-radius: 14px;
-      background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
-    }
-    #pwForm .pw-tile .contact-email-input { background-color: white; margin: 0; }
-    #pwForm .pw-tile > .contact-label:first-child { margin-top: 0; }
-    #pwForm .pw-tile :is(.pw-forgot, .pw-help) { margin: 6px 0 0; }
-    /* The tile's last line, 8px under Confirm and 12px over the tile's foot. Under a finger the row's own 44px is the
-       gap, so it takes no margin. */
-    #pwForm .pw-tile .pw-show-row { margin: 8px 0 0; }
-    @media (pointer: coarse) {
-      #pwForm .pw-tile .pw-show-row { margin: -4px 0 -12px; }
-    }
-    /* The state line at 13px and the way to unblock at 12: a size larger, the blocked note ran a line longer at
-       385px. */
-    #notifStatusMsg:not(:empty), #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; margin-top: 4px; }
-    #notifDeniedMsg:not([hidden]) { font-size: var(--type-small); }
-    .pay-data-inventory:not(:empty) { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; margin: 0 0 4px; }
-
-    /* EACH SECTION'S TILE IS ITS STATUS, read from the card's own chip, so the two never disagree: done green, to do
-       or blocked orange, could not check grey; no status, a breath of navy. Only where sections HAVE a status:
-       elsewhere a section keeps a bare emoji (SATIN_DESIGN_LANGUAGE.md §3.4). 28px beside the 14px title: larger, the
-       tile stands taller than the words it leads. */
-    .card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
-    .card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); --fill: 16%; --edge: 46%; }
-    .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }   /* grey: a check that failed learnt nothing */
-    /* ON A COMPUTER THE THINGS TO FINISH ARE PILLS TO TAP, in a row after their count: in one line of navy words
-       neither the count nor a target stood out. */
-    @media (min-width: 1024px) {
-      .settings-summary[data-tone="todo"] { gap: 8px 16px; padding: 10px 12px 10px 16px; }
-      .settings-summary[data-tone="todo"] .settings-summary-items { margin: 0; gap: 8px; }
-      .settings-summary-items li + li { border: 0; }
-      body[data-app-page="settings"] .settings-summary-items a {
-        position: relative; min-height: 36px; padding: 0 10px 0 14px; border-radius: var(--radius-pill); font-size: var(--type-label);
-        background: var(--surface); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
-      }
-      .settings-summary-items a::after { margin-left: 6px; font-size: var(--type-large); }
-      .settings-summary-items a::before { content: ''; position: absolute; inset: -4px 0; }   /* 44px to a thumb: a tablet on its side is this wide */
-    }
-    @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-      body .settings-summary-items a:hover { box-shadow: inset 0 0 0 1.5px var(--orange-text); }
-    }
-    /* A password's help line is ITS field's: 6px under its own, and each field's name 16px under the line before it. */
-    #pwForm .pw-tile > .contact-label { margin-top: 16px; }
-
-    /* `hidden` still hides. */
-    #notifKinds .notif-kind[hidden] { display: none; }
 }

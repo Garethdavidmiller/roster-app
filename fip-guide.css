@@ -18,6 +18,8 @@
    on :root would keep the paper's colours on screen (a tag at 4.49:1). Declared on body, each alias reads Satin's value on screen
    and the shell's own on paper, where Satin's tokens do not apply. */
 body {
+    font-family: var(--font-sans);
+    color: var(--text);
     --green-text: var(--green);   /* this page's names for the shell's status colours */
     --red-text:   var(--red);
     /* THE NOTES TAKE THE GUIDE FAMILY'S TINTS: the amber of the Railcard and Rangers guides' notes
@@ -28,10 +30,6 @@ body {
 
 /* Shell chrome (* reset, .page-header, .btn-back, .btn-pdf, print)
    lives in guide-shell.css. Page-specific styles only below. */
-body {
-    font-family: var(--font-sans);   /* Inter — shared @font-face in guide-shell.css (v18.79) */
-    color: var(--text);
-}
 @media print { body { line-height: 1.55; } }   /* the screen's 1.4 is guide-shell.css's */
 
 /* ── Content wrapper ─────────────────────── */
@@ -305,13 +303,13 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 /* ── Country/ferry collapsibles ──────────── */
 details {
     background: var(--white);
-    border-radius: 12px;
     margin-bottom: 8px;
     overflow: hidden;
 }
 /* A country is a white box that is not a card, so it takes the card's hairline and corner here (white on a 98% white page has
    no edge of its own); its row has no fill, which would cover the line. Paper keeps its own border (below). */
 @media screen { details { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border); } }
+@media print { details { border-radius: 12px; } }
 @media (forced-colors: active) { details { border: 1px solid CanvasText; } }
 summary {
     display: flex;
@@ -466,8 +464,6 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 .cf-search-icon { position: absolute; left: 11px; font-size: 14px; pointer-events: none; }
 .cf-input {
     width: 100%;
-    box-sizing: border-box;
-    font-family: inherit;
     font-size: 16px;   /* >=16px keeps iOS from focus-zooming the field */
     padding: 11px 40px 11px 34px;
     border: 1.5px solid var(--field-border);
@@ -517,12 +513,11 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 /* THE GUIDE CHIP: the fill, the hairline edge and the hover of the bar above the page (guide-shell.css), with navy words.
    Never a navy fill: navy is the colour of a button that does something, and a chip only takes you somewhere. */
 .cf-popular a, .country-jump a {
-    font-size: var(--type-small); font-weight: 600;
-    text-decoration: none; color: var(--navy); touch-action: manipulation;
+    font-size: var(--type-small);
+    text-decoration: none; touch-action: manipulation;
     transition: border-color 0.15s, box-shadow 0.15s;
 }
 .cf-popular a { padding: 6px 10px; }
-.cf-popular a:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 /* "No country card matches" IS A STATUS, NOT A NOTE: it answers straight under the field, above a phone's keyboard, in
    the information box's navy tint (guide-shell.css) and never the amber of advice. */
 .cf-nomatch {
@@ -537,7 +532,6 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
     margin-bottom: 14px;
 }
 .country-jump a { padding: 8px 12px; }   /* the chip above; a little larger, as a list of every card is tapped often */
-.country-jump a:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .country-jump a.not-fip { color: var(--mid); font-weight: 400; }
 
 /* ── A reading measure from 600px ───────────────────────────────────────────────────────────────
@@ -579,7 +573,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
        number, the booking site its address and its wait, and the two RST forms their addresses, which take the line. */
     .act-list { list-style: none; }
     .act-screen, .act-out, .act-row[href*="raildeliverygroup.com"] .act-note { display: none; }
-    .act-row { display: block; margin: 0 0 4px; color: var(--navy); font-size: 13px; font-weight: 700; text-decoration: none; break-inside: avoid; }
+    .act-row { display: block; margin: 0 0 4px; font-size: 13px; font-weight: 700; text-decoration: none; break-inside: avoid; }
     .act-note { text-transform: lowercase; }   /* on paper it runs on after the name */
     .act-note::before { content: "— "; }
     .act-row[href*="raildeliverygroup.com"]::after {
@@ -636,15 +630,12 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
     /* Expand every <details> the reader can see — and only those. The ⤓ PDF prints what is on
        screen (fip-guide.js), and an author `display` outranks the browser's own [hidden] rule, so
        without :not([hidden]) a filtered guide would print every country. */
-    details:not([hidden]) { display: block !important; border: 1px solid var(--border); }
+    details:not([hidden]) { display: block !important; border: 1px solid var(--border); overflow: visible; break-inside: auto; }   /* visible: a print engine clips an open one otherwise */
     .detail-body { display: block !important; }
 
     /* EVERY CARD IS NAMED ON PAPER. The summary is the only place a card says which country it is, so it prints as the card's heading; the chevron, a disclosure affordance, does not. */
     summary { display: block !important; padding: 7px 12px 5px; font-size: 14px; }
     summary .chevron { display: none; }
-
-    /* Ensure expanded details don't clip content in print engines */
-    details { overflow: visible; break-inside: auto; }
 
     /* ── WHAT MAY BREAK ACROSS A PAGE, AND WHAT MAY NOT ─────────────────────────────────────
        A COUNTRY may break: the longest is taller than an A4 column, and keeping the others whole costs sheets with

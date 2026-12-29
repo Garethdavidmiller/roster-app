@@ -50,7 +50,7 @@ function rangeFailureLine(err, about = '') {
 }
 
 /**
- * Bring `el` into view inside the desktop side column, ONLY where that column scrolls inside itself (admin.css →
+ * Bring `el` into view inside the desktop side column, ONLY where that column scrolls inside itself (admin-layouts.css →
  * `.col-side`), or on a laptop the Record button can sit under its foot unseen. On a phone nothing moves: a calendar
  * pushed up under a thumb that has just picked a day is worse than a button one swipe below. Instant under reduced
  * motion.

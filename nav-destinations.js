@@ -113,7 +113,7 @@ export const NAV_GUIDES = Object.freeze([
 
 /**
  * One entry per section a notice can archive under, or its App Notices chip falls back to grey; `notice-words.test.mjs`
- * holds each to an entry here and a `.notices-item-section--<mod>` colour in shared-cards.css. Sections of removed
+ * holds each to an entry here and a `.notices-item-section--<mod>` colour in shared-nav.css. Sections of removed
  * pages stay, because a device keeps the notices it archived from them. `History` has no page: the station's own history (📜).
  * @type {Readonly<Record<string, string>>}
  */

@@ -71,10 +71,11 @@
            After the touch block and the mouse rule above, which these must outrank on order. */
         @media (pointer: fine) { @container bulkbar (max-width: 25em) { .bulk-type-group .type-pill-btn { padding-inline: 12px; } } }
         @container bulkbar (max-width: 22.5em) {
-            .bulk-type-group .type-pill-btn { padding-inline: 8px; }
+            .bulk-type-group .type-pill-btn { padding-inline: 8px; min-width: 48px; }   /* 48px still clears a thumb's 44px: at 52px the five came to 298px of a 360px phone's 294 */
         }
         @container bulkbar (max-width: 19.75em) or (max-width: 286px) {
             .bulk-type-group { row-gap: 0; }
+            .bulk-type-group .type-pill-btn { padding-inline: 12px; }   /* three and two: there is room */
             .bulk-type-group::after { content: ''; flex-basis: 100%; height: 12px; order: 1; }
             .bulk-type-group .type-pill-btn:nth-child(n+4) { order: 2; }
         }
@@ -83,6 +84,12 @@
             .bulk-select-group { grid-template-columns: 1fr; }
         }
 
+        /* A DAY'S SIX PILLS SHARE A LINE from a 360px phone up (wrapping cost 57px a day); the narrowest wrap three and three. */
+        @media (pointer: coarse) { body .col-pills .type-pill-btn { min-width: 44px; padding-inline: 8px; } }
+        @container weekrows (max-width: 29.6em) { body .col-pills .type-pill-btn { min-width: 44px; padding-inline: 8px; } }   /* …under a mouse too, in a narrow window */
+        @container weekrows (max-width: 24.6em) { body .col-pills { column-gap: 3px; } body .col-pills .type-pill-btn { min-width: 40px; padding-inline: 6px; } }
+        @container weekrows (max-width: 20.3em) or (max-width: 311px) { body .col-pills .type-pill-btn { flex: 1 0 calc((100% - 8px) / 3); } }
+        
         /* ---- Save hint (shown when button is disabled) ---- */
         .save-hint {
             color: var(--text-mid);
@@ -99,6 +106,7 @@
            (admin-booked-periods.js, admin-saved-changes.js — tabindex="-1", never a Tab stop). That line wears
            the app's ring, not the browser's own; inset, because the cards clip and this one runs edge to edge. */
         .feedback:focus-visible, .list-feedback:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+        .list-feedback:not(:empty) { margin: 10px 16px 14px; }
 
         /* ═════════════════════════════════════════════════════════════
            TABLET & DESKTOP  —  min-width only; mobile (< 768px) untouched

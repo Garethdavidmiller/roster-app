@@ -7,7 +7,7 @@
  *     its answer with ". "), "Read about each proposal , starting with…" (a visually-hidden span read with a gap before it);
  *   · an emoji read aloud as a word — "waving hand Estimate your take-home", "telephone receiver Call Trainseurope";
  *   · on a computer, no <h1> and no banner on any app page, and no heading at all on the Calendar: the header the rail
- *     replaces was display: none, which took them out of the tree (shared-cards.css → BESIDE THE RAIL);
+ *     replaces was display: none, which took them out of the tree (shared-nav.css → BESIDE THE RAIL);
  *   · the Calendar's <h1> read twice over, "About Marylebone Roster Marylebone Roster" (the About button inside it).
  *   · an arrow read aloud — "Sign in right arrow" — and a table that never said what it was a table of (28 Dec 2026).
  * Not a substitute for a person with a screen reader: it hears the words and the outline, not the experience.

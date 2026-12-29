@@ -1,13 +1,13 @@
-/* Marylebone Roster — paycalc-panels.css, part 6 of the 9 files paycalc.css is served as:
+/* Marylebone Roster — paycalc-panels.css, part 6 of the 8 files paycalc.css is served as:
    the decimal hours converter, the collapsible cards, the tax-year tabs, the deduction ticks, the take-home bar, the guide link, the roster suggestion card and the disabled field.
-   paycalc.css's header names all 9 and says why their order is the cascade. */
+   paycalc.css's header names all 8 and says why their order is the cascade. */
 
   /* ── DECIMAL HOURS CONVERTER ── */
   .decimal-conv-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .decimal-conv-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 130px; }
   .decimal-hrs-input {
     width: 100%; min-height: 44px; padding: 10px 12px; border: var(--field-border);
-    border-radius: var(--radius-field); font-size: var(--type-medium); font-family: inherit;
+    border-radius: var(--radius-field); font-size: var(--type-medium);
     background-color: var(--field-bg); color: var(--text-dark);
     transition: border-color var(--dur-med), background-color var(--dur-med);
   }
@@ -77,9 +77,7 @@
       cursor: pointer;
       touch-action: manipulation;
       transition: background var(--dur-med), color var(--dur-med), transform var(--dur-fast) var(--ease-standard);
-      font-family: inherit;
       min-height: 32px;
-      margin: 0;
       padding: 0 8px;
       border: 0;
       border-radius: 10px;
@@ -91,14 +89,16 @@
       font-variant-numeric: tabular-nums;
       position: relative;
   }
+  .ty-tab::before { content: ''; position: absolute; inset: -7px -1px; }
   .ty-tab:active { transform: scale(var(--press-scale)); }
   @media (hover: hover) and (pointer: fine) {
     .ty-tab:not(.active):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
   }
+  .ty-tab.active { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
 
   /* ── SL SKIP + OTHER ADJ FIELDS ── */
   .toggle-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-light); }
-  .toggle-row label, .toggle-row-text { font-size: var(--type-body); color: var(--text-mid); cursor: pointer; margin: 0; font-weight: 400; }
+  .toggle-row label, .toggle-row-text { font-size: var(--type-body); color: var(--text-mid); cursor: pointer; font-weight: 400; }
   /* THE ROW IS THE LABEL for the three money-deciding ticks: the whole 43px row is the tap target
      e2e/pages.spec.js credits. Off `.field > label`, the eyebrow rule it would otherwise inherit. */
   .field > label.toggle-row {
@@ -143,7 +143,6 @@
       box-shadow: var(--shadow-up);
       border-radius: 0;
       min-height: 52px;
-      box-sizing: border-box;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
@@ -154,6 +153,9 @@
      muted — one flat weight gave "Paid 31 Jul" no more presence than its descriptor. */
   #stickyTotal .sticky-label .s-pay  { font-weight: 600; }
   #stickyTotal .sticky-label .s-desc { opacity: 0.72; }
+  /* The take-home bar: the label's longest word is its least width, so the £ drops under the words only when that word and
+     the £ cannot share a line, and at 1× nothing moves. The foot reserves the bar's MEASURED height (below, and paycalc-sticky-total.js). */
+  #stickyTotal .sticky-label { color: var(--on-navy-muted); font-weight: 600; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; text-wrap: balance; font-size: var(--type-small); flex: 1 1 0; min-width: auto; }
   #stickyTotal .sticky-amount { font-feature-settings: 'tnum' 1; color: white; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; flex: none; margin-left: auto; }
   /* The ›: the bar is a way to the result (Release 7, "Estimated · 18 Dec payslip · £3,003.16 ›"). Drawn here, not in
      the markup, because the amount is rewritten on every run; its alternative text is empty, so it is never read (the
@@ -162,6 +164,8 @@
     content: '›'; content: '›' / '';
     margin-left: 8px; color: var(--on-navy-muted); font-weight: 400; letter-spacing: 0;
   }
+  /* On a computer the label stays beside its £ (the bar centres the two): stretched, they stood 695px apart. */
+  @media (min-width: 1024px) { #stickyTotal .sticky-label { flex: 0 1 auto; } #stickyTotal .sticky-amount { margin-left: 0; } }
   /* iOS soft keyboard: the bar is PINNED above it (hidden, the figure was gone while typing); the glue is
      _pinSticky (paycalc-sticky-total.js). This drops the safe-area padding, which sits UNDER the keyboard. */
   #stickyTotal.keyboard-up { padding-bottom: 10px; }
@@ -182,6 +186,9 @@
       justify-content: center;
     }
   }
+  @media (hover: hover) and (pointer: fine) {
+      #stickyTotal:hover { background: var(--primary-blue-dark); }
+  }
   /* Space so the disclaimer is never hidden behind the sticky bar — at least the bar's MEASURED height and 10px, which
      paycalc-sticky-total.js writes to `--pc-sticky-h` as the bar resizes: at 2× text it is 146–177px tall, and a fixed
      70px left the disclaimer and its More under it (the drawing audit's B4). The fixed floor holds until it is measured.
@@ -195,7 +202,9 @@
   .guide-footer-link a { transition: color var(--dur-med); text-wrap: balance; display: flex; align-items: center; gap: 8px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; text-decoration: none; opacity: 1; min-height: 44px; }
   /* The navy ring: the link sits on Satin's light sheet (since v29.34), where the gold it wore on the old navy canvas
      measured 1.51:1 against the 3:1 floor (the drawing audit's B5). A surface Satin recolours takes its rings with it. */
-  .guide-footer-link a:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-xs); }
+  .guide-footer-link a:focus-visible { border-radius: var(--radius-xs); }
+  .guide-footer-link { padding: 0 16px; border-top: 1px solid var(--border-light); background: none; text-align: left; }
+  .guide-footer-link a > span[aria-hidden="true"]:last-child { margin-left: auto; }
 
   /* ── ROSTER SUGGESTION CARD ── */
   .roster-card {
@@ -213,6 +222,17 @@
   }
   .roster-card-title { white-space: nowrap; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
   .roster-state-badge { border-radius: var(--radius-pill); background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); border: 0; color: var(--success-text); font-weight: 700; }
+  #rosterStateBadge {
+      font-size: var(--type-small);
+      padding: 0 7px;
+      line-height: 1.5;
+      /* The calendar's state chip wraps in its card (B11: at 2× it ended at 391px); the chips' line heights above are em. */
+      white-space: normal;
+      max-width: 100%;
+      text-wrap: balance;
+  }
+  /* "⚠ Usual pattern only" is a warning, not a pass (B7). */
+  .roster-state-badge.base-only { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
   /* THE ROWS ARE ONE TABLE (polish pass 2; the owner's 15 Jan 2027 screenshot had "2 days" on a line of its own and the
      counts at three places): each row a SUBGRID of this grid, so the name, the hours and the day count each start at one
      place on every row (a row's own first columns are the fallback without subgrid). The last column is never narrower
@@ -221,7 +241,7 @@
   .roster-rows { display: grid; grid-template-columns: auto auto minmax(calc(20px + 1em), 1fr); gap: 6px 8px; font-size: var(--type-small); row-gap: 0; margin: 8px 0 4px; }
   .roster-rows > * { grid-column: 1 / -1; }
   /* The calendar's "none": shown only when a stale figure is waiting for Replace to clear it. */
-  .roster-none-note { margin: 0; font-size: var(--type-small); color: var(--text-mid); }
+  .roster-none-note { font-size: var(--type-small); color: var(--text-mid); }
   .roster-row {
       display: grid;
       grid-template-columns: auto auto minmax(0, 1fr);
@@ -231,12 +251,10 @@
       width: 100%;
       position: relative;
       font-size: var(--type-small);   /* the → / ✓'s size, so the 1em the padding keeps for it is the glyph's */
-      font-family: inherit;
       text-align: left;
       cursor: pointer;
       touch-action: manipulation;
       transition: background var(--dur-fast), border-color var(--dur-fast);
-      margin: 0;
       padding: 10px calc(20px + 1em) 10px 2px;
       border: 0;
       border-radius: 0;
@@ -245,7 +263,8 @@
       min-height: 44px;
       border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white);
   }
-  .roster-row-icon  { grid-column: 1; grid-row: 1 / span 2; align-self: center; font-size: var(--type-body); min-width: 20px; text-align: center; }   /* min: the emoji's own width at larger text */
+  /* The row's tile says how it STANDS, so what it is OF is its emoji's: a tile in that rate's hue, as its Hours row (§3.4 rule 8). */
+  .roster-row-icon { grid-column: 1; grid-row: 1 / span 2; align-self: center; font-size: var(--type-body); min-width: 20px; text-align: center; display: grid; place-items: center; width: max(28px, 2em); aspect-ratio: 1; border-radius: var(--radius-sm); background: color-mix(in oklab, var(--rate) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rate) 46%, white); }   /* min: the emoji's own width at larger text */
   /* The name has its own line on a phone: "Bank Holiday Overtime" keeps one line at 360px ("fit a 360px phone"). */
   .roster-row-label { grid-column: 2 / -1; grid-row: 1; font-weight: 600; color: var(--text-dark); min-width: 0; font-size: var(--type-label); }
   .roster-row-total { grid-column: 2; grid-row: 2; font-weight: 700; color: var(--primary-blue); white-space: nowrap; font-variant-numeric: tabular-nums; font-size: var(--type-label); }
@@ -276,10 +295,27 @@
     .roster-row-total { grid-column: 3; grid-row: 1; }
     .roster-row-meta  { grid-column: 4; grid-row: 1; }
   }
+  .roster-row[data-cat="sat"] { --rate: var(--orange); }
+  .roster-row:is([data-cat="bh"], [data-cat="bhOt"]) { --rate: var(--al); }
+  .roster-row[data-cat="ot"] { --rate: var(--ot); }
+  .roster-row:is([data-cat="rdw"], [data-cat="sun"], [data-cat="box"]) { --rate: var(--rdw); }
+  .roster-row-unsaved { color: var(--gold-text); font-weight: 600; }
   .roster-cat-arrow { font-size: var(--type-small); font-weight: 700; color: var(--primary-blue); flex-shrink: 0; }
-  /* The → or ✓ sits out of the flow at the row's right; the row's right padding is its 10px, the glyph (1em), 8px. */
-  .roster-row > :is(.roster-cat-arrow, .roster-cat-match) { position: absolute; top: 50%; transform: translateY(-50%); }
-  .roster-row:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+  /* The → or ✓ stands 12px in from the row's right edge, out of the flow, so every row keeps 12px + the glyph (1em, the
+     row's own size, so it grows with larger text) + 8px that its text never enters. */
+  .roster-row > :is(.roster-cat-arrow, .roster-cat-match) { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); }
+  .roster-row:focus-visible { outline-offset: -2px; }
+  .roster-row.roster-row--matched, .roster-row.roster-row--differs { --k: var(--success-green); margin: 6px 0 0; padding: 10px calc(20px + 1em) 10px 12px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+  .roster-row.roster-row--differs { --k: var(--orange); }
+  /* THE FOURTH TILE (owner's call 1, 19 Dec 2026): the calendar's figure is in the boxes and counted, not saved. The
+     gold of "came from your calendar" with the boxes' own dashed edge, which says "not kept yet" (a dash cannot be a
+     box-shadow, so this tile alone draws its edge as a border, 1px narrower padding each side to stay level). */
+  .roster-row.roster-row--unsaved { --k: var(--accent-gold); margin: 6px 0 0; padding: 9px calc(19px + 1em) 9px 11px; border: 1px dashed color-mix(in oklab, var(--accent-gold) 30%, var(--gold-text)); border-radius: var(--radius-button); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: none; }
+  .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved) + .roster-row:not(.roster-row--matched, .roster-row--differs, .roster-row--unsaved) { margin-top: 6px; }
+  @container (min-width: 32em) { .roster-row.roster-row { align-items: center; padding-block: 6px; } }   /* on one line, its words stand level with its tile */
+  @media (hover: hover) and (pointer: fine) {
+      .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved):hover { background: color-mix(in oklab, var(--k) 18%, white); }
+  }
   .roster-cat-match { font-size: var(--type-small); font-weight: 700; color: var(--row-matched-text); flex-shrink: 0; }
   /* Text on the "differs" tint: the AA text orange, not the chip FILL (that was 3.04:1). */
   .roster-row--differs .roster-row-total { color: var(--orange-text); }
@@ -296,9 +332,7 @@
      leaves, and goes once every row carries its ✓ (`updateFillButton`). */
   .fill-roster-btn {
       flex: 1 1 auto;
-      box-sizing: border-box;
       padding: 10px 16px;
-      font-family: inherit;
       text-wrap: balance;
       cursor: pointer;
       touch-action: manipulation;
@@ -313,6 +347,9 @@
       box-shadow: none;
   }
   .fill-roster-btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
+  @media (hover: hover) and (pointer: fine) {
+      .fill-roster-btn:hover:not(:disabled) { background: var(--primary-blue-dark); }
+  }
 
   /* ── A DISABLED FIELD MUST LOOK DISABLED: the pension once opted out, and any box whose saved figure could not be
      read, take the read-only rate's faint fill and muted ink — ONE look for "you cannot edit this".
@@ -322,7 +359,7 @@
     cursor: default; border-color: var(--border-light);
   }
   @media print { input:not([type="checkbox"]):not([type="radio"]):disabled, .pfx input:not([type="checkbox"]):not([type="radio"]):disabled { background: var(--bg-faint); } }
-  .roster-days-toggle { font-family: inherit; cursor: pointer; touch-action: manipulation; }
+  .roster-days-toggle { cursor: pointer; touch-action: manipulation; background: white; }   /* its card is tinted */
   .roster-day-list { border-top: 1px solid var(--border-light); margin-top: 8px; padding-top: 8px; }
   /* The days are ONE TABLE of three columns: a day a bank holiday falls on kept "Bank Holiday Rostered" on a line of its own,
      7px short of fitting (owner's screenshot, 26 Dec 2026). The dates and times take their own widths and the name the rest,
@@ -337,3 +374,8 @@
     .roster-day-shift { white-space: normal; }   /* "14:30-" / "23:25" before it ever runs past the box */
     .roster-day-chip  { grid-column: 1 / -1; justify-self: start; }
   }
+  /* A day chip wears its pay line's colour, as the rate badge beside it does (owner, 3 December 2026). */
+  .roster-day-chip.roster-day-chip--sun, .roster-day-chip.roster-day-chip--rdw, .roster-day-chip.roster-day-chip--box { --k: var(--rdw); color: var(--rdw-text); }
+  .roster-day-chip.roster-day-chip--ot { --k: var(--ot); color: var(--ot-text); }
+  .roster-day-chip.roster-day-chip--sat { --k: var(--orange); color: var(--orange-text); }
+  .roster-day-chip.roster-day-chip--bh, .roster-day-chip.roster-day-chip--bhOt { --k: var(--al); color: var(--al-text); }

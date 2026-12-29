@@ -16,12 +16,12 @@
     display: flex;
     gap: 12px;
     padding: 8px 16px;
-    margin: 0;
     min-height: 56px;
-    box-sizing: border-box;
     align-items: center;
 }
-
+@media screen and (min-width: 600px) {
+    .app-header { margin-inline: auto; }
+}
 /* Logo + title group — flex:1 fills the space beside the burger. */
 .app-header-brand {
     flex: 1;
@@ -66,11 +66,13 @@
     .app-header img, .app-icon { transition: none; }   /* both selectors: `.app-header img` out-ranks the class */
     .app-icon:hover { transform: none; }
 }
+@media screen {
+    .app-icon { width: 34px; height: 34px; border: 0; box-sizing: content-box; padding: 5px; border-radius: 15px; box-shadow: none; outline: 1px solid var(--on-navy-hairline); outline-offset: -5px; filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent)); margin: -5px 0; }
+}
 
 .app-header h1 {
     font-weight: 700;
     color: white;
-    margin: 0;
     font-size: var(--type-large);
     letter-spacing: -0.02em;
     line-height: 1.1;
@@ -79,6 +81,16 @@
     overflow: visible;
     text-overflow: clip;
     min-width: 0;
+}
+@media screen {
+    @media (max-width: 359px) {
+        .app-header { gap: 8px; padding-inline: 12px; }
+        .app-header h1 { font-size: var(--type-medium); }
+    }
+    /* The name stays beside the ☰ at every width, never centred, as on the Calendar (device audit, 20 Dec 2026). */
+    .sp-w1 { color: white; }
+    .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }
+    .sp-w1, .sp-w2 { display: inline-block; white-space: nowrap; }
 }
 
 /* Small inline glyph before About's badge text: the SAME emoji the page wears on its drawer pill, in the page's own font
@@ -123,6 +135,9 @@
    own fill, or it inherits the cell it sits in — the one badge whose job is to say "this value is wrong".
    Not a tenth brand colour: amber with a dashed edge reads as "unrecognised", not another shift type. */
 .badge-unknown { background: white; color: var(--warning-amber); border: 2px dashed var(--warning-amber); }
+@media screen {
+    body.card-page .shift-badge.badge-unknown { border: 0; }
+}
 
 /* ══ THE KINDS OF DAY — one rule a kind (SATIN_DESIGN_LANGUAGE.md §3.2) ══
    `--k` is the kind's colour and `--ink` its words on a tint of it. Every surface that draws a day, a type pill or a key

@@ -161,7 +161,7 @@ async function faded(page) {
  *
 * WHY, BESIDE THE SCAN (desktop audit, Nov 2026). App Notices once sat on a navy sheet with a top-lit
  * gradient, which axe cannot see through (`incomplete`, neither a pass nor a violation): its section labels
- * measured 3.5:1 while the scan stayed silent. The panel is now paper (`--surface`, shared-cards.css), but
+ * measured 3.5:1 while the scan stayed silent. The panel is now paper (`--surface`, shared-overlays.css), but
  * the measurement stays, because what it refuses is still real:
  *   · a panel that is not opaque has nothing fixed to measure against — the page behind decides — and says so as a
  *     0:1 entry (a panel with its fill taken away passed the scan alone, mutation-checked);
@@ -389,7 +389,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     });
 
     // The page as it opens, then EVERY CARD OPEN (desktop audit, 7 Nov 2026), on one load. A shut card's body is
-    // `visibility: hidden` (paycalc.css → COLLAPSIBLE CARDS), so the first scan does not read what is inside one; it
+    // `visibility: hidden` (paycalc-panels.css → `.collapsible-body`), so the first scan does not read what is inside one; it
     // did before, because a body clipped to no height stays in the accessibility tree. Opened by their arrows, so each
     // card draws what it draws on open (the back-pay card computes). One test since the test audit (21 Dec 2026).
     test('paycalc (signed in), then every card open', async ({ page }) => {

@@ -16,7 +16,7 @@
  *   · the two reporting cards' headline figures drifted to 26 and 28px, one above the other.
  *
  * Windows High Contrast (B1, B2) is held in forced-colors.spec.js, beside the app's other forced-colours tests; the
- * 360px upload row (B5) in responsive.spec.js. The reasoning for each rule is at the rule, in operations-reports.css.
+ * 360px upload row (B5) in responsive.spec.js. The reasoning for each rule is at the rule, in the operations-*.css file named for the part.
  */
 import { test, expect, withRosterRows } from './fixtures.js';
 import { seedSession, stubPerfReads, stubUsageReads, openRosterReview, scaleText, isTouchProject } from './helpers.js';

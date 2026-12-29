@@ -12,20 +12,17 @@
 }
 .email-filter-row > .fieldpick { flex: 1 1 14em; }
 .email-filter-select {
-    font-size: var(--type-medium);
     /* A 44px field like the page's other menus (the roster type, the dates). */
     min-height: 44px;
     padding: 9px 30px 9px 10px;   /* 9px centres "All grades" in the 44px box */
-    border: var(--field-border);
-    border-radius: var(--radius-field);
-    background-color: var(--field-bg);
-    color: var(--text-dark);
     cursor: pointer;
 }
 .email-filter-select:focus-visible {
-    outline: var(--focus-outline);
     outline-offset: 1px;
-    background-color: white;
+}
+#acctGradeFilterTrigger .fieldpick-face { font-size: var(--type-body); }   /* the words of the menu that stands in for the select */
+@media (hover: hover) and (pointer: fine) {
+    .email-filter-row > .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 8%, white); }
 }
 /* Green "all done" confirmation line — the Error Log's empty state ("✓ No errors recorded.",
    operations-errors.js) and the reset queue's ("✓ No outstanding requests.", operations-accounts.js). The name
@@ -41,17 +38,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    background: var(--surface-sunken);
     container: email-set / inline-size;
-    padding: 10px 12px;
-    border: 0;
-    border-radius: 14px;
-    box-shadow: inset 0 0 0 1px var(--border-light);
+    padding: 0 12px 12px;   /* the open row is its box */
 }
 .email-set-input {
     flex: 1;
     min-width: 200px;
-    font-family: inherit;
     font-size: var(--type-medium);
     padding: 6px 10px;
     background-color: var(--field-bg);
@@ -62,7 +54,6 @@
     border-radius: var(--radius-field);
 }
 .email-set-save {
-    font-family: inherit;
     cursor: pointer;
     white-space: nowrap;
     touch-action: manipulation;
@@ -87,6 +78,7 @@
     color: var(--error-text);
     min-height: 1em;
 }
+.email-set-error:empty { display: none; }   /* so a rule that gives it a box asks for words in it */
 
 /* ---- Account status table (AUTH_AND_SESSIONS.md → "Password migration status" — one per-member block: work email + password) ---- */
 /* Two count chips above the list — a compact "dashboard" read of coverage. */
@@ -102,7 +94,6 @@
     white-space: nowrap;
     padding: 4px 9px;
     line-height: var(--ops-pill-lh);
-    border: 0;
     border-radius: var(--radius-pill);
     background: var(--surface-sunken);
     color: var(--text-mid);
@@ -123,6 +114,9 @@
     box-shadow: inset 0 0 0 1px var(--border-light);
 }
 .acct-row + .acct-row { border-top: 1px solid var(--border-light); }
+@media (forced-colors: active) {
+    .acct-status-list { border: 1px solid CanvasText; }
+}
 .acct-row-head {
     display: grid;
     grid-template: 'name pill mark' auto 'mail mail mark' auto / minmax(0, 1fr) auto 12px;
@@ -130,10 +124,9 @@
     align-items: center;
     min-height: 48px;
     padding: 8px 12px;
-    box-sizing: border-box;
 }
 .acct-row-head::before { grid-area: mark; color: var(--text-mid); }
-.acct-row-head:focus-visible { outline: var(--focus-outline); outline-offset: -3px; border-radius: 14px; }
+.acct-row-head:focus-visible { outline-offset: -3px; border-radius: 14px; }
 .acct-fold[open] { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
 .acct-name {
     grid-area: name;
@@ -177,16 +170,20 @@
 .acct-row-acts .btn-small:where(:not(.btn-primary)), body.card-page .acct-row-acts button.btn-destroys.btn-destroys.btn-destroys:not(:disabled) { background: white; }   /* the open row is tinted; the navy act keeps its navy, or its white words are on white */
 .acct-fold:has(.email-set-form) .btn-acct-code:not(:disabled, .btn-acct-code--done) { background: white; color: var(--primary-blue); }
 .btn-action.btn-acct-code--done:not(:disabled) { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
-.acct-fold > .email-set-form { padding: 0 12px 12px; border-radius: 0; background: none; box-shadow: none; }   /* the open row is its box */
-.acct-fold > .email-set-error { display: block; box-sizing: border-box; padding: 0 12px 12px; }
+.acct-fold > .email-set-error:not(:empty) { display: block; padding: 0 12px 12px; }
 /* A WIDE CARD: the address beside the name, each at one x down the list, once a work email has a whole line there (34 characters). */
 @container acct-list (min-width: 40em) { .acct-row-head { grid-template: 'name mail pill mark' auto / 14em minmax(0, 1fr) auto 12px; min-height: 44px; } }
+@media (hover: hover) and (pointer: fine) {
+    body.card-page .acct-row-acts button.btn-destroys.btn-destroys.btn-destroys:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 12%, white); }
+    body .acct-fold:has(.email-set-form) .btn-acct-code:hover:not(:disabled, .btn-acct-code--done) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+    body[data-app-page="operations"] .btn-action.btn-acct-code--done:hover:not(:disabled) { background: color-mix(in oklab, var(--green) 16%, white); }
+    .acct-fold:not([open]) > .acct-row-head:hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+}
 /* THE CODE ITSELF, in the pop-up that shows it once (operations-code.js): the figure that is the point, in the information box, big enough
    to read down a phone, with when it runs out under it. */
 .give-code { display: grid; justify-items: center; gap: 2px; padding: 14px 12px 12px; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); text-align: center; }
-.give-code-value { font-size: var(--type-xl); font-weight: 700; letter-spacing: 1px; text-wrap: balance; font-variant-numeric: tabular-nums; color: var(--primary-blue); user-select: all; }
+.give-code-value { font-size: var(--type-xl); letter-spacing: 1px; text-wrap: balance; font-variant-numeric: tabular-nums; color: var(--primary-blue); user-select: all; }
 .give-code-until { font-size: var(--type-small); color: var(--text-mid); }
-.give-code-warning { margin: 0; }
 /* The page's colour, orange: the About badge and every chosen control all
    read it (shared.css :root → "Page identity"). Declared once, here.
    Navy text on the bright orange, and --orange-text where it is read on a pale tint — bright
@@ -219,19 +216,17 @@
     font-size: var(--type-label);
     gap: 6px;
     padding: 10px 12px;
-    border: 0;
     border-radius: var(--radius);
     --k: var(--text-mid);
     background: color-mix(in oklab, var(--k) 8%, white);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 30%, white);
 }
 .auth-gaps[hidden] { display: none !important; }
+.auth-gaps:has(.auth-gap-ok) { --k: var(--green); background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 38%, white); }
+.auth-gaps:has(.auth-gap-fix) { --k: var(--orange); background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); }
+.auth-gaps:has(.auth-gap-unknown) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
 .auth-gap-line {
-    margin: 0;
     border-radius: var(--radius-sm);
-    border: 0;
-    padding: 0;
-    background: none;
     color: var(--text-dark);
     font-size: var(--type-label);
 }
@@ -246,11 +241,11 @@
     color: var(--orange-text);
     font-size: var(--type-label);
 }
-.auth-gap-ok      { margin: 0; font-weight: 600; color: var(--success-text); font-size: var(--type-label); }
-.auth-gap-unknown { margin: 0; color: var(--text-dark); font-size: var(--type-label); }
-.auth-gaps .btn-action.btn-secondary { background: white; }   /* the box is tinted */
+.auth-gap-ok      { font-weight: 600; color: var(--success-text); font-size: var(--type-label); }
 /* Not a disabled state and not an error: the check did not run, which is neither of the answers
    above, so it gets its own neutral voice — and the page's way to ask again, `.card-retry-btn`. */
+.auth-gap-unknown { color: var(--text-dark); font-size: var(--type-label); }
+.auth-gaps .btn-action.btn-secondary { background: white; }   /* the box is tinted */
 .auth-orphans-label {
     display: flex;
     align-items: center;
@@ -273,7 +268,7 @@
 
 /* Warning shown when the admin sign-in couldn't be confirmed. Prepended into .container, a grid:
    it spans both desktop columns and keeps the cards' one left edge — the grid gap spaces it.
-   An error note (shared.css .note-box) at the body's size: it speaks for the whole page. */
+   An error note (`.note-box`, shared-cards.css) at the body's size: it speaks for the whole page. */
 .ops-auth-warning { grid-column: 1 / -1; font-size: var(--type-body); }
 
 /* ---- Roster review ---- */
@@ -283,22 +278,38 @@
 #rosterReviewSection.visible   { display: block; margin-top: 16px; }
 
 /* ---- Error Log card ---- */
-/* An error row is Satin's (the end of operations-reports.css): waiting the warning's tint, RESOLVED the
-   sunken surface and a quieter message colour, NOT `opacity`. The row is still READ — the
-   message, its page, the Copy details button — and a fade took the faint words well under AA
-   (css-tokens.md → "`opacity` on a group is a contrast bug"). */
-
 /* No-silent-caps banner: the unresolved query hit its 100-record cap. */
-.error-truncation-note { font-weight: 600; margin-bottom: 10px; }   /* an amber note (shared.css .note-box) */
-
-/* ONE ROW A FAULT: the row's head is the message with its facts under it, then chips, then Details. Satin
-   draws the rest (the page's Satin rules, at the end of operations-reports.css): the tile, the chips, the
-   two run headings. */
-
-.error-stack-details summary {
-    -webkit-user-select: none;
-    user-select: none;
-}
+.error-truncation-note { font-weight: 600; margin-bottom: 10px; }   /* an amber note (`.note-box`) */
+.error-group-label { margin: 2px 0 8px; color: var(--text-mid); font-size: var(--type-label); font-weight: 700; font-variant-numeric: tabular-nums; }
+.error-group-label--resolved { margin-top: 18px; }
+/* ONE ROW A FAULT: its page's tile beside the message with its facts under it, then chips, then Details, then its acts.
+   Waiting wears the warning's tint, RESOLVED the sunken surface and a quieter message colour, NOT `opacity`. The row is
+   still READ — the message, its page, the Copy details button — and a fade took the faint words well under AA
+   (css-tokens.md → "`opacity` on a group is a contrast bug"). `--k` is the page's colour (the map: operations.css). */
+.error-row { --k: var(--primary-blue); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 0 10px; padding: 14px; border-radius: 14px; background: color-mix(in oklab, var(--orange) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white), var(--shadow-1); }
+.error-row--diagnostic { background: color-mix(in oklab, var(--primary-blue) 3%, white); box-shadow: inset 0 0 0 1px var(--border-light), var(--shadow-1); }
+.error-row--resolved { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+.error-summary { display: flex; align-items: flex-start; gap: 12px; }
+.error-tile { flex: none; display: grid; place-items: center; width: max(36px, 1.3em); height: max(36px, 1.3em); border-radius: 10px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 42%, white); font-size: var(--type-large); line-height: 1; }
+.error-row--diagnostic .error-tile { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); }
+.error-row--resolved .error-tile { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 36%, white); color: var(--success-text); font-size: var(--type-medium); font-weight: 700; }
+.error-head { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.error-msg { flex: none; color: var(--text-dark); font-size: var(--type-body); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.error-row--resolved .error-msg { color: var(--text-mid); }
+.error-meta { display: block; color: var(--text-mid); font-size: var(--type-small); }
+.error-meta > span + span::before { content: '\00a0· '; color: var(--text-light); }
+.error-page { color: var(--text-dark); font-weight: 600; }
+.error-version { font-variant-numeric: tabular-nums; }
+.error-who { color: var(--text-mid); font-size: var(--type-small); }
+.error-member { color: var(--text-dark); font-weight: 600; }
+.error-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 48px; }
+.error-chip { padding: 2px 9px; border-radius: var(--radius-pill); line-height: var(--ops-pill-lh); white-space: nowrap; background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
+.error-chip--seen { border-radius: var(--radius); white-space: normal; background: color-mix(in oklab, var(--orange) 16%, white); box-shadow: none; color: var(--orange-text); font-weight: 700; }
+.error-chip--context, .error-chip--diagnostic { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
+.error-chip--resolved, .error-chip--update { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: none; color: var(--success-text); }
+.error-stack-details { padding-left: 48px; }
+.error-stack-details > summary { -webkit-user-select: none; user-select: none; position: relative; display: inline-flex; min-height: 28px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
+.error-stack-details > summary::after { content: ''; position: absolute; inset: -8px -6px; }
 .error-stack {
     font-family: monospace;
     white-space: pre;
@@ -314,13 +325,19 @@
     font-size: var(--type-badge);
     line-height: 1.5;
 }
-/* The stack is a Tab stop (it scrolls in its own box; operations-errors.js), so it wears the page's ring. */
-.error-stack:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
-.error-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding-left: 48px; }
+.error-reports { margin: 6px 0 0; list-style: none; color: var(--text-mid); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.error-reports li { padding: 6px 0; }
+.error-reports li + li { border-top: 1px solid var(--border-light); }
+.error-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 48px; }
+body[data-app-page="operations"] .error-actions .btn-action.btn-secondary { background: white; }   /* the row is tinted */
+@media (max-width: 359px) {
+    .error-chips, .error-stack-details, .error-actions { padding-left: 0; }
+}
 /* Resolve-all toolbar above the error list — one action to clear a post-release spike. */
 .error-log-toolbar { margin: 2px 0 12px; }
-.error-log-toolbar .email-set-error { display: block; margin-top: 6px; }   /* under the button, never wrapped round it */
+.error-log-toolbar .email-set-error:not(:empty) { display: block; margin-top: 6px; }   /* under the button, never wrapped round it */
+
 /* A card the page could not read says so in quiet grey, on every page: it is not a verdict on anybody (Satin §6.14;
    operations-reports.js → cardLoadError). A class, not an inline style: the CSP's `style-src` never meets it. */
 .card-load-error { color: var(--text-mid); }
@@ -335,12 +352,9 @@
     align-items: center;
     gap: 6px 10px;
     flex-wrap: wrap;
-    border: 0;
     padding: 10px 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
 }
+.rr-row + .rr-row { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
 /* A STACK AT EVERY WIDTH: the name on its own line, the remedy with Clear beneath it. */
 .rr-main  { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 100%; overflow: hidden; }
 .rr-main strong { font-size: var(--type-body); color: var(--text-dark); }
@@ -357,9 +371,10 @@
    to discover it by trying. */
 .rr-remedy--setup { color: var(--orange-text); font-weight: 700; }
 .rr-error { flex: 1 0 100%; font-size: var(--type-small); color: var(--error-text); }
+/* The page's small act (operations.css), on the queue's tint. */
 .btn-rr-clear {
-    font-family: inherit;
     cursor: pointer;
     flex: 0 0 auto;
     margin-left: auto;
 }
+.rr-row .btn-rr-clear { background: white; }

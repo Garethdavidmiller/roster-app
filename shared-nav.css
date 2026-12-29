@@ -5,14 +5,14 @@
 /* ═══════════════════════════════════════════════════════════════
    NAV PANEL — slide-out drawer. Shared by every app page.
    Opened by .btn-burger (#navMenuBtn); driven by nav-panel.js.
-   ALL OF THE DRAWER IS HERE, its look and its parts. As a RAIL beside a wide
-   page it is measured at the end of shared-cards.css, with what the page gives up.
+   ALL OF THE DRAWER IS HERE: its parts, its look, and the RAIL it becomes beside
+   a wide page, with what the page gives up for it. The Travel sheet it opens too.
    ═══════════════════════════════════════════════════════════════ */
 
 /* The burger: a raised disc on the navy, its three bars drawn (one bar and two shadows) so no font can move them. */
 .btn-burger {
     border: none;
-    width: 40px; height: 40px; padding: 0;
+    width: 40px; height: 40px;
     border-radius: 50%;
     background: var(--on-navy-raised);
     box-shadow: inset 0 0 0 1px var(--on-navy-hairline);
@@ -38,7 +38,9 @@
 
 .btn-burger:focus-visible {
     outline: var(--focus-outline-light);
-    outline-offset: 2px;
+}
+@media screen and (hover: hover) and (pointer: fine) {
+    body .btn-burger:hover { background: var(--on-navy-raised-strong); }
 }
 
 /* Dim overlay behind the drawer */
@@ -118,13 +120,10 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     display: grid;
     grid-template-columns: var(--nav-col) minmax(0, 1fr);
     align-items: center;
-    padding: 0;
-    margin: 0;
     background: none;
     border: 0;
     border-radius: 10px;
     color: inherit;
-    font-family: inherit;
     font-size: var(--type-button);   /* a row's, so `--nav-col` is one length */
     text-align: left;
     cursor: pointer;
@@ -145,12 +144,10 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     place-items: center;
     width: max(36px, 1.6em);
     aspect-ratio: 1;
-    padding: 0;
     background: var(--nav-raised);
     border: 0;
     border-radius: 50%;
     color: var(--primary-blue);
-    font-family: inherit;
     line-height: 1;
     cursor: pointer;
     touch-action: manipulation;
@@ -168,7 +165,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     flex-direction: column;
     gap: 10px;
 }
-.nav-panel-pills, .nav-panel-links { list-style: none; margin: 0; padding: 0; }
+.nav-panel-pills, .nav-panel-links { list-style: none; }
 
 /* ── A ROW, wherever it leads: a tile, its name, and what stands at its end. A page's row, a document's, a guide's, a search
    result's. ONE PER ROW, FULL WIDTH, is arithmetic, not taste (the measurements are nav-panel.js's header). ── */
@@ -176,7 +173,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     display: grid;
     grid-template-columns: var(--nav-col) minmax(0, 1fr) auto;
     align-items: center;
-    box-sizing: border-box;
     width: calc(100% + 2 * var(--nav-bleed));
     min-height: 44px;
     margin-inline: calc(-1 * var(--nav-bleed));
@@ -257,7 +253,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     background: none;
     border: 0;
     border-radius: 10px;
-    font-family: inherit;
     cursor: pointer;
     touch-action: manipulation;
 }
@@ -271,24 +266,22 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .nav-panel-guides-toggle[aria-expanded="true"] .nav-panel-guides-count { display: none; }
 
 /* ── THE MENU'S SEARCH (nav-search.js) ─────────────────────────────────────────────
-   The first thing in the drawer: the pickers' search box (`.picker-search-input`, shared-overlays.css, and the lens in
-   shared-cards.css). It ANSWERS, THEN LEADS ON (SATIN_DESIGN_LANGUAGE.md §6.1): an answer on a card in its subject's own
+   The first thing in the drawer: the pickers' search box (`.picker-search-input` and its lens,
+   shared-overlays.css). It ANSWERS, THEN LEADS ON (SATIN_DESIGN_LANGUAGE.md §6.1): an answer on a card in its subject's own
    colour, then each group of ways on as one white card of rows, a page's row on a tile in that page's colour. */
 /* SEARCH MODE: with results on screen the menu's own rows step aside, so they sit under the box, not under the iPhone
    keyboard. Named by what it KEEPS, so a section added later steps aside too. */
 .nav-panel--searching .nav-panel-body > :not(#navGuideSearchZone) { display: none; }
 /* …and the box stays put while a long list goes by under it. */
-.nav-panel--searching .nav-gs-box { position: sticky; top: -10px; z-index: 1; margin: -10px -16px 0; padding: 10px 16px 8px; background: var(--surface); }
-.nav-panel--searching .nav-gs-box { --lens-x: 30px; --lens-y: calc(50% + 1px); }
+.nav-panel--searching .nav-gs-box { position: sticky; top: -10px; z-index: 1; margin: -10px -16px 0; padding: 10px 16px 8px; background: var(--surface); --lens-x: 30px; --lens-y: calc(50% + 1px); }
 .nav-gs-box { position: relative; }
 /* What was found, for a screen reader alone: the rows say it to the eye. The one line drawn is the search not arriving. */
 .nav-gs-status:not([data-state="error"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nav-gs-status[data-state="error"] { padding-top: 6px; color: var(--error-text); font-size: var(--type-small); line-height: 1.4; }
 .nav-gs-results { display: grid; gap: 14px; }
 .nav-gs-results[hidden] { display: none; }
-.nav-gs-results p { margin: 0; }
 .nav-gs-said { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
-.nav-gs-said strong, .nav-gs-none-line strong { color: var(--primary-blue); font-weight: 600; overflow-wrap: anywhere; }
+.nav-gs-said strong, .nav-gs-none-line strong { color: var(--primary-blue); overflow-wrap: anywhere; }
 
 /* The answer: a card in its subject's colour. Nothing on it is pressed, so it has no row's mark. */
 :where(.nav-gs-answer) { --k: var(--primary-blue); --ink: var(--primary-blue); }   /* a plain word's; no weight, so a kind's two always win */
@@ -314,14 +307,14 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .nav-gs-group .nav-panel-pill--current::after { content: 'You are here'; margin: 0; font-size: var(--type-badge); }
 /* A part of a guide: its words alone, since the guide is named at the head. */
 .nav-gs-group .nav-gs-part { grid-template-columns: minmax(0, 1fr) auto; min-height: 44px; }
-.nav-gs-group .nav-gs-part > span:first-child { display: grid; place-items: initial; width: auto; margin: 0; aspect-ratio: auto; border-radius: 0; background: none; font-size: inherit; line-height: inherit; }
+.nav-gs-group .nav-gs-part > span:first-child { place-items: initial; width: auto; margin: 0; aspect-ratio: auto; border-radius: 0; background: none; font-size: inherit; line-height: inherit; }
 .nav-gs-part .nav-link-title { font-weight: 400; }
 /* A warning is orange: gold is now, and only now. */
 .nav-gs-flag { color: var(--orange-text); font-size: var(--type-small); font-weight: 400; line-height: 1.4; }
 .nav-gs-flag--draft { color: var(--text-mid); }
 
 /* The rest of a long list, and the words that work where the reader's own did not. */
-.nav-gs-more, .nav-gs-try { border: 0; background: var(--nav-raised); color: var(--primary-blue); font-family: inherit; font-size: var(--type-body); font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.nav-gs-more, .nav-gs-try { border: 0; background: var(--nav-raised); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; cursor: pointer; touch-action: manipulation; }
 .nav-gs-more { justify-self: start; min-height: 44px; padding: 0 16px; border-radius: var(--radius-button); }
 .nav-gs-none { padding-top: 10px; }
 .nav-gs-none-line { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
@@ -330,14 +323,19 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .nav-gs-try::before { content: ''; position: absolute; inset: -5px -4px; }
 @media (forced-colors: active) { .nav-gs-answer, .nav-gs-group > .nav-panel-links { border: 1px solid CanvasText; } .nav-gs-more, .nav-gs-try { border: 1px solid ButtonText; } }
 
-/* The drawer's info panel: App Notices' head (`.nav-info-title`, shared-cards.css) over a sentence or two. */
+/* The drawer's info panel: App Notices' head (`.nav-info-title`, below) over a sentence or two. */
 #navInfoContent {
     padding: 20px 18px;
     max-height: var(--modal-max-h);   /* capped: uncapped, large text on a phone on its side put the ✕ off the screen for good */
 }
 .nav-info-body { margin-top: 10px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
-
-/* App Notices archive lightbox — layout only; its surface is Satin's white dialog (shared-cards.css). */
+/* A DOCUMENT THAT WOULD NOT OPEN says so one way, here and in the Calendar's two viewers (index-viewers.css). */
+@media screen {
+    #huddleViewerBody .huddle-open-prompt .huddle-error, .doc-viewer-body .doc-viewer-error, .nav-info-body.doc-viewer-error { padding: 10px 12px; border-radius: 10px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; }
+    #huddleViewerBody .huddle-open-prompt .huddle-error::before, .doc-viewer-error::before { content: '⚠ '; content: '⚠ ' / ''; }
+    .nav-info-body.doc-viewer-error { margin-top: 10px; }   /* the viewers' own line has none (index-viewers.css) */
+}
+/* App Notices archive lightbox — layout only; its surface is every pop-up's (shared-overlays.css). */
 #navNoticesContent {
     display: flex;
     flex-direction: column;
@@ -349,6 +347,11 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     overflow: hidden;
     padding: 20px 18px 18px;
 }
+#navNoticesContent > .nav-info-title, #navInfoContent > .nav-info-title { display: flex; align-items: center; gap: 12px; padding-inline: 0 48px; margin-bottom: 2px; }
+#navNoticesContent, #navInfoContent { width: min(var(--modal-standard), var(--modal-cap)); }
+.nav-notices-intro { margin: 4px 0 0; line-height: 1.3; }
+.nav-notices-empty { color: var(--text-mid); font-size: var(--type-label); text-align: left; line-height: 1.4; }
+.nav-notices-empty, .nav-info-body { text-wrap: wrap; }
 /* Scrollable flex child: takes the card's remaining height and scrolls the
    list internally (min-height:0 lets it shrink below content size). */
 .nav-notices-list {
@@ -397,7 +400,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .notices-item--reread { cursor: pointer; }
 .notices-item-more {
     align-self: flex-start;
-    font-family: inherit;
     cursor: pointer;
     touch-action: manipulation;
     min-height: 30px;
@@ -410,6 +412,22 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     color: var(--primary-blue);
     font-size: var(--type-label);
     font-weight: 600;
+}
+.notices-item-section { color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; text-transform: none; }
+.notices-item-section--pay { color: var(--success-text); }
+.notices-item-section--links { color: var(--purple); }
+.notices-item-section--settings { color: var(--indigo); }
+.notices-item-section--admin { color: var(--primary-blue); }
+.notices-item-section--ops { color: var(--orange-text); }
+.notices-item-section--calendar { color: var(--gold-text); }
+.notices-item-section--trains { color: var(--raspberry); }
+.notices-item-section--newlink { color: var(--al-text); }
+.notices-item-section--selector { color: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+.notices-item-section--history { color: var(--history); }
+.notices-item-more::before { content: ''; position: absolute; inset: -7px -3px; }
+@media (forced-colors: active) {
+    .notices-item, .travel-lb-list { border: 1px solid CanvasText; }
+    .notices-item-more { border: 1px solid ButtonText; }
 }
 
 @media print {
@@ -461,6 +479,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 /* The bell is COMPACT, beside Sign out (owner decision: Settings' Notifications card is the canonical surface, this a quick
    toggle; a labelled full-width row has been tried and reverted twice). */
 .nav-panel-bell { font-size: var(--type-large); }
+.nav-panel-bell[hidden] { display: none; }
 .nav-panel-bell[data-notif-state="loading"], .nav-panel-bell:disabled { opacity: 0.5; cursor: default; }
 /* Sign out is a quiet act in navy: red is for what failed or destroys, and signing out does neither. */
 .nav-panel-signout {
@@ -473,7 +492,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     border: 0;
     border-radius: var(--radius-button);
     color: var(--primary-blue);
-    font-family: inherit;
     font-size: var(--type-label);
     font-weight: 600;
     white-space: nowrap;
@@ -492,9 +510,50 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     .nav-panel-close:hover, .nav-panel-bell:hover:not(:disabled), .nav-panel-signout:hover { background: var(--nav-raised-strong); }
 }
 
+/* ============================================================
+   THE MENU AS A RAIL: from 1200px it stands beside the page and the ☰ goes (nav-rail.js).
+   ============================================================ */
+@media screen and (min-width: 1200px) {
+    body.sp-rail:has(> #navPanel) { --rail-w: 288px; padding-left: calc(var(--rail-w) + 40px); }
+    body.sp-rail .nav-panel { top: 16px; bottom: 16px; left: 16px; width: var(--rail-w, 288px); transform: none; visibility: visible; transition: none; border-radius: var(--radius-panel); box-shadow: var(--shadow-3); z-index: calc(var(--z-drawer) - 1000); }
+    body.sp-rail .nav-panel-footer { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
+    body.sp-rail .nav-panel-overlay, body.sp-rail .nav-panel-close { display: none; }
+    body.sp-rail .nav-panel-pill--current::after { margin: 0 0 0 6px; }   /* its name on one line beside the menu's own scroll bar, too */
+    /* BESIDE THE RAIL THE HEADER IS NOT DRAWN, BUT IT IS STILL THE PAGE'S BANNER AND ITS ONLY <h1>: clipped to nothing as
+       .visually-hidden is, so it reads "Marylebone Roster" first, as on a phone. Its controls are removed outright (☰, the
+       logo's way back): a clipped control would still take a Tab press, with nothing to see (e2e/screen-reader.spec.js). */
+    body.sp-rail:has(> #navPanel) .app-header, body.sp-rail:has(> #navPanel) .container > .header { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+    body.sp-rail:has(> #navPanel) .app-header :is(button, a, img), body.sp-rail:has(> #navPanel) .container > .header :is(button, a, img, .header-left, .header-right, [tabindex]) { display: none; }
+    body.sp-rail:has(> #navPanel):is(.card-page, .roster-page) { padding-top: 16px; }
+    body.sp-rail:has(> #navPanel) #stickyTotal { left: calc(50% + (var(--rail-w) + 16px) / 2); width: min(var(--sub-page-max-width), calc(100% - var(--rail-w) - 64px)); }
+    body.sp-rail:has(> #navPanel) #slowSaveNotice { left: calc(var(--rail-w) + 40px); right: 24px; }
+}
+/* A SHORT LAPTOP WINDOW, the rail a step denser (laptop polish, 13 Nov 2026, carried to Satin at 2.10): an admin's nine
+   pages and the Latest documents put Reference under the rail's fold at 593-650px tall, so the guides gave no sign of
+   being there (and under it to 800px). For a mouse alone: a 32px row is a comfortable target there, and a touch tablet on its side is over 1200px too. */
+@media (min-width: 1200px) and (max-height: 799px) and (pointer: fine) {
+    body.sp-rail .nav-panel { --nav-col: max(44px, 1.57em + 12px); --nav-tile: 28px; --nav-row-tile: 28px; }
+    body.sp-rail .nav-panel-head { padding-top: 10px; padding-bottom: 8px; }
+    body.sp-rail :is(.nav-panel-pill, .nav-panel-link) { min-height: 32px; padding-block: 2px; }
+    body.sp-rail .nav-panel-pill > .sp-ico, body.sp-rail .nav-panel-link > span:first-child { border-radius: var(--radius-sm); font-size: var(--type-medium); }
+    body.sp-rail .nav-panel-body { gap: 8px; }
+    body.sp-rail .nav-panel-section { padding-top: 6px; }
+}
+/* …and at 640px and under (a 1280×720 screen less the browser's own bars), one step further. */
+@media (min-width: 1200px) and (max-height: 639px) and (pointer: fine) {
+    body.sp-rail .nav-panel { --nav-tile: 26px; --nav-row-tile: 26px; }
+    body.sp-rail .nav-panel-head { padding-top: 8px; padding-bottom: 6px; }
+    body.sp-rail :is(.nav-panel-pill, .nav-panel-link) { min-height: 28px; padding-block: 1px; }
+    body.sp-rail .nav-panel-body { gap: 6px; }
+    body.sp-rail .nav-panel-section { padding-top: 4px; }
+}
+@media screen and (min-width: 1600px) {
+    body.sp-rail:has(> #navPanel) { --sub-page-max-width: 1320px; }
+}
+
 /* ── THE TRAVEL SHEET (travel-sheet.js; owner, 21 Dec 2026), on every page with the drawer: the Calendar bar's 🚆 and
    the drawer's Travel row open it, on screen only (it never prints). Its ground, ✕ and title are every pop-up's
-   (shared-cards.css, the pop-ups' lists). Its own: the leave panel's head (a 40px tile beside the title and its quiet
+   (shared-overlays.css → THE POP-UPS' ONE LOOK). Its own: the leave panel's head (a 40px tile beside the title and its quiet
    line) over the leave panel's ONE WHITE CARD OF ROWS — 48px, a hairline 12px in, the name 15/600 navy, its line 12px in
    --text-mid, and the ↗ at the row's end, where a row that stays in the app has its ›: beside the name it stood at six
    different places and read as part of it (owner, 27 Dec 2026: "looks odd"). Every tile wears the button's indigo. */
@@ -505,8 +564,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     #travelSheetContent > .travel-lb-icon { grid-column: 1; grid-row: 1 / span 2; width: max(40px, 1.3em); height: max(40px, 1.3em); display: grid; place-items: center; border-radius: 10px; font-size: var(--type-title); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     #travelSheetContent > .travel-lb-title { grid-column: 2; grid-row: 1; align-self: end; margin: 0 44px 0 0; }
     #travelSheetContent > .travel-lb-intro { grid-column: 2; grid-row: 2; align-self: start; margin: -4px 0 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.35; text-wrap: balance; }
-    body .travel-lb-offline { margin: 0; }
-    .travel-lb-list { list-style: none; margin: 0; padding: 1px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); overflow: clip; }
+    .travel-lb-list { list-style: none; padding: 1px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); overflow: clip; }
     .travel-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 7px 12px 7px 11px; color: inherit; text-decoration: none; }
     :is(.travel-lb-list > li + li > .travel-link, .travel-link + .travel-link)::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--border-light); pointer-events: none; }
     .travel-link .travel-tile { flex: none; width: max(32px, 1.3em); height: max(32px, 1.3em); display: grid; place-items: center; border-radius: 10px; font-size: var(--type-medium); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
@@ -514,7 +572,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     .travel-name { color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; line-height: 1.25; }
     .travel-out { margin-left: auto; color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; line-height: 1; }
     .travel-sub { color: var(--text-mid); font-size: var(--type-small); line-height: 1.3; }
-    .travel-link:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 14px; }
+    .travel-link:focus-visible { outline-offset: -2px; border-radius: 14px; }
     .travel-link:focus-visible::before { opacity: 0; }   /* a positioned hairline paints over its row's own ring */
     @media (hover: hover) and (pointer: fine) {
         .travel-link:hover { background: var(--surface-sunken); }
@@ -530,3 +588,10 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 }
 /* Windows High Contrast draws no shadow, so the sheet keeps its edge as a line (e2e/forced-colors.spec.js). */
 @media (forced-colors: active) and (max-width: 600px) { body:is(.card-page, .roster-page) .lb-sheet #travelSheetContent { border: 1px solid CanvasText; } }
+
+/* ABOUT'S ROWS ARE TRAVEL'S (about-lightbox.js): one white card, a tile in the colour of the page it opens and a › at the end;
+   Print and Report a bug, which open no page, are quiet. */
+.lightbox-rows { margin-top: 12px; }
+:where(.lightbox-rows) > .travel-link { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.lightbox-rows > .travel-link > .sp-ptile { width: max(32px, 1.3em); height: max(32px, 1.3em); font-size: var(--type-medium); }
+.lightbox-rows > .travel-link > .sp-ptile:not([data-page]) { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; }

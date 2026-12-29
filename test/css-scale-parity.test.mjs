@@ -390,14 +390,11 @@ test('no chip wears a panel\'s or a card\'s corner', () => {
     assert.equal(chipCorners('.staged-bar { border-radius: var(--radius-panel); }').length, 0, 'and "tag" inside another word is not one');
 });
 
-// The shared pop-ups' corner is Satin's since 2.10, so the opposite mistake — a blanket find-and-replace that dragged the
-// panels' corner onto another token — is guarded where they are now drawn: every one of them, on every page class, wears
-// `--radius-panel` in the Satin block that closes shared-cards.css. (It counted `--radius-xl` uses, at least 8, until the
-// legacy corners Satin replaced were deleted at 2.10; and the token itself went once nothing wore it.)
+// The opposite mistake, a blanket find-and-replace that dragged the panels' corner onto another token, is guarded where they
+// are drawn: every pop-up, on every page, wears `--radius-panel`.
 test('the shared pop-ups wear Satin\'s panel corner (the swap did not overreach)', () => {
-    const css = read('shared-cards.css');
-    const block = stripComments(css.slice(css.indexOf('/* ══ SATIN: the layer every app page shares')));
-    const rules = [...block.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(m => ({ sels: m[1].split(',').map(x => x.trim()), body: m[2] }));
+    const css = stripComments(['shared-overlays.css', 'shared-login.css', 'shared-cards.css', 'index-viewers.css', 'index-loading.css'].map(read).join('\n'));
+    const rules = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(m => ({ sels: m[1].split(',').map(x => x.trim()), body: m[2] }));
     const corner = (/** @type {string} */ sel) => rules.filter(r => r.sels.includes(sel))
         .map(r => r.body.match(/border-radius\s*:\s*([^;]+)/)?.[1]?.trim()).filter(Boolean);
     const panels = ['.dialog-lb-content', '.picker-sheet', '.dp-content', '#tipsLightboxContent', '#loginCard', '#pwForceContent',

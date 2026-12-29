@@ -194,7 +194,6 @@
     p { break-inside: avoid; margin-bottom: 2px; }
 
     /* SPACING, NEVER TYPE. Every font size is guide-doc.css's. One margin, the sheet's (the @page rule below). */
-    .page { padding: 0 1px 0 0; }   /* the 1px: fip-guide.css's `.content` */
     .guide-footer { display: none; }   /* the masthead says it: the sheet has not the room to say it twice */
     h2 { margin: 6px 0 2px; }
     .lede { margin-bottom: 4px; }

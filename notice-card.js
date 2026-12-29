@@ -5,7 +5,7 @@
  * Owns: what a row may say (`Notice`, below) and the card it becomes, with the ids everything else finds it by:
  *   `<id>Lb` the overlay, `<id>Content`, `<id>Close`, `<id>Go`.
  * Does NOT own: when a notice opens and what answers it (notice-engine.js), who it is for (each page's own module), or
- *   how it looks (`.notice-*`, shared-overlays.css and shared-cards.css; the occasions' own looks, index-panels.css).
+ *   how it looks (`.notice-*`, shared-overlays.css; the occasions' own looks, index-panels.css).
  *
  * BUILT WHEN IT OPENS, not with the page, which would carry every card for the one a day anybody meets.
  * THE WORDS ARE HTML, written in this repository and nowhere else: a row may use <strong>, <em>, `&nbsp;` and a link.
@@ -34,7 +34,7 @@ import { noticeDateInFull } from './notice-archive.js';
  * @property {{ doneKey: string, starts: Date, lastDay: string, date: string }} [again]  a second run, set ahead: its own flag,
  *   first and last day, and posting day (`runsOf`)
  * @property {string} badge     the section's emoji, on its tile
- * @property {string} tile      the tile's colour (`.sp-ptile[data-page]`, shared-cards.css)
+ * @property {string} tile      the tile's colour (`.sp-ptile[data-page]`, shared-base.css)
  * @property {string[]} words   its paragraphs, HTML
  * @property {string} [section] the section's word, where App Notices files it under another
  * @property {string} [title]   the title as HTML, where its line breaks need a hand

@@ -1,8 +1,8 @@
-/* Marylebone Roster — paycalc-paper.css, part 9 of the 9 files paycalc.css is served as:
+/* Marylebone Roster — paycalc-paper.css, part 8 of the 8 files paycalc.css is served as:
    the pay estimate on paper. FIRST what prints, in what order and on what sheet (it was the print block of paycalc-layouts.css);
    THEN how the sheet looks, Satin's ledger (it was the end of paycalc-fields.css). Both moved here whole on 22 Dec 2026, with no rule
    changed: every element's computed style on paper was compared before and after. Last in the cascade, so a print rule here is
-   never outranked by a screen rule written later. paycalc.css's header names all 9 and says why their order is the cascade. */
+   never outranked by a screen rule written later. paycalc.css's header names all 8 and says why their order is the cascade. */
 
     /* ── PRINT STYLES ────────────────────────────────────────────────── */
     /* Paycalc prints as a keep-able pay estimate: the RESULT (take-home + full breakdown) LEADS,

@@ -1126,7 +1126,7 @@ test('on a short laptop window the sign-in button is on screen, on the Calendar\
         await page.setViewportSize({ width, height });
         // Pay's door is Satin's since 2.8, and the longest: on a touch screen at 1280×600 its
         // phone-sized gaps put "Sign in →" 4px under the fold until v29.35 tightened them on a short, wide window
-        // (shared-cards.css, Satin's block; was design/satin/shared/overlays.css → "A SHORT, WIDE WINDOW"). Held on both pointers again.
+        // (shared-login.css). Held on both pointers again.
         // ONE CARD, ONE SIZE OF WORDS: a page builds its menu after sign-in, and a computer's sizes waited for the menu (27 Dec 2026).
         const words = () => page.locator('#loginCard').evaluate(card => ['#loginSubmit', 'label[for="loginPassword"]'].map(s => getComputedStyle(/** @type {Element} */ (card.querySelector(s))).fontSize).join());
         /** @type {string[]} */ const sizes = [];
@@ -1791,7 +1791,7 @@ test.describe('sign-in audit: nobody is told something untrue, or loses what the
         expect(await page.evaluate(() => localStorage.getItem('myb_admin_session'))).toBeNull();
     });
 
-    // shared-cards.css: the receipt lost its top margin to the error box's rule and sat hard on the button.
+    // The receipt lost its top margin to the error box's rule and sat hard on the button.
     for (const status of [200, 503]) {
         test(`the reset request's answer (${status}) stands clear of the button above it`, async ({ page }) => {
             await page.route('**/requestPasswordReset', r => r.fulfill({ status, contentType: 'application/json', body: '{"ok":true}' }));
@@ -1808,7 +1808,7 @@ test.describe('sign-in audit: nobody is told something untrue, or loses what the
 
 // NOTHING BEHIND THE SIGN-IN CARD CAN BE REACHED (audit, 22 Dec 2026). The full-page card covers the page; on Pay, New CEA Link and
 // the Links Selector the page was drawn beneath it and only covered, so Pay's 21 controls — the hours boxes among them —
-// stood in the accessibility tree before anybody had signed in. shared-cards.css → THE PAGE BEHIND A FULL-PAGE DOOR.
+// stood in the accessibility tree before anybody had signed in. shared-login.css → THE PAGE BEHIND A FULL-PAGE DOOR.
 test('signed out: nothing behind the sign-in card can be reached, on any page', async ({ page }) => {
     for (const url of ['/', '/admin.html', '/settings.html', '/paycalc.html', '/operations.html', '/newlink.html', '/links-selector.html']) {
         await page.goto(url);

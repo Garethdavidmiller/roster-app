@@ -336,7 +336,7 @@ export function initLineMoveCard() {
         if (text) parts.push(clerks(text));
         result.replaceChildren(...parts);
         result.hidden = false;
-        // The heading's tile says it too (operations-reports.css): orange while somebody is waiting, green when
+        // The heading's tile says it too (operations.css): orange while somebody is waiting, green when
         // nobody is.
         if (card) card.dataset.found = look.length ? 'todo' : 'done';
         _shown = true;

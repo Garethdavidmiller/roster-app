@@ -91,7 +91,7 @@ export function _hasStagedEdits() {
 /**
  * Bring what a type asks for into view once its pill is picked: the time boxes, or Other's choices, open BELOW the
  * pills, so low on the screen they open under the Unsaved bar with nothing to say they are there. `nearest` moves the
- * page no further than it must, and the root's scroll padding (admin.css → `#stagedBar`) clears the bar. Two frames
+ * page no further than it must, and the root's scroll padding (admin-staged.css → `#stagedBar`) clears the bar. Two frames
  * late: the pick may raise the bar and open the row, and both are laid out by then.
  * Instant under reduced motion. Only on the pill's own click: bulk apply and a restored draft never move the page.
  * @param {HTMLElement} row

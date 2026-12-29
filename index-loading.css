@@ -9,7 +9,6 @@
            text on a token-derived wash is right; axe.spec.js checks both states on the REAL ground. */
         .sync-chip {
             gap: 5px;
-            font-family: inherit; /* reset button default */
             -webkit-appearance: none;
             appearance: none;
             animation: sync-pulse 1.2s ease-in-out infinite;
@@ -139,8 +138,8 @@
         .first-run-prompt { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 12px 14px; padding: 16px 16px 12px; background: var(--surface); border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
         @media print { .first-run-prompt { max-width: 420px; margin: 28px auto; border-radius: 14px; } }
         .first-run-emoji { width: max(48px, 1.3em); height: max(48px, 1.3em); display: grid; place-items: center; border-radius: 10px; font-size: var(--type-xl); background: color-mix(in oklab, var(--accent-gold) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-gold) 46%, white); }
-        .first-run-prompt h2 { margin: 0; color: var(--primary-blue); font-size: var(--type-title); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
-        .first-run-prompt p { grid-column: 1 / -1; margin: 0; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
+        .first-run-prompt h2 { color: var(--primary-blue); font-size: var(--type-title); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+        .first-run-prompt p { grid-column: 1 / -1; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
 
         @media screen {
             /* NOBODY CHOSEN YET: the sign-in door's sheet. The question, then the field that answers it (`order`: the picker's markup
@@ -161,12 +160,11 @@
             .calendar-pending { text-align: center; max-width: 420px; margin: 20px auto 28px; padding: 36px 24px; background: var(--surface); border-radius: var(--radius-md);   /* as .calendar-error, the other panel drawn in place of the grid */ }
             .calendar-pending-emoji { font-size: 34px; margin-bottom: 6px; }
             .calendar-pending h2 { font-size: var(--type-large); color: var(--text-dark); margin: 0 0 8px; }
-            .calendar-pending p { font-size: var(--type-body); color: var(--text-mid); line-height: 1.4; margin: 0; text-wrap: balance; }
+            .calendar-pending p { font-size: var(--type-body); color: var(--text-mid); line-height: 1.4; text-wrap: balance; }
             .calendar-pending--failed h2 { color: var(--error-text); }
         }
         /* Navy, an action (css-tokens.md), 44px, as the document viewer's `.doc-open-btn` "Try again". */
         .calendar-pending-retry {
-            font-family: inherit;
             font-size: var(--type-button);
             -webkit-appearance: none;
             appearance: none;
@@ -186,7 +184,7 @@
         @media screen {
             /* The ghost and the card share one grid cell, so the panel is as tall as the taller: at Android's largest text the message
                outgrows the ghost, and its "Try again" must still be on the sheet. */
-            .calendar-pending { display: grid; max-width: none; margin: 0; padding: 0; background: none; border-radius: 0; text-align: center; }
+            .calendar-pending { display: grid; max-width: none; background: none; border-radius: 0; text-align: center; }
             .cp-ghost { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
             .cp-ghost > .cp-h { height: 18px; display: grid; place-items: center; }
             .cp-ghost > .cp-h::before { content: ''; width: 22px; height: 6px; border-radius: 3px; background: color-mix(in oklab, var(--primary-blue) 8%, var(--surface)); }
@@ -201,16 +199,15 @@
             .tv-ghost { grid-template-columns: 88px repeat(7, minmax(0, 1fr)); gap: 2px; }
             .tv-ghost > .tv-ghost-day { min-height: calc(var(--type-badge) * 1.25 + 6px); border-radius: 7px; }   /* a real cell's line and padding: a class of its own, for the month's days (`.cp-d`) grow with the screen */
             .tv-ghost > .tv-ghost-name { align-self: center; width: 62px; height: 6px; margin-left: 8px; border-radius: 3px; background: color-mix(in oklab, var(--primary-blue) 8%, var(--surface)); }
-            .tv-pending { padding: 0; }
             .tv-pending .cp-card { align-self: start; margin-top: 40px; }
             .calendar-pending > * { grid-area: 1 / 1; }
-            .cp-card { z-index: 1; place-self: center; margin: 18px 0 0; width: min(300px, calc(100% - 40px)); box-sizing: border-box; padding: 18px 20px; display: grid; justify-items: center; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--border-light), 0 10px 30px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
+            .cp-card { z-index: 1; place-self: center; margin: 18px 0 0; width: min(300px, calc(100% - 40px)); padding: 18px 20px; display: grid; justify-items: center; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--border-light), 0 10px 30px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
             .calendar-pending:not(:has(> .cp-ghost)) .cp-card { margin: 24px 0; }
             .calendar-pending .calendar-pending-emoji { width: max(48px, 1.3em); height: max(48px, 1.3em); margin: 0 0 10px; border-radius: var(--radius-button); display: grid; place-items: center; font-size: var(--type-xl); background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
             .calendar-pending--failed .calendar-pending-emoji { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
             .calendar-pending h2 { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.01em; }
             .calendar-pending--failed h2 { color: var(--text-dark); }
-            .calendar-pending p { margin: 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; text-wrap: balance; }
+            .calendar-pending p { color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; text-wrap: balance; }
             @keyframes cp-travel {
                 from { background-position: -60px 0, 0 0; }
                 to { background-position: 120px 0, 0 0; }
@@ -240,7 +237,6 @@
            and 1366×900, one property per measurement; a phone's rows follow their shifts (70–92px), so it takes 88.
            Pinned by e2e/calendar-access.spec.js → "the grid lands where the skeleton drew it". */
         .cal-boot {
-            padding: 0;
             /* The real cells are pale on white, so the ghost is a breath of navy on the same surface. */
             --boot-ghost: color-mix(in oklab, var(--primary-blue) 7%, var(--surface));
         }
@@ -283,12 +279,12 @@
             @media (min-width: 1200px) {
                 body.sp-rail:has(> #navPanel) .cal-boot-days span { margin-bottom: 8px; }
             }
-            /* …and a day is the real one's height where the month grows with a tall screen (shared-cards.css, a tablet upright)… */
+            /* …and a day is the real one's height where the month grows with a tall screen (index-layouts.css, a tablet upright)… */
             @media (min-width: 600px) and (max-width: 1023px) and (min-height: 900px) {
                 body:not(.sp-rail) .cal-boot-grid { grid-auto-rows: auto; }
                 body:not(.sp-rail) .cal-boot-cell { min-height: max(70px, calc((100dvh - 440px) / 6)); }
             }
-            /* …and on a computer the real one's shape, 16:10 over an 84px floor (shared-cards.css), not a phone's 70px row. */
+            /* …and on a computer the real one's shape, 16:10 over an 84px floor (index-layouts.css), not a phone's 70px row. */
             @media (min-width: 1024px) {
                 .cal-boot-grid { grid-auto-rows: auto; }
                 .cal-boot-cell { aspect-ratio: 16 / 10; min-height: 84px; min-width: 0; justify-self: stretch; }
@@ -337,6 +333,7 @@
         @media print {
             .cal-lock { display: none !important; }
         }
+        body.roster-page.calendar-locked .sp-bar { display: none; }
 
         /* ── The workspace gate has to BEAT the author display rules ─────────────────────────────
            `hidden` is a UA `display: none` that any author `display` beats (`nav.controls[hidden]` rendered).

@@ -3,7 +3,7 @@
  * press.spec.js — A PRESS ANSWERS (SATIN_DESIGN_LANGUAGE.md §7.1): every control a finger can reach shows, while it is held,
  * that it was reached. The browser's grey tap flash is off (shared-base.css), and until 22 Dec 2026 only the controls that
  * had been given a press of their own said anything instead: on a phone 88 of the 139 looks on ten pages did nothing. The rule is by
- * what a thing IS (shared-cards.css, guide-shell.css → A PRESS ANSWERS), so this reads every control rather than a list.
+ * what a thing IS (shared-base.css, guide-shell.css → A PRESS ANSWERS), so this reads every control rather than a list.
  *
  * WebKit draws `:active` only where the document listens for a touch; that listener is checked by name, since a mouse
  * press, which is what a test can hold down, does not need it.

@@ -10,7 +10,7 @@
  * IT STARTS BEFORE THE PAGE'S OWN SCRIPT, which comes after its whole module graph and Firebase, many seconds in on a
  * slow phone. Each card page's head asks for this module by itself, `async` and at high priority (the GENERATED early
  * start). **So it must never import a module that reaches firebase-client.js.** The Calendar has its own splash:
- * calendar-app.js imports this statically. Behind a card page's loading sheet (`.page-waits`, shared-cards.css)
+ * calendar-app.js imports this statically. Behind a card page's loading sheet (`.page-waits`, shared-base.css)
  * nothing shows until the page says it is drawn, or 3 seconds have passed.
  *
  * THE RULE THAT KEEPS IT SAFE: it MOVES and ANNOTATES the page's own elements and never replaces one, so an id, a
@@ -23,11 +23,11 @@ import { markFoldedRows } from './card-collapse.js';
 import { startPrintMasthead } from './print-masthead.js';
 import { acceptFileDrops } from './file-drop.js';
 
-// Safari on an iPhone draws a press (`:active`) only where the document listens for a touch (shared-cards.css → A
+// Safari on an iPhone draws a press (`:active`) only where the document listens for a touch (shared-base.css → A
 // PRESS ANSWERS). Passive: it never holds a scroll.
 if (typeof document !== 'undefined') document.addEventListener('touchstart', () => {}, { passive: true });
 
-/** The width at which the menu stands beside the page as a rail (shared-cards.css asks the same). */
+/** The width at which the menu stands beside the page as a rail (shared-nav.css asks the same). */
 export const RAIL_MIN_WIDTH = 1200;
 
 /**
@@ -128,7 +128,7 @@ function chipsBesideTitlesOnResize() {
     new MutationObserver(again).observe(document.body, { attributes: true, attributeFilter: ['hidden', 'aria-expanded'], subtree: true });
 }
 
-/** The full-page sign-in starts at the masthead's foot (shared-cards.css), which is lower where larger text gives its name a second line. */
+/** The full-page sign-in starts at the masthead's foot (shared-login.css), which is lower where larger text gives its name a second line. */
 function followMastheadHeight() {
     const head = /** @type {HTMLElement|null} */ (document.querySelector('.app-header'));
     if (!head || typeof ResizeObserver !== 'function') return;

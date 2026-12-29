@@ -127,7 +127,7 @@ the sheet; and by `e2e/newlink.spec.js` → "the weeks" and "the days of the wee
 
 ## Pay Calculator
 
-Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in `paycalc-satin.css` (owner, 9, 10 and 19 Dec 2026).
+Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in its own files (owner, 9, 10 and 19 Dec 2026).
 
 **The payslip and its answer**
 
@@ -176,8 +176,8 @@ solid, the calendar's and kept double, the calendar's not saved dashed.
 
 ## Operations
 
-Admin's recipe (§6.2), and nothing invented: every part of Operations takes a part another page already has (owner, 9 and 11 Dec 2026). Its own rules
-close `operations-reports.css`.
+Admin's recipe (§6.2), and nothing invented: every part of Operations takes a part another page already has (owner, 9 and 11 Dec 2026). Each part is
+drawn whole in the file named for it (`operations.css` names the six).
 
 | Operations' part | Is |
 |---|---|

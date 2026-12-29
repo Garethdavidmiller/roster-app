@@ -149,12 +149,9 @@
                 break-inside: avoid !important;
                 page-break-before: avoid !important;
                 page-break-inside: avoid !important;
-            }
-
-            /* A BALANCED wrap on paper, as on desktop (that rule says how): at A4 portrait the flex wrap left the
-               last key alone on line 2. Not `!important` on `display`: a hidden key or legend is an inline
-               `display: none` (calendar-legend.js), which must still win. */
-            .legend {
+                /* A BALANCED wrap on paper, as on desktop (that rule says how): at A4 portrait the flex wrap left the
+                   last key alone on line 2. Not `!important` on `display`: a hidden key or legend is an inline
+                   `display: none` (calendar-legend.js), which must still win. */
                 display: block;
                 text-wrap: balance;
                 font-size: 0;

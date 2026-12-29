@@ -10,6 +10,9 @@
             /* The token, not a literal: above the lightbox base and below login, exactly that band. */
             z-index: var(--z-notice);
             flex-direction: column;
+            justify-content: flex-end;
+            padding-top: max(24px, calc(env(safe-area-inset-top) + 12px));
+            background: color-mix(in srgb, var(--primary-blue) 45%, transparent);
             opacity: 0;
             transform: translateY(100%);
             transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-slow) var(--ease-emphasized);
@@ -20,16 +23,25 @@
            screen's height. Closing needs no transitionend in this setting (overlay.js dismissOverlay). */
         @media (prefers-reduced-motion: reduce) { #huddleViewer { transform: none; transition: none; } }
         #huddleViewerHeader {
-            justify-content: space-between;
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) 36px;
+            gap: 2px 12px;
+            align-items: center;
             flex-shrink: 0;
+            padding: 16px max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left));
+            border-bottom: 1px solid var(--border-light);
+            border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+            background: var(--surface);
+            color: var(--primary-blue);
         }
-        #huddleViewerTitle { flex: 1; }
         #huddleViewerBody {
             overflow-y: auto;
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
-            padding: 16px;
-            padding-bottom: max(16px, env(safe-area-inset-bottom));
+            flex: 0 1 auto;
+            padding: 6px max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+            background: var(--surface);
+            color: var(--text-dark);
             /* The viewer reads on the app's type scale, as #docViewer beside it does (whole-app review,
                24 Nov 2026): each size is the token nearest the rem it replaced. */
             font-size: var(--type-button);
@@ -38,20 +50,33 @@
                than dragging the plan sideways. The table cells below keep `break-word` (their comment says why). */
             overflow-wrap: anywhere;
         }
-        /* On a computer its prose keeps a reading measure inside the 760px sheet (shared-cards.css); a table takes the
-           sheet's whole width. */
-        @media screen and (min-width: 1024px) {
-            #huddleViewerBody > :is(p, ul, ol, h1, h2, h3):not(#huddleViewerLoading) { max-width: 68ch; }
-        }
         /* A Tab stop, so a keyboard can scroll the day plan (cal-docs-7). It is the box that clips,
            so its ring is drawn inside it, as Team View's scroller's is. */
         #huddleViewerBody:focus-visible { outline-offset: -2px; }
+        #huddleViewerHeader > .sp-ptile { grid-row: 1 / span 2; }
+        #huddleViewerTitle { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+        #huddleViewerClose, #docViewerClose { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
+        #huddleViewerClose { grid-column: 3; grid-row: 1 / span 2; position: relative; top: auto; right: auto; }
+        #huddleViewerClose::before, #docViewerClose::before { content: ''; position: absolute; inset: -4px; }
+        #huddleViewerLoading { color: var(--text-mid); font-size: var(--type-body); text-align: left; padding: 18px 0; }
+        #huddleViewerBody h1 { font-size: var(--type-large); color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.3; margin: 12px 0 4px; }
+        #huddleViewerBody h2, #huddleViewerBody h3 { font-size: var(--type-medium); color: var(--primary-blue); margin: 16px 0 4px; padding-top: 14px; border-top: 1px solid var(--border-light); line-height: 1.3; }
+        #huddleViewerBody p { margin: 0.35em 0; }
+        #huddleViewerBody strong { color: var(--primary-blue); font-weight: 700; }
+        #huddleViewerBody ul, #huddleViewerBody ol { padding-left: 1.2em; margin: 0.35em 0; }
+        #huddleViewerBody li { margin: 0.2em 0; }
+        #huddleViewerBody li::marker { color: var(--primary-blue); }
+        #huddleViewerBody .calendar-snapshot-note, #huddleViewerBody .calendar-stale-note { margin: 12px 0 4px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
         /* ── THE HUDDLE TABLE SCROLLS INSIDE ITSELF, NOT BY DRAGGING THE PAGE ──────────────────────
            Otherwise a wide table drags the WHOLE document sideways, the row's own columns with it.
-           Every table is wrapped in `.huddle-table-wrap` by calendar-huddle-viewer.js. */
+           Every table is wrapped in `.huddle-table-wrap` by calendar-huddle-viewer.js. Its ground shades the edge there is more behind. */
         #huddleViewerBody .huddle-table-wrap {
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
+            margin: 8px 0 4px;
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            background: linear-gradient(to right, var(--surface) 30%, transparent) left / 24px 100% no-repeat local, linear-gradient(to left, var(--surface) 30%, transparent) right / 24px 100% no-repeat local, radial-gradient(farthest-side at 0% 50%, rgb(0 0 0 / .16), transparent) left / 8px 100% no-repeat scroll, radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / .16), transparent) right / 8px 100% no-repeat scroll;
         }
         #huddleViewerBody table {
             /* NOT `width: 100%`, which pins the table to the container so it can only SQUEEZE:
@@ -61,58 +86,97 @@
             width: auto;
             min-width: 100%;
             border-collapse: collapse;
+            font-size: var(--type-body);
+            font-variant-numeric: tabular-nums;
         }
         #huddleViewerBody td, #huddleViewerBody th {
+            border: 0;
+            border-top: 1px solid var(--border-light);
+            padding: 9px 10px;
+            text-align: left;
             vertical-align: top;
             /* `break-word`, NOT `anywhere`: `anywhere` counts in a column's MIN-CONTENT width, and "Call Sign"
                rendered as `Cal / l / Sig / n`. Overflow is the scroller's job; `break-word` keeps each column its
                longest word wide and still breaks a genuinely unbreakable token. */
             overflow-wrap: break-word;
         }
+        #huddleViewerBody tr:first-child > td, #huddleViewerBody tr:first-child > th { border-top: 0; }
+        #huddleViewerBody th, #huddleViewerBody th.huddle-shift-col { background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
         /* The row's identity stays put while the times scroll: the first cell is the job. SELECTED BY CLASS,
            never `:first-child`, which stops being column 1 once a cell above spans down (the Huddle's Gate line
-           spans three rows). `wrapTables` marks only true column-1 cells — huddle-table-grid.js. */
-        #huddleViewerBody .huddle-shift-col {
-            position: sticky;
-            left: 0;
-            z-index: 1;
-            /* MUST be opaque: the scrolled column passes underneath, and a transparent sticky cell
-               shows it through — which reads as a rendering fault, not a feature. White, the viewer's own ground. */
+           spans three rows). `wrapTables` marks only true column-1 cells — huddle-table-grid.js.
+           Its ground MUST be opaque: the scrolled column passes underneath, and a transparent sticky cell
+           shows it through — which reads as a rendering fault, not a feature. White, the viewer's own ground. */
+        #huddleViewerBody .huddle-shift-col { position: sticky; left: 0; z-index: 1; }
+        #huddleViewerBody td.huddle-shift-col { background: var(--surface); color: var(--primary-blue); font-weight: 600; }
+        /* A line, or a line and a button, is ONE answer: no hairline between its name and its words (there is no plan to scroll
+           under it), and from 601px the card the Circular's answer has (`.lb-foot`). */
+        #huddleViewer:has(.huddle-open-prompt) #huddleViewerHeader { border-bottom: 0; padding-block: 20px 0; box-shadow: 0 1px var(--surface); }   /* its own colour under it, or the page shows through as a line where the two parts meet between pixels */
+        #huddleViewer:has(.huddle-open-prompt) #huddleViewerClose { align-self: start; margin: -6px 0 0 4px; }   /* where `.lb-close` stands on a card */
+        #huddleViewerBody:has(.huddle-open-prompt) { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+        #huddleViewerBody .huddle-open-prompt { display: grid; gap: 14px; text-align: left; padding: 4px 0 0; }
+        #huddleViewerBody .huddle-open-prompt p { margin: 0; font-size: var(--type-body); line-height: 1.4; color: var(--text-dark); }
+        @media (min-width: 601px) {
+            #huddleViewer:has(.huddle-open-prompt) { align-items: center; justify-content: center; padding-bottom: 24px; }
+            #huddleViewer:has(.huddle-open-prompt) > :is(#huddleViewerHeader, #huddleViewerBody) { width: min(var(--modal-standard), var(--modal-cap)); padding-inline: 18px; }
+            #huddleViewer:has(.huddle-open-prompt) > #huddleViewerBody { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
+        }
+        /* On a computer it is a sheet of its own, 760px, and its prose keeps a reading measure inside it; a table takes the
+           sheet's whole width. */
+        @media (min-width: 1024px) {
+            #huddleViewer { align-items: center; justify-content: center; padding-bottom: 24px; }
+            #huddleViewerHeader, #huddleViewerBody { width: min(760px, calc(100% - 48px)); padding-inline: 28px; }
+            #huddleViewerBody { border-radius: 0 0 var(--radius-panel) var(--radius-panel); padding-bottom: 24px; }
+            #huddleViewerBody > :is(p, ul, ol, h1, h2, h3):not(#huddleViewerLoading) { max-width: 68ch; }
         }
         /* Notification auto-open of a PDF/DOCX Huddle: an explicit tap is required
            so window.open() runs from a real gesture (avoids the pop-up block) and
            opens a Custom Tab over the intact standalone PWA. */
         .huddle-open-btn, .doc-open-btn {
+            display: flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
+            width: 100%;
+            min-height: 44px;
+            padding: 0 16px;
             border: none;
-            font-family: inherit;   /* a <button> does not inherit the page font — it rendered in Arial */
+            border-radius: var(--radius-button);
+            background: var(--primary-blue);
+            color: white;
+            font-size: var(--type-button);
+            font-weight: 600;
             cursor: pointer;
             touch-action: manipulation;
             transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
         }
         :is(.huddle-open-btn, .doc-open-btn):active { transform: scale(var(--press-scale)); }
+        @media (hover: hover) and (pointer: fine) { :is(.huddle-open-btn, .doc-open-btn):hover:not(:disabled) { background: var(--primary-blue-dark); } }
 
         /* ---- Circular / Newsletter viewer (#docViewer) ---- */
         /* .lb-content is structural only — the card theme lives here in the ID, per the lightbox convention.
            Reached from a #circular/#newsletter tap, the drawer's hand-over, or a tap carried across a sign-in. */
+        #docViewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
         #docViewerContent {
             margin: auto;
+            width: min(var(--modal-standard), var(--modal-cap));
             /* CAPPED (lightbox review R1-5): it had no cap, so large text on a phone on its side could put
                its ✕ off the screen with no way to scroll to it. */
             max-height: var(--modal-max-h);
+            padding: 20px 18px 18px;
+            border-radius: var(--radius-panel);
+            background: var(--surface);
+            box-shadow: var(--shadow-3);
+            text-align: left;
         }
-        .doc-viewer-title {
-            font-weight: 700;
-            color: var(--primary-blue);
-            /* ON THE ✕ LINE, NOT UNDER IT (owner-approved), its right side kept clear of the ✕ (shared-cards.css). A long
-               name wraps (`balance`): a wrap is legible, an overlap a fault. */
-            text-wrap: balance;
-        }
-
-        @media screen {
-            @media (hover: hover) and (pointer: fine) { :is(.huddle-open-btn, .doc-open-btn):hover:not(:disabled) { background: var(--primary-blue-dark); } }
-        }
+        /* ON THE ✕ LINE, NOT UNDER IT (owner-approved), its right side kept clear of the ✕. A long name wraps (`balance`): a wrap is
+           legible, an overlap a fault. */
+        #docViewerTitle { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 0 44px 0 0; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-align: left; text-wrap: balance; }
+        .doc-viewer-body { display: grid; gap: 14px; text-align: left; padding: 10px 0 0; }
+        .doc-viewer-loading, .doc-viewer-empty, .doc-viewer-error { margin: 0; font-size: var(--type-body); line-height: 1.4; text-align: left; }
+        .doc-viewer-loading { color: var(--text-mid); }
+        .doc-viewer-empty { color: var(--text-dark); }
+        .doc-viewer-loading:empty { display: none; }
 
         /* ---- The month chooser (calendar-month-jump.js) ---- */
         /* The date picker's card (`.dp-*`, shared-overlays.css), with twelve months where it has days. */
@@ -129,16 +193,14 @@
             border-radius: 10px;
             background: none;
             color: var(--primary-blue);
-            font-family: inherit;
             font-size: var(--type-body);
             font-weight: 600;
             cursor: pointer;
-            -webkit-tap-highlight-color: transparent;
         }
         .month-jump-month.is-chosen { background: white; font-weight: 700; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 58%, white); }
         /* This month's gold dot, under its name: beside it, it took a column off the row at larger text. */
         .month-jump-month.is-now::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent-gold); }
-        .month-jump-month:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+        .month-jump-month:focus-visible { outline-offset: -2px; }
         @media (hover: hover) and (pointer: fine) { .month-jump-month:not(.is-chosen):hover { background: color-mix(in oklab, var(--primary-blue) 7%, white); } }
         @media (forced-colors: active) { .month-jump-month.is-chosen { border: 2px solid Highlight; } .month-jump-month.is-now::after { background: CanvasText; } }
         /* A phone held sideways: the year and "This month" share a row and the months go four across, so the card needs no

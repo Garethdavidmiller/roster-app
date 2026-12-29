@@ -74,7 +74,7 @@ test('2. every .disclosure-arrow is the ▾, hidden from a screen reader', () =>
 });
 
 test('3. shared-cards.css turns the arrow over by aria-expanded, and keeps still for reduced motion', () => {
-    const css = read('shared-cards.css').replace(/\s+/g, ' ');   // shared.css's card components (STYLESHEET_PARTS)
+    const css = read('shared-cards.css').replace(/\s+/g, ' ');
     assert.match(css, /\[aria-expanded="true"\] > \.disclosure-arrow \{ transform: rotate\(180deg\); \}/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.disclosure-arrow \{ transition: none; \}/);
     assert.match(css, /\.disclosure-arrow \{[^}]*font-size: 0;/, 'the ▾ itself is not shown');
