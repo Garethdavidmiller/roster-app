@@ -44,6 +44,7 @@ const NodeEvent = globalThis.Event;   // before the page's own is installed
 /** @type {() => void} */ let restore;
 /** @type {ReturnType<typeof createPayslipSaving>} */ let form;
 /** @type {string[]} */ let touched;
+/** The adjustment's + or −. @type {ReturnType<typeof createAdjSign>} */ let sign;
 let forgot = 0, priced = 0;
 const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (doc.getElementById(id));
 const status = () => doc.getElementById('saveStatus')?.textContent ?? '';
@@ -67,7 +68,8 @@ beforeEach(() => {
     /** @type {any} */ (doc).getElementsByName = (/** @type {string} */ n) => doc.querySelectorAll(`[name="${n}"]`);
     _ls.set(SK.grade, 'roster'); _ls.set(SK.setup, '1');
     box('periodSelect').innerHTML = `<option value="${OCT}" selected>x</option>`;
-    form = createPayslipSaving({ adj: createAdjSign(), calculate: () => { priced++; }, showPayslip: () => show(), repaintSheets: () => {},
+    sign = createAdjSign();
+    form = createPayslipSaving({ adj: sign, calculate: () => { priced++; }, showPayslip: () => show(), repaintSheets: () => {},
         touched: cats => { touched.push(...cats); }, forgetCheck: () => { forgot++; } });
     loadSettings();
     show(OCT);
@@ -257,7 +259,8 @@ test('another tab’s write elsewhere, and a Back Pay card that will not be read
 });
 
 test('Clear, confirmed, deletes the entries, empties the form and tells the page whose rows those now are', (t) => {
-    type({ satH: '7' });
+    sign.negative = true;
+    type({ satH: '7', otherAdj: '20' });
     _ls.set(snapKey(OCT), JSON.stringify({ satH: 7, satM: 0 }));
     const clear = /** @type {HTMLElement} */ (doc.getElementById('clearBtn'));
     clear.click();
@@ -270,6 +273,7 @@ test('Clear, confirmed, deletes the entries, empties the form and tells the page
     assert.equal(_ls.has(snapKey(OCT)), false, 'the same hours typed by hand later would come back gold, as the calendar’s');
     assert.ok(touched.includes('sat'), 'a late calendar answer would refill the row');
     assert.equal(forgot, 1);
+    assert.equal(sign.negative, false, 'the next adjustment typed would come off the pay');
 });
 
 test('entries storage will not read are never “none”: nothing is written until Try again reads them', () => {
