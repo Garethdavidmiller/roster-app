@@ -6,7 +6,7 @@
  * amount from the same pay, so the amount says which. NOT EVERY TIME: a Postgraduate Loan now and then takes what a plan does, so both are offered.
  */
 
-import { act, acts, box, nb, next, pair, WHO } from './paycalc-check-parts.js';
+import { act, acts, box, nb, next, pair, WHO, why } from './paycalc-check-parts.js';
 
 /** @typedef {{ plan: string, pg: boolean }} Loan  a plan, 'none' for none, and whether a Postgraduate Loan is repaid too
  *  @typedef {{ on: Loan, stopped: string, takes: (l: Loan) => number }} LoanFacts  on — what Your Settings have; stopped — the payslip they say it stopped from, "23 Oct", or ''; takes — what one takes from the pay on this page, whichever they have */
@@ -45,9 +45,13 @@ export function loanWhich(v, money, loan, left) {
   const found = loansTaking(v, loan), same = Math.abs(v - money) < 0.005;
   if (same || found.some(l => loanKey(l) === loanKey(loan.on))) return `<p>${same ? 'That’s the same as this page.' : 'That’s only £1 out, which is rounding.'}</p>${acts(act('count', 'Count it as the same'))}`;
   const use = (/** @type {Loan} */ l, /** @type {string} */ words) => act('plan', words, money ? 'So change Your Settings' : 'Adds it to Your Settings', loanKey(l));
-  if (!found.length) return left ? `<p>No plan takes that from the pay on this page, so check the amount.</p>${acts(act('loan', 'Open Your Settings'), next)}` : '';
+  if (!found.length) return left ? `${why('No plan takes that from the pay on this page, so check the amount.')}${acts(act('loan', 'Open Your Settings'), next)}` : '';
   const mine = act('myloan', money ? `${short(loan.on)} is right` : 'I don’t have a loan', 'So ask about it'), has = money ? named(loan.on) : 'no loan';
-  if (found.length > 1) return `<p><strong>That could be ${found.map(named).join(' or ')}</strong>: they take the same from this pay. This page has ${has}. Which is right?</p>${pair(use(found[0], short(found[0])), use(found[1], short(found[1])))}${acts(mine)}`;
+  // £1 out counts (loansTaking), so two that are £2 apart can both be found: "the same" was untrue of those.
+  const level = found.every(l => Math.abs(loan.takes(l) - loan.takes(found[0])) < 0.005);
+  // A button for EACH: three can sit within £1 of each other, and the third was named with no way to choose it.
+  if (found.length > 1) return `<p><strong>That could be ${found.map(named).join(', ').replace(/, (?=[^,]*$)/, ' or ')}</strong>: they take ${level ? '' : 'nearly '}the same from this pay. This page has ${has}. Which is right?</p>`
+    + `${found.length > 2 ? acts(...found.map(l => use(l, short(l)))) : pair(use(found[0], short(found[0])), use(found[1], short(found[1])))}${acts(mine)}`;
   return `<p><strong>That’s what ${named(found[0])} takes</strong>, and this page has ${has}. Which is right?</p>${pair(use(found[0], money ? `${short(found[0])} is right` : `Use ${short(found[0])}`), mine)}`;
 }
 

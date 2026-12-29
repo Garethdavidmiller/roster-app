@@ -32,6 +32,10 @@ export const hads = (/** @type {string[]} */ chips) => `<ul class="pck-had" role
 export const box = (label, { hint = '', code = false, none = '' } = {}) => `<label class="field-eyebrow" for="payCheckIn">${label}</label>`
   + `<div class="pck-ask"><input type="text" id="payCheckIn" autocomplete="off" enterkeyhint="done" ${code ? 'autocapitalize="characters" spellcheck="false"' : 'inputmode="decimal"'}${hint ? ' aria-describedby="payCheckInHint"' : ''}>`
   + `${none ? act(none, 'It’s not there') : ''}</div>${hint ? `<p class="pck-hint" id="payCheckInHint">${hint}</p>` : ''}<div class="pck-which" id="payCheckWhich"></div>`;
+/** The name of the line that says why the text in the box cannot be used: the box is read out with it, and it is said once aloud (paycalc-check-card.js → tellWhy). */
+export const WHY = 'payCheckWhy';
+/** Why the text in the box cannot be used. @param {string} words @param {boolean} [slip] a typing slip, which wears the app's own red; any other is something this page does not know */
+export const why = (words, slip = false) => (slip ? `<p class="val-warn show is-fault" id="${WHY}"><span aria-hidden="true">⚠</span> ${words}</p>` : `<p id="${WHY}">${words}</p>`);
 
 /** A line's face: its mark (drawn by the stylesheet), its name with a quiet line under it, and its figure. @param {'same'|'diff'|null} answer @param {string} name @param {string} sub @param {string} figure */
 export const face = (answer, name, sub, figure) => `<span class="pck-mark" aria-hidden="true"></span>`
@@ -55,10 +59,11 @@ export const LUMP = { hpp: 'Holiday Pay Premium', bp: 'pay rise back pay' };
 
 /**
  * One hours line in the note to copy, after "it" or "That one": what the payslip says, what they worked and when. No £.
- * @param {{ line: string, name: string, theirs: number, mine: number, plain: boolean, weeks: CalendarWeek[] }} d  minutes; `plain`: that payslip prints no hours
+ * @param {{ line: string, name: string, theirs: number, mine: number, own?: number, plain: boolean, weeks: CalendarWeek[] }} d  minutes; `plain`: that payslip prints no hours;
+ *   `own`: the hours of `mine` worked on this payslip, which are the calendar's: an earlier payslip's hours on the line are not its days
  */
-export function claimWords({ line, name, theirs, mine, plain, weeks }) {
-  const days = daysOn(weeks, mine);
+export function claimWords({ line, name, theirs, mine, own = mine, plain, weeks }) {
+  const days = daysOn(weeks, own);
   const shows = theirs <= 0 ? `shows nothing for ${line}` : plain ? `pays me for ${fmtHrsMins(theirs / 60)} of ${line}` : `shows ${dec(theirs / 60)} hours for ${line}`;
   return `${shows}, and I worked ${mine > 0 ? `${fmtHrsMins(mine / 60)} of` : 'no'} ${name}${days ? ` (${days})` : ''}`;
 }

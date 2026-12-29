@@ -22,11 +22,14 @@ export const nameOf = (k, kind) => NAMES[k]?.[kind || 'hours'] ?? lineOf(k)?.nam
 /** …and where that alone would not say which: with an Hours column, two lines are both "Basic Pay". @param {string} k @param {PayslipKind} kind */
 export const fullNameOf = (k, kind) => nameOf(k, kind) + (k === 'sat' && kind === 'hours' ? ' at the higher rate' : '');
 
-/** Where a total is. Until the kind is said, the other's name for it too. @type {Record<string, Record<PayslipKind, string>>} */
+/** Where a total is. Until the kind is said, the other's name for it too, and EACH NAME ITS OWN PLACE: "Or Payments, bottom left" alone gave one place for two names, and
+ *  bottom left on the payslip with an Hours column is the Year to Date box, whose Taxable Pay is the whole year's. @type {Record<string, Record<PayslipKind, string>>} */
 export const PLACE = {
   bank:  { '': 'Or NET PAY, at the bottom', hours: 'At the bottom, in the middle', plain: 'At the bottom, on the right' },
-  total: { '': 'Or Payments, bottom left', hours: 'In the middle of the page', plain: 'At the bottom, on the left' },
+  total: { '': 'In the middle of the page. Or Payments, bottom left', hours: 'In the middle of the page', plain: 'At the bottom, on the left' },
 };
+/** …and the same inside a sentence. @param {'bank'|'total'} k @param {PayslipKind} kind */
+export const placeSaid = (k, kind) => { const at = PLACE[k][kind]; return at.startsWith('Or ') ? at.replace(/^Or /, 'It could be called ') : `It’s ${at[0].toLowerCase()}${at.slice(1)}`.replace('. Or ', ', or it’s called '); };
 /** Where the tax code is. @param {PayslipKind} kind */
 export const codePlace = kind => (kind === 'plain' ? 'It’s near the top of your payslip, on the right.' : 'It’s in the middle of your payslip, under Tax Details.');
 

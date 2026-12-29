@@ -70,7 +70,8 @@ export const ASK_FIELD = 'askAbout';
  *  own of ("hours rdw:0 ot:300"; `hpp:0`, no premium on it), the rate it was paid at where that is not theirs ("rate:21486", paycalc-check-rate.js), then what it has of an EARLIER payslip's (`late`: paycalc-check-owed.js rule 3). '' for nothing to
  *  keep. @param {Record<string, number>} slip @param {string} kind @param {Record<string, number>} [late] @param {number} [rate] what it paid an hour, 0 for theirs */
 export const askText = (slip, kind, late = {}, rate = 0) => { const lines = Object.entries({ ...slip, ...(rate ? { rate: Math.round(rate * 1000) } : {}), ...late }).map(([k, mins]) => `${k}:${mins}`); return lines.length ? [kind, ...lines].filter(Boolean).join(' ') : ''; };
-/** …and read back: only a line this page has, with minutes that are a number. @param {unknown} text
+/** …and read back: only a line this page has, with minutes that are a number. A MINUS IS READ: unread, hours added to a line whose hours were being taken back
+ *  (`add-missing`) were kept and then forgotten, and the next payslip never asked about them. @param {unknown} text
  *  @returns {{ slip: Record<string, number>, kind: import('./paycalc-check-names.js').PayslipKind, late: Record<string, number>, rate: number }} */
 export function readAsk(text) {
   const words = typeof text === 'string' ? text.split(' ') : [];
@@ -81,7 +82,7 @@ export function readAsk(text) {
     const [, day = '', k = '', n = ''] = /^(\d{4}-\d\d-\d\d\/)?([a-zA-Z]+):(-?\d{1,7})$/.exec(w) ?? [];
     if (k === 'rate' && !day && Number(n) > 0) rate = Number(n) / 1000;
     if (k !== 'hpp' && !HM_PAIRS.some(p => p.cat === k)) continue;
-    if (day) late[day + k] = Number(n); else if (/^\d{1,5}$/.test(n)) slip[k] = Number(n);
+    if (day) late[day + k] = Number(n); else if (/^-?\d{1,5}$/.test(n)) slip[k] = Number(n);   // below nothing: hours taken back, and fewer of its own
   }
   return { slip, kind: words[0] === 'hours' || words[0] === 'plain' ? words[0] : '', late, rate };
 }
@@ -139,7 +140,8 @@ export function checkFigures({ parts, inputs, priced, peerDays, other }) {
  *  - `late`: what this payslip has of an earlier one's (paycalc-check-owed.js rule 3). `look`: neither of the two figures was theirs, so each line is looked for; `refused`: those two.
  * @typedef {{ late: Record<string, number>, rate: number, look: boolean, refused: number[], said: Record<string, { said: 'same'|'diff', fig: number }>, skip: Record<string, boolean>, slip: Record<string, number>,
  *   moved: Record<string, number>, carried: number, apart: Record<string, boolean>, open: string|null, extra: string|null, missing: string|null, codeOk: string,
- *   changes: { name: string, from: string|number|boolean, now: string, cat?: string, mins?: number }[], wrote: Record<string, string|number|boolean>, note: string, first: boolean, at: number, undo: (() => void)|null }} Check
+ *   changes: { name: string, from: string|number|boolean, now: string, cat?: string, mins?: number }[], wrote: Record<string, string|number|boolean>, note: string, first: boolean, at: number, undo: ((() => boolean) & { stands: () => boolean })|null }} Check
+ *   `undo` — says whether it put everything back; `stands`: it still can (another payslip it would rewrite is as the change left it)
  */
 /** @returns {Check} */
 export const newCheck = () => ({ late: {}, rate: 0, look: false, refused: [], said: {}, skip: {}, slip: {}, moved: {}, carried: 0, apart: {}, open: null, extra: null, missing: null, codeOk: '',
@@ -170,16 +172,19 @@ export const minsOn = (f, cat) => Math.round((f.hours[cat] ?? 0) * 60);
  * Drop what no longer holds because the member changed the page by hand: a dispute the page now agrees with, money the
  * adjustment box no longer carries, and words about a take-home that has moved on: a change put back by hand was not
  * "the difference", and saying so sent the member to alter their calendar. A BOX CHANGED SINCE, at the same take-home (1190L to 1190T), is
- * by hand too: Undo would take what they typed away.
- * @param {Check} check @param {{ priced: (slip: Record<string, number>, late: Record<string, number>) => CheckFigures, owed?: readonly import('./paycalc-check-owed.js').Owed[]|null, premiumKnown?: boolean, byHand?: boolean }} now
- *   `priced`: this payslip on these hours; `owed`: what earlier ones still are, null where that cannot be read; `premiumKnown`: the premium this one paid is on record; `byHand`: a box in `wrote` holds something else
+ * by hand too: Undo would take what they typed away. It goes WITH NOTHING SAID LEFT TO DROP as well: a box in `wrote` that outlived its note made the next
+ * change look changed by hand, and its note and Undo went as they were written (a tax code changed in Your Settings, and nothing on screen said so).
+ * A TAKE-HOME STILL WAITING FOR THE CALENDAR is not one that has moved on: a payslip come back to is priced once without its gold hours, a moment before they land.
+ * @param {Check} check @param {{ priced: (slip: Record<string, number>, late: Record<string, number>) => CheckFigures, owed?: readonly import('./paycalc-check-owed.js').Owed[]|null, premiumKnown?: boolean, byHand?: boolean, settling?: boolean }} now
+ *   `priced`: this payslip on these hours; `owed`: what earlier ones still are, null where that cannot be read; `premiumKnown`: the premium this one paid is on record; `byHand`: a box in `wrote` holds something else, or what Undo would put back has changed;
+ *   `settling`: the calendar's days are still being read
  */
-export function dropStale(check, { priced, owed = null, premiumKnown = false, byHand = false }) {
+export function dropStale(check, { priced, owed = null, premiumKnown = false, byHand = false, settling = false }) {
   dropLate(check.late, owed);
   const late = lateBy(check.late), mine = priced({}, late), { net } = priced(check.slip, late).money;
   for (const [cat, mins] of Object.entries(check.slip)) if (cat === 'hpp' ? premiumKnown : minsOn(mine, cat) === mins) delete check.slip[cat];
   if (Math.abs(mine.money.other - check.carried) >= 0.005) check.moved = {};
-  if ((check.note || check.changes.length) && (byHand || Math.abs(net - check.at) >= 0.005)) Object.assign(check, { note: '', undo: null, changes: [], wrote: {} });
+  if (byHand || ((check.note || check.changes.length) && !settling && Math.abs(net - check.at) >= 0.005)) Object.assign(check, { note: '', undo: null, changes: [], wrote: {} });
 }
 
 /** Money moved onto a line with no box of its own (`moved`) is shown there, not on "The line you added".

@@ -181,7 +181,10 @@ describe('the words', () => {
         assert.match(ask([owes({ mins: -480 })]), /payslip, it paid too much of: Rest Day Working 8h /);
         assert.match(ask([owes(), owes({ cat: 'sun', mins: -60 })]), /had different hours for: Rest Day Working 8h short Sunday Working 1h too many/);
         assert.match(ask([owes()], { premium: { estimate: 0, actual: 5 } }), /^Was this put right/, 'after January’s own premium question it is not the first');
-        assert.match(ask([owes()], { kind: '' }), /on this one\? It could be called /);
+        assert.match(ask([owes()], { kind: '' }), /Which of these is Credited to Bank on this one\? It could be called NET PAY, at the bottom\. /);
+        // Each name its own place. "It could be called Payments, bottom left" gave one place for two names, and bottom left on the payslip with an Hours column is the Year to Date box.
+        assert.match(ask([owes()], { kind: '' }, 'total'), /Which of these is Pay And Allowance Totals on this one\? It’s in the middle of the page, or it’s called Payments, bottom left\. /);
+        assert.match(ask([owes()], { kind: 'plain' }, 'total'), /Which of these is Payments on this one\? It’s at the bottom, on the left\. /);
         assert.match(ask([owes()], {}, 'total'), /A few pence out is normal rounding/);
     });
     test('the line to look for: its hours, whose they are, and its own £', () => {
@@ -224,9 +227,12 @@ describe('the words', () => {
         const note = (/** @type {any[]} */ xs, f = {}) => owingNotes(owed({ owing: xs }), facts(f)).join('; ').replace(/\u00a0/g, ' ');
         const weeks = () => [{ week: new Date(2026, 10, 29), days: [new Date(2026, 11, 3, 12)], mins: 480 }];
         assert.equal(note([owes({ left: 480 })], { owedWeeks: weeks }), 'it doesn’t put my 18 December one right. That one shows nothing for RDW 1.25, and I worked 8h of Rest Day Working (Thu 3 Dec)');
-        assert.match(note([owes({ left: 300 })]), /I worked 8h of Rest Day Working, so 5h is still missing$/);
+        // Part of it has come: the note says so. "Shows nothing … I worked 8h, so 5h is still missing" did not add up for the clerk reading it.
+        assert.match(note([owes({ left: 300 })]), /shows nothing for RDW 1\.25, and I worked 8h of Rest Day Working: 3h has been paid since, so 5h is still missing$/);
+        assert.match(note([owes({ left: 180, shown: 180, mins: 300 })]), /shows 3\.00 hours for RDW 1\.25, and I worked 8h of Rest Day Working: 2h has been paid since, so 3h is still missing$/);
         assert.match(note([owes({ left: -60, mins: -60, shown: 540, kind: 'plain' })]), /pays me for 9h of .*, and I worked 8h of Rest Day Working$/);
-        assert.match(note([owes({ left: -30, mins: -60, shown: 540 })]), /shows 9\.00 hours for RDW 1\.25.*, so 0h 30m is still to be taken back$/);
+        assert.match(note([owes({ left: -30, mins: -60, shown: 540 })]), /shows 9\.00 hours for RDW 1\.25, and I worked 8h of Rest Day Working: 0h 30m has been taken back since, so 0h 30m is still to be taken back$/);
+        assert.match(note([owes({ left: 300 }), owes({ cat: 'ot', left: 60, mins: 60, own: 60 })]), /so 5h is still missing; it shows nothing for Overtime 1\.25, and I worked 1h of Overtime$/, 'and the next line of that payslip still follows it');
         assert.equal(note([owes({ cat: 'hpp', left: 1, mins: 1, payslip: '15 January' })]), 'it doesn’t put my 15 January one right. That one has no Holiday Pay Premium');
         assert.equal(owingNotes(owed({ owing: [owes({ left: 480 }), owes({ cat: 'ot', left: 60, mins: 60, own: 60 }), owes({ payslip: '15 January', left: 480 })] }), facts()).length, 2, 'one sentence a payslip');
         assert.doesNotMatch(note([owes({ left: 480 })]), /£/);
@@ -316,6 +322,17 @@ describe('the stored payslips', () => {
         save(60, { actualNet: 2000, askAbout: `hours ${DEC}/rdw:480` });
         assert.equal(lastToCheck(p(61)), null, 'all of it there, and matched: nothing to say');
         assert.equal(lastToCheck(p(60)), null, 'on its own page the card is the check itself');
+    });
+    // THE AUDIT, 29 DEC 2026: with the earlier payslip's hours left out of this sum nothing failed, and the next page said to ask about a line that was right.
+    test('…and a line is weighed WITH the earlier payslip’s hours that are on it: 14h printed for 6h of its own and 8h from before is right; 6h printed is 8h short', () => {
+        mock.timers.setTime(new Date(2027, 0, 16, 9).getTime());
+        save(59, { rdwH: 8, askAbout: 'hours rdw:0' });
+        save(60, { rdwH: 6, actualNet: 2000, askAbout: `hours rdw:840 ${DEC}/rdw:480` });
+        assert.equal(lastToCheck(p(61)), null, 'the line is the two together, as printed: nothing to ask about');
+        save(60, { rdwH: 6, actualNet: 2000, askAbout: `hours rdw:360 ${DEC}/rdw:480` });
+        assert.deepEqual(lastToCheck(p(61))?.ask, ['rdw'], 'its own 6h alone, with the earlier 8h said to be on it');
+        save(60, { rdwH: 6, actualNet: 2000, askAbout: `hours ${DEC}/rdw:480` });
+        assert.equal(lastToCheck(p(61)), null, 'CONTROL: no figure kept against the line, nothing to ask');
     });
 
     // Owner, 28 Dec 2026: it comes on the Wednesday, and by then the Friday's money can't be changed.

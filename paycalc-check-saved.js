@@ -27,6 +27,9 @@ import { lateBy, putRight, stillOwed, toAsk } from './paycalc-check-owed.js';
 /** How far back a payslip is remembered, and how far on it is looked for: a year of them, but for the last, or a January's premium would be asked about beside its own. */
 const A_YEAR = 12;
 
+/** A payslip's check, as the card keeps it by: one name for the pass that draws it and the Clear that forgets it. @param {Period} p */
+export const checkKey = p => formatISO(p.payday);
+
 /** A payslip as a sentence names it: "18 December". @param {Period} p */
 export const payslipName = p => `${p.payday.getDate()} ${MONTH_NAMES[p.payday.getMonth()]}`;
 
@@ -75,12 +78,14 @@ export function lastToCheck(p) {
 /**
  * That payslip was right after all: its hours for one line become what it printed, and there is nothing to ask about. What "Payslip: 4h" does on the
  * payslip on screen (paycalc-check.js rule 5), for one that is not.
- * @param {number} num @param {string} cat @returns {(() => void)|null} the way back, which never undoes a later change; null where the device did not keep it
+ * @param {number} num @param {string} cat
+ * @returns {((look?: boolean) => boolean)|null} the way back, which never undoes a later change: it says whether it put the payslip back, and with `look` only whether it
+ *   still would; null where the device did not keep the change
  */
 export function agreeWithPayslip(num, cat) {
   const key = periodKey(num), read = lsGetChecked(key), data = read.ok ? parseSavedPeriod(read.value).data : null, ask = readAsk(data?.[ASK_FIELD]);
   if (!data || !(cat in ask.slip)) return null;
   const { [cat]: shown, ...slip } = ask.slip, mins = Math.max(0, shown - (lateBy(ask.late)[cat] ?? 0)), { hId, mId } = hoursFields(cat);
   const now = JSON.stringify({ ...data, [hId]: Math.floor(mins / 60), [mId]: mins % 60, [ASK_FIELD]: askText(slip, ask.kind, ask.late, ask.rate) || null });
-  return paySetVerified(key, now) ? () => { const at = lsGetChecked(key); if (at.ok && at.value === now) paySetVerified(key, /** @type {string} */ (read.value)); } : null;
+  return paySetVerified(key, now) ? (look = false) => { const at = lsGetChecked(key); return at.ok && at.value === now && (look || paySetVerified(key, /** @type {string} */ (read.value))); } : null;
 }
