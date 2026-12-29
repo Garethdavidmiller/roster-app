@@ -592,7 +592,7 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
       const text = boxOf(`${ASK_FIELD}Input`)?.value ?? '', mine = text === asks.get(p.key);
       if (p.key !== pass?.key || !mine) {
         const held = readAsk(text);
-        check = (mine && checks.get(p.key)) || checkFrom(held.slip, held.late, held.rate); checks.set(p.key, check); asks.set(p.key, text); draft = '';
+        check = (mine && checks.get(p.key)) || checkFrom(held.slip, held.late, held.rate); checks.set(p.key, check); asks.set(p.key, text); draft = drawn = '';   // drawn afresh: two payslips can come to the same words, and the box would keep the other's half-typed figure
         kind ||= held.kind;
       }
       pass = p;
