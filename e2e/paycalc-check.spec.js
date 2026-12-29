@@ -772,41 +772,52 @@ test('paycalc: Clear forgets every answer, those whose figure it does not move i
 });
 
 // THE FRESH REVIEW OF 26 DEC 2026: each of these gave a wrong figure, or lost one, with every test above green.
-test('paycalc: the same difference is never taken twice — a reload keeps which line the money is for, and after Start again it is asked about first', async ({ page }) => {
+test('paycalc: the same difference is never taken twice — a reload, and Start again, keep which line the money is for', async ({ page }) => {
     const { stored } = await open(page);
     await walkCheck(page, 'DD');
     const theirs = (await checkFigure(page, 'Basic Pay') - 50).toFixed(2);
     await walkCheck(page, `D =${theirs} move`);
     expect((await stored()).otherAdj).toBe(-50);
-    // A reload keeps which line the money is for (owner, 29 Dec 2026): the line shows the payslip's figure already, so there is nothing more to take.
-    await page.reload();
-    await openCheck(page);
+    // Both keep which line the money is for (owner, 29 Dec 2026): the line shows the payslip's figure already, so there is nothing more to take, and no tick can come back.
+    for (const again of [async () => { await page.reload(); await openCheck(page); }, () => walkCheck(page, 'restart')]) {
+        await again();
+        await expect(check(page).locator('.pck-tile--ask'), 'still asked about, over the first question').toContainText('Ask Resources or your manager about Basic Pay');
+        await walkCheck(page, 'DD');
+        expect((await checkFigure(page, 'Basic Pay')).toFixed(2), 'as the payslip has it, before a word is typed').toBe(theirs);
+        await expect(check(page)).not.toContainText('The line you added');
+        await walkCheck(page, `D =${theirs}`);
+        await expect(check(page)).toContainText('That’s the same as this page.');
+        await expect(check(page).locator('[data-do="move"], [data-do="claim"]'), 'nothing is offered to take').toHaveCount(0);
+        await walkCheck(page, 'count');
+        await expect(onSaturdays(page), 'and the line is answered').toBeVisible();
+        expect(await stored(), 'nothing more is taken, and the line is still asked about').toMatchObject({ otherAdj: -50, askAbout: 'hours basic:-5000 other:-5000' });
+    }
+    // Only a further difference is moved, on top of it.
+    await walkCheck(page, `restart DD D =${(Number(theirs) - 5).toFixed(2)} move`);
+    expect(await stored()).toMatchObject({ otherAdj: -55, askAbout: 'hours basic:-5500 other:-5500' });
+});
+
+test('paycalc: money already in “Any other payslip adjustment” is asked about before any more is taken for a line', async ({ page }) => {
+    const { stored } = await open(page, { otherAdj: -50 });
     await walkCheck(page, 'DD');
-    expect((await checkFigure(page, 'Basic Pay')).toFixed(2), 'as the payslip has it, before a word is typed').toBe(theirs);
-    await expect(check(page)).not.toContainText('The line you added');
+    const theirs = (await checkFigure(page, 'Basic Pay') - 50).toFixed(2);
     await walkCheck(page, `D =${theirs}`);
-    await expect(check(page)).toContainText('That’s the same as this page.');
-    await expect(check(page).locator('[data-do="move"], [data-do="claim"]'), 'nothing is offered to take').toHaveCount(0);
-    await walkCheck(page, 'count');
-    await expect(onSaturdays(page), 'and the line is answered').toBeVisible();
-    expect((await stored()).otherAdj, 'nothing more is taken').toBe(-50);
-    // Start again forgets which line it was for, so the money is asked about before any more is moved.
-    await walkCheck(page, 'restart');
-    await walkCheck(page, `DDD =${theirs}`);
     await expect(check(page)).toContainText('This page already takes £50.00 off in “Any other payslip adjustment”. Is that for this line?');
-    await walkCheck(page, 'claim');
+    // Said to be for something else, the line's own difference is offered beside it: and only that much is asked about.
+    await walkCheck(page, 'apart move');
+    expect(await stored()).toMatchObject({ otherAdj: -100, askAbout: 'hours basic:-5000 other:-10000' });
+    await walkCheck(page, 'undo');
+    expect((await stored()).otherAdj).toBe(-50);
+    // “Yes”: nothing more is taken, and which line the money is for is kept with the payslip.
+    await walkCheck(page, `restart DDD =${theirs} claim`);
     expect((await stored()).otherAdj, 'nothing more is taken').toBe(-50);
     expect((await checkFigure(page, 'Basic Pay')).toFixed(2)).toBe(theirs);
     await expect(onSaturdays(page), 'and the line is answered').toBeVisible();
     await expect(check(page)).not.toContainText('The line you added');
     expect((await stored()).askAbout, '“Yes” is kept with the payslip: which line the money is for').toBe('hours basic:-5000 other:-5000');
     // Two lines can share the box: once it is this line's, only what is left is moved.
-    await walkCheck(page, `restart DDD =${(Number(theirs) - 5).toFixed(2)} claim move`);
-    expect((await stored()).otherAdj).toBe(-55);
-    await walkCheck(page, 'undo');
-    // Said to be for something else, the line's own difference is offered beside it.
-    await walkCheck(page, `restart DDD =${theirs} apart move`);
-    expect((await stored()).otherAdj).toBe(-100);
+    await walkCheck(page, `restart DD D =${(Number(theirs) - 5).toFixed(2)} move`);
+    expect(await stored()).toMatchObject({ otherAdj: -55, askAbout: 'hours basic:-5500 other:-5500' });
 });
 
 test('paycalc: the ± of a line added before can be put right', async ({ page }) => {

@@ -361,7 +361,13 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
 
   /** @type {Record<string, (typed: number|null, b?: HTMLElement) => void>} */
   const ACTS = {
-    restart() { check = newCheck(); checks.set(/** @type {CheckPass} */ (pass).key, check); draft = ''; forgetting(() => { for (const f of KEEPS) put(f, ''); keepAskAgain(); }); draw(NEXT); },
+    // Begun again, what was ANSWERED goes; what the page still CARRIES stays: a line taken as the payslip's is one for as long as the adjustment holds its money
+    // (owner, 29 Dec 2026). Forgotten here, the bank matched at once, and the tick came back over the same difference.
+    restart() {
+      const { moved, carried } = check;
+      check = Object.assign(newCheck(), { moved, carried }); checks.set(/** @type {CheckPass} */ (pass).key, check); draft = '';
+      forgetting(() => { for (const f of KEEPS) put(f, ''); keepAskAgain(); }); draw(NEXT);
+    },
     hours() { theirKind('hours'); },
     plain() { theirKind('plain'); },
     undo() {

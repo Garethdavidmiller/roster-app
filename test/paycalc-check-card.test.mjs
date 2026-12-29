@@ -429,10 +429,27 @@ describe('a line taken as the payslip’s (“Use £…”) is asked about, and 
         press('[data-do="undo"]');
         assert.deepEqual([other, kept(), narrow, whole, head()[0]], [0, '', [['askAbout']], [], 'todo']);
     });
-    test('Start again forgets the line and leaves the money, which is then asked about before any more is taken', () => {
+    test('Start again forgets what was answered, never the line the adjustment still carries — forgotten, the bank matched at once and the tick came back', () => {
         takeBasic(); toBank(); press(now(SAME));
+        whole = [];
         press('[data-do="restart"]');
-        assert.deepEqual([other, kept(), head()[0]], [-246.36, '', 'todo']);
+        assert.deepEqual([other, kept(), head()], [-246.36, 'hours basic:-24636 other:-24636', ['ask', 'Ask Resources or your manager about Basic Pay']]);
+        assert.deepEqual(whole, [], 'Start again vouches for nothing on the page');
+        // The answers are gone, so the bank is asked again: under what is still to be asked about, as when the page is opened again.
+        assert.equal(el(now(SAME)).dataset.k, 'bank');
+        assert.match(el('.pck-tile--ask').textContent, /^Ask Resources or your manager about Basic PayBasic Pay is £246\.36 less on your payslip than this page works out\. If you know why, you don’t need to ask\.Hello\./, 'not yet “the only difference”: the bank has not been answered');
+        assert.equal(el('.pck-tile--ok'), null);
+        press(now(SAME));
+        assert.match(ending(), ASKS);
+        assert.doesNotMatch(el('#payCheckBody').textContent + el('#payCheckHint').textContent, /✓|matches/);
+        // …and walked to, the line already shows the payslip's figure: nothing more is offered for it.
+        press('[data-do="restart"]'); walkTo('basic');
+        assert.equal(el('.pck-line--now .pck-amt').textContent, '£2,590.32');
+        press(now(DIFF)); type('2590.32');
+        assert.equal(el('[data-do="move"]') ?? el('[data-do="claim"]'), null, 'never taken twice');
+    });
+    test('“Yes” to money typed in the box by hand: which line it is for is kept with the payslip’s saved entries alone, and it is asked about', () => {
+        openPage(); other = -246.36; live();
         walkTo('basic'); press(now(DIFF)); type('2590.32');
         assert.match(el('.pck-help').textContent, /This page already takes £246\.36 off in “Any other payslip adjustment”\. Is that for this line\?/);
         narrow = []; whole = [];
