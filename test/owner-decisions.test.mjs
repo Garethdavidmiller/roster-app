@@ -104,7 +104,7 @@ const HELD = [
     { decision: 'The FIP guide: an answer the sources disagree on is headed in red', words: 'guide-pages.md', file: 'fip-guide.css', holds: /\.fip-unresolved > strong:first-child \{ color: var\(--red-text\); \}/ },
     { decision: 'A guide\'s code chip is Inter, the app\'s only typeface', words: 'guide-doc.css', file: 'guide-doc.css', holds: /\ncode \{[^}]*font-family: inherit;/ },
     { decision: 'The Rangers guide\'s dates are Inter, the app\'s only typeface', words: 'Nov 2026', file: 'rangers-guide.css', holds: /\.gotcha code \{\s*font-family: inherit;/ },
-    { decision: 'A guide\'s title, with its ⤓, scrolls away with the page', words: '16 Dec 2026 (guide-pages.md)', file: 'guide-shell.css', holds: /\n {4}\.sp-gdoor \{(?![^}]*position: (?:sticky|fixed))/ },
+    { decision: 'A guide\'s title, with its ⤓, scrolls away with the page', words: '16 Dec 2026 (guide-pages.md)', file: 'guide-shell.css', holds: /\n\.sp-gdoor \{(?![^}]*position: (?:sticky|fixed))/ },
     { decision: 'A guide card\'s colour is a tint over the card on screen', words: '16 Dec 2026 (guide-pages.md)', file: 'guide-shell.css', holds: /\.rc, \.qc-group, \.rr-card, \.rr-no-item \{[^}]*background: color-mix\(in oklab, var\(--t\) \d+%, white\)/ },
     { decision: 'The notifications offer is put away with the words "Not now", not a ✕', words: '26 Nov 2026 (calendar.md): it retires the offer for good', file: 'index.html', holds: /id="notifPromptDismiss">Not now<\/button>/ },
     { decision: 'Disruptions opens National Rail\'s page, which lists every operator, not Chiltern\'s', words: '20 Dec 2026: Chiltern\'s only if it covered the others', file: 'nav-destinations.js', holds: /label: 'Disruptions',.*url: 'https:\/\/www\.nationalrail\.co\.uk\/disruptions\/'/ },

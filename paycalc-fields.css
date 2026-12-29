@@ -31,8 +31,6 @@
   #taxCode { text-transform: uppercase; }
 
   #absenceCaveat {
-    color: var(--text-mid);
-    font-size: var(--type-small);
     border-top: 1px solid var(--border-light);
     padding-top: 8px;
     margin-top: 4px;
@@ -216,7 +214,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
 .pck-chip { display: inline-block; margin: 2px 0 0; padding: 0 7px; border-radius: 7px; background: color-mix(in oklab, var(--k) 11%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--ink); font-weight: 600; line-height: 1.5; }
 .pck-line--now .pck-chip { background: white; }   /* a chip on a tinted row is white (§3.5) */
 .pck-foot { display: flex; flex-wrap: wrap; gap: 26px 18px; margin: 12px 0 0; font-size: var(--type-label); }   /* 26px: two links one above the other, each with its own 13px of tap */
-.pck-lead { margin: 0 0 8px; font-size: var(--type-label); line-height: 1.4; }
+.pck-lead { margin: 0 0 8px; font-size: var(--type-label); }
 :is(.pck-list, .pck-tile) + .pck-lead { margin-top: 8px; }
 .pck-list { list-style: none; }
 .pck-line { border-top: 1px solid var(--border-light); }
@@ -237,7 +235,7 @@ button.pck-row { cursor: pointer; }
 .pck-amt { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pck-line--total :is(.pck-name, .pck-amt) { color: var(--primary-blue); font-weight: 700; }
 .pck-line--now { margin: 0 -10px; padding: 6px 10px 12px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--k) var(--fill), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) var(--edge), white); }
-.pck-what { margin: 0 0 10px; font-size: var(--type-label); line-height: 1.4; }
+.pck-what { margin: 0 0 10px; font-size: var(--type-label); }
 .pck-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pck-seg button { position: relative; min-height: 40px; padding: 4px 8px; border: 0; border-radius: var(--radius-button); background: white; box-shadow: var(--white-edge); color: var(--primary-blue); font: 600 var(--type-button) var(--font-sans); cursor: pointer; }
 .pck-seg button::before { content: ''; position: absolute; inset: -2px -4px; }
@@ -256,7 +254,7 @@ button.pck-row { cursor: pointer; }
 .pck-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .pck-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr)); gap: 8px; }   /* em: one above the other once the text is large */
 .pay-check .btn-action.btn-secondary { margin: 0; background: white; box-shadow: var(--white-edge); }
-:is(.pck-acts, .pck-pair) .btn-action.btn-secondary { flex-direction: column; align-items: flex-start; justify-content: center; padding: 7px 14px; line-height: 1.3; text-align: left; }
+:is(.pck-acts, .pck-pair) .btn-action.btn-secondary { flex-direction: column; align-items: flex-start; padding: 7px 14px; line-height: 1.3; text-align: left; }
 .pck-pair .btn-action.btn-secondary { width: auto; }
 .pck-pair .btn-action.btn-secondary:has(small) { justify-content: flex-start; }
 :is(.pck-acts, .pck-pair) small { color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }

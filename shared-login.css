@@ -89,7 +89,7 @@
 
 @media screen {
     .sp-door-head { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; }
-    .sp-door-head > .sp-ptile { grid-row: 1 / span 2; width: max(48px, 1.3em); height: max(48px, 1.3em); border-radius: 10px; font-size: var(--type-xl); }
+    .sp-door-head > .sp-ptile { grid-row: 1 / span 2; width: max(48px, 1.3em); height: max(48px, 1.3em); font-size: var(--type-xl); }
     .sp-door-head > .sp-door-title, .sp-door-head > .login-app-name, .sp-door-head > .role-card-title { grid-column: 2; align-self: end; margin: 0; color: var(--primary-blue); text-align: left; font-size: var(--type-title); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
     .sp-door-head > .sp-door-line, .sp-door-head > .login-subtitle { grid-column: 2; align-self: start; margin: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; text-align: left; }
     .sp-door-head.sp-door-head--lone > * { grid-row: 1 / span 2; align-self: center; }
@@ -239,12 +239,12 @@
 /* THE CARD'S ONE MESSAGE BOX: what went wrong, and what became of a request sent to a real person. One shape in one slot, so
    the two differ only in tint. */
 .login-error, .login-receipt { font-size: var(--type-label); line-height: 1.4; text-align: left; }
-.login-error { display: none; background: var(--error-bg); color: var(--error-text); }
+.login-error { display: none; }
 .login-error.visible { display: block; }
 .login-receipt:empty { display: none; }
 @media print {
     .login-error, .login-receipt { padding: 8px 12px; border-radius: var(--radius-sm); }
-    .login-error { margin-bottom: 14px; }
+    .login-error { margin-bottom: 14px; background: var(--error-bg); color: var(--error-text); }
     .login-receipt { margin-top: 12px; }
 }
 @media screen {
@@ -395,12 +395,12 @@
 /* The escape hatch. Deliberately QUIET and hidden until a failure the member cannot type their way
    out of reveals it (rate-limit / offline / three failures) — it must never read as an equal choice
    to setting a password, but it must exist, or a mandatory overlay becomes a lockout. */
-.pwf-escape { width: 100%; background: none; border: 0; cursor: pointer; }
+.pwf-escape { width: 100%; border: 0; cursor: pointer; }
 /* MUST out-specify the `display` below. The HTML `hidden` attribute works through a
    UA `display: none`, which any author display rule silently beats — so without this the escape hatch
    shows from the moment the overlay opens, and the "mandatory" overlay can be dismissed on sight. */
 .pwf-escape[hidden] { display: none; }
-@media print { .pwf-escape { display: block; margin-top: 14px; padding: 6px; color: var(--text-light); font-size: var(--type-small); text-decoration: underline; text-underline-offset: 2px; } }
+@media print { .pwf-escape { display: block; margin-top: 14px; padding: 6px; background: none; color: var(--text-light); font-size: var(--type-small); text-decoration: underline; text-underline-offset: 2px; } }
 @media screen {
     .pwf-escape { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 8px 0 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     @media (hover: hover) and (pointer: fine) {

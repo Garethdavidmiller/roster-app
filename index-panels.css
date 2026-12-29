@@ -364,7 +364,7 @@
         .pn-tab:focus-visible { outline-offset: -2px; }
         @media (hover: hover) and (pointer: fine) { .pn-tab:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); } }
         #periodSheetContent [hidden] { display: none; }
-        #periodSheetStale { width: fit-content; margin: 12px 0 0; }
+        #periodSheetStale { margin: 12px 0 0; }
         .pn-answer { margin-top: 14px; }
         .pn-label, .pn-across, .pn-sofar { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
         .pn-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
@@ -386,10 +386,9 @@
         .pn-table :is(th, td) { padding: 6px 10px 6px 4px; border-top: 1px solid var(--border-light); text-align: right; font-weight: 400; line-height: 1.3; white-space: nowrap; }
         .pn-table :is(th, td):first-child { width: 100%; padding: 6px 0 6px 10px; text-align: left; white-space: normal; }
         @container (max-width: 12em) { .pn-table td:last-child { white-space: normal; } }   /* "108h 40m" over two lines, as the dates beside it already are */
-        .pn-now { display: inline-block; }   /* to the next line whole, and broken only where even that is too narrow */
         .pn-table thead th { padding-block: 5px; border-top: 0; background: var(--surface-sunken); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
         .pn-table tbody th { color: var(--primary-blue); font-weight: 600; }
-        .pn-now { color: var(--gold-text); font-size: var(--type-small); font-weight: 600; }
+        .pn-now { display: inline-block; color: var(--gold-text); font-size: var(--type-small); font-weight: 600; }   /* to the next line whole, and broken only where even that is too narrow */
         .pn-now::before { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 4px 0 2px; border-radius: 50%; background: var(--accent-gold); vertical-align: 1px; }
         .al-lb-actions.pn-foot { margin-top: 16px; }
         .al-lb-actions > .al-lb-link.pn-pay { --t: var(--green); }
@@ -418,7 +417,7 @@
 
         @media screen and (max-width: 600px) {
             /* ── the bottom sheets, a phone's ── */
-            body.roster-page .lb-sheet #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); gap: 8px; }
+            body.roster-page .lb-sheet #dayDetailContent { border: 0; }
         }
 
         /* ---- Annual Leave lightbox (on a phone a sheet: above) ---- */
@@ -470,7 +469,8 @@
         /* The year flips with ‹ ›. An end is `aria-disabled` (calendar-al-lightbox.js), so a focused arrow keeps its
            focus; never `visibility: hidden`, which drops it to <body>. */
         .al-lb-yearnav { display: flex; align-items: center; gap: 4px; padding: 8px 10px 0; justify-content: space-between; }
-        .al-lb-yearbtn { border: none; border-radius: 50%; font: inherit; cursor: pointer; transition: color var(--dur-med), background var(--dur-med); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 600; position: relative; width: 36px; height: 36px; font-size: var(--type-title); line-height: 1; display: grid; place-items: center; }
+        /* White on leave's tint, as every thing on a tint is: a breath of navy there was a smudge. */
+        .al-lb-yearbtn { border: none; border-radius: 50%; font: inherit; cursor: pointer; transition: color var(--dur-med), background var(--dur-med); background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 26%, white); color: var(--primary-blue); font-weight: 600; position: relative; width: 36px; height: 36px; font-size: var(--type-title); line-height: 1; display: grid; place-items: center; }
         .al-lb-yearbtn[aria-disabled="true"] { cursor: default; opacity: 1; background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); }
         /* FOUR ACROSS WHERE THEY FIT, TWO BY TWO WHERE THEY DO NOT, AND NEVER CUT (owner, 16 Dec 2026; the Calendar
            drawing audit's D1). The row is a size container: where it is narrow FOR ITS TEXT — a container query in em
@@ -529,8 +529,7 @@
             #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
             .al-lb-icon { align-self: center; width: max(40px, 1.3em); height: max(40px, 1.3em); display: grid; place-items: center; font-size: var(--type-title); background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); border-radius: 10px; }
             .al-lb-yearbtn::before { content: ''; position: absolute; inset: -4px; }
-            .al-lb-yearbtn:not([aria-disabled="true"]) { background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 26%, white); }   /* on leave's tint a breath of navy was a smudge: a thing on a tint is white */
-            @media (hover: hover) and (pointer: fine) { .al-lb-yearbtn:hover:not([aria-disabled="true"]) { background: color-mix(in oklab, var(--primary-blue) 14%, white); color: var(--primary-blue); } }
+            @media (hover: hover) and (pointer: fine) { .al-lb-yearbtn:hover:not([aria-disabled="true"]) { background: color-mix(in oklab, var(--primary-blue) 14%, white); } }
             .al-lb-stat + .al-lb-stat { border-left: 1px solid color-mix(in oklab, var(--al) 26%, white); }
             #alLbRemaining { color: var(--al-text); }
             #alLbRemaining.empty { color: var(--error-text); }

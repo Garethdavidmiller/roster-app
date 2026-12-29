@@ -389,7 +389,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     });
 
     // The page as it opens, then EVERY CARD OPEN (desktop audit, 7 Nov 2026), on one load. A shut card's body is
-    // `visibility: hidden` (paycalc.css → COLLAPSIBLE CARDS), so the first scan does not read what is inside one; it
+    // `visibility: hidden` (paycalc-panels.css → `.collapsible-body`), so the first scan does not read what is inside one; it
     // did before, because a body clipped to no height stays in the accessibility tree. Opened by their arrows, so each
     // card draws what it draws on open (the back-pay card computes). One test since the test audit (21 Dec 2026).
     test('paycalc (signed in), then every card open', async ({ page }) => {

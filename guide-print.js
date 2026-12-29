@@ -10,7 +10,7 @@ import { printOrExplain, openInSafari, PRINT_UNAVAILABLE_TEXT, OPEN_IN_SAFARI_LA
 import { emojiOnWindows } from './windows-emoji.js';
 import { printedNow } from './date-format.js';
 
-// THE APP'S EMOJI ON A WINDOWS PC (`html.sp-win`, the end of guide-shell.css): here because every guide loads it.
+// THE APP'S EMOJI ON A WINDOWS PC (`html.sp-win`, guide-shell.css): here because every guide loads it.
 try { emojiOnWindows(); } catch (err) { console.error('[guide] emoji:', err); }
 
 // WHEN IT WAS PRINTED, in the heading each guide's markup carries (`.pr-mast`). Kept current, never only at `beforeprint`:

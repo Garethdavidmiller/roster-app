@@ -112,7 +112,7 @@
         }
         /* The light-surface ring: gold is ~1.5:1 on the white panel, and vanishes on a gold end. */
         .rp-day:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 50%; }
-        .rp-filler { cursor: default; pointer-events: none; min-height: 44px; }
+        .rp-filler { cursor: default; pointer-events: none; }
         @media (hover: hover) and (pointer: fine) {
             .rp-day:is([data-kind="rest"], [data-kind="unknown"], :not([data-kind])):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today):not(.rp-filler):hover { background: color-mix(in oklab, var(--primary-blue) 6%, transparent); }
             .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-filler):hover { border-radius: 7px; background-color: color-mix(in oklab, var(--primary-blue) 6%, transparent); }

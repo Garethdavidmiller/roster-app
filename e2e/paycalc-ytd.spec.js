@@ -149,7 +149,7 @@ test('paycalc: Year to Date figures are used ONLY on the payslip after their sou
     await page.goto('/paycalc.html');
     await expect(page.locator('#pensionAmt')).toBeVisible();
     // The two boxes are in the Year to Date card, which starts closed — and a closed card's fields
-    // are out of reach, for this test as for a member (paycalc.css → `.collapsible-body`).
+    // are out of reach, for this test as for a member (paycalc-panels.css → `.collapsible-body`).
     await page.locator('#payslipCardToggle .collapse-chevron').click();
 
     /** Take-home with the two boxes filled, then emptied, then refilled — on the payslip on screen. */
@@ -539,7 +539,7 @@ test('paycalc: between cut-off and payday the new payslip can be picked as the Y
     });
     await page.goto('/paycalc.html');
     await expect(page.locator('#pensionAmt')).toBeVisible();
-    // Opened first: a closed card's fields are out of reach (paycalc.css → `.collapsible-body`).
+    // Opened first: a closed card's fields are out of reach (paycalc-panels.css → `.collapsible-body`).
     await page.locator('#payslipCardToggle .collapse-chevron').click();
     await page.fill('#ytdPay', '23100');
     await page.dispatchEvent('#ytdPay', 'input');

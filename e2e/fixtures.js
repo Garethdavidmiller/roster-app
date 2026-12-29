@@ -176,9 +176,22 @@ async function routeAppPage(page) {
     });
 }
 
+/**
+ * NO TEST RUNS ACROSS MIDNIGHT. An open page reads its records again as the day turns (`onNewDay`, page-session.js), and the
+ * stub keeps nothing a test saved: a week saved at 23:59:54 was redrawn empty under the next press (iPhone lane, 28 Dec 2026).
+ * One that would is held until the new day. @param {import('@playwright/test').TestInfo} info
+ */
+async function clearOfMidnight(info) {
+    const left = new Date().setHours(24, 0, 0, 0) - Date.now();   // London's, as the browser's (dev-server.mjs)
+    if (left > 45_000) return;
+    info.setTimeout(info.timeout + left + 1000);
+    await new Promise(r => setTimeout(r, left + 1000));
+}
+
 export const test = base.extend({
     // Registered inside the `page` fixture, so the routes are in place before the first page.goto().
     page: async ({ page }, use, info) => {
+        await clearOfMidnight(info);
         await routeAppPage(page);
         keepToChangedPages(page, info);
         await use(page);

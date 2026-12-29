@@ -118,7 +118,7 @@
    "Will clear" included, which says what the answer does, not a control. "Not recorded" is this
    label on every row that says it, an unreadable one answered "rest day" too. */
 .roster-change-guarded .act-clear,
-.act-none { color: var(--text-light); white-space: nowrap; }
+.act-none { color: var(--text-light); }
 
 /* ── A CHANGED DAY: THE NEW VALUE MAY RUN UNDER THE TAG ────────────────────────────────────────
    The tag shares the FIRST line with what the day was; the new value — what will be written — takes
@@ -126,7 +126,6 @@
    third line. `display: contents` lifts the values into this grid. */
 .roster-change-row.roster-change-diff {
     display: grid;
-    align-items: center;
     grid-template-columns: auto auto minmax(0, 1fr) auto;
     grid-template-areas: "tick day from act" "tick day to to" "tick day note note";
     row-gap: 2px;
@@ -168,7 +167,7 @@
 #rosterApplyBtn + .roster-cancel-btn { width: 100%; }
 /* `display: block` above out-ranks `[hidden]`: the Annual Leave sheet's Clear hides until a check shows. */
 .roster-cancel-btn[hidden] { display: none; }
-.roster-cancel-btn--primary { width: 100%; background: var(--primary-blue); color: white; }
+.roster-cancel-btn--primary { background: var(--primary-blue); color: white; }
 
 /* ── Desktop: 1024px — wrapper columns (as admin.html's col-main/col-side) ──
    Each column is its own flex stack, so a tall card never couples row heights with the other:
@@ -181,7 +180,6 @@
 @media screen {
     .card .hint, .auth-desc, .al-sheet-age, .al-sheet-app, .al-sheet-removal, .al-sheet-save-intro, .speed-verdict-text { max-width: 64ch; }
     /* …and a capped hint does not leave one word alone on its second line. */
-    .card .hint { text-wrap: var(--wrap-prose); }
     .card-header .hint { max-width: none; }   /* a header's hint has its row's width: capped, three ended on one or two words */
 }
 

@@ -154,8 +154,7 @@
       font-size: var(--type-small); font-weight: 600; color: var(--text-mid);
     }
     @media screen {
-        .sum-ded .sum-net-sub { margin-top: 3px; font-weight: 400; line-height: 1.4; }
-        .sum-ded .sum-net-sub strong { font-weight: 700; }
+        .sum-ded .sum-net-sub { font-weight: 400; line-height: 1.4; }
     }
     .sum-row.sum-net .val  { font-size: var(--type-medium); color: var(--success-text) !important; font-weight: 700; }
     /* A loan's £0 explainer: information, not a deduction — muted, not red, and smaller so the WHY
@@ -180,7 +179,7 @@
         color: var(--success-text);
     }
     @media screen { .bp-active-banner, .hpp-active-banner { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); } }
-    @media print { .bp-active-banner, .hpp-active-banner { margin: 0 16px 0; border-radius: var(--radius-xs); background: var(--success-green-bg); border: 1px solid var(--success-green); color: var(--success-text); } }
+    @media print { .bp-active-banner, .hpp-active-banner { margin: 0 16px 0; border-radius: var(--radius-xs); background: var(--success-green-bg); border: 1px solid var(--success-green); } }
     @media print { .hpp-active-banner { margin-top: 8px; } }   /* space it from the back-pay banner when both show */
     .banner-text { display: block; }
     /* Opt-in row: the checkbox that adds the lump/premium to this payslip's take-home. */
@@ -224,7 +223,7 @@
     }
 
     /* Breakdown */
-    .bd-btn { padding: 10px 16px;
+    .bd-btn {
       cursor: pointer; touch-action: manipulation; transition: background var(--dur-med);
     }
     @media print { .bd-btn { align-items: center; justify-content: center; gap: 0.25em; } }
@@ -254,7 +253,6 @@
     }
     .bd-row .b-lbl { color: var(--text-light); flex: 1; }
     /* A breakdown line that is a note, not a figure (a loan not deducted, tax from Year to Date figures). */
-    .bd-row .b-lbl.bd-note-lbl { color: var(--text-light); }
     .bd-row .b-val {
       color: var(--text-mid); font-weight: 600; white-space: nowrap;
       font-variant-numeric: tabular-nums;
@@ -268,7 +266,6 @@
     /* ── CONTENT CARDS ── sections of one sheet, a hairline over each */
     .content-card { overflow: hidden; background: none; box-shadow: none; border: 0; border-radius: 0; border-top: 1px solid var(--border-light); }
     @media screen {
-        .content-card .card-header { background: none; border-bottom: 0; }
         .sec-hd { margin: 16px 0 8px; border: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: normal; }
         /* a description starts at its title's words; the tile grows with the title: 1.75em of its 14px is 2.042em of this 12px */
         :is(.card-header-toggle, .card-header--row):has(h2 > span[aria-hidden="true"]) :is(.sp-hintline, :not(.sp-hintline) > .hint, .sp-chip-up .sp-hintline > .hint) { padding-left: calc(max(28px, 2.042em) + 8px); }
@@ -294,7 +291,6 @@
 
   /* ── SHOW MORE / HOURS EXTRA ── */
     .show-more-btn {
-        padding: 10px 0;
         cursor: pointer;
         touch-action: manipulation;
         transition: border-color var(--dur-med), color var(--dur-med);

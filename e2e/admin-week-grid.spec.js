@@ -932,7 +932,7 @@ test('admin: on a phone the bulk-bar pills share the chips\' left edge, and so d
     // Polish round 2. The bulk bar is a 1 → 2 → 3 sequence whose step-1 chips start at the content
     // edge; the step-2 pills were centred, so their first row started ~39px in and a wrapped pill sat
     // alone mid-card. The per-row pills were centred on phones (v22.22) until the Nov 2026 polish
-    // pass put them on the same left edge (`.col-pills` in admin.css) — both halves are asserted.
+    // pass put them on the same left edge (`.col-pills` in admin-grid.css) — both halves are asserted.
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSession(page);
     await page.goto('/admin.html');

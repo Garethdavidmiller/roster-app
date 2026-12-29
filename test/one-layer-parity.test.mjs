@@ -4,9 +4,11 @@
  * Run: node scripts/run-tests.mjs test/one-layer-parity.test.mjs   (part of `npm run test:hygiene`)
  *
  * From 2.10 to v31.71 the shared styles held every card, button and pop-up twice: the older look, then a section at the end
- * of shared-cards.css that painted Satin over it, and Operations' own files did the same. Changing one meant finding both.
- * A second layer shows as PARTS DRAWN IN MORE THAN ONE FILE (74 of the shared parts then, 22 now; Operations 58, then 17), so
- * that is what is counted. A list of four parts or more is a look they share, written once, and is not a second home.
+ * of shared-cards.css that painted Satin over it; Operations', Admin's and Pay's own files did the same. Changing one meant
+ * finding both. A second layer shows as PARTS DRAWN IN MORE THAN ONE FILE (of the shared parts 74 then, 22 now; Operations
+ * 58 and 17, Admin 51 and 16, Pay 87 and 32), so that is what is counted. A list of four parts or more is a look they
+ * share, written once, and is not a second home; nor is a page's paper file. What is left is mostly each page's larger
+ * screens. (One setting said twice, on any page or guide: stylesheet-ratchet.test.mjs → SAID_TWICE.)
  *
  * "Only Admin draws it" is worked out, not listed: a class or id is Admin's when every served page and module that
  * mentions it is Admin's own (admin.html, admin-*.js). A name that nothing mentions (built at run time) is no evidence
@@ -60,10 +62,10 @@ function drawnTwice(sheets) {
 }
 
 /** How many parts each sheet's files may share between them. It only comes down. */
-const MAX = { 'shared.css': 22, 'operations.css': 17 };
+const MAX = { 'shared.css': 22, 'index.css': 37, 'admin.css': 16, 'operations.css': 17, 'paycalc.css': 32 };
 
 for (const [sheet, max] of Object.entries(MAX)) test(`${sheet}: no second layer — a part's look, states, larger screens and paper stand in the file named for it`, () => {
-    const twice = drawnTwice(Object.fromEntries(STYLESHEET_PARTS[sheet].map(f => [f, read(f)])));
+    const twice = drawnTwice(Object.fromEntries(STYLESHEET_PARTS[sheet].filter(f => !/-(print|paper)\.css$/.test(f)).map(f => [f, read(f)])));
     assert.ok(twice.length <= max, `${twice.length} parts are drawn in more than one file, ${max} at most. Change the rule that is there, `
         + `in the part's own file; a look several parts share is one list.\n  ${twice.join('\n  ')}`);
     assert.equal(twice.length, max, 'fewer now: bring MAX down to match');

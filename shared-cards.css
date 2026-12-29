@@ -32,17 +32,16 @@
 /* ── THE PAGE'S HEAD: its tile, its name and one quiet line, at the top of the sheet. ── */
 @media screen {
     main:has(> .sp-page-head), main.app:has(> .sp-page-head), .sp-sheet:has(> .sp-page-head) { padding-top: 0; }
-    .sp-page-head { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-light); }
-    .sp-page-head > .sp-ptile { grid-row: 1 / span 2; width: max(40px, 1.3em); height: max(40px, 1.3em); font-size: var(--type-large); align-self: start; }
-    .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); letter-spacing: -0.02em; line-height: max(22px, 1.22em); }
-    .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
+    .sp-page-head { column-gap: 12px; align-items: start; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-light); }
+    .sp-page-head > .sp-ptile { width: max(40px, 1.3em); height: max(40px, 1.3em); font-size: var(--type-large); align-self: start; }
+    .sp-page-head > .sp-door-title { align-self: start; font-size: var(--type-large); line-height: max(22px, 1.22em); }
+    .sp-page-head > .sp-door-line { text-wrap: wrap; }
     /* A ? FOR THE WHOLE PAGE stands at the end of its name's line: §5's 28px helper key, never the name's height, and the quiet
        line runs under it to the edge. Its rule here, because the Links Selector and Pay both have one. */
     .sp-page-head:has(> .btn-card-tips) { grid-template-columns: auto minmax(0, 1fr) 28px; }
     .sp-page-head:has(> .btn-card-tips) > .sp-door-line { grid-column: 2 / -1; }
     .sp-page-head > .btn-card-tips { grid-column: 3; grid-row: 1; align-self: start; margin: -4px 0; }
     @media (min-width: 1024px) {
-        main.container > .sp-page-head, main.app > .sp-page-head { grid-column: 1 / -1; grid-row: 1; }
         main > .sp-page-head { grid-column: 1 / -1; grid-row: 1; }
     }
 }
@@ -253,8 +252,8 @@
     .sp-hintline > .card-year-chip[hidden], .sp-hintline > .card-year-chip:empty { display: none; }
     .card-header-toggle:not(.sp-chip-up) .card-year-chip { vertical-align: middle; margin-block: -2px; }
     .card-header-toggle.sp-chip-up .sp-hintline { display: contents; }
-    .card-header-toggle.sp-chip-up .sp-hintline > .hint { grid-column: 1 / -1; grid-row: 2; display: block; }
-    .card-header-toggle.sp-chip-up .card-year-chip { grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; white-space: nowrap; }
+    .card-header-toggle.sp-chip-up .sp-hintline > .hint { display: block; }
+    .card-header-toggle.sp-chip-up .card-year-chip { grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; }
 }
 
 /* A label over nothing says nothing: Settings' "Your data" goes with the Pay card it introduces when the
@@ -275,7 +274,7 @@
     :is(.card, .content-card).is-folded-first.is-folded-last { border-radius: 14px; }
     .is-folded > .card-header-toggle { min-height: 52px; padding: 8px 12px 10px; row-gap: 2px; align-content: center; border-radius: inherit; }
     .is-folded > .card-header.card-header-toggle .btn-card-tips { display: none; }
-    body.card-page .is-folded > .card-header-toggle .collapse-chevron { width: 28px; margin-left: 4px; margin-block: 0; background: none; }
+    body.card-page .is-folded > .card-header-toggle .collapse-chevron { margin-left: 4px; margin-block: 0; background: none; }
     .group-label + .is-folded-first { margin-top: 6px; }
     /* Forced colours drop every shadow, so the list's edge and the lines between its rows are borders there. */
     @media (forced-colors: active) { :is(.card, .content-card).is-folded { border: 1px solid CanvasText; } :is(.card, .content-card).is-folded:not(.is-folded-first) { border-top: 0; } }
@@ -322,7 +321,6 @@
 .note-box[hidden] { display: none; }
 @media screen {
     .note-box { --note-tone: var(--primary-blue); --note-wash: 5%; --note-edge: 13%; border: 0; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--note-tone) var(--note-wash), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--note-tone) var(--note-edge), white); color: var(--text-dark); }
-    .note-box.note-box--gold { --note-tone: var(--primary-blue); }
     .note-box.note-box--amber { --note-tone: var(--orange); --note-wash: 10%; --note-edge: 40%; }
     .note-box.note-box--error { --note-tone: var(--error-red); --note-wash: 10%; --note-edge: 40%; background: var(--error-bg); }
 }
@@ -539,8 +537,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
 @media (forced-colors: active) { #slowSaveNotice { border: 1px solid CanvasText; } }
 
 /* THE MASTHEAD every Satin printout opens with, and the paper's tokens. Once, here, in a sheet every app page loads.
- * SATIN ON PAPER (owner, 11 Dec 2026; experiments/print/ holds the capture spec that drew every sheet). OUTSIDE the
- * sheet's `@media screen`: every rule is `@media print`. It changes HOW a printout looks, never WHAT prints: each page's
+ * SATIN ON PAPER (owner, 11 Dec 2026; experiments/print/ holds the capture spec that drew every sheet). It changes HOW a printout looks, never WHAT prints: each page's
  * own print stylesheet still decides what is hidden, the breaks and the paper. The conventions: SATIN_DESIGN_LANGUAGE.md §6.12.
  */
 @media print {
@@ -556,9 +553,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
         --pr-green-ink: var(--success-text, oklch(42.5% 0.1159 144.3deg));
         --pr-red-ink: var(--error-text);
     }
-    .pr-mast[hidden] { display: none !important; }
 
-    /* ══ 2 · THE MASTHEAD ════════════════════════════════════════════════════════════════════════════════════════ */
     body:is(.card-page, .roster-page) .pr-mast {   /* only a page that builds one has one */
         display: grid !important;
         grid-template-columns: minmax(0, 1fr) auto;

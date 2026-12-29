@@ -118,7 +118,7 @@
         #huddleViewerBody .huddle-open-prompt p { margin: 0; font-size: var(--type-body); line-height: 1.4; color: var(--text-dark); }
         @media (min-width: 601px) {
             #huddleViewer:has(.huddle-open-prompt) { align-items: center; justify-content: center; padding-bottom: 24px; }
-            #huddleViewer:has(.huddle-open-prompt) > :is(#huddleViewerHeader, #huddleViewerBody) { width: min(var(--modal-standard), var(--modal-cap)); box-sizing: border-box; padding-inline: 18px; }
+            #huddleViewer:has(.huddle-open-prompt) > :is(#huddleViewerHeader, #huddleViewerBody) { width: min(var(--modal-standard), var(--modal-cap)); padding-inline: 18px; }
             #huddleViewer:has(.huddle-open-prompt) > #huddleViewerBody { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
         }
         /* On a computer it is a sheet of its own, 760px, and its prose keeps a reading measure inside it; a table takes the

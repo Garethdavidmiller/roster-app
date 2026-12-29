@@ -50,7 +50,7 @@ body {
 @media print { .section { margin-top: 22px; } .section:first-child { margin-top: 10px; } }
 
 /* ── Railcard card ───────────────────────── */
-/* PAPER'S CARD. On screen Satin (guide-shell.css, its last block) draws
+/* PAPER'S CARD. On screen Satin (guide-shell.css) draws
    `.rc` as a tinted box with no stripe, no shadow and a 14px corner: the stripe's meaning (green any time,
    amber a morning rule, red Network, navy follows the ticket) is the TINT (guide-pages.md → Railcard guide).
    A printed sheet still draws this white card with its 4px stripe. */
@@ -199,7 +199,6 @@ body {
 /* ── Gotchas list ────────────────────────── */
 .gotchas {
     background: var(--white);
-    border-radius: 12px;
     overflow: hidden;
 }
 .gotcha {
@@ -229,7 +228,6 @@ body {
 /* `div.`, not `.check`: the red CHECK layer label (`.rc-layer-lbl.check`, a span) shares the class. */
 div.check {
     background: var(--white);
-    border-radius: 12px;
     overflow: hidden;
 }
 .check-item {
@@ -242,15 +240,12 @@ div.check {
 @media print { .check-item { font-size: 12px; line-height: 1.45; } }
 .check-item:last-child { border-bottom: none; }
 .check-num {
-    width: 18px; height: 18px; min-width: 18px;
-    background: var(--navy);
-    color: white;
-    border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     font-size: var(--type-badge);
     font-weight: 700;
-    margin-top: 1px;
 }
+/* Paper's solid circle; the screen's quiet chip is guide-shell.css's. */
+@media print { .check-num { width: 18px; height: 18px; min-width: 18px; margin-top: 1px; border-radius: 50%; background: var(--navy); color: white; } }
 .check-note {
     font-size: var(--type-small);
     margin-bottom: 6px;
@@ -280,12 +275,12 @@ div.check {
 /* ── Digital railcards info ──────────────── */
 .digital {
     background: var(--white);
-    border-radius: 12px;
     padding: 12px 14px;
 }
 /* The page's three white boxes that are not cards take the card's own hairline and corner, as the Rangers guide's do: white on
    a 98% white page has no edge of its own. Paper keeps its own look. */
 @media screen { :is(.gotchas, div.check, .digital) { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border); } }
+@media print { :is(.gotchas, div.check, .digital) { border-radius: 12px; } }
 @media (forced-colors: active) { :is(.gotchas, div.check, .digital) { border: 1px solid CanvasText; } }
 @media print { .digital p { line-height: 1.5; font-size: 12px; color: var(--mid); } }
 .digital p + p { margin-top: 6px; }
@@ -362,7 +357,6 @@ div.check {
    meaning. */
 .qc-intro { margin-bottom: 10px; font-size: var(--type-body); color: var(--text); }
 @media print { .qc-intro { font-size: 13px; color: var(--mid); } }
-.qc-intro p { margin: 0; }
 .qc-group {
     padding: 10px 12px;
     margin-bottom: 8px;
@@ -462,7 +456,6 @@ div.check {
 }
 @media print { .split-half { border-radius: 12px; } }
 .split-head { font-weight: 700; font-size: var(--type-label); color: var(--navy); margin-bottom: 4px; }
-.split-half p { margin: 0; }
 @media print { .split-half p { line-height: 1.45; font-size: 12.5px; color: var(--mid); } }
 @media (min-width: 640px) { .split { grid-template-columns: 1fr 1fr; } }
 
@@ -495,5 +488,5 @@ div.check {
     .content > h2.section:first-child { margin-top: 0; }
     /* The third "If something is wrong" card is headed as its two neighbours are (.split-head): a navy pill at the start
        of its sentence read as a different kind of card beside two bold titles. Paper keeps the tag. */
-    .gotcha--wide .gotcha-tag { display: block; min-width: 0; height: auto; margin: 0 0 4px; padding: 0; border-radius: 0; background: none; color: var(--navy); font-size: var(--type-label); text-align: left; white-space: normal; }
+    .gotcha--wide .gotcha-tag { display: block; min-width: 0; height: auto; margin: 0 0 4px; border-radius: 0; background: none; text-align: left; white-space: normal; }
 }

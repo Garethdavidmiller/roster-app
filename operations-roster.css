@@ -19,10 +19,8 @@
     padding: 8px 38px 8px 10px;   /* the arrow's 0.75em + its 10px inset + clear of the longest option */
     border: var(--field-border);
     border-radius: var(--radius-field);
-    font-size: var(--type-medium);
     font-weight: 400;
     background-color: var(--field-bg);
-    color: var(--text-dark);
     cursor: pointer;
 }
 /* …and the date's type size, on the visible menu only (5 Dec 2026): at 16px "CEA / Bilingual" read a size larger
@@ -58,7 +56,7 @@
 .roster-change-badge { font-weight: 700; padding: 0 7px; line-height: var(--ops-pill-lh); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-dark); font-size: var(--type-small); }
 /* Drawn with Clear, the page's other small act (operations.css). */
 .roster-skip-all-btn { cursor: pointer; white-space: nowrap; }
-.section-skipped .roster-skip-all-btn { background: color-mix(in oklab, var(--primary-blue) 12%, white); color: var(--primary-blue); font-weight: 700; }
+.section-skipped .roster-skip-all-btn { background: color-mix(in oklab, var(--primary-blue) 12%, white); font-weight: 700; }
 /* Cross-check confidence note: the server's column cross-check failed open (AI omitted
    columnScan) or only partially covered the staff — amber caution above the review list. */
 /* The tail sits a step below its own `<strong>` lead. At a flat 600 the headline and the
@@ -94,7 +92,7 @@
 /* A COLUMN under the day and its tag, the card's full width: the garbled value leads and the instruction sits under it.
    Squeezed between the day and the tag, a phone broke the value into four short lines. */
 .roster-unread-head .roster-chg-vals {
-    order: 3; flex: 1 1 100%; min-width: 0;
+    order: 3; flex: 1 1 100%;
     flex-direction: column; align-items: flex-start; gap: 2px;
 }
 /* An OPEN disclosure is not a CHOSEN value: open is an outline; chosen is the raised paper. */
@@ -170,14 +168,13 @@
     transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
     border: 0;
     border-radius: var(--radius-pill);
-    position: relative;
     background: color-mix(in oklab, var(--other) 10%, white);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--other) 46%, white);
     color: var(--other-text);
     font-weight: 700;
 }
 .roster-entry-flavour.is-on { background: var(--other); color: white; box-shadow: none; }
-/* 40px drawn, 44px reached, as Admin's own pair (admin.css → `.al-swap-btn`); the rows stand 6px apart, so two reaches never meet. */
+/* 40px drawn, 44px reached, as Admin's own pair (admin-grid.css → `.al-swap-btn`); the rows stand 6px apart, so two reaches never meet. */
 :is(.roster-entry-pill, .roster-entry-swap-btn, .roster-entry-flavour) { position: relative; }
 :is(.roster-entry-pill, .roster-entry-swap-btn, .roster-entry-flavour)::before { content: ''; position: absolute; inset: -2px; }
 @media (forced-colors: active) {
@@ -297,9 +294,8 @@
 /* nowrap: a time is one value — "22:00-" / "06:00" across two lines read as two. */
 .review-shift-time { font-size: var(--type-badge); font-weight: 600; color: var(--text-mid); margin-left: 4px; white-space: nowrap; }
 /* A kind of day wears its own ink and edge on white paper, so the row's tint behind it stays the louder. */
-.roster-change-row .shift-badge { border: 0; background: white; border-radius: 7px; padding: 2px 7px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k, var(--border-mid)) 46%, white); color: var(--ink, var(--text-mid)); font-weight: 700; }
+.roster-change-row .shift-badge { border: 0; background: white; border-radius: 7px; padding: 2px 7px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k, var(--border-mid)) 46%, white); color: var(--ink, var(--text-mid)); }
 .roster-change-row .shift-badge.badge-rest { box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
-.roster-from-val .shift-badge { font-size: var(--type-badge); }
 /* Tick control — "this row will save". Ticked = a navy box; tap to skip, which empties it and sets the row aside. */
 .roster-tick {
     flex: 0 0 auto; width: 24px; height: 24px; border: 2px solid var(--primary-blue); color: white;

@@ -712,7 +712,7 @@ export function init() {
     initCardCollapse('overridesToggleHeader',   'overridesBody',     'overridesChevron');
 
 
-    // Admin does not print: printing shows a "use the Calendar" notice (admin.css @media print).
+    // Admin does not print: printing shows a "use the Calendar" notice (admin-layouts.css @media print).
 
     /** The page for a login it is not for: the role card, whether the page loaded for that login or it was made on
      *  this page's own sign-in card. @param {string|null} member */

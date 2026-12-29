@@ -93,7 +93,7 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
   `--type-body`, and it keeps its 44px target.
 - **Settings' status chips are coloured by their card's state** (`data-tone`), by the SAME
   declarations as the summary strip, so the two cannot disagree; notifications switched off on purpose
-  report `'plain'`, not `ok` (shared-overlays.css → "THE STATUS STRIP"). Pinned by
+  report `'plain'`, not `ok` (shared-cards.css → "THE STATUS STRIP"). Pinned by
   `e2e/settings.spec.js`.
 
 **Do not re-create page-local copies of these classes** — a page-local copy silently keeps the old look

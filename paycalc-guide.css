@@ -69,7 +69,6 @@
     content: ""; position: absolute; left: 3px; top: calc(0.7em - 2.5px);   /* centred on its first line; navy: gold is only "now" (SATIN_DESIGN_LANGUAGE.md §3); edged, for a theme that drops fills */
     box-sizing: border-box; width: 5px; height: 5px; border-radius: 50%; border: 2px solid var(--navy); background: var(--navy);
 }
-.guide-disc-list li strong { color: var(--text); }
 
 @media print {
     /* ONE FLOW OF TWO COLUMNS: as a grid, the longer half ran on alone to a fifth sheet holding five lines, whatever the
@@ -82,7 +81,7 @@
     .cols #pg-pay-types { margin-top: 0; }
     .pr-mast { column-span: all; }
     .guide-footer { text-align: left; break-inside: avoid; }
-    .page { columns: 2; column-gap: 18px; padding: 0 1px 0 0; }   /* the sheet's own margin is enough, and the width saves a sheet; the 1px is fip-guide.css's `.content` */
+    .page { columns: 2; column-gap: 18px; }
     .guide-disc-list li::before { top: 6px; }   /* centred on the 10px print line */
 }
 

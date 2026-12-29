@@ -153,7 +153,7 @@ describe('a touch-only style reaches every touch device', () => {
     // tapped hovered, so it would look chosen until the next tap. `transform: none` and the like recolour nothing.
     /** Rules that put a look BACK under the pointer, so left behind by a tap they change nothing: selector → why. @type {Record<string, string>} */
     const RESTORES = {
-        '.rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):hover': 'today keeps its disc (admin.css)',
+        '.rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):hover': 'today keeps its disc (admin-leave.css)',
         '.dp-grid:not(.dp-week) .dp-day.dp-today:not(.dp-off):not(.dp-sel):hover': 'today keeps its disc (shared-overlays.css)',
         'input[type="checkbox"]:not(:checked):not(:disabled):hover, input[type="radio"]:not(:checked):not(:disabled):hover': 'inside the forced-colours block (shared-base.css)',
     };

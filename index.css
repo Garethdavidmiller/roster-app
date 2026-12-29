@@ -32,7 +32,7 @@
         }
 
         @media screen {
-            .error-banner.visible { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
+            .error-banner.visible { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); line-height: 1.4; }
         }
 
         /* Calendar render error — shown inside #calendarDisplay if buildCalendarContainer throws */
@@ -178,11 +178,9 @@
 
         .controls .control-group--stacked {
             flex-direction: column;
-            align-items: center;
             --cg-gap: 2px;
             flex: 1;
             min-width: 0;
-            display: flex;
             justify-content: flex-start;
         }
         /* THE SELECT MUST FOLLOW THE GROUP, or it overflows both arrows. `align-self: stretch`, NOT `max-width:
@@ -214,7 +212,7 @@
             color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.015em;
         }
         .controls select:not(.fieldpick-native) { background-image: var(--caret-chevron); }
-        .controls .fieldpick { justify-items: start; align-content: center; padding-right: 4px; }   /* its chevron follows the name (below) */
+        .controls .fieldpick { justify-items: start; padding-right: 4px; }   /* its chevron follows the name (below) */
 
         @media screen {
             .controls { display: none; align-items: stretch; gap: 0; padding: 14px 16px 6px; }
@@ -373,7 +371,7 @@
             .calendar-container,
             .calendar-container:active { cursor: default; }
         }
-        
+
         /* The month's name opens the jump, so it looks tappable. */
         .month-year {
             font-weight: 700;
@@ -421,8 +419,7 @@
             .sp-sub { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 0; }
             .sp-sub .week-info { margin: 0; font-size: var(--type-label); }
             .sp-sub .sp-dot { color: var(--border-mid); font-weight: 700; }
-            .sp-sub > .control-group { display: flex; }
-            .sp-sub .fieldpick { width: fit-content !important; max-width: 100%; min-height: 28px; justify-items: start; align-content: center; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; height: auto; padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
+            .sp-sub .fieldpick { width: fit-content !important; max-width: 100%; min-height: 28px; justify-items: start; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; height: auto; padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
             .sp-sub .fieldpick:focus-visible { box-shadow: inset 0 0 0 1px var(--border-mid), var(--focus-ring); }   /* its own shadow above out-ranks the shared rule's ring, as Admin's did */
             .sp-sub .fieldpick .fieldpick-face { text-align: left; white-space: normal; overflow: visible; overflow-wrap: anywhere; }   /* a long name in larger text takes a second line, as Admin's does, never the screen's edge */
             .sp-sub .fieldpick .fieldpick-sizer { display: none; }
@@ -475,7 +472,7 @@
             letter-spacing: 0;
             padding: 0 0 4px;
         }
-        @media print { .day-header { letter-spacing: 0.5px; box-shadow: none; display: block !important; visibility: visible !important; margin: 0 !important; background: white !important; color: var(--pr-navy) !important; font-size: 8.5pt !important; font-weight: 700 !important; padding: 2px 4px 4px !important; text-align: left !important; border: 0 !important; border-bottom: 1.5pt solid var(--pr-navy) !important; border-radius: 0 !important; } }
+        @media print { .day-header { letter-spacing: 0.5px; display: block !important; visibility: visible !important; margin: 0 !important; background: white !important; color: var(--pr-navy) !important; font-size: 8.5pt !important; font-weight: 700 !important; padding: 2px 4px 4px !important; text-align: left !important; border: 0 !important; border-bottom: 1.5pt solid var(--pr-navy) !important; border-radius: 0 !important; } }
 
         .calendar-day {
             transition: transform var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard);
@@ -665,7 +662,7 @@
         }
 
         .legend-text { white-space: nowrap; font-size: var(--type-small); font-weight: 600; color: var(--text-mid); }
-        @media print { .legend-text { font-weight: 600; font-size: inherit !important; color: inherit !important; } }
+        @media print { .legend-text { font-size: inherit !important; color: inherit !important; } }
         @media screen {
             .legend { border-top: 1px solid var(--border-light); border-radius: 0 0 var(--radius-panel) var(--radius-panel); padding: 7px 10px 8px; }   /* 667px of phone holds five weeks, the key and the bar */
             .legend-color { --k: var(--border-mid); width: 13px; height: 13px; border-radius: 4px; border-width: 1px; background: color-mix(in oklab, var(--k) 16%, white); border-color: color-mix(in oklab, var(--k) 46%, white); }

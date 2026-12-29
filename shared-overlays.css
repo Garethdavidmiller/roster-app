@@ -214,7 +214,6 @@ body.lb-open #stickyTotal { display: none !important; }
     .lb-sheet .dp-title { margin-top: 6px; }
     /* A list with a search box keeps one height while it filters, so the box never slides towards the keyboard. */
     .lb-sheet.picker-sheet-overlay--search .picker-sheet { height: 85vh; height: 85svh; }
-    .lb-sheet .picker-sheet, .lb-sheet .dp-content { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
 }
 @media screen and (max-width: 600px) and (prefers-reduced-motion: reduce) {
     .lb-overlay.lb-sheet .lb-content { transition: none; }
@@ -396,17 +395,16 @@ body.lb-open #stickyTotal { display: none !important; }
    every page's About panel (e2e/axe.spec.js). */
 .lightbox-badge {
     margin-top: 10px;
-    padding: 5px 14px;
+    padding: 3px 10px;
     background: color-mix(in oklch, var(--page-accent) 15%, white);
     border: 1px solid color-mix(in oklch, var(--page-accent) 35%, white);
     border-radius: var(--radius-pill);
     color: var(--page-accent-text);
-    font-size: var(--type-badge);
-    font-weight: 700;
+    font-size: var(--type-label);
+    font-weight: 600;
 }
 /* "Up to date" and the page's badge SHARE A LINE, one shape, in a row of their OWN: a panel made a row cannot pin its ✕. */
 .lightbox-marks { display: flex; flex-wrap: wrap; column-gap: 8px; }
-.lightbox-marks > .lightbox-badge { padding: 3px 10px; font-size: var(--type-label); font-weight: 600; }
 /* The update line. Three states reach it: `up-to-date`, `needs-update`, and the bare class — "Couldn't check for an
    update" (`refreshUpdateStatus`'s catch, about-lightbox.js) — each with a ground and ink of its own. */
 .lightbox-status {
@@ -522,7 +520,6 @@ body.lb-open #stickyTotal { display: none !important; }
     padding: var(--sheet-pad-x);
     width: min(var(--modal-wide), var(--modal-cap));
     max-height: var(--modal-max-h);
-    overflow-y: auto;
 }
 /* 52px on the right: the 44px ✕ at `right: 14px` takes the panel's last 58px, and a title ran 9px under it
    at 40. A title that no longer fits takes a second, balanced line. */
@@ -625,7 +622,6 @@ body.lb-open #stickyTotal { display: none !important; }
     transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
 }
 .date-trigger::after { content: "📅"; font-size: var(--type-button); line-height: 1; flex: 0 0 auto; }
-.date-trigger--empty { color: var(--text-light); }
 @media screen {
     body.roster-page, body.card-page { --sp-today-disc: radial-gradient(circle closest-side, var(--primary-blue) 62%, transparent 66%); --sp-dp-band: color-mix(in oklab, var(--primary-blue) 5%, white); }
 }
@@ -770,7 +766,6 @@ body.lb-open #stickyTotal { display: none !important; }
 .tips-lb-onward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 12px; padding: 7px 12px 7px 10px; border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font: inherit; font-size: var(--type-button); font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; touch-action: manipulation; }
 @media (hover: hover) and (pointer: fine) { .tips-lb-onward:hover { background: var(--surface-sunken); } }
 .tips-lb-onward:active { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
-.tips-lb-onward > .sp-ptile { width: max(32px, 1.3em); height: max(32px, 1.3em); font-size: var(--type-medium); }   /* a page's own tile, at a row's size */
 /* Two of them are one list: the pair's outer corners, and one line between. */
 .tips-lb-onward:has(+ .tips-lb-onward) { border-radius: 14px 14px 0 0; }
 .tips-lb-onward + .tips-lb-onward { margin-top: -1px; border-radius: 0 0 14px 14px; }
@@ -879,7 +874,6 @@ body.lb-open #stickyTotal { display: none !important; }
 }
 /* AN ORDINARY NOTICE, which is every one but an occasion's: its page's tile and its day over the title, dark ink on the
    pop-ups' white paper, its act at the foot. */
-.notice-lb-content:not(.notice-lb-content--season) { padding: 0; }
 .notice-head:not(.notice-lb-content--season *) { display: grid; column-gap: 12px; align-items: center; background: none; border: 0; text-align: left; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 10px; padding: 18px 18px 10px; }
 .notice-head:not(.notice-lb-content--season *) > .lightbox-app-name { grid-row: 2; grid-column: 1 / -1; align-self: start; width: auto; min-width: 0; }
 .notice-head:not(.notice-lb-content--season *) > .notice-date:not(.notice-lb-content--season *) { margin: 0; grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
@@ -889,7 +883,7 @@ body.lb-open #stickyTotal { display: none !important; }
 .notice-day { display: inline-block; }   /* to the next line whole, and broken only where even that is too narrow */
 .notice-main:not(.notice-lb-content--season *) { padding: 4px 18px 6px; background: none; }
 .notice-main:not(.notice-lb-content--season *):not(:has(~ .notice-actions:not([hidden]))) { padding-bottom: 18px; }   /* no act below it: the words keep the panel's own foot */
-.notice-body:not(.notice-lb-content--season *) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-align: left; }
+.notice-body:not(.notice-lb-content--season *) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
 .notice-body:not(.notice-lb-content--season *) strong, .step-list strong { color: var(--primary-blue); }
 .notice-body:not(.notice-lb-content--season *) a { color: var(--primary-blue); font-weight: 600; }
 .notice-actions > * { width: 100%; }
@@ -964,7 +958,7 @@ body.lb-open #stickyTotal { display: none !important; }
 .photo-viewer-caption { line-height: 1.35; padding: 9px 6px 2px; color: var(--text-mid); font-size: var(--type-small); text-align: left; }
 .photo-viewer-caption a { text-decoration: underline; text-underline-offset: 2px; color: var(--primary-blue); font-weight: 600; }
 .lb-overlay.photo-viewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.photo-viewer .lb-close { position: absolute; top: 18px; right: 18px; z-index: 2; width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--primary-blue); font-size: var(--type-body); box-shadow: var(--shadow-2); }
+.photo-viewer .lb-close { top: 18px; right: 18px; z-index: 2; width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--primary-blue); font-size: var(--type-body); box-shadow: var(--shadow-2); }
 .photo-viewer .lb-close::before { content: ''; position: absolute; inset: -4px; }
 /* A link in a notice's prose (a credit, a quiet second link): its words' colour, underlined — on the navy a colour alone
    marks nothing (axe `link-in-text-block`), and the browser's blue is unreadable there. */

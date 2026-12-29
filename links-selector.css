@@ -78,7 +78,7 @@ body .sp-selbar button.sp-start { --k: var(--border-mid); color: white; margin-r
     #selectorControls:has(> .sp-selbar--inpage) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; container-type: normal; padding-bottom: 12px; }
     #selectorControls:has(> .sp-selbar--inpage) .sp-choice { grid-template-columns: minmax(0, 260px) auto; justify-content: start; }
     #selectorControls:has(> .sp-selbar--inpage) :is(.control-group--stacked, .selector-onward) { min-height: 44px; padding-block: 3px; }
-    body .sp-selbar--inpage button.sp-start { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: none; width: auto; height: 44px; min-height: 0; margin: 0; padding: 0 16px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
+    body .sp-selbar--inpage button.sp-start { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: none; width: auto; height: 44px; min-height: 0; margin: 0; padding: 0 16px; border: 0; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
     .sp-selbar--inpage button.sp-start::after { content: none; }
     .sp-selbar--inpage button.sp-start .btn-ico { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; font-size: var(--type-label); }
     .sp-selbar--inpage .sp-selviews { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; flex: none; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: var(--radius-button); }
@@ -144,7 +144,7 @@ body .sp-selbar button.sp-start { --k: var(--border-mid); color: white; margin-r
 }
 
 /* ── 👤 WITH MINE: your roster beside the new link (links-selector-render.js → buildSelectorTable) ─────────────────
-   Team Week View's table and cells (index.css → .team-table, .tv-cell, .tv-*), turned to a row per DATE and a column
+   Team Week View's table and cells (index-team.css → .team-table, .tv-cell, .tv-*), turned to a row per DATE and a column
    each, so the table fits a 320px phone with no sideways scroll: Team View's `min-width` and one-line cells are undone
    here, and a time drops under its emoji rather than break at its dash. */
 .cmp-table { min-width: 0; table-layout: fixed; }
@@ -203,7 +203,7 @@ body .sp-selbar button.sp-start { --k: var(--border-mid); color: white; margin-r
 body.selector-compare-active .selector-pay-key { display: none; }
 
 /* ── 📆 YEAR: the new link's whole year, a small month at a time (links-selector-render.js → buildSelectorYear) ─────
-   Every day a small square in Team Week View's fill for its kind (index.css → .tv-*), its date on it, so the year reads
+   Every day a small square in Team Week View's fill for its kind (index-team.css → .tv-*), its date on it, so the year reads
    as RHYTHM: two months a row on a phone, three on a tablet, four on a wide screen. */
 .yr-title { font-weight: 700; }
 .yr-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }

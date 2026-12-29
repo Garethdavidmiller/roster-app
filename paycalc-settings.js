@@ -206,7 +206,7 @@ const SETTINGS_NOT_SAVED = '⚠ Not saved — this device didn\u2019t keep your 
 const SETTINGS_SAVED = '✓ Settings saved';
 
 /**
- * Say a line on the Settings card as the app's one receipt (shared.css → THE RECEIPT): ✓ is a success, any other a
+ * Say a line on the Settings card as the app's one receipt (shared-cards.css → THE RECEIPT): ✓ is a success, any other a
  * warning.
  * @param {HTMLElement} fb @param {string} line
  */

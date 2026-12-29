@@ -153,7 +153,7 @@
         #bulkApplyLabel { min-width: 0; text-wrap: balance; }
 
         @media (hover: hover) and (pointer: fine) { .btn-bulk-apply:hover:not(:disabled) { background: var(--primary-blue-dark); } }
-        #bulkApplyHint { color: var(--text-mid); font-size: var(--type-small); text-align: center; margin-top: 2px; }
+        #bulkApplyHint { margin-top: 2px; }
         #bulkFeedback { margin-top: 8px; white-space: pre-line; }   /* what Apply refused, said under it (admin.html) */
         /* Greyed out until it can act, in Save changes' own disabled look (shared.css `.btn-save:disabled`). */
         body.card-page .btn-bulk-apply:disabled { cursor: not-allowed; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); box-shadow: none; }

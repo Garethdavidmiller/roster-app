@@ -531,8 +531,8 @@ for (const k of [1, 1.3, 1.6]) {
 }
 
 // EVERY SHIFT TIME FITS ITS DAY (28 Nov 2026). "06:20-" is the widest half of a time, and at 320–359px it overran
-// every cell's box; at 375 and 390 Today's thicker border left "22:30" reading "22:3" (index.css → "EVERY SHIFT
-// TIME FITS ITS DAY"). Measured on the words themselves against the cell's inside edge (the cell clips), and on the
+// every cell's box; at 375 and 390 Today's thicker border left "22:30" reading "22:3".
+// Measured on the words themselves against the cell's inside edge (the cell clips), and on the
 // line's own scroll width, from the narrowest phone to 414px — a Today on a late turn included.
 // IN SATIN (the Calendar's only design since 2.11) a day's words are its face — the kind over the start over the end, each
 // a line of its own drawn from `data-t` (calendar-renderer.js → cellFace) — and the old one-line `.shift-time` is not drawn.

@@ -36,7 +36,7 @@
             white-space: nowrap;
         }
 
-        body .overrides-month-filter.fieldpick { height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative; border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; width: fit-content; min-width: 0; max-width: none; flex: 0 0 auto; align-content: center; }   /* centred when a thumb's 44px makes the box taller */
+        body .overrides-month-filter.fieldpick { height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative; border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; width: fit-content; max-width: none; flex: 0 0 auto; }
         .overrides-month-filter .fieldpick-sizer { display: none; }
         .overrides-month-filter.fieldpick::before { content: ''; position: absolute; inset: -6px -4px; }
         .overrides-month-filter.fieldpick:focus-visible { box-shadow: var(--focus-ring); }

@@ -973,7 +973,7 @@ a card that is about nothing on every other day. **Where it goes** on Settings a
 
 ### 6.3 The guides: the same values, through their own names
 
-The guides load no app stylesheet, so Satin reaches them at the end of `guide-shell.css` (screen only — their
+The guides load no app stylesheet, so Satin reaches them through `guide-shell.css` (their
 paper is recoloured, never re-spaced, §6.12): their palette names (`--amber-bg`, `--green-bg`, `--info-bg`, `--text` …) point at Satin's
 meanings and mixes, so all of them change together. The recipe — masthead, head, chips, headings, cards and their tints — is
 `.claude/rules/guide-pages.md` → "Unified guide shell". The glossary is the shared Tips panel (§6.1).
@@ -1083,8 +1083,8 @@ finish. The tokens are in `shared.css`; never a literal time or curve.
 ### 6.12 Paper — every printout one family
 
 Satin decides how a printout LOOKS; each page's own print stylesheet decides what is hidden, where it breaks and the paper
-(owner, 11 Dec 2026). Every rule is `@media print` under a body class (§0). The masthead, and the note three pages print, are in the shared Satin
-block; each page's paper closes its own sheet (the Calendar's `index-print.css`, Pay's `paycalc-paper.css`, the guides' `guide-shell.css`).
+(owner, 11 Dec 2026). Every rule is `@media print` under a body class (§0). The masthead, and the note three pages print, are in `shared-cards.css`;
+each page's paper closes its own sheet (the Calendar's `index-print.css`, Pay's `paycalc-paper.css`, the guides' `guide-shell.css`).
 
 | On paper | Is |
 |---|---|

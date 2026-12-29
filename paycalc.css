@@ -60,7 +60,7 @@
     .period-controls > * { grid-column: 1 / -1; }
     /* "Which payslip?" over the title it names (Release 9): a field's name, 13px / 600 quiet ink, 2px over its picker. */
     .period-pick-label { grid-row: 2; justify-self: center; margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
-    .period-controls > .fieldpick .fieldpick-face { display: block; white-space: normal; text-wrap: balance; line-height: 1.2; }
+    .period-controls > .fieldpick .fieldpick-face { white-space: normal; text-wrap: balance; line-height: 1.2; }
     .sp-now-dot { display: inline-block; width: 9px; height: 9px; margin: 0 2px 0 1px; vertical-align: middle; position: relative; top: -0.06em; border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 0 1.5px var(--primary-blue); font-size: inherit; line-height: 1; color: transparent; overflow: hidden; }
     .period-controls > .fieldpick .fieldpick-sizer { display: none; }
     .period-controls > .sp-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; grid-row: 4; column-gap: 10px; row-gap: 4px; min-height: 0; margin-top: 6px; }

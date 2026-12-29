@@ -322,7 +322,7 @@ const monthFit = page => page.evaluate(() => {
     };
 });
 
-// ADMIN'S UNSAVED BAR STANDS UNDER THE PAGE, NOT OVER THE RAIL (the Satin review, 13 Dec 2026; admin.css).
+// ADMIN'S UNSAVED BAR STANDS UNDER THE PAGE, NOT OVER THE RAIL (the Satin review, 13 Dec 2026; admin-staged.css).
 // Fixed to the window's whole width and above the rail, it covered the rail's foot — the signed-in name and Sign out —
 // for as long as a change was waiting.
 test('satin pages: on a computer, Admin\'s Unsaved bar leaves the rail\'s Sign out uncovered', async ({ page }, info) => {
