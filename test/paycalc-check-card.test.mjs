@@ -554,6 +554,18 @@ describe('a line taken as the payslip’s (“Use £…”) is asked about, and 
         assert.deepEqual([other, kept()], [-100, 'hours basic:-24636 other:-24636'], 'the line asleep before “Yes” is kept again');
         assert.deepEqual([el('.pck-line--now').dataset.line, el('.pck-line--now .pck-amt').textContent], ['london', '£286.10']);
     });
+    // "Yes" that covers the line answers it, and an answered line is no longer one left for later (shut again by its own row). Undo puts that back too.
+    test('…and a line that had been left for later is left for later again: asked afresh, the card does not come back to it by itself', () => {
+        openPage(); other = -246.36; live();
+        walkTo('basic'); press(now(DIFF)); press('[data-open="basic"]');
+        assert.equal(el('.pck-line--now').dataset.line, 'sat', 'premise: left for later, and the next line is asked');
+        press('[data-open="basic"]'); type('2590.32'); press('[data-do="claim"]');
+        assert.equal(el('[data-line="basic"]').className, 'pck-line pck-line--same', 'premise: “Yes” covered it, so it is answered');
+        press('[data-do="undo"]');
+        assert.equal(el('.pck-line--now').dataset.line, 'basic', 'back on the line');
+        press('[data-again="bank"]'); press(DIFF);                       // the bank asked again, and still different
+        assert.equal(el('.pck-line--now').dataset.line, 'sat', 'Basic Pay is passed over, as it was before “Yes”');
+    });
     test('…which goes, with its note, once the take-home moves by hand: Undo would put back a line the box no longer holds', () => {
         openPage(); other = -246.36; live();
         walkTo('basic'); press(now(DIFF)); type('2590.32'); press('[data-do="claim"]');
