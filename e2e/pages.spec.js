@@ -863,7 +863,7 @@ test('header and cards: with reduced motion on, the logo does not grow and the a
     await logo.hover();
     expect(await logo.evaluate(el => getComputedStyle(el).transform), 'the logo under a mouse').toBe('none');
     await openMenu(page);
-    // UNDER 1ms IS FINISHED, NOT EASING: Satin's reduce-motion rule (shared-cards.css, Satin's block; was design/satin/shared/overlays.css) ends every
+    // UNDER 1ms IS FINISHED, NOT EASING: Satin's reduce-motion rule (shared-base.css) ends every
     // transition in 0.01ms rather than none, so `transitionend` still fires for the sheets that wait on it.
     const moving = await page.evaluate(() => [...document.querySelectorAll('.app-icon, .collapse-chevron, .disclosure-arrow')]
         .filter(el => getComputedStyle(el).transitionDuration.split(',').some(d => parseFloat(d) * (d.trim().endsWith('ms') ? 1 : 1000) >= 1))
@@ -1446,8 +1446,8 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
                 // (links-selector.css → `.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible)`).
                 // A picker drawn as a HEADING — Pay's payslip between its arrows (paycalc.css →
                 // `#periodSelectTrigger:focus-visible`) — wears the outline on itself. Settings' work email,
-                // side by side, is ONE field with its "@chilternrailways.co.uk" (settings.css → "THE JOINED
-                // FIELD IS FOCUSED AS ONE"), so the row wears the outline, and the ring beside it. Side by
+                // side by side, is ONE field with its "@chilternrailways.co.uk" (settings.css → "SIDE BY SIDE,
+                // THE EMAIL BOX IS ONE FIELD"), so the row wears the outline, and the ring beside it. Side by
                 // side is the row's own container query, so it is read from the row, not from the viewport.
                 const emailRow = el.closest('.contact-email-row');
                 const joined = emailRow && getComputedStyle(emailRow).flexDirection === 'row' && emailRow;

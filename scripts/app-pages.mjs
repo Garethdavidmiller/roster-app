@@ -189,7 +189,7 @@ export const pageStylesheets = () => Object.fromEntries(APP_PAGES.map(p => [p.fi
  */
 export const STYLESHEET_PARTS = Object.freeze({
     'shared.css': Object.freeze(['shared.css', 'shared-base.css', 'shared-overlays.css', 'shared-header.css',
-        'shared-nav.css', 'shared-login.css', 'shared-cards.css']),   // Satin's shared rules end shared-cards.css since 2.10
+        'shared-nav.css', 'shared-login.css', 'shared-cards.css']),
     'index.css': Object.freeze(['index.css', 'index-layouts.css', 'index-team.css', 'index-print.css',
         'index-panels.css', 'index-viewers.css', 'index-loading.css']),   // each part's look in one file; index.css's header
     'admin.css': Object.freeze(['admin.css', 'admin-bulk.css', 'admin-grid.css', 'admin-saved.css',
@@ -200,7 +200,7 @@ export const STYLESHEET_PARTS = Object.freeze({
     'operations.css': Object.freeze(['operations.css', 'operations-roster.css', 'operations-review.css',
         'operations-accounts.css', 'operations-leave.css', 'operations-reports.css']),
     'paycalc.css': Object.freeze(['paycalc.css', 'paycalc-result.css', 'paycalc-cards.css', 'paycalc-hours.css', 'paycalc-layouts.css',
-        'paycalc-panels.css', 'paycalc-fields.css', 'paycalc-satin.css', 'paycalc-paper.css']),   // nine since 22 Dec 2026: Satin's screen rules, then paper, end it
+        'paycalc-panels.css', 'paycalc-fields.css', 'paycalc-paper.css']),   // paper ends it
 });
 
 /** Every file a stylesheet is served as, in cascade order: its parts, or the sheet alone.

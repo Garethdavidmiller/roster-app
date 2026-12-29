@@ -37,6 +37,8 @@ test('from another page: "change my password" opens Settings with the Password c
     const row = link(page, 'passwordCard');
     await expect(row).toContainText('Password');
     await expect(row, 'the row does not say which page it is on').toContainText('Settings');
+    // The menu's other rows reach 8px past their words each side; one in a results box may not, or the box cuts it off.
+    expect(await row.evaluate(e => { const r = e.getBoundingClientRect(), box = /** @type {HTMLElement} */ (e.closest('ul')).getBoundingClientRect(); return r.left >= box.left && r.right <= box.right; }), 'a result stands inside its box').toBe(true);
     await row.click();
     await page.waitForURL(/settings\.html#passwordCard/);
     await expect.poll(() => landed(page, 'passwordCard')).toBe(true);

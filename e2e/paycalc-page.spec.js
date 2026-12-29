@@ -37,6 +37,8 @@ test('paycalc: the ? beside the page\'s name says how to get a figure, and its l
     await help.click();
     await expect(panel.getByRole('heading', { name: 'Pay Calculator', exact: true })).toBeVisible();
     await expect(panel.locator('.tips-lb-onward')).toHaveText([/Pay Calculator Guide›$/, /What these words mean›$/]);
+    const [head, row] = await panel.locator('.sp-ptile').evaluateAll(all => all.map(e => getComputedStyle(e).backgroundColor));
+    expect(row, 'the guide\'s row wears the page\'s colour, as the panel\'s own tile does').toBe(head);
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await expect(help, 'focus is back on the ?').toBeFocused();
@@ -396,7 +398,7 @@ test('paycalc: the pay-period picker opens on the payslip on screen', async ({ p
     }), { message: 'the current payslip is in view below the search box' }).toBe(true);
     expect(await page.locator('.picker-sheet').evaluate(el => el.scrollTop), 'the sheet scrolled to it').toBeGreaterThan(0);
     // …and the scroll that brought the payslip up did not take the sheet's title and ✕ away with it:
-    // they are one sticky block with the search box (shared.css → `.picker-top`).
+    // they are one sticky block with the search box (shared-overlays.css → `.picker-top`).
     const inPanel = await page.locator('.picker-sheet').evaluate(panel => {
         const box = panel.getBoundingClientRect();
         const shown = (/** @type {string} */ sel) => { const r = /** @type {Element} */ (panel.querySelector(sel)).getBoundingClientRect();

@@ -7,7 +7,12 @@
    links all seven, in that order and one after another (`STYLESHEET_PARTS`, scripts/app-pages.mjs, which
    page-contract-parity.test.mjs checks each page against): the link order IS the cascade, as the one
    file's line order was, so never reorder them, and move rules between them only as whole blocks. Not
-   `@import`: that fetches the parts one after another instead of together. */
+   `@import`: that fetches the parts one after another instead of together.
+
+   ONE LAYER (28 Dec 2026): a part's shape, its Satin look, its states, its larger screens and its paper stand
+   together, in the file named for it. A look several parts share is ONE list, above the first of them. Never a
+   section at the end that draws them all again: that is what Satin was from 2.10 to v31.71, and changing a card
+   meant finding it twice (one-layer-parity.test.mjs). */
 
 /* Crossfade between pages on same-origin navigation (Chrome 126+, Firefox 133+, Safari 18.2+).
    Ignored silently by older browsers — no JS changes needed. */
@@ -134,7 +139,7 @@
     /* Spare / standby */
     --purple:       oklch(45.3% 0.1988 313.0deg);
 
-    /* The Trains heading in App Notices (shared-cards.css), and nothing else */
+    /* The Trains heading in App Notices (shared-nav.css), and nothing else */
     --raspberry:       oklch(51.0% 0.2180 357.0deg);
 
     /* RDW — Rest Day Working */
@@ -432,7 +437,7 @@
 @supports (height: 1dvh) { :root { --modal-max-h: 86dvh; } }
 /* From 1024px a sub-page's column is the desktop band (--sub-page-max-width, above). */
 @media (min-width: 1024px) { :root { --sub-page-max-width: var(--content-max-width); } }
-/* ON A COMPUTER (beside the menu's rail — the end of shared-cards.css): the reading sizes one step up, as a monitor is
+/* ON A COMPUTER (beside the menu's rail, shared-nav.css): the reading sizes one step up, as a monitor is
    read from twice a phone's distance. The FLOOR rises most — a hint 12 → 14px, a label 13 → 15, the body 14 → 16 —
    every value still one of the scale's own and in its order; the heading steps stay. */
 @media (min-width: 1200px) {
@@ -444,7 +449,7 @@
 }
 
 /* Reduced motion: neutralise the button press so scale(var(--press-scale))
-   collapses to scale(1). The Satin block's global rule (shared-cards.css) shortens every transition
+   collapses to scale(1). The global rule (shared-base.css) shortens every transition
    to 0.01ms on top, which still fires the lightbox's `transitionend` (css-tokens.md → Motion). */
 @media (prefers-reduced-motion: reduce) {
     :root { --press-scale: 1; }

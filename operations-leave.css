@@ -9,9 +9,8 @@
    undated over quota, the AL card's warning red; an allowance, a rest day, costs nothing, another year,
    before the start date, or figures nothing explains, the page's needs-a-decision tone; something else
    recorded, the page's mid grey (near-black outweighed every other edge); work, RDW; only in the app or
-   after the sheet ends, leave; a day that matches, or that the carry-over explains, plain paper
-   (operations-reports.css). Every chip ink measured
-   on its wash at 4.6:1 or more (the red the tightest, 4.67:1; the grey 6.0:1), and every one carries
+   after the sheet ends, leave; a day that matches, or that the carry-over explains, plain paper.
+   Every chip ink measured on its wash at 4.6:1 or more (the red the tightest, 4.67:1; the grey 6.0:1), and every one carries
    words — the kinds added later reuse these pairs, so no new contrast is introduced. */
 .al-sheet-paste-label { display: block; margin-bottom: 4px; }
 /* The Pay Calculator's paste box (.pt-paste), as a second way in — but capped at seven lines: a pasted
@@ -20,8 +19,8 @@
    "every control on every page and guide is set in Inter"), and a system monospace is Consolas on
    the station PC — a second face beside the card's own. */
 .al-sheet-paste {
-    display: block; width: 100%; box-sizing: border-box; margin-bottom: 12px; padding: 8px 12px;
-    font-family: inherit; font-size: var(--type-small);
+    display: block; width: 100%; margin-bottom: 12px; padding: 8px 12px;
+    font-size: var(--type-small);
     background-color: var(--field-bg); color: var(--text-dark);
     border: var(--field-border); border-radius: var(--radius-field);
     resize: none; field-sizing: content; min-height: 3lh; max-height: min(30vh, 7lh); overflow: auto;
@@ -36,15 +35,13 @@
 .al-sheet-result { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
 /* The flex above out-ranks the browser's own `[hidden]` rule (page-visibility-parity.test.mjs). */
 .al-sheet-result[hidden] { display: none; }
-.al-sheet-result p { margin: 0; }
 .al-sheet-summary { display: flex; flex-direction: column; padding: 12px 14px; gap: 8px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
 .al-sheet-age { font-size: var(--type-label); color: var(--text-mid); }
-/* A caveat is an amber note (shared.css .note-box), as .roster-crosscheck-note is, at its summary's size and
+/* A caveat is an amber note (`.note-box`, shared-cards.css), as .roster-crosscheck-note is, at its summary's size and
    weight: bold amber text on its own read louder than the headline it qualifies. */
 .al-sheet-warn { font-size: var(--type-label); }
 .al-sheet-overall { font-size: var(--type-body); font-weight: 700; color: var(--primary-blue); letter-spacing: -0.01em; }
 .al-sheet-totals, .al-sheet-list {
-    margin: 0;
     font-size: var(--type-label);
     color: var(--text-dark);
     font-variant-numeric: tabular-nums;
@@ -55,7 +52,12 @@
     list-style: none;
     line-height: 1.4;
 }
+.al-sheet-totals li, .al-sheet-list li { display: grid; grid-template-columns: 12px 1fr; column-gap: 8px; }
+.al-sheet-list li::before { content: ''; width: 6px; height: 6px; margin: 0.5em 0 0 3px; border-radius: 50%; background: var(--text-light); }
+.al-sheet-totals li::before { content: ''; width: 12px; height: 12px; margin-top: 0.2em; border-radius: var(--radius-xs); background: color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 58%, white); }
 .al-sheet-heading { margin: 6px 0 -4px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
+#alSheetResult > h4.al-sheet-heading { margin-top: 0; }
+.al-sheet-count, .al-sheet-grade { padding: 0 7px; line-height: var(--ops-pill-lh); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
 .al-sheet-people { display: flex; flex-direction: column; gap: 6px; }
 /* The people who agree, in one closed fold whose head is the group's heading and how many it holds. */
 .al-sheet-group-head { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-radius: var(--radius-xs); }
@@ -65,6 +67,7 @@
 
 /* One person: a fold whose closed row is the summary, its chevron the app's one (`.fold`, shared-cards.css) in a column of
    its own, so the body starts at the text's edge: one left edge from the name to the last day. */
+.al-sheet-person { border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
 .al-sheet-person-head {
     display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 3px 8px; align-items: normal;
     padding: 10px 12px; border-radius: var(--radius);
@@ -75,6 +78,9 @@
 .al-sheet-person-head--plain > * { grid-column: 1; }
 .al-sheet-person-head:focus-visible, .al-sheet-more > summary:focus-visible,
 .al-sheet-group-head:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+    :is(.al-sheet-group-head, .al-sheet-person-head:not(.al-sheet-person-head--plain)):hover { background: color-mix(in oklab, var(--primary-blue) 4%, transparent); }
+}
 .al-sheet-person-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
 .al-sheet-name { font-size: var(--type-body); font-weight: 700; color: var(--primary-blue); }
 .al-sheet-figures { font-size: var(--type-small); color: var(--text-mid); font-variant-numeric: tabular-nums; }
@@ -108,13 +114,20 @@
 .al-sheet-explain, .al-sheet-names { font-size: var(--type-label); color: var(--text-dark); }
 /* A colleague's name is one piece on a line, never "A." / "Surname". */
 .al-sheet-whole { white-space: nowrap; }
+/* 8px between two names: the space the zero-size comma once took between two 4px gaps, now kept by the gap itself. */
+.al-sheet-names { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.al-sheet-names > .al-sheet-whole { padding: 2px 7px; line-height: var(--ops-pill-lh); border-radius: 7px; background: var(--surface-sunken); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
 .al-sheet-subhead { font-weight: 700; color: var(--primary-blue); font-size: var(--type-label); }
-.al-sheet-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.al-sheet-days { list-style: none; display: flex; flex-direction: column; gap: 6px; }
 /* A day: its date with what the sheet says after it, as ONE run of text, then what the app has. Inline,
    so a long sheet note wraps back under the date; as flex items it wrapped into a narrow column beside
    it, and no two rows lined up on a phone. The date is an inline block: whole on a line, wrapping inside itself only where larger
-   text leaves a pair of days ("Tue 16 Feb and Wed 17 Feb") no line that holds it. Satin draws the day as a tile in its kind's colour (the end of
-   operations-reports.css); agreement and the carried-over days stay plain paper. */
+   text leaves a pair of days ("Tue 16 Feb and Wed 17 Feb") no line that holds it. The day is a
+   tile in its kind's colour; agreement and the carried-over days stay plain paper. */
+.al-sheet-day { padding: 9px 12px; border-radius: 10px; background: color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 40%, white); }
+.al-sheet-day.al-sheet-day--to-leave { background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); }
+.al-sheet-day.al-sheet-day--to-rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
+.al-sheet-day.al-sheet-day--match, .al-sheet-day.al-sheet-day--carried { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
 .al-sheet-date { display: inline-block; font-size: var(--type-label); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary-blue); }
 .al-sheet-sheet { margin-left: 8px; font-size: var(--type-small); color: var(--text-mid); }
 .al-sheet-app { display: block; margin-top: 2px; font-size: var(--type-label); color: var(--text-dark); }
@@ -131,7 +144,7 @@
 .al-sheet-note { font-size: var(--type-small); color: var(--text-mid); }
 /* The Save (operations-al-save.js): a rest day's two answers under the day, a person's box at
    the foot of their fold with the figures it would leave, and the Save itself under the list. The radios
-   and the box are the app's own drawn controls (shared.css); only their layout is here. */
+   and the box are the app's own drawn controls (shared-base.css); only their layout is here. */
 .al-sheet-answer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: 6px; margin-top: 8px; }
 .al-sheet-answer label, .al-sheet-confirm {
     display: inline-flex;
@@ -151,12 +164,18 @@
 .al-sheet-confirm { font-weight: 600; align-self: stretch; }
 .al-sheet-confirm[hidden] { display: none; }
 .al-sheet-removed { font-size: var(--type-small); color: var(--text-mid); }
+/* January days, chosen by date alone ("Mon 4"): several to a row, or a dozen would fill the phone. */
+.al-sheet-january-days { grid-template-columns: repeat(auto-fill, minmax(6.5em, 1fr)); margin: 8px 0; }
+.al-sheet-answer label:has(> input:checked), .al-sheet-confirm:has(> input:checked) { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 700; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 30%, white); }
+.al-sheet-january-days label { padding: 0 8px; gap: 6px; white-space: nowrap; }
+.al-sheet-january-days label:has(> input:checked) { font-weight: 600; }
 .al-sheet-save-person { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border-light); }
-.al-sheet-save, .al-sheet-last { display: flex; flex-direction: column; gap: 8px; }
+.al-sheet-last { display: flex; flex-direction: column; gap: 8px; }
 .al-sheet-last:has(> .btn-small) { flex-direction: row; align-items: center; gap: 12px; }   /* what was saved, and its Undo beside it */
 .al-sheet-last:has(> .btn-small) > p { flex: 1 1 0; min-width: 0; }
 .line-move-save { width: fit-content; max-width: 100%; }   /* one person's, in a list */
 .al-sheet-save-intro, .al-sheet-last p { font-size: var(--type-label); color: var(--text-dark); }
+.al-sheet-save { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 14px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
 
 /* Booked leave on a new line (operations-line-move.js) borrows everything above; its own is the clerks' list, kept as
    typed so it copies and selects as it reads. */

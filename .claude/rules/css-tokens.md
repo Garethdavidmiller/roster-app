@@ -89,11 +89,11 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
   so a wider gap, a wider header chip or a bigger title size spends that line.
 - **The header shares the card's surface**: `--surface` with a hairline beneath it, the title
   `--type-body` at 700 with `-0.01em` tracking and `text-wrap: balance`. The `?` Tips circle is the shared
-  `.btn-card-tips` (shared.css) on every card page, the Pay Calculator's included: 28px with
-  `--type-body` in Satin (`shared-cards.css`), and it keeps its 44px target.
+  `.btn-card-tips` (`shared-cards.css`) on every card page, the Pay Calculator's included: 28px with
+  `--type-body`, and it keeps its 44px target.
 - **Settings' status chips are coloured by their card's state** (`data-tone`), by the SAME
   declarations as the summary strip, so the two cannot disagree; notifications switched off on purpose
-  report `'plain'`, not `ok` (shared-overlays.css → "THE STATUS STRIP"). Pinned by
+  report `'plain'`, not `ok` (shared-cards.css → "THE STATUS STRIP"). Pinned by
   `e2e/settings.spec.js`.
 
 **Do not re-create page-local copies of these classes** — a page-local copy silently keeps the old look
@@ -111,10 +111,10 @@ Use these tokens, not inline `cubic-bezier(...)` or a bare `ease`. Leaving the c
 default) is the app's common form and is allowed; `index.css` is held to the rule by
 `calendar-controls-parity.test.mjs` 7.
 
-**One overlay corner, `--radius-panel` (24px)**, on every pop-up and sheet: Satin's block in `shared-cards.css` draws it. The Pay
+**One overlay corner, `--radius-panel` (24px)**, on every pop-up and sheet: one list in `shared-overlays.css` draws it. The Pay
 Calculator's `?` panels ARE the shared Tips panel (owner, Nov 2026).
 
-**Every pop-up is SOLID white paper** *(base)*, the Satin block in `shared-cards.css`: see-through, its contrast would depend
+**Every pop-up is SOLID white paper** *(base)*, by that same list: see-through, its contrast would depend
 on the page underneath. The occasion notices carry a ground of their own instead. The one-time notices, About, the drawer's
 App Notices and info panels and the Calendar's leave panel also share one edge and one ✕
 (`.notice-lb-content, #iconLightboxContent, …` in `shared-overlays.css`: a panel that wants it joins the selector list,
@@ -159,8 +159,8 @@ or a `BASE_OUTLINE_DECORATIONS` entry saying why it is never a Tab stop.
 **Every primary button** (calendar `.controls button`, paycalc `.btn-primary`/`.nav-pill`/`.ty-tab`,
 admin `.btn-save`, settings/operations `.btn-action`, shared `#loginSubmit`) shares one press:
 `:active { transform: scale(var(--press-scale)) }` with `transform` in its `transition`; `--press-scale`
-is `0.97`, `1` under reduced motion. **The Satin block also shortens every transition and animation
-to 0.01ms under reduced motion** (shared-cards.css, guide-shell.css); that still fires `transitionend`,
+is `0.97`, `1` under reduced motion. **One rule also shortens every transition and animation
+to 0.01ms under reduced motion** (shared-base.css, guide-shell.css); that still fires `transitionend`,
 so a lightbox's close lands. It starts none: `:where(body) *` has no transition unless its own rule gives it one. Keeping it or the per-component rules is the owner's call (18 Dec 2026).
 Nav-drawer pills/links keep their opacity-based press — do not scale them.
 
@@ -741,9 +741,8 @@ control and the one refused-read tick (`docs/A11Y_BASELINE.md`).
 
 ## The sub-page header is a flex row
 
-**`.app-header` — the sub-page header in `shared.css` — is a FLEX row**, not a grid: the burger, then
-`.app-header-brand` (`flex: 1`) holding the logo and the app's name, which stays beside ☰ at every width
-(`shared-cards.css` → THE NAME STAYS BESIDE THE MENU) and wraps between its two words
+**`.app-header` — the sub-page header in `shared-header.css` — is a FLEX row**, not a grid: the burger, then
+`.app-header-brand` (`flex: 1`) holding the logo and the app's name, which stays beside ☰ at every width and wraps between its two words
 rather than being cut. Beside the rail, from 1200px, the header is clipped out of sight but stays the page's
 banner and `<h1>`. Pinned by `e2e/pages.spec.js` → "every sub-page header keeps the app's name whole".
 

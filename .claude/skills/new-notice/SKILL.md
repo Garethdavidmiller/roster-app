@@ -52,7 +52,7 @@ Copy `admin-notice.js`. It gives way to anything the page must ask first (the se
 - **Its button.** `go` with an `href` is a link. Without one it is a button, and what it does is an entry in `ACTS`. A link in
   the words answers the notice too. `alsoAnswers`: its link answers another page's notice, and that one answered, this is not asked.
 - **Words that depend on the device** come from `row()`, asked as the card opens (`install-notice.js`).
-- **A section with no colour** in App Notices needs an entry in `SECTION_MODS` (nav-destinations.js) and one in shared-cards.css.
+- **A section with no colour** in App Notices needs an entry in `SECTION_MODS` (nav-destinations.js) and one in shared-nav.css.
 - **A photo**: a small WebP in `images/notices/`, its section in `CREDITS.md`, and its line in `IMAGE_ASSETS` (service-worker.js).
 - **"Read in full" in App Notices**: its record id joins `READ_AGAIN_IDS` (notice-archive.js). Only a notice whose words stay
   true and which asks nothing of the reader.

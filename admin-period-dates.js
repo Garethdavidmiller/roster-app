@@ -88,7 +88,7 @@ export function namedDays(dates) {
 
 // ── A DATE, A PAIR OF TIMES OR A NAME IS NEVER SPLIT ACROSS TWO LINES ──
 // A browser may break after an en dash and at every space, so at 320px or with larger text a date or a time would
-// split. Each such run goes in a `.keep-whole` span (`nowrap`, admin.css). `textContent` is unchanged.
+// split. Each such run goes in a `.keep-whole` span (`nowrap`, admin-grid.css). `textContent` is unchanged.
 const WHOLE = /(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) )?\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?: \d{4})?|\d\d:\d\d[–-]\d\d:\d\d/;
 
 /**

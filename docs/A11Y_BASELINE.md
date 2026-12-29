@@ -115,7 +115,7 @@ Held by `e2e/accessibility.spec.js` unless said:
 - **Headings**: a card's title sits under its page's own title and its group (`aria-level="3"`, `card-header-parity.test.mjs`); signed out,
   one top-level `main`.
 - **At 400% zoom** pinned bars may not fill the window, and a pinned row may not cover the focused control (1.4.10, 2.4.11).
-- **A press shows on an iPhone** too (`shared-cards.css`; `e2e/press.spec.js`).
+- **A press shows on an iPhone** too (`shared-base.css`; `e2e/press.spec.js`).
 
 **Kept, by the owner's choice: Team Week View's long names end in "…" on a phone** (below 768px; 1.4.12). An audit wrapped them and the
 owner put them back (23 Dec 2026): do not reopen it without asking them. A screen reader hears the whole name. Also kept: a chosen state's

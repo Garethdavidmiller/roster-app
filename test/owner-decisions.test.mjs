@@ -46,7 +46,7 @@ const HELD = [
         words: 'a title starting "Back up" read as back pay data, beside "Pay Rise Back Pay" (paycalc-transfer-card.js → NAMING)', file: 'paycalc.html',
         holds: /id="payTransferCard">[\s\S]{0,300}?<\/span> Move Your Pay Data<\/h2>\s*(?:<div[^>]*>)?<span class="hint">Keep a copy\b/ },
     { decision: 'Pay: a button that only opens more of its card is 30px drawn and 44px to touch',
-        words: '"Is show days quite padded?" (26 Dec 2026)', file: 'paycalc-satin.css',
+        words: '"Is show days quite padded?" (26 Dec 2026)', file: 'paycalc-result.css',
         holds: /:is\(([^)]*\.roster-days-toggle)\) \{[^}]*min-height: 30px;[^}]*\}\s*:is\(\1\)::before \{[^}]*inset: -7px -3px;/ },
     // ── Admin, leave and shift types ──
     { decision: 'Admin\'s card for an Other Staff login: its Staff Guide link carries no `?from=admin`, so the guide\'s ‹ goes to the Calendar',
@@ -63,19 +63,19 @@ const HELD = [
         holds: /\n\s*--other:\s*oklch\(46(?:\.0)?% 0\.1150? 136(?:\.0)?deg\);/ },
     // ── Accounts, Operations, releases, and how the work is done ──
     { decision: 'A refusal card\'s one way out is its strongest link', words: '(26 Nov 2026)', file: 'shared-login.css',
-        holds: /\.role-card-back \{ color: var\(--primary-blue\); font-weight: 600; font-size: var\(--type-body\); text-decoration: underline;/ },
+        holds: /\n\.login-back, \.role-card-back \{ color: var\(--primary-blue\); font-size: var\(--type-body\); font-weight: 600; \}/ },
     { decision: 'Settings and Operations say what is outstanding on one strip: its line at 14px, and one slim green line when there is nothing',
-        words: '"why are the two messages at the top not consistent" (29 Nov 2026; the two sizes are marked theirs, undated)', file: 'shared-overlays.css',
-        holds: /\.status-strip-line \{ margin: 0; font-size: var\(--type-body\);[\s\S]*\n\.status-strip\[data-tone="all-set"\] \{ padding: 7px 12px;[^}]*var\(--green\)/ },
+        words: '"why are the two messages at the top not consistent" (29 Nov 2026; the two sizes are marked theirs, undated)', file: 'shared-cards.css',
+        holds: /\n\.status-strip-line \{ font-size: var\(--type-body\);[\s\S]*\n\.status-strip\[data-tone="all-set"\] \{ padding: 7px 12px;[^}]*var\(--green\)/ },
     { decision: 'Operations: a finished answer is a tinted box, as Admin\'s is; green, red, orange or neutral', words: 'one style with Admin\'s (29 Nov 2026)',
-        file: 'operations-reports.css', holds: new RegExp(String.raw`\.huddle-feedback--ok:not\(:empty\) \{[^}]*background: [^;]*--green[^\n]*
+        file: 'operations.css', holds: new RegExp(String.raw`\.huddle-feedback--ok:not\(:empty\) \{[^}]*background: [^;]*--green[^\n]*
 \s*\.huddle-feedback--err:not\(:empty\) \{[^}]*background: [^;]*--error-bg[^\n]*
 \s*\.huddle-feedback--warn:not\(:empty\) \{[^}]*background: [^;]*--orange[^\n]*
 \s*\.huddle-feedback--note:not\(:empty\) \{[^}]*background: [^;]*--surface-sunken`) },
     { decision: 'Operations: the roster\'s grade menu stands in the upload row, dressed as the date beside it', words: '"not consistent with the other upload cards" (24 Nov 2026)',
         file: 'operations-roster.css', holds: /\.huddle-row > \.roster-type-select \{\s*flex: 1 1 auto;\s*width: auto;[^}]*border: var\(--field-border\);\s*border-radius: var\(--radius-field\);/ },
     { decision: 'New CEA Link: what can be pressed looks it — a file\'s row ends in ›, and the chosen tile or tab is lifted', words: '(2 Nov 2026)', file: 'newlink.css',
-        holds: /\.nl-file::after \{ content: '›';[\s\S]*\.nl-tile\[aria-pressed="true"\], \.nl-tab\[aria-pressed="true"\] \{ background: white;[^}]*box-shadow: var\(--shadow-chosen\)/ },
+        holds: /\n\.nl-tile\[aria-pressed="true"\], \.nl-tab\[aria-pressed="true"\] \{ background: white;[^}]*box-shadow: var\(--shadow-chosen\)[\s\S]*\n\.nl-file::after \{ content: '›';/ },
     { decision: '…and that lift, now every switch\'s, is a real shadow under the chosen one', words: '(2 Nov 2026)', file: 'shared.css',
         holds: /--shadow-1: 0 1px 2px [\s\S]*--shadow-chosen: var\(--shadow-1\), / },
     { decision: 'A tool\'s new release waits two weeks before the update bot offers it', words: '(24 Nov 2026)', file: '.github/dependabot.yml',
@@ -95,7 +95,7 @@ const HELD = [
     { decision: 'The launch screen is navy, and goes at once: no white flash and no fade', words: '8 Nov 2026 (index-panels.css)', file: 'index-panels.css', holds: /#splash \{(?![^}]*(?:transition|animation))[^}]*background: var\(--primary-blue\)/ },
     { decision: 'The day panel\'s sentences read left, in line with the rows they are about', words: '29 Nov 2026', file: 'index-panels.css', holds: /#dayDetailChristmas, #selectorCoverLine \{ text-align: left;/ },
     { decision: 'Below 1024px every page but the Calendar is one column, 720px at most', words: '1 Dec 2026 (css-tokens.md)', file: 'shared.css', holds: /--tablet-max-width:\s*720px;[\s\S]*--sub-page-max-width: var\(--tablet-max-width\);/ },
-    { decision: 'On a card that turns somebody away, the way back is its strongest link', words: '26 Nov 2026', file: 'shared-login.css', holds: /\.role-card-back \{ color: var\(--primary-blue\); font-weight: 600;/ },
+    { decision: 'On a card that turns somebody away, the way back is its strongest link', words: '26 Nov 2026', file: 'shared-login.css', holds: /@media screen \{\n {4}\.login-back, \.role-card-back \{\n[^}]*min-height: 44px;/ },
     { decision: 'Rest is outlined, with no fill', words: 'SATIN_DESIGN_LANGUAGE.md §3.2', file: 'index.css', holds: /\.calendar-day\.rest-day \{ background: transparent; border-color: var\(--border-mid\);/ },
     { decision: 'One set of pale shades on all five guides, the Railcard guide\'s', words: '22 Nov 2026 (guide-pages.md)', file: 'guide-shell.css', holds: /--navy-bg:\s*#eef1f6;/ },
     { decision: 'A guide\'s list of sentences is a list on screen, not a stack of boxes', words: '"a lot of white padding" (25 Dec 2026)', file: 'staff-guide.css', holds: /\.nav-rows \.nav-tip \{[^}]*padding: 0; background: none; box-shadow: none;/ },
@@ -104,7 +104,7 @@ const HELD = [
     { decision: 'The FIP guide: an answer the sources disagree on is headed in red', words: 'guide-pages.md', file: 'fip-guide.css', holds: /\.fip-unresolved > strong:first-child \{ color: var\(--red-text\); \}/ },
     { decision: 'A guide\'s code chip is Inter, the app\'s only typeface', words: 'guide-doc.css', file: 'guide-doc.css', holds: /\ncode \{[^}]*font-family: inherit;/ },
     { decision: 'The Rangers guide\'s dates are Inter, the app\'s only typeface', words: 'Nov 2026', file: 'rangers-guide.css', holds: /\.gotcha code \{\s*font-family: inherit;/ },
-    { decision: 'A guide\'s title, with its ⤓, scrolls away with the page', words: '16 Dec 2026 (guide-pages.md)', file: 'guide-shell.css', holds: /\n {4}\.sp-gdoor \{(?![^}]*position: (?:sticky|fixed))/ },
+    { decision: 'A guide\'s title, with its ⤓, scrolls away with the page', words: '16 Dec 2026 (guide-pages.md)', file: 'guide-shell.css', holds: /\n\.sp-gdoor \{(?![^}]*position: (?:sticky|fixed))/ },
     { decision: 'A guide card\'s colour is a tint over the card on screen', words: '16 Dec 2026 (guide-pages.md)', file: 'guide-shell.css', holds: /\.rc, \.qc-group, \.rr-card, \.rr-no-item \{[^}]*background: color-mix\(in oklab, var\(--t\) \d+%, white\)/ },
     { decision: 'The notifications offer is put away with the words "Not now", not a ✕', words: '26 Nov 2026 (calendar.md): it retires the offer for good', file: 'index.html', holds: /id="notifPromptDismiss">Not now<\/button>/ },
     { decision: 'Disruptions opens National Rail\'s page, which lists every operator, not Chiltern\'s', words: '20 Dec 2026: Chiltern\'s only if it covered the others', file: 'nav-destinations.js', holds: /label: 'Disruptions',.*url: 'https:\/\/www\.nationalrail\.co\.uk\/disruptions\/'/ },
@@ -116,7 +116,7 @@ const HELD = [
     { decision: 'One tab holds the saved copy; a second tab has none', words: 'accepted, 4 Dec 2026 (KNOWN_LIMITATIONS.md)', file: 'firebase-client.js', holds: /localCache: persistentLocalCache\(\) \}/ },
     { decision: 'The FIP guide gives Eurostar Red\'s fares, never "a fixed fare"', words: '16 Dec 2026 (GUIDE_SOURCES.md)', file: 'fip-guide.html', holds: /data-guide-source="fip-eurostar-red-fares">(?:\s*<div class="fare-row">\s*<span class="fare-route">[^<]*<\/span>\s*<span class="fare-price">£\d+\.\d\d<\/span>\s*<\/div>){4}/ },
     { decision: 'A FIP ferry card prints alone, as a country\'s does', words: 'fip-guide.js', file: 'fip-guide.js', holds: /printableCards = [^;]*details\[id\^="ferry-"\]/ },
-    { decision: 'A day being changed wears the colour of what it becomes, never gold', words: 'gold is now (SATIN_DESIGN_LANGUAGE.md §12)', file: 'admin.css', holds: /\.day-row\.has-override\.active \{ background: color-mix\(in oklab, var\(--k\)[^}]*inset 0 0 0 2px color-mix\(in oklab, var\(--k\)/ },
+    { decision: 'A day being changed wears the colour of what it becomes, never gold', words: 'gold is now (SATIN_DESIGN_LANGUAGE.md §12)', file: 'admin-grid.css', holds: /\.day-row\.has-override\.active \{ background: color-mix\(in oklab, var\(--k\)[^}]*inset 0 0 0 2px color-mix\(in oklab, var\(--k\)/ },
 ];
 
 /** The design guide's §12, "Decided against": every idea they refused. A row leaves it only when they change their mind. */

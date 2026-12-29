@@ -229,7 +229,8 @@ test('10. no literal z-index reaches the overlay bands — those are the --z-* s
 });
 
 // The body's padding is where the notch and the home bar are kept clear. A screen breakpoint that restates
-// it must restate the insets too: the desktop block's plain `padding: 16px` dropped all four.
+// it must restate the insets too: the desktop block's plain `padding: 16px` dropped all four. (From 600px the foot is the
+// floating bar's own room, a fixed 24px or more: over any home bar on a screen that wide, which is 20 or 21px.)
 test('11. every screen breakpoint that restates the body\'s padding keeps the safe-area insets', () => {
     const body = NESTED.filter(r => selectorsOf(r).some(s => /^(?:html )?body[^\s>+~]*$/.test(s)) && !r.at.some(a => /\bprint\b/.test(a)));
     const sides = ['top', 'right', 'bottom', 'left'];
@@ -239,7 +240,8 @@ test('11. every screen breakpoint that restates the body\'s padding keeps the sa
         if (short) for (const side of sides) if (!short.includes(`env(safe-area-inset-${side})`)) lost.push(`${r.at.join(' ') || 'base'} → padding (${side})`);
         for (const side of sides) {
             const long = declared(r.body, `padding-${side}`);
-            if (long && !long.includes(`env(safe-area-inset-${side})`)) lost.push(`${r.at.join(' ') || 'base'} → padding-${side}`);
+            const room = side === 'bottom' && r.at.some(a => /min-width: (?:600|1024)px/.test(a)) && /^\d+px$/.test(long ?? '') && parseFloat(long ?? '') >= 24;
+            if (long && !room && !long.includes(`env(safe-area-inset-${side})`)) lost.push(`${r.at.join(' ') || 'base'} → padding-${side}`);
         }
     }
     assert.ok(body.length >= 4, 'the base rule and the breakpoints are found');
@@ -249,12 +251,10 @@ test('11. every screen breakpoint that restates the body\'s padding keeps the sa
 // The pinned first column must be opaque (the scrolled cells pass under it) and the same white as the
 // viewer: the card off-white it wore is the tint-on-white this file's own Huddle notes call a defect.
 test('12. the Huddle\'s pinned column is the viewer\'s own white', () => {
-    // The viewer is drawn by the shared Satin block (shared-cards.css), so its ground and its column are read there.
-    const satin = nestedRules(readFileSync(new URL('./shared-cards.css', REPO_ROOT_URL), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''));
-    const fill = (/** @type {string} */ sel) => satin.filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
+    const fill = (/** @type {string} */ sel) => NESTED.filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
         .map(r => declared(r.body, 'background')).filter(Boolean).pop();
-    assert.equal(fill('body #huddleViewerBody'), 'var(--surface)', 'premise: the viewer is white');
-    assert.equal(fill('#huddleViewerBody td.huddle-shift-col'), fill('body #huddleViewerBody'));
+    assert.equal(fill('#huddleViewerBody'), 'var(--surface)', 'premise: the viewer is white');
+    assert.equal(fill('#huddleViewerBody td.huddle-shift-col'), fill('#huddleViewerBody'));
 });
 
 // "The picker chevrons are tokens" (css-tokens.md): the month heading opens the month jump, and its mark

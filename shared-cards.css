@@ -1,15 +1,62 @@
 /* Marylebone Roster — shared-cards.css, part 7 of the 7 files shared.css is served as:
-   the card components every card page shares: the header system, buttons, Tips and notes.
+   the card components every card page shares: the sheet, the page's head, the header system, folded rows, notes, fields,
+   buttons, the status strip; then the paper masthead. Each part's look, states, larger screens and paper stand with it.
    shared.css's header names all seven and says why their order is the cascade. */
 
 /* ══════════════════════════════════════════════════════════════════
    SHARED CARD COMPONENTS — every card page (scripts/app-pages.mjs → cardPageFiles).
    ══════════════════════════════════════════════════════════════════ */
 
+/* ── THE PAGE ROUND THE CARDS: its margins, and the white sheet the cards stand on. ── */
+@media screen {
+    /* ── THE CARD PAGES' RECIPE: the masthead, the page head, the cards and their controls ── */
+    body.card-page { background: var(--primary-blue); padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); }
+    main.container { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 4px; box-shadow: var(--shadow-3); gap: 0; }
+    .col-main, .col-side { gap: 0; }
+    @media (min-width: 600px) {
+        main.container, body.card-page main.app, .app { margin-inline: auto; }
+    }
+    @media (min-width: 600px) and (min-height: 500px) {
+        body.card-page { padding: 16px 24px 32px; }
+        main.container, body.card-page main.app { margin-bottom: 24px; }
+        .app > main { margin-bottom: 0; }
+    }
+    body.card-page .sp-page-head + * { border-top: 0 !important; }
+    body.card-page:has(:is(#loginOverlay, #pwForceOverlay).visible, .role-card:not(.hidden)) .sp-page-head { display: none; }
+    @media (min-width: 1024px) {
+        body.auth-ready main.container > .col-main, body.auth-ready main.container > .col-side { grid-row: 2; }
+        body.auth-ready main.container > .col-side { margin-top: 0; }
+    }
+}
+
+/* ── THE PAGE'S HEAD: its tile, its name and one quiet line, at the top of the sheet. ── */
+@media screen {
+    main:has(> .sp-page-head), main.app:has(> .sp-page-head), .sp-sheet:has(> .sp-page-head) { padding-top: 0; }
+    .sp-page-head { column-gap: 12px; align-items: start; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-light); }
+    .sp-page-head > .sp-ptile { width: max(40px, 1.3em); height: max(40px, 1.3em); font-size: var(--type-large); align-self: start; }
+    .sp-page-head > .sp-door-title { align-self: start; font-size: var(--type-large); line-height: max(22px, 1.22em); }
+    .sp-page-head > .sp-door-line { text-wrap: wrap; }
+    /* A ? FOR THE WHOLE PAGE stands at the end of its name's line: §5's 28px helper key, never the name's height, and the quiet
+       line runs under it to the edge. Its rule here, because the Links Selector and Pay both have one. */
+    .sp-page-head:has(> .btn-card-tips) { grid-template-columns: auto minmax(0, 1fr) 28px; }
+    .sp-page-head:has(> .btn-card-tips) > .sp-door-line { grid-column: 2 / -1; }
+    .sp-page-head > .btn-card-tips { grid-column: 3; grid-row: 1; align-self: start; margin: -4px 0; }
+    @media (min-width: 1024px) {
+        main > .sp-page-head { grid-column: 1 / -1; grid-row: 1; }
+    }
+}
+
+/* ── A CARD: a section of the sheet, under a hairline. ── */
+@media screen {
+    .card { background: none; box-shadow: none; border: 0; border-radius: 0; border-top: 1px solid var(--border-light); }
+}
 /* ── Card header / body ─────────────────────────────────────────── */
 /* The header shares the CARD's surface, with a hairline beneath it: a grey band made every card read
    as a form from an older app, and the title now carries the hierarchy the band stood in for. */
 @media print { .card-header { border-bottom: 1px solid var(--border-light); gap: 3px; } }
+@media screen {
+    .card-header { padding: 16px 16px 6px; background: none; border-bottom: 0; }
+}
 /* Card titles are `<h2 aria-level="3">` on every app page (under the page's own h2), and only h2 is styled: when
    this selector accepted h3 too, one page's cards all became h3, looked right, and its outline ran h1 → h3 unseen
    (axe's heading-order rule is best-practice, not WCAG A/AA). A stray h3 now looks wrong. */
@@ -18,7 +65,7 @@
    invariant 16). The slight negative tracking is bolder Inter's; `text-wrap: balance` evens a wrap.
    NO ICON TILE (owner, side-by-side screenshots): the busiest thing on a calm page, saying nothing new, and it
    wrapped the HPP title. The page's colour goes on what you have chosen instead. It was tried: that is the verdict. */
-.card-header h2 { font-weight: 700; text-wrap: balance; margin: 0; }
+.card-header h2 { font-weight: 700; }
 @media print { .card-header h2 { letter-spacing: -0.01em; } }
 /* A WRAPPED TITLE HANGS FROM ITS EMOJI. Inline, a title's second line runs back under the emoji, which
    reads as an accident. As a flex row the words become one block beside the emoji and wrap inside it,
@@ -38,9 +85,23 @@
     align-items: baseline;
     gap: 0.25em;
 }
+@media screen {
+    .card-header h2 { font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
+    /* A SECTION LEADS WITH ITS STATUS where a page's sections have one (§3.4 rule 7): a 28px tile, a breath of navy until the page
+       gives the section a status, which sets only `--k` and the Tile's two strengths, 16% and 46%. In em past 28px, so the tile
+       grows with a larger emoji. */
+    body:is([data-app-page="settings"], [data-app-page="operations"], [data-app-page="paycalc"]) .card-header h2:has(> span[aria-hidden="true"]:first-child) { display: flex; align-items: center; column-gap: 0; }
+    body:is([data-app-page="settings"], [data-app-page="operations"], [data-app-page="paycalc"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); --fill: 5%; --edge: 13%; display: inline-grid; place-items: center; flex: none; width: max(28px, 1.75em); height: max(28px, 1.75em); margin: -6px 8px -6px 0; border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--k) var(--fill), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) var(--edge), white); }
+}
 /* `pretty`: a wrapped hint no longer ends on one word alone. */
 .card-header .hint { display: block; overflow-wrap: anywhere; text-wrap: var(--wrap-prose); }
 @media print { .card-header .hint { font-size: var(--type-small); color: var(--text-light); } }
+@media screen {
+    .card-header .hint { margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); }
+    .card-header .hint, .card-header-toggle .sp-hintline { line-height: 1.4; }
+    body[data-app-page="settings"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) :not(.sp-hintline) > .hint { padding-left: calc(max(28px, 2em) + 8px); }
+    body[data-app-page="settings"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint, body[data-app-page="operations"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint { padding-left: calc(max(28px, 2em) + 8px); }
+}
 /* A "☰ → Daily Huddle" path told to staff is one token, not three words: without this the wrap
    could land between the burger glyph and the arrow, leaving a line starting "→ Daily Huddle" that
    reads as broken punctuation rather than a route. A web address told to staff is the same
@@ -51,6 +112,12 @@
    focusable toggle; see initCardCollapse). The header is the .card-header-toggle row system below. */
 .card-collapsible-body          { display: none; padding: var(--space-3) var(--space-4); }
 .card-collapsible-body.open     { display: block; }
+@media screen {
+    .card-body { padding: 4px 16px 18px; }
+    .card-collapsible-body > .card-body { padding: 0; }
+    .card-collapsible-body { padding-top: 3px; }
+    .card-collapsible-body > :first-child, .collapsible-body > :first-child, .card-collapsible-body > .card-body > :first-child { margin-top: 0; }
+}
 .collapse-chevron {
     margin-left: auto;
     transition: transform var(--dur-base) var(--ease-standard);
@@ -86,6 +153,20 @@
 :where(.fold > summary)::before { margin: 0 2px; transition: transform var(--dur-base) var(--ease-standard); }
 :where(.fold[open] > summary)::before { transform: translateY(2px) rotate(225deg); }
 @media (prefers-reduced-motion: reduce) { .disclosure-arrow { transition: none; } :where(.fold > summary)::before { transition: none; } }
+/* A 44px TAP TARGET round the 28px circle, not a bigger circle (the title column has no pixels to spare).
+   `inset` is SYMMETRIC because the open arrow rotates 180deg, and this with it. */
+.collapse-chevron::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+}
+.collapse-chevron:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: 6px;   /* clear of its 28px circle: a ring hugging it, beside a full-width header, was missed */
+}
+@media screen {
+    .collapse-chevron::before { content: ''; width: 7px; height: 7px; border-right: 2px solid var(--primary-blue); border-bottom: 2px solid var(--primary-blue); border-radius: 1px; transform: translateY(-2px) rotate(45deg); }
+}
 
 /* ── THE RECEIPT under a pressed button, one box on every page; each page keeps its element and spacing. A page
    clears a line by emptying it, so the tint is `:not(:empty)` or an empty coloured box is left behind. */
@@ -99,6 +180,9 @@
 /* The mark a line carries beside its colour. Pay's settings line, Admin's and Settings' good news write their own. */
 :is(.contact-feedback.err, .pt-status--warn):not(:empty)::before { content: '⚠ '; content: '⚠ ' / ''; }
 .pt-status--ok:not(:empty)::before { content: '✓ '; content: '✓ ' / ''; }
+@media screen {
+    .save-hint:empty, .settings-save-feedback:empty { display: none; }
+}
 
 /* ── Row card header + actions cluster — the ONE header system every card page uses ─────────
    Title + hint in a left <div>, a .card-header-actions cluster (context chip, Tips/Help button,
@@ -107,17 +191,15 @@
    enforces this. */
 .card-header-toggle {
     cursor: pointer; -webkit-user-select: none; user-select: none; flex-direction: row; justify-content: space-between;
-    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    touch-action: manipulation;
 }
 @media print { .card-header-toggle { display: flex; align-items: flex-start; } }
 /* THE TITLE BLOCK MAY SHRINK, AND ITS HINT BREAK. A flex item's minimum is its MIN-CONTENT, so one
    unbreakable token in the hint (a saved work email at 320px) pinned the block and pushed the
    `flex-shrink: 0` actions past the card's edge, where `overflow: hidden` deleted the chevron. The hint's
    `overflow-wrap: anywhere` (above) shrinks the min-content and keeps the address readable; `min-width: 0`
-   (below) covers the h2. */
-
-/* The title block takes what the actions cluster leaves, and may shrink (`min-width: 0` covers the h2). On screen every
-   card page draws its header as Satin's grid (below), so this flex row is what a printout and Pay's hours header keep. */
+   (below) covers the h2. On screen a card page draws its header as a grid (below), so this flex row is what a
+   printout and Pay's hours header keep. */
 .card-header-toggle, .card-header--row { flex-wrap: wrap; }
 .card-header-toggle > :first-child, .card-header--row > :first-child { flex: 1 1 0%; min-width: 0; }
 /* Reduced motion: the chevrons still turn over to say open or shut — they do not swing there. */
@@ -137,6 +219,22 @@
     display: flex; align-items: center; gap: 5px;
     flex-shrink: 0; padding-top: 2px;
 }
+@media screen {
+    .card-header-toggle > .card-header-actions { display: contents; }
+    .card-header-toggle > div:first-child { grid-column: 1; grid-row: 1; }
+    .card-header-toggle .collapse-chevron { grid-column: 4; grid-row: 1; margin-left: 16px; }
+    .card-header-toggle > div:first-child, #change-shift .card-header--row > div:first-child { display: contents !important; }
+    .card-header-toggle h2, #change-shift .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; }
+    .card-header-toggle .hint, #change-shift .card-header--row .hint { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+    .card-header-toggle .sp-hintline { grid-column: 1 / -1; grid-row: 2; font-size: var(--type-small); color: var(--text-mid); }
+    .sp-hintline > .hint { display: inline; }
+    .card-header-toggle, #change-shift .card-header--row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; row-gap: 5px; padding: 12px 16px 9px; }
+    .card-header-toggle .btn-card-tips, .card-header-toggle .collapse-chevron, #change-shift .card-header--row .btn-card-tips { margin-block: -5px; }
+    .card-header-toggle .btn-card-tips { grid-column: 3; grid-row: 1; margin-left: 12px; }
+    @media (hover: hover) and (pointer: fine) {
+        .card-header-toggle:hover, .content-card .card-header-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 3%, transparent); }
+    }
+}
 
 /* Context chip in a card header — names the card's tax year / balance / count even when
    collapsed. :empty hides it until JS fills it. */
@@ -144,6 +242,48 @@
 @media print {
     .card-year-chip { font-weight: 700; }
     .card-year-chip:empty { display: none; }
+}
+@media screen {
+    body.card-page .card-year-chip { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; color: var(--text-mid); }
+    body.card-page .card-year-chip strong { font-weight: inherit; }
+    .card-header-toggle .card-year-chip { grid-column: 1; grid-row: 2; justify-self: start; padding: 0 7px; line-height: max(18px, 1.25em); font-size: var(--type-small); font-weight: 700; }
+    .card:has(.card-collapsible-body.open) .card-year-chip:not(.errorlog-count-chip) { display: none; }
+    .sp-hintline > .card-year-chip { vertical-align: 1px; margin: 0 6px 0 0; display: inline-block; }
+    .sp-hintline > .card-year-chip[hidden], .sp-hintline > .card-year-chip:empty { display: none; }
+    .card-header-toggle:not(.sp-chip-up) .card-year-chip { vertical-align: middle; margin-block: -2px; }
+    .card-header-toggle.sp-chip-up .sp-hintline { display: contents; }
+    .card-header-toggle.sp-chip-up .sp-hintline > .hint { display: block; }
+    .card-header-toggle.sp-chip-up .card-year-chip { grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; }
+}
+
+/* A label over nothing says nothing: Settings' "Your data" goes with the Pay card it introduces when the
+   Pay page would refuse this reader (settings-app.js). */
+.group-label:has(+ .card[hidden]) { display: none; }
+@media screen {
+    /* A GROUP OF SECTIONS: a quiet label on the sheet, its sections opening under one hairline. 12px under the label, so the ? and
+       the open/close keep their 44px reach. */
+    .group-label { padding: 14px 16px 0; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; }
+    .group-label + .card { border-top: 0; }
+    .group-label + .card .card-header-toggle { padding-top: 12px; }
+    /* A FOLDED SECTION IS A ROW OF ONE WHITE LIST (Satin 1.1): its tile, its name, its state as a pill, one arrow, and its line under
+       the name (owner, 22 Dec 2026: "Folded sections shouldn't hide their descriptions"). Only its ? waits for it to open.
+       `is-folded`, and which rows start and end a run, are card-collapse.js → markFoldedRows. */
+    :is(.card, .content-card).is-folded { margin: 0 var(--space-4); background: white; border-top: 0; border-radius: 0; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); }
+    :is(.card, .content-card).is-folded-first { margin-top: 8px; border-radius: 14px 14px 0 0; }
+    :is(.card, .content-card).is-folded-last { margin-bottom: 14px; border-radius: 0 0 14px 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
+    :is(.card, .content-card).is-folded-first.is-folded-last { border-radius: 14px; }
+    .is-folded > .card-header-toggle { min-height: 52px; padding: 8px 12px 10px; row-gap: 2px; align-content: center; border-radius: inherit; }
+    .is-folded > .card-header.card-header-toggle .btn-card-tips { display: none; }
+    body.card-page .is-folded > .card-header-toggle .collapse-chevron { margin-left: 4px; margin-block: 0; background: none; }
+    .group-label + .is-folded-first { margin-top: 6px; }
+    /* Forced colours drop every shadow, so the list's edge and the lines between its rows are borders there. */
+    @media (forced-colors: active) { :is(.card, .content-card).is-folded { border: 1px solid CanvasText; } :is(.card, .content-card).is-folded:not(.is-folded-first) { border-top: 0; } }
+    @media (hover: hover) and (pointer: fine) {
+        .card.is-drop-target { outline: 2px dashed var(--primary-blue); outline-offset: -4px; border-radius: var(--radius-md); background: color-mix(in oklab, var(--primary-blue) 7%, white); }   /* a file held over it (file-drop.js) */
+        /* A fold's arrow deepens with its heading, which is what the click works, and the name pickers in their sunken pill.
+           `background-color`: Admin's chevron is an image. */
+        .collapse-chevron:hover, body:is(.card-page, .roster-page) .card-header-toggle:hover .collapse-chevron { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+    }
 }
 
 /* Explanatory paragraph inside a card body — the "here is what this card is for" text above the
@@ -156,11 +296,16 @@
    followed. Navy at 600, as the guides' links are. */
 #tipsLightboxContent a, .card-explainer a { color: var(--primary-blue); font-weight: 600; text-underline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { #tipsLightboxContent a:hover, .card-explainer a:hover { text-decoration-thickness: 2px; } }
+@media screen {
+    body.card-page .sp-door-line, .card-explainer, .card-note, .field-hint, .payslip-note, .roster-card-note, .disclaimer-privacy, .disclaimer-text, .hpp-mode-text, #setupBannerBody, #setupRestore, #bpRatesLine, .b-lbl, body[data-app-page="selector"] .sp-door-line { line-height: 1.4; }
+    body.card-page main p, body.card-page main li { line-height: 1.4; }
+    body.card-page strong, b, body.roster-page strong { font-weight: 700; }
+}
 
 /* A NOTE INSIDE A CARD — `.note-box`, one recipe, four tones (Pay's `.note` is a label's aside). A short
    status or caution set apart from the card's prose: a tint of the tone's colour with a hairline of it
-   round the edge, the words dark. The drawing is in Satin's screen block, below; here is what paper needs too. The page's own class says what the note IS (and keeps a margin, a weight or a size where the note
-   needs one); this says how a note LOOKS, so every note in the app is drawn the same way. Tones:
+   round the edge, the words dark. On paper it is its words alone. The page's own class says what the note IS (and
+   keeps a margin, a weight or a size where the note needs one); this says how a note LOOKS, so every note in the app is drawn the same way. Tones:
      info  (the default) — navy: a fact about what is on screen
      gold  — drawn as info: worth knowing, not wrong (Pay's back-pay notice, New link's lead)
      amber — a caution: something to check before trusting what follows
@@ -169,16 +314,16 @@
    on amber read louder than the headline they qualified). A tone sets `--note-tone`, `--note-wash` and
    `--note-edge`, and never redraws the box. */
 .note-box {
-    margin: 0;
     font-size: var(--type-small);
     line-height: 1.5;
     text-wrap: var(--wrap-prose);
 }
 .note-box[hidden] { display: none; }
-
-/* A label over nothing says nothing: Settings' "Your data" goes with the Pay card it introduces when the
-   Pay page would refuse this reader (settings-app.js). */
-.group-label:has(+ .card[hidden]) { display: none; }
+@media screen {
+    .note-box { --note-tone: var(--primary-blue); --note-wash: 5%; --note-edge: 13%; border: 0; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--note-tone) var(--note-wash), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--note-tone) var(--note-edge), white); color: var(--text-dark); }
+    .note-box.note-box--amber { --note-tone: var(--orange); --note-wash: 10%; --note-edge: 40%; }
+    .note-box.note-box--error { --note-tone: var(--error-red); --note-wash: 10%; --note-edge: 40%; background: var(--error-bg); }
+}
 
 /* Micro field label ("Grade", "Tax code", …), in sentence case — the app’s field-label convention. */
 .field-eyebrow {
@@ -188,17 +333,8 @@
 /* A LABEL IS ITS OWN LINE, or the 4px above its field never lands: a <label> is inline, and an inline box's bottom
    margin is ignored. Every label but this one is a flex item, where it changes nothing. */
 label.field-eyebrow { display: block; }
-
-/* A 44px TAP TARGET round the 28px circle, not a bigger circle (the title column has no pixels to spare).
-   `inset` is SYMMETRIC because the open arrow rotates 180deg, and this with it. */
-.collapse-chevron::after {
-    content: '';
-    position: absolute;
-    inset: -8px;
-}
-.collapse-chevron:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: 6px;   /* clear of its 28px circle: a ring hugging it, beside a full-width header, was missed */
+@media screen {
+    .field > label:not(.toggle-row):not(.role-card *), .field-eyebrow:not(.role-card *), .contact-label:not(.role-card *), .pt-paste-label:not(.role-card *), .al-sheet-paste-label:not(.role-card *) { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
 }
 
 /* ── A PAGE'S OWN FIELD, on the two pages that style fields by element (Admin and Operations) ──
@@ -263,8 +399,6 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     touch-action: manipulation;
     font-family: inherit;
     transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
-    -webkit-tap-highlight-color: transparent;
-    box-sizing: border-box;
 }
 .btn-action:active:not(:disabled) { transform: scale(var(--press-scale)); }
 .btn-action + .btn-action    { margin-top: 8px; }
@@ -273,11 +407,9 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
 /* ── Save / primary-action button (Admin, Operations): `.btn-action.btn-primary`'s face, to the pixel ── */
 .btn-save {
     width: 100%;
-    box-sizing: border-box;
     padding: 11px 16px;
     cursor: pointer;
     transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
-    font-family: inherit;
     border-radius: var(--radius-button);
     border: 0;
     box-shadow: none;
@@ -290,6 +422,36 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
 }
 .btn-save:active  { transform: scale(var(--press-scale)); }
 .btn-save:disabled { cursor: not-allowed; transform: none; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
+@media screen {
+    /* HOW WIDE AN ACT IS (owner, 26 Dec 2026: "Buttons have a lot of padding?"; SATIN §0.1, Acts): full width is the FOOT's — the
+       navy act that finishes a form, and a quiet one stacked right under it. Any other quiet act is its words' width. */
+    .btn-action.btn-secondary { width: fit-content; max-width: 100%; border: 0; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+    .btn-primary:not([hidden]) + .btn-action.btn-secondary:not(.btn-small), .lb-content .btn-action.btn-secondary { width: 100%; }
+    /* An act on ONE THING IN A LIST: 30px drawn, 44 to touch. */
+    .btn-action.btn-small { position: relative; flex: 0 0 auto; width: auto; min-height: 30px; margin: 0; padding: 0 10px; border-radius: 10px; font-size: var(--type-label); line-height: max(30px, 1.3em); }
+    .btn-action.btn-small::before { content: ''; position: absolute; inset: -7px -3px; }
+    /* ONE FACE FOR AN ACT THAT CANNOT BE USED YET, wherever it stands on paper (§6.14): never a fade, which took white on navy
+       to 4.4:1 while "Signing in…" was the one thing to read. */
+    body.card-page :is(.btn-action:is(.btn-primary, .btn-secondary), .email-set-save, .btn-rr-clear, .fill-roster-btn):disabled,
+    :is(#loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #loginOverlay .login-reset-request, .dialog-btn-confirm):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
+    body:is(.card-page, .roster-page) button.btn-destroys.btn-destroys.btn-destroys:not(:disabled) { background: color-mix(in oklab, var(--error-red) 7%, white); color: var(--error-text); }   /* a quiet act that destroys, beside the navy act: the error's colour, never plain grey. Named three times to outrank each page's own quiet button */
+}
+@media (hover: hover) and (pointer: fine) {
+    /* THE SHARED PARTS ANSWER TOO: the control's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1), a chosen or
+       disabled one never; a season card's ✕ keeps its own. What one page draws answers in its own sheet.
+       Held by e2e/hover.spec.js. */
+    body:is(.card-page, .roster-page) :is(.btn-save, .dialog-btn-confirm:not(.danger), .notice-cta, .btn-action.btn-primary):hover:not(:disabled) { background: var(--primary-blue-dark); }
+    body:is(.card-page, .roster-page) :is(.btn-card-tips, .dialog-btn-cancel, .notices-item-more, .btn-action.btn-secondary):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+}
+@media screen {
+    @media (hover: hover) and (pointer: fine) {
+        body:is(.card-page, .roster-page) button.btn-destroys.btn-destroys.btn-destroys:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 12%, white); }
+    }
+    @media (forced-colors: active) {
+        body:is(.card-page, .roster-page) :is(.btn-save, .btn-action.btn-primary, .btn-action.btn-secondary), body:is(.card-page, .roster-page) .notice-actions .btn-action[class] { border: 1px solid ButtonText; }
+        .btn-action { border: 2px solid ButtonText; }
+    }
+}
 
 /* ── ? Tips button (inside card headings) ───────────────────────── */
 .btn-card-tips {
@@ -302,7 +464,6 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     margin-left: 5px;
     touch-action: manipulation;
     transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
-    font-family: inherit;
     width: 28px;
     height: 28px;
     border: 0;
@@ -313,64 +474,42 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
     color: var(--primary-blue);
     font-weight: 700;
 }
-
-/* ── Tips lightbox content (shared across all sub-pages) ────────── */
-/* Its look is Satin's (the pop-ups' block, below): the declarations it replaced on every page went at 2.10. */
-#tipsLightbox { padding: 20px; }
-#tipsLightboxContent {
-    /* The dialogs' width, not the forms': a Tips panel is prose to read (owner, 29 Nov 2026), and at 340px Pay's
-    ran to a long narrow column on a desktop. A phone is capped by --modal-cap either way. */
-    width: min(var(--modal-wide), var(--modal-cap));
-    max-height: var(--modal-max-h);
-    padding: 18px 12px 12px;
+@media screen {
+    .btn-card-tips, .collapse-chevron { position: relative; }
+    .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
+    @media (forced-colors: active) {
+        .btn-card-tips { border: 1px solid ButtonText; }   /* the ?: its fill dropped, it was a bare mark */
+    }
 }
-/* THE HEAD, STAYING WHILE THE TIPS SCROLL as `.picker-top` does: the card's own emoji on its page's tile, then the title,
-   clear of the ✕. The glossary adds a way back to the card it was opened from, and a search box. */
-.tips-lb-top { position: sticky; z-index: 1; top: -18px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; margin: -18px -12px 0; padding: 18px 16px 12px; }
-.tips-lb-top > :is(.tips-lb-title, .tips-lb-back) { grid-column: 2; margin-right: 44px; }
-.tips-lb-top > .sp-ptile { grid-row: span 2; }
-.tips-lb-top > .sp-ptile:not(:has(~ .tips-lb-back)) { grid-row: 1; }
-.tips-lb-top > :is(.picker-search, .tips-lb-none) { grid-column: 1 / -1; margin: 10px -4px 0; padding: 0; border: 0; }
-.tips-lb-top > .picker-search { --lens-x: 14px; --lens-y: calc(50% - 1px); }
-.tips-lb-none { color: var(--text-mid); font-size: var(--type-body); line-height: 1.4; }
-.tips-lb-back { position: relative; justify-self: start; padding: 0; border: 0; background: none; color: var(--primary-blue); font: inherit; font-size: var(--type-label); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; touch-action: manipulation; }
-.tips-lb-back::before { content: ''; position: absolute; inset: -6px -10px -20px -60px; }   /* 44px, down and left: the title stands on it */
-/* While words are typed the panel keeps its TOP and shortens from its foot: centred, each letter moved the box under the finger. */
-#tipsLightboxContent.tips-lb--glossary { align-self: flex-start; margin-top: calc((100dvh - var(--modal-max-h)) / 2 - 20px); }   /* 20px: the overlay's own padding */
 
-/* A SECTION IS ONE WHITE CARD, A TIP ONE ROW (tips-render.js). `--k` and `--ink` are the row's kind of day or pay; with none
-   its tile is a breath of navy, because colour here means something. */
-.tips-lb-section { margin: 14px 4px 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
-.tips-lb-section:first-child { margin-top: 0; }
-.tips-lb-list { list-style: none; margin: 0; padding: 0 10px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
-.tips-lb-item { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 8px 0; color: var(--text-dark); font-size: var(--type-body); line-height: 1.35; }
-.tips-lb-item + .tips-lb-item { border-top: 1px solid var(--border-light); }
-.tips-lb-icon { width: max(32px, 1.3em); height: max(32px, 1.3em); border-radius: 10px; display: grid; place-items: center; line-height: 1; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 7%, white); }
-.tips-lb-item:is([class*="pn-k--"], .tips-lb-item--warn) > .tips-lb-icon { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-.tips-lb-item--warn { --k: var(--warning-amber); }
-.tips-lb-step { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
-.tips-lb-words { min-width: 0; align-self: center; overflow-wrap: break-word; text-wrap: var(--wrap-prose); }
-.tips-lb-name { color: var(--ink, var(--primary-blue)); font-weight: 700; line-height: 1.3; text-wrap: balance; }
-.tips-lb-words ul { list-style: none; margin: 3px 0 0; padding: 0; display: grid; gap: 3px; }
-.tips-lb-words li { position: relative; padding-left: 12px; }
-.tips-lb-words li::before { content: ''; position: absolute; left: 1px; top: calc(0.675em - 2.5px); width: 5px; height: 5px; border-radius: 50%; background: var(--k, var(--text-light)); }
-.tips-lb-after { margin-top: 3px; }
-
-/* A ROW THAT LEADS ON, at the foot of a ? panel, as the day panel's do: "What these words mean" redraws the panel as the
-   glossary; a panel's `guide` opens its guide page (tips-lightbox.js). */
-.tips-lb-onward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 12px; padding: 7px 12px 7px 10px; border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font: inherit; font-size: var(--type-button); font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; touch-action: manipulation; }
-@media (hover: hover) and (pointer: fine) { .tips-lb-onward:hover { background: var(--surface-sunken); } }
-.tips-lb-onward:active { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
-.tips-lb-onward > .sp-ptile { width: max(32px, 1.3em); height: max(32px, 1.3em); font-size: var(--type-medium); }   /* a page's own tile, at a row's size */
-/* Two of them are one list: the pair's outer corners, and one line between. */
-.tips-lb-onward:has(+ .tips-lb-onward) { border-radius: 14px 14px 0 0; }
-.tips-lb-onward + .tips-lb-onward { margin-top: -1px; border-radius: 0 0 14px 14px; }
-/* Windows High Contrast draws no shadow and no fill: these panels, and the cards and buttons in them, keep their edge as a line. */
-@media (forced-colors: active) {
-    .tips-lb-list, .travel-lb-list, .notices-item, .lb-content[class]:is(#tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navInfoContent, .notice-lb-content:not(.notice-lb-content--season)) { border: 1px solid CanvasText; }
-    .tips-lb-onward, .notices-item-more { border: 1px solid ButtonText; }
-    .tips-lb-words li::before { background: CanvasText; forced-color-adjust: none; }
+/* ── THE STATUS STRIP (owner, 29 Nov 2026: "why are the two messages at the top not consistent") ──
+   A page's one-line answer at the top to "is anything outstanding here?" — Settings' summary and
+   Operations' "Needs attention" strip, which grew apart: one a green band, the other bare text on the
+   navy. One shell, one line, two tones set by `data-tone` (the JS sets one value, so it cannot leave two
+   tones on): `all-set` green, `todo` orange; with neither, the sunken grey: still checking, or a check that failed
+   (nothing was learnt, so nothing is coloured as a finding; owner). Each page keeps
+   what goes UNDER the line — Settings its to-do links, Operations its card pills.
+   `display: flex` out-specifies the UA's `[hidden] { display: none }`, so the companion below keeps a
+   hidden strip hidden (page-visibility-parity.test.mjs). */
+.status-strip[hidden] { display: none !important; }
+.status-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 12px 16px 4px;   /* 12px under the page's head, as every section's first words stand */
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--border-light);
+    line-height: 1.45;
 }
+/* A section's 14px: larger, it out-sizes every section under it (owner). */
+.status-strip-line { font-size: var(--type-body); font-weight: 700; color: var(--text-dark); }
+.status-strip[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+.status-strip[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
+/* ALL SET IS ONE SLIM LINE (owner): with nothing to list it is a band, 7px above and below. */
+.status-strip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+.status-strip[data-tone="all-set"] .status-strip-line { color: var(--success-text); font-size: var(--type-label); line-height: 1.4; }
 
 /* ---- Waiting for signal (slow-save.js) — here because the roster upload runs on OPERATIONS, without admin.css.
    One live line while a write waits on the server, ABOVE the save toast's lane (the toast can arrive while it
@@ -397,662 +536,8 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
 @media print { #slowSaveNotice { display: none; } }
 @media (forced-colors: active) { #slowSaveNotice { border: 1px solid CanvasText; } }
 
-/* ══ SATIN: the layer every app page shares ══
- * They CLOSE shared.css's last part: after every rule above and in shared.css … shared-login.css, before every page's own
- * sheets. A selector names the thing it draws; `body.card-page` or `body.roster-page` in front says the two kinds of page
- * draw it differently (SATIN_DESIGN_LANGUAGE.md §0). SCREEN ONLY, but for Satin's paper at the end: the masthead every printout opens with
- * (print-masthead.js), and the note three pages print. SATIN_DESIGN_LANGUAGE.md is the design.
- */
-@media screen {
-    /* ── THE POP-UPS: every lightbox, sheet, picker, dialog and notice, and the sign-in screens ── */
-    .lb-overlay#iconLightbox, .lb-overlay#travelSheet, .lb-overlay#periodSheet, .lb-overlay#tipsLightbox, .lb-overlay#navNoticesLightbox, .lb-overlay#navInfoLightbox, .lb-overlay.picker-sheet-overlay, .lb-overlay.dp-overlay, .lb-overlay.dialog-overlay, .lb-overlay:has(> .notice-lb-content:not(.notice-lb-content--season), > .dialog-lb-content) { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .picker-sheet, .dp-content, #tipsLightboxContent, #travelSheetContent, #periodSheetContent, #iconLightboxContent, .notice-lb-content:not(.notice-lb-content--season), #navNoticesContent, #navInfoContent, .dialog-lb-content { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); background: var(--surface); color: var(--text-dark); border: 0; border-radius: var(--radius-panel); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); text-align: left; }
-    .picker-top, .picker-search, .tips-lb-top { background: var(--surface); }
-    .picker-sheet .lb-close, #travelSheetContent .lb-close, #periodSheetContent .lb-close, .dp-content .lb-close, #tipsLightboxContent .lb-close, #iconLightboxContent .lb-close, .notice-lb-content:not(.notice-lb-content--season) .lb-close, #navNoticesContent .lb-close, #navInfoContent .lb-close { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
-    .picker-sheet .lb-close::before, #travelSheetContent .lb-close::before, #periodSheetContent .lb-close::before, .dp-content .lb-close::before, #tipsLightboxContent .lb-close::before, #iconLightboxContent .lb-close::before, .notice-lb-content:not(.notice-lb-content--season) .lb-close::before, #navNoticesContent .lb-close::before, #navInfoContent .lb-close::before { content: ''; position: absolute; inset: -4px; }
-    .picker-sheet .lb-close::before { inset: -4px -4px -13px; }
-    .picker-head b, .dp-title, .tips-lb-title, .travel-lb-title, .dialog-title, .notice-lb-content:not(.notice-lb-content--season) .lightbox-app-name, #navNoticesContent > .nav-info-title, #navInfoContent .nav-info-title { color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-align: left; text-wrap: balance; }
-    .picker-head span, .notice-date:not(.notice-lb-content--season *), .lightbox-version, .nav-notices-intro { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-align: left; text-wrap: wrap; }
-    .nav-notices-empty, .nav-info-body { text-wrap: wrap; }
-    .sp-ptile { --k: var(--border-mid); width: max(40px, 1.3em); height: max(40px, 1.3em); border-radius: 10px; display: grid; place-items: center; font-size: var(--type-title); flex: none; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    .sp-ptile[data-page="calendar"] { --k: var(--accent-gold); }
-    .sp-ptile[data-page="pay"] { --k: var(--green); }
-    .sp-ptile[data-page="settings"] { --k: var(--indigo); }
-    .sp-ptile[data-page="ops"] { --k: var(--orange); }
-    .sp-ptile[data-page="newlink"] { --k: var(--al); }
-    .sp-ptile[data-page="selector"] { --k: var(--blue-sky); }
-    .sp-ptile[data-page="history"] { --k: var(--history); }
-    .sp-ptile[data-page="admin"] { --k: var(--primary-blue); }
-    .notice-cta, .dialog-btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-button); box-shadow: none; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: var(--type-body); font-weight: 600; letter-spacing: 0; }
-    .notice-cta, .dialog-btn-confirm { background: var(--primary-blue); color: white; }
-    .dialog-btn-cancel { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
-    /* The lens in a search box: a picker's, and the menu's (`.nav-gs-box`, which has no padding of its own round the field). */
-    .picker-search { --lens-x: 26px; --lens-y: calc((100% - 14px) / 2); }
-    .nav-gs-box { --lens-x: 14px; --lens-y: calc(50% - 1px); }
-    .picker-search::before, .nav-gs-box::before { content: ''; position: absolute; left: var(--lens-x); top: calc(var(--lens-y) - 7px); width: 11px; height: 11px; pointer-events: none; border: 2.2px solid var(--text-mid); border-radius: 50%; }
-    .picker-search::after, .nav-gs-box::after { content: ''; position: absolute; left: calc(var(--lens-x) + 11px); top: calc(var(--lens-y) + 5px); width: 6px; height: 2.2px; pointer-events: none; background: var(--text-mid); border-radius: 2px; transform: rotate(45deg); transform-origin: left center; }
-    @media (forced-colors: active) { .picker-search::after, .nav-gs-box::after { forced-color-adjust: none; background: CanvasText; } }   /* its fill dropped, the lens lost its handle */
-    .picker-search-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); background-color: white; box-shadow: var(--focus-ring); }
-    .picker-group-label { display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; padding: 12px 12px 4px; }
-    .picker-group-label[data-count]::after { content: attr(data-count); padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6; }
-    .picker-opt + .picker-opt::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--border-light); pointer-events: none; }
-    .picker-opt.is-current + .picker-opt::before, .picker-opt.is-current::before { display: none; }
-    .picker-opt.is-current { background: white; box-shadow: var(--shadow-1), inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 58%, white); }
-    body.roster-page, body.card-page { --sp-today-disc: radial-gradient(circle closest-side, var(--primary-blue) 62%, transparent 66%); --sp-dp-band: color-mix(in oklab, var(--primary-blue) 5%, white); }
-    .dp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
-    .dp-nav-btn[aria-disabled="true"] { cursor: default; color: var(--text-light); background: none; box-shadow: inset 0 0 0 1px var(--border-light); }
-    @media (hover: hover) and (pointer: fine) {
-        .dp-nav-btn:hover:not([aria-disabled="true"]) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
-    }
-    .dp-week .dp-day.dp-wk-first.dp-inweek:not(.dp-off) { box-shadow: inset 0 1.5px 0 var(--dp-edge), inset 0 -1.5px 0 var(--dp-edge), inset 1.5px 0 0 var(--dp-edge); }
-    .dp-week .dp-day.dp-wk-last.dp-inweek:not(.dp-off) { box-shadow: inset 0 1.5px 0 var(--dp-edge), inset 0 -1.5px 0 var(--dp-edge), inset -1.5px 0 0 var(--dp-edge); }
-    .dp-day.dp-sel { background: none; color: var(--primary-blue); font-weight: 700; border-radius: 50%; position: relative; }
-    .dp-day.dp-sel::before { content: ''; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 0 2px var(--primary-blue); pointer-events: none; }
-    .dp-week .dp-day.dp-inweek.dp-sel { background: white; }
-    .dp-week .dp-day.dp-inweek.dp-sel::before { content: none; }
-    .dp-day.dp-today { color: var(--accent-gold); font-weight: 700; background: var(--sp-today-disc); }
-    .dp-week .dp-day.dp-inweek.dp-today { color: var(--primary-blue); background: radial-gradient(circle closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), white; }
-    .dp-week .dp-day.dp-today.dp-hoverweek:not(.dp-inweek) { background: var(--sp-today-disc), var(--sp-dp-band); }
-    .dp-grid:not(.dp-week) .dp-day.dp-today:not(.dp-off):not(.dp-sel):hover { background: var(--sp-today-disc); }
-    .dp-quick:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 2px 0 10px; }
-    .dp-quick-btn { cursor: pointer; min-height: 36px; padding: 0 12px; white-space: nowrap; border: 0; border-radius: var(--radius-pill); position: relative; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font: inherit; font-size: var(--type-label); font-weight: 600; }
-    .dp-quick-btn::after { content: ''; position: absolute; inset: -4px -2px; }
-    .dp-quick-now::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent-gold); vertical-align: 1px; }
-    .dp-quick-btn:disabled { cursor: default; color: var(--text-light); background: var(--surface-sunken); }
-    /* A PAYSLIP, DRAWN: the one line to look for, marked in the app's gold, the rest of the slip only suggested. */
-    .payslip-peek { margin: 16px 2px; padding: 12px 16px 16px; border-radius: 10px; background: white; box-shadow: var(--shadow-2); }
-    .payslip-peek > p { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px; margin: 0; }
-    .payslip-peek > p > :last-child { margin-left: auto; }   /* the amount keeps its side where larger text wraps it */
-    .payslip-peek-head { padding-bottom: 10px; border-bottom: 1px dashed var(--border-mid); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
-    .payslip-peek-head > :last-child { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
-    .payslip-peek > .payslip-peek-blank { margin: 12px 0; }
-    .payslip-peek > .payslip-peek-blank:last-child { margin-bottom: 0; }
-    .payslip-peek-blank::before, .payslip-peek-blank::after { content: ''; width: 44%; height: 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); }
-    .payslip-peek-blank::after { width: 16%; }
-    .payslip-peek > .payslip-peek-line { margin-inline: -8px; padding: 10px 8px; border-radius: 7px; background: color-mix(in oklab, var(--accent-gold) 18%, white); box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
-    .notice-aside { color: var(--text-mid); font-size: var(--type-small); }
-    .notice-lb-content:has(.payslip-peek) { width: min(var(--modal-wide), var(--modal-cap)); }
-    #tipsLbBody strong { color: var(--primary-blue); }
-    .notice-lb-content:not(.notice-lb-content--season) { padding: 0; }
-    .notice-head:not(.notice-lb-content--season *) { display: grid; column-gap: 12px; align-items: center; background: none; border: 0; text-align: left; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 10px; padding: 18px 18px 10px; }
-    .notice-head:not(.notice-lb-content--season *) > .lightbox-app-name { margin: 0; grid-row: 2; grid-column: 1 / -1; align-self: start; width: auto; min-width: 0; }
-    .notice-head:not(.notice-lb-content--season *) > .notice-date:not(.notice-lb-content--season *) { margin: 0; grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
-    .notice-section { display: block; }   /* its section over its day, so neither is cut in two */
-    .notice-day { display: inline-block; }   /* to the next line whole, and broken only where even that is too narrow */
-    .notice-main:not(.notice-lb-content--season *) { padding: 4px 18px 6px; background: none; }
-    .notice-main:not(.notice-lb-content--season *):not(:has(~ .notice-actions:not([hidden]))) { padding-bottom: 18px; }   /* no act below it: the words keep the panel's own foot */
-    .notice-body:not(.notice-lb-content--season *) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-align: left; }
-    .notice-body:not(.notice-lb-content--season *) strong, .step-list strong { color: var(--primary-blue); }
-    /* A REAL SEQUENCE IS NUMBERED (Settings' install card, the install notice): each number a 22px chip. */
-    .step-list:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
-    .step-list li { counter-increment: step; position: relative; padding-left: 32px; min-height: 22px; color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
-    .step-list li[hidden] { display: none; }
-    .step-list li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
-    .notice-main > .step-list { margin: 0; gap: 6px; }
-    .notice-main > .step-list li { font-size: var(--type-body); }
-    .notice-body:not(.notice-lb-content--season *) a { color: var(--primary-blue); font-weight: 600; }
-    .notice-actions > * { width: 100%; }
-    /* About is a COLUMN, its logo placed absolutely beside the name: a grid panel cannot pin its ✕ (overlay-panel-scroll.js →
-       pinCloseButton), so on a short phone the ✕ scrolled away (2.10). The name and version share the logo's 44px, centred. */
-    #lightboxAppIcon { position: absolute; top: 20px; left: 18px; width: 44px; height: 44px; border-radius: 10px; margin: 0; box-shadow: 0 0 0 1px var(--border-light), 0 2px 6px color-mix(in srgb, black 18%, transparent); }
-    #iconLightboxContent > .lightbox-app-name { margin: max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 32px 0 56px; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; text-align: left; }
-    #iconLightboxContent > .lightbox-app-name .sp-w2 { color: var(--text-mid); font-weight: 600; }
-    #iconLightboxContent > .lightbox-version { margin: 0 0 max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 56px; line-height: 1.2; }
-    .lightbox-marks > .lightbox-status { margin-top: 10px; padding: 3px 10px; border-radius: var(--radius-pill); font-size: var(--type-label); font-weight: 600; text-align: left; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
-    /* The three states of `UPDATE_STATUS` (about-lightbox.js), each its own colour: a check that failed must not look like a pass. */
-    .lightbox-marks > .lightbox-status.up-to-date { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
-    .lightbox-marks > .lightbox-status.needs-update { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
-    .lightbox-marks > .lightbox-status:empty { display: none; }
-    #iconLightboxContent > .lightbox-app-name .sp-w1 { color: var(--primary-blue); }
-    #iconLightboxContent > .lightbox-tips:not([hidden]) { margin-top: 14px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; text-align: left; }
-    .lightbox-tips-title { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; margin-bottom: 6px; text-align: left; }
-    .lightbox-tip { color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; justify-content: space-between; text-align: left; padding: 2px 0; }
-    .lightbox-tip strong { color: var(--primary-blue); }
-    .lightbox-tip-key { border: 0; border-radius: 7px; padding: 1px 7px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
-    /* "Up to date" and the page's badge SHARE A LINE, one shape, in a row of their OWN: a panel made a row cannot pin its ✕. */
-    .lightbox-marks { display: flex; flex-wrap: wrap; column-gap: 8px; }
-    .lightbox-marks > .lightbox-badge { padding: 3px 10px; font-size: var(--type-label); font-weight: 600; }
-    /* ITS ROWS ARE TRAVEL'S (`.travel-link`, shared-nav.css): one white card, a tile in the colour of the page it opens and a › at the end;
-       Print and Report a bug, which open no page, are quiet. */
-    .lightbox-rows { margin-top: 12px; flex-shrink: 0; }
-    :where(.lightbox-rows) > .travel-link { width: 100%; box-sizing: border-box; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
-    .lightbox-rows > .travel-link > .sp-ptile { width: max(32px, 1.3em); height: max(32px, 1.3em); font-size: var(--type-medium); }
-    .lightbox-rows > .travel-link > .sp-ptile:not([data-page]) { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; }
-    #navNoticesContent > .nav-info-title, #navInfoContent > .nav-info-title { display: flex; align-items: center; gap: 12px; padding-inline: 0 48px; margin-bottom: 2px; }
-    #navNoticesContent, #navInfoContent { width: min(var(--modal-standard), var(--modal-cap)); }
-    .nav-notices-intro { margin: 4px 0 0; line-height: 1.3; }
-    .nav-notices-empty { color: var(--text-mid); font-size: var(--type-label); text-align: left; line-height: 1.4; }
-    .notices-item-section { color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; text-transform: none; }
-    .notices-item-section--pay { color: var(--success-text); }
-    .notices-item-section--links { color: var(--purple); }
-    .notices-item-section--settings { color: var(--indigo); }
-    .notices-item-section--admin { color: var(--primary-blue); }
-    .notices-item-section--ops { color: var(--orange-text); }
-    .notices-item-section--calendar { color: var(--gold-text); }
-    .notices-item-section--trains { color: var(--raspberry); }
-    .notices-item-section--newlink { color: var(--al-text); }
-    .notices-item-section--selector { color: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    .notices-item-section--history { color: var(--history); }
-    .notices-item-more::before { content: ''; position: absolute; inset: -7px -3px; }
-    .dialog-actions .dialog-btn { flex: 1; }
-    .dialog-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; box-shadow: var(--focus-ring); }
-    .notice-head:not(.notice-lb-content--season *) > .sp-ptile { grid-row: 1; grid-column: 1; }
-    .notice-head:not(.notice-lb-content--season *):not(:has(.notice-date:not(.notice-lb-content--season *))) > .lightbox-app-name { grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
-    .notice-photo-credit:not(.notice-lb-content--season *) { color: var(--text-mid); }
-    .notice-photo-credit:not(.notice-lb-content--season *) a { color: var(--primary-blue); }
-    .notice-series:not(.notice-lb-content--season *) { color: var(--text-mid); }
-    .notice-photo-open:not(.notice-lb-content--season *) { border-radius: 10px; overflow: hidden; }
-    body:is(.card-page, .roster-page) button.btn-destroys.btn-destroys.btn-destroys:not(:disabled) { background: color-mix(in oklab, var(--error-red) 7%, white); color: var(--error-text); }   /* a quiet act that destroys, beside the navy act: the error's colour, never plain grey. Named three times to outrank each page's own quiet button */
-    .dialog-lb-content .dialog-btn-confirm.danger { background: var(--error-red); color: white; }
-    #iconLightboxContent > * { flex-shrink: 0; }   /* taller than a phone at larger text, it scrolls: its lines are never squeezed into each other */
-    .notice-photo-expand:not(.notice-lb-content--season *) { width: 32px; height: 32px; border-radius: 10px; color: white; border: 0; background: color-mix(in srgb, var(--primary-blue) 72%, transparent); }
-    #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { top: calc(max(3px, env(safe-area-inset-top)) + max(56px, var(--masthead, 56px))); background: var(--primary-blue); padding: 0 max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); align-items: flex-start; justify-content: stretch; overflow-y: auto; scroll-padding-top: 12px; }
-    html:has(:is(#loginOverlay, #pwForceOverlay).visible:not(.login-overlay--inline)) { scrollbar-gutter: auto; }   /* the card's own scroll bar stands at the window's edge */
-    #loginOverlay.login-overlay--inline { padding: 0; }
-    body:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { display: flex; }
-    /* …and no menu button where no menu is wired: signed out on the Links Selector, and after a session has ended. */
-    body.card-page:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) #navMenuBtn,
-    body:has(#loginOverlay.visible:not(.login-overlay--inline)) #navMenuBtn:not([data-nav-panel-init]) { display: none; }
-    body.card-page:has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { position: relative; z-index: calc(var(--z-login) + 1); }
-    body:has(#loginOverlay.visible) #bootPlaceholder { display: none; }
-    /* THE PAGE BEHIND A FULL-PAGE DOOR IS HIDDEN, not only covered (audit, 22 Dec 2026). Admin and Operations
-       show nothing until `auth-ready`; Pay, New CEA Link and the Links Selector were drawn already, and a screen reader could walk
-       out of the sign-in into Pay's hours boxes. `visibility`, so what was typed and where the page stood both keep. The Calendar's
-       card is in the page, not over it. Held by e2e/auth.spec.js → "nothing behind the sign-in card can be reached". */
-    body:is(.card-page, .roster-page):has(:is(#loginOverlay:not(.login-overlay--inline), #pwForceOverlay).visible) :is(main, nav:not(#navPanel), #stickyTotal, .sp-page-head, #calendarLegend) { visibility: hidden; }
-    #loginCard, #pwForceContent, .cal-lock-card, .role-card { width: 100%; max-width: none; margin: 0; box-sizing: border-box; display: block; background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); padding: 16px 16px 18px; text-align: left; color: var(--text-dark); }
-    /* A refusal is its page's only card: like the sign-in card it stands on the canvas, so the sheet it would stand on is not
-       drawn (on a computer New CEA Link's was a page-wide sheet with the words in its middle). No shadow: it drew a grey rim. */
-    main > .role-card { box-shadow: none; }
-    body main:has(> .role-card:not(.hidden)) { background: none; box-shadow: none; }
-    #loginCard > img, #pwForceContent > img, .cal-lock-card > img, #loginCard > .login-app-name, .cal-lock-card > .login-app-name, #loginCard > .login-subtitle, .role-card-icon { display: none; }
-    .sp-door-head { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; }
-    .sp-door-head > .sp-ptile { grid-row: 1 / span 2; width: max(48px, 1.3em); height: max(48px, 1.3em); border-radius: 10px; font-size: var(--type-xl); }
-    .sp-door-head > .sp-door-title, .sp-door-head > .login-app-name, .sp-door-head > .role-card-title { grid-column: 2; align-self: end; margin: 0; color: var(--primary-blue); text-align: left; font-size: var(--type-title); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
-    .sp-door-head > .sp-door-line, .sp-door-head > .login-subtitle { grid-column: 2; align-self: start; margin: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; text-align: left; }
-    .sp-door-head.sp-door-head--lone > * { grid-row: 1 / span 2; align-self: center; }
-    .sp-ptile[data-page="step"] { --k: var(--primary-blue); }
-    #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about-line, .role-card .login-about-line { margin: 0; color: var(--text-dark); font-size: var(--type-body); font-weight: 400; line-height: 1.4; text-align: left; }
-    #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about { margin-top: 14px; }
-    body.roster-page.calendar-locked .sp-bar { display: none; }
-    .cal-lock-card > .login-hint { margin: 14px 0 0; color: var(--text-dark); font-size: var(--type-body) !important; line-height: 1.4; text-align: left; }
-    #loginCard .login-about, .role-card .login-about { padding: 0; background: none; border-radius: 0; }
-    #loginCard .login-about-line + .login-about-line, .role-card .login-about-line + .login-about-line { margin-top: 6px; }
-    #loginCard .login-about-link, .role-card .login-about-link { display: inline-flex; gap: 4px; min-height: 32px; align-items: center; color: var(--primary-blue); font-weight: 600; font-size: var(--type-label); position: relative; }
-    .role-card .login-about { margin: 16px -16px 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); }
-    #loginCard .login-about-link::before, .role-card .login-about-link::before { content: ''; position: absolute; inset: -6px 0; }
-    .role-card .field-eyebrow { margin: 0 0 2px; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
-    #loginCard .login-hint.login-notice:not(:empty) { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.4; color: var(--primary-blue); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); }
-    #loginCard .login-form > .login-field:first-of-type, #pwForceContent .login-field:first-of-type { margin-top: 16px; }
-    #loginCard .login-field, #pwForceContent .login-field { margin-bottom: 12px; }
-    #loginCard .login-field select:disabled, #loginCard .login-field .fieldpick:disabled { background-color: transparent; border-style: dashed; border-color: var(--border-mid); color: var(--text-light); opacity: 1; }
-    #loginCard .login-field label, #pwForceContent .login-field label { margin-bottom: 4px; font-size: var(--type-label); }
-    #loginCard .login-pw-toggle, #pwForceContent .login-pw-toggle { min-height: 0; height: 26px; padding: 0 9px; border-radius: 7px; top: calc(50% - 13px); right: 9px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
-    #loginCard .login-pw-toggle::before, #pwForceContent .login-pw-toggle::before { content: ''; position: absolute; inset: -9px -9px; }
-    #loginCard .login-error.visible, #pwForceContent .login-error.visible, #loginCard .login-receipt:not(:empty) { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.4; }
-    #loginCard .login-error.visible, #pwForceContent .login-error.visible { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
-    #loginCard .login-error.visible::before, #pwForceContent .login-error.visible::before { content: '⚠ '; content: '⚠ ' / ''; font-weight: 700; }
-    #loginCard .login-receipt:not(:empty) { margin: 12px 0 0; }
-    #loginCard .login-receipt--ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
-    #loginCard .login-receipt--fail { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
-    #loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #calNoConnRetry { min-height: 44px; padding: 0 16px; margin: 4px 0 0; font-weight: 600; width: 100%; }
-    .cal-lock-card > #calLockSubmit, .cal-lock-card > #calNoConnRetry { margin-top: 16px; }
-    #loginCard .login-status.visible { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); }
-    #loginCard .login-reset-request:not([hidden]) { display: grid; gap: 8px; width: calc(100% + 32px); margin: 18px -16px 0; padding: 16px 16px 0; box-sizing: border-box; border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none; text-decoration: none; text-align: left; min-height: 0; }
-    #loginCard .login-reset-clause:first-child { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
-    #loginCard .login-reset-clause + .login-reset-clause { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; padding: 8px 12px; text-align: center; text-wrap: balance; box-sizing: border-box; }
-    #loginCard .login-reset-request--prompted .login-reset-clause + .login-reset-clause { background: color-mix(in oklab, var(--primary-blue) 12%, white); box-shadow: inset 0 0 0 1.5px var(--primary-blue); }
-    .pwf-escape:not([hidden]) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
-    #loginCard .login-back:not([hidden]), .cal-lock-card .login-back:not([hidden]), .role-card .role-card-back:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; margin: 8px 0 0; padding: 0; width: 100%; border-radius: var(--radius-button); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
-    #loginCard .login-help, .role-card .login-help { color: var(--text-mid); font-size: var(--type-small); text-align: left; margin-top: 6px; }
-    .role-card > .login-help { margin-top: 12px; }
-   @media (min-width: 1024px) and (max-height: 820px) {
-        #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about, .role-card .login-about { margin-top: 10px; }
-        #loginCard .login-form > .login-field:first-of-type, #pwForceContent .login-field:first-of-type { margin-top: 12px; }
-        #loginCard .login-field, #pwForceContent .login-field { margin-bottom: 8px; }
-    }
-    #huddleViewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); justify-content: flex-end; padding-top: max(24px, calc(env(safe-area-inset-top) + 12px)); }
-    body #huddleViewerHeader { display: grid; grid-template-columns: auto minmax(0, 1fr) 36px; column-gap: 12px; row-gap: 2px; align-items: center; background: var(--surface); color: var(--primary-blue); border-bottom: 1px solid var(--border-light); border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding: 16px max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); }
-    body #huddleViewerBody { flex: 0 1 auto; padding-top: 6px; padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right)); background: var(--surface); color: var(--text-dark); }
-    /* A line, or a line and a button, is ONE answer: no hairline between its name and its words (there is no plan to scroll
-       under it), and from 601px the card the Circular's answer has (`.lb-foot`). */
-    #huddleViewer:has(.huddle-open-prompt) #huddleViewerHeader { border-bottom: 0; padding-block: 20px 0; box-shadow: 0 1px var(--surface); }   /* its own colour under it, or the page shows through as a line where the two parts meet between pixels */
-    #huddleViewer:has(.huddle-open-prompt) #huddleViewerClose { align-self: start; margin: -6px 0 0 4px; }   /* where `.lb-close` stands on a card */
-    #huddleViewerBody:has(.huddle-open-prompt) { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
-    #huddleViewerHeader > .sp-ptile { grid-row: 1 / span 2; }
-    #huddleViewerTitle { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
-    #huddleViewerClose, #docViewerClose { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
-    #huddleViewerClose { grid-column: 3; grid-row: 1 / span 2; position: relative; top: auto; right: auto; }
-    #huddleViewerClose::before, #docViewerClose::before { content: ''; position: absolute; inset: -4px; }
-    #huddleViewerBody h1 { font-size: var(--type-large); color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.3; margin: 12px 0 4px; text-wrap: balance; }
-    #huddleViewerBody h2, #huddleViewerBody h3 { font-size: var(--type-medium); color: var(--primary-blue); margin: 16px 0 4px; padding-top: 14px; border-top: 1px solid var(--border-light); line-height: 1.3; }
-    #huddleViewerBody p { margin: 0.35em 0; }
-    #huddleViewerBody strong { color: var(--primary-blue); font-weight: 700; }
-    #huddleViewerBody ul, #huddleViewerBody ol { padding-left: 1.2em; margin: 0.35em 0; }
-    #huddleViewerBody li { margin: 0.2em 0; }
-    #huddleViewerBody li::marker { color: var(--primary-blue); }
-    #huddleViewerBody .huddle-table-wrap { border: 1px solid var(--border-light); border-radius: 10px; box-shadow: none; margin: 8px 0 4px; background: linear-gradient(to right, var(--surface) 30%, transparent) left / 24px 100% no-repeat local, linear-gradient(to left, var(--surface) 30%, transparent) right / 24px 100% no-repeat local, radial-gradient(farthest-side at 0% 50%, rgb(0 0 0 / .16), transparent) left / 8px 100% no-repeat scroll, radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / .16), transparent) right / 8px 100% no-repeat scroll; }
-    #huddleViewerBody table { border: 0; margin: 0; font-size: var(--type-body); font-variant-numeric: tabular-nums; }
-    #huddleViewerBody td, #huddleViewerBody th { border: 0; border-top: 1px solid var(--border-light); padding: 9px 10px; text-align: left; }
-    #huddleViewerBody tr:first-child > td, #huddleViewerBody tr:first-child > th { border-top: 0; }
-    #huddleViewerBody th, #huddleViewerBody th.huddle-shift-col { background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
-    #huddleViewerBody td.huddle-shift-col { background: var(--surface); color: var(--primary-blue); font-weight: 600; }
-    #huddleViewerLoading { color: var(--text-mid); font-size: var(--type-body); text-align: left; padding: 18px 0; }
-    #huddleViewerBody .huddle-open-prompt { display: grid; gap: 14px; text-align: left; padding: 4px 0 0; }
-    #huddleViewerBody .huddle-open-prompt p { margin: 0; font-size: var(--type-body); line-height: 1.4; color: var(--text-dark); }
-    #huddleViewerBody .huddle-open-prompt .huddle-error, .doc-viewer-body .doc-viewer-error, .nav-info-body.doc-viewer-error { padding: 10px 12px; border-radius: 10px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; }
-    #huddleViewerBody .huddle-open-prompt .huddle-error::before, .doc-viewer-error::before { content: '⚠ '; content: '⚠ ' / ''; }
-    .huddle-open-btn, .doc-open-btn { display: flex; width: 100%; justify-content: center; min-height: 44px; padding: 0 16px; box-sizing: border-box; background: var(--primary-blue); color: white; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; box-shadow: none; }
-    #huddleViewerBody .calendar-snapshot-note, #huddleViewerBody .calendar-stale-note { margin: 12px 0 4px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
-    @media (min-width: 601px) {
-        #huddleViewer:has(.huddle-open-prompt) { align-items: center; justify-content: center; padding-bottom: 24px; }
-        #huddleViewer:has(.huddle-open-prompt) > :is(#huddleViewerHeader, #huddleViewerBody) { width: min(var(--modal-standard), var(--modal-cap)); box-sizing: border-box; padding-inline: 18px; }
-        #huddleViewer:has(.huddle-open-prompt) > #huddleViewerBody { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
-    }
-    @media (min-width: 1024px) {
-        #huddleViewer { align-items: center; justify-content: center; padding-bottom: 24px; }
-        body #huddleViewerHeader, body #huddleViewerBody { width: min(760px, calc(100% - 48px)); box-sizing: border-box; padding-inline: 28px; }
-        body #huddleViewerBody { border-radius: 0 0 var(--radius-panel) var(--radius-panel); padding-bottom: 24px; }
-    }
-    #docViewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
-    #docViewerContent { background: var(--surface); border-radius: var(--radius-panel); padding: 20px 18px 18px; text-align: left; width: min(var(--modal-standard), var(--modal-cap)); box-shadow: var(--shadow-3); }
-    #docViewerTitle { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; margin: 0; padding: 0 44px 0 0; text-align: left; font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.25; }
-    .doc-viewer-body { display: grid; gap: 14px; text-align: left; padding: 10px 0 0; }
-    .doc-viewer-loading, .doc-viewer-empty, .doc-viewer-error { margin: 0; font-size: var(--type-body); line-height: 1.4; text-align: left; }
-    .doc-viewer-loading { color: var(--text-mid); }
-    .doc-viewer-empty { color: var(--text-dark); }
-    .nav-info-body.doc-viewer-error { margin-top: 10px; }   /* the room `.doc-viewer-body` leaves above it */
-    .doc-viewer-loading:empty { display: none; }
-    .sp-ptile[data-page="doc"] { --k: var(--primary-blue); }
-    .lb-overlay.photo-viewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .photo-viewer .lb-close { position: absolute; top: 18px; right: 18px; z-index: 2; width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--primary-blue); font-size: var(--type-body); box-shadow: var(--shadow-2); }
-    .photo-viewer .lb-close::before { content: ''; position: absolute; inset: -4px; }
-    .notice-actions .btn-action.btn-primary, .notice-actions .btn-action.btn-secondary, body.card-page .notice-actions .btn-action.btn-primary, body.card-page .notice-actions .btn-action.btn-secondary { border: 0; font-size: var(--type-body); }
-    #iconLightboxContent > .lb-close, #alLightboxContent > .lb-close { grid-area: auto; }
-    @media (prefers-reduced-motion: reduce) {
-        /* Shortens the movements there are, and starts none: with a duration alone every element eased whatever it inherits, so a
-           part shown again came a layer at a time (Safari drew the menu empty, then its rows, half a second in all). */
-        :where(body) * { transition-property: none; }
-        body:is(.card-page, .roster-page) *, body:is(.card-page, .roster-page) *::before, body:is(.card-page, .roster-page) *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
-    }
-    @keyframes sp-wait-show {
-        to { visibility: visible; }
-    }
-    @keyframes sp-wait-hide {
-        to { visibility: hidden; }
-    }
-    /* THE LOADING SHEET. A card page (`<body class="page-waits …">`) waits behind the navy frame and one paper sheet until it says
-       it is drawn (perf-reporter.js → markPageDrawn puts `.page-drawn` on <html>), so nobody watches headings fill in and the
-       page move down. From CSS alone, and it gives up by itself after 3s: a script that never comes strands nobody. */
-    html:not(.page-drawn) body.page-waits > * { visibility: hidden; animation: sp-wait-show 0s 3s forwards; }
-    html:not(.page-drawn) body.page-waits::before { --g: color-mix(in oklab, var(--primary-blue) 7%, var(--surface)); content: ''; position: fixed; z-index: 0; inset: 72px 3px 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; background-color: var(--surface); background-image: linear-gradient(var(--g), var(--g)), linear-gradient(var(--g), var(--g)), linear-gradient(var(--border-light), var(--border-light)), linear-gradient(var(--g), var(--g)), linear-gradient(var(--g), var(--g)), radial-gradient(circle, var(--g) 17.5px, transparent 18px), radial-gradient(circle, var(--g) 17.5px, transparent 18px), linear-gradient(var(--border-light), var(--border-light)), linear-gradient(var(--g), var(--g)), linear-gradient(var(--g), var(--g)), radial-gradient(circle, var(--g) 17.5px, transparent 18px), radial-gradient(circle, var(--g) 17.5px, transparent 18px); background-repeat: no-repeat; background-size: min(150px, 40%) 22px, min(240px, 60%) 14px, 100% 1px, min(170px, 45%) 16px, min(260px, 62%) 12px, 36px 36px, 36px 36px, 100% 1px, min(130px, 38%) 16px, min(230px, 58%) 12px, 36px 36px, 36px 36px; background-position: 80px 22px, 80px 54px, 0 92px, 16px 112px, 16px 138px, calc(100% - 64px) 108px, calc(100% - 16px) 108px, 0 172px, 16px 192px, 16px 218px, calc(100% - 64px) 188px, calc(100% - 16px) 188px; animation: sp-wait-hide 0s 3s forwards; }
-    html:not(.page-drawn) body.page-waits::after { content: ''; position: fixed; z-index: 0; left: 19px; top: 90px; width: 48px; height: 48px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, var(--surface)); animation: sp-wait-hide 0s 3s forwards; }
-    .login-field .fieldpick { height: auto; }
-    .login-field .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
-    .sp-door-lead { margin: 14px 0 20px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
-    @media (forced-colors: active) {
-        .notice-cta, .dialog-btn, .btn-action { border: 2px solid ButtonText; }
-        .btn-card-tips { border: 1px solid ButtonText; }   /* the ?: its fill dropped, it was a bare mark */
-        .dialog-input { border: 1px solid CanvasText; }
-    }
-    /* ── THE CARD PAGES' RECIPE: the masthead, the page head, the cards and their controls ── */
-    body.card-page { background: var(--primary-blue); padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); }
-    .app-icon { width: 34px; height: 34px; border: 0; box-sizing: content-box; padding: 5px; border-radius: 15px; box-shadow: none; outline: 1px solid var(--on-navy-hairline); outline-offset: -5px; filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent)); margin: -5px 0; }
-    /* The name stays beside the ☰ at every width, never centred, as on the Calendar (device audit, 20 Dec 2026). */
-    .sp-w1 { color: white; }
-    .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }
-    .sp-w1, .sp-w2 { display: inline-block; white-space: nowrap; }
-    main.container { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 4px; box-shadow: var(--shadow-3); gap: 0; }
-    .col-main, .col-side { gap: 0; }
-    .card { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }
-    .card-header { padding: 16px 16px 6px; background: none; border-bottom: 0; }
-    .card-header h2 { font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
-    .card-header .hint { margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); }
-    .card-body { padding: 4px 16px 18px; }
-    body.card-page .card-year-chip { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; color: var(--text-mid); }
-    .card-header-toggle > .card-header-actions { display: contents; }
-    .card-header-toggle > div:first-child { grid-column: 1; grid-row: 1; }
-    .card-header-toggle .card-year-chip { grid-column: 1; grid-row: 2; justify-self: start; padding: 0 7px; line-height: max(18px, 1.25em); font-size: var(--type-small); font-weight: 700; }
-    @media (max-width: 359px) {
-        .app-header { gap: 8px; padding-inline: 12px; }
-        .app-header h1 { font-size: var(--type-medium); }
-    }
-    .card:has(.card-collapsible-body.open) .card-year-chip:not(.errorlog-count-chip) { display: none; }
-    .btn-card-tips, .collapse-chevron { position: relative; }
-    .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
-    .card-header-toggle .collapse-chevron { margin: 0; grid-column: 4; grid-row: 1; margin-left: 16px; }
-    .card-header-toggle > div:first-child, #change-shift .card-header--row > div:first-child { display: contents !important; }
-    .card-header-toggle h2, #change-shift .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; }
-    .card-header-toggle .hint, #change-shift .card-header--row .hint { grid-column: 1 / -1; grid-row: 2; margin: 0; }
-    .card-header-toggle .sp-hintline { grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: var(--type-small); color: var(--text-mid); }
-    .sp-hintline > .hint { display: inline; }
-    .sp-hintline > .card-year-chip { vertical-align: 1px; margin: 0 6px 0 0; display: inline-block; }
-    .sp-hintline > .card-year-chip[hidden], .sp-hintline > .card-year-chip:empty { display: none; }
-    body.card-page .card-year-chip strong { font-weight: inherit; }
-    body.card-page .sp-page-head + * { border-top: 0 !important; }
-    body.card-page:has(:is(#loginOverlay, #pwForceOverlay).visible, .role-card:not(.hidden)) .sp-page-head { display: none; }
-    .card-header-toggle, #change-shift .card-header--row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; row-gap: 5px; padding: 12px 16px 9px; }
-    .card-header-toggle .btn-card-tips, .card-header-toggle .collapse-chevron, #change-shift .card-header--row .btn-card-tips { margin-block: -5px; }
-    .card-header .hint, .card-header-toggle .sp-hintline { line-height: 1.4; }
-    .card-header-toggle .btn-card-tips { grid-column: 3; grid-row: 1; margin-left: 12px; }
-    .card-header-toggle:not(.sp-chip-up) .card-year-chip { vertical-align: middle; margin-block: -2px; }
-    .card-header-toggle.sp-chip-up .sp-hintline { display: contents; }
-    .card-header-toggle.sp-chip-up .sp-hintline > .hint { grid-column: 1 / -1; grid-row: 2; display: block; }
-    .card-header-toggle.sp-chip-up .card-year-chip { grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; white-space: nowrap; }
-    /* A GROUP OF SECTIONS: a quiet label on the sheet, its sections opening under one hairline. 12px under the label, so the ? and
-       the open/close keep their 44px reach. */
-    .group-label { margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; }
-    .group-label + .card { border-top: 0; }
-    .group-label + .card .card-header-toggle { padding-top: 12px; }
-    /* A FOLDED SECTION IS A ROW OF ONE WHITE LIST (Satin 1.1): its tile, its name, its state as a pill, one arrow, and its line under
-       the name (owner, 22 Dec 2026: "Folded sections shouldn't hide their descriptions"). Only its ? waits for it to open.
-       `is-folded`, and which rows start and end a run, are card-collapse.js → markFoldedRows. */
-    :is(.card, .content-card).is-folded { margin: 0 var(--space-4); background: white; border-top: 0; border-radius: 0; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); }
-    :is(.card, .content-card).is-folded-first { margin-top: 8px; border-radius: 14px 14px 0 0; }
-    :is(.card, .content-card).is-folded-last { margin-bottom: 14px; border-radius: 0 0 14px 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
-    :is(.card, .content-card).is-folded-first.is-folded-last { border-radius: 14px; }
-    .is-folded > .card-header-toggle { min-height: 52px; padding: 8px 12px 10px; row-gap: 2px; align-content: center; border-radius: inherit; }
-    .is-folded > .card-header.card-header-toggle .btn-card-tips { display: none; }
-    body.card-page .is-folded > .card-header-toggle .collapse-chevron { width: 28px; margin-left: 4px; margin-block: 0; background: none; }
-    .group-label + .is-folded-first { margin-top: 6px; }
-    /* Forced colours drop every shadow, so the list's edge and the lines between its rows are borders there. */
-    @media (forced-colors: active) { :is(.card, .content-card).is-folded { border: 1px solid CanvasText; } :is(.card, .content-card).is-folded:not(.is-folded-first) { border-top: 0; } }
-    main:has(> .sp-page-head), main.app:has(> .sp-page-head), .sp-sheet:has(> .sp-page-head) { padding-top: 0; }
-    .sp-page-head { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start; margin: 0; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-light); }
-    .sp-page-head > .sp-ptile { grid-row: 1 / span 2; width: max(40px, 1.3em); height: max(40px, 1.3em); font-size: var(--type-large); align-self: start; }
-    .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); letter-spacing: -0.02em; line-height: max(22px, 1.22em); }
-    .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
-    /* A ? FOR THE WHOLE PAGE stands at the end of its name's line: §5's 28px helper key, never the name's height, and the quiet
-       line runs under it to the edge. Its rule here, because the Links Selector and Pay both have one. */
-    .sp-page-head:has(> .btn-card-tips) { grid-template-columns: auto minmax(0, 1fr) 28px; }
-    .sp-page-head:has(> .btn-card-tips) > .sp-door-line { grid-column: 2 / -1; }
-    .sp-page-head > .btn-card-tips { grid-column: 3; grid-row: 1; align-self: start; margin: -4px 0; }
-    .save-hint:empty, .settings-save-feedback:empty { display: none; }
-    .collapse-chevron::before { content: ''; width: 7px; height: 7px; border-right: 2px solid var(--primary-blue); border-bottom: 2px solid var(--primary-blue); border-radius: 1px; transform: translateY(-2px) rotate(45deg); }
-    body[data-app-page="settings"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) :not(.sp-hintline) > .hint { padding-left: calc(max(28px, 2em) + 8px); }
-    body[data-app-page="settings"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint, body[data-app-page="operations"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint { padding-left: calc(max(28px, 2em) + 8px); }
-    /* A SECTION LEADS WITH ITS STATUS where a page's sections have one (§3.4 rule 7): a 28px tile, a breath of navy until the page
-       gives the section a status, which sets only `--k` and the Tile's two strengths, 16% and 46%. In em past 28px, so the tile
-       grows with a larger emoji. */
-    body:is([data-app-page="settings"], [data-app-page="operations"], [data-app-page="paycalc"]) .card-header h2:has(> span[aria-hidden="true"]:first-child) { display: flex; align-items: center; column-gap: 0; }
-    body:is([data-app-page="settings"], [data-app-page="operations"], [data-app-page="paycalc"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); --fill: 5%; --edge: 13%; display: inline-grid; place-items: center; flex: none; width: max(28px, 1.75em); height: max(28px, 1.75em); margin: -6px 8px -6px 0; border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--k) var(--fill), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) var(--edge), white); }
-    .card-collapsible-body > .card-body { padding: 0; }
-    body.card-page .sp-door-line, .card-explainer, .card-note, .field-hint, .payslip-note, .roster-card-note, .disclaimer-privacy, .disclaimer-text, .hpp-mode-text, #setupBannerBody, #setupRestore, #bpRatesLine, .b-lbl, body[data-app-page="selector"] .sp-door-line { line-height: 1.4; }
-    body.card-page main p, body.card-page main li { line-height: 1.4; }
-    .card-collapsible-body { padding-top: 3px; }
-    .card-collapsible-body > :first-child, .collapsible-body > :first-child, .card-collapsible-body > .card-body > :first-child { margin-top: 0; }
-    body.card-page strong, b, body.roster-page strong { font-weight: 700; }
-    #acctGradeFilterTrigger .fieldpick-face { font-size: var(--type-body); }
-    .field > label:not(.toggle-row):not(.role-card *), .field-eyebrow:not(.role-card *), .contact-label:not(.role-card *), .pt-paste-label:not(.role-card *), .al-sheet-paste-label:not(.role-card *) { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
-    .note-box { --note-tone: var(--primary-blue); --note-wash: 5%; --note-edge: 13%; border: 0; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--note-tone) var(--note-wash), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--note-tone) var(--note-edge), white); color: var(--text-dark); }
-    .note-box.note-box--gold { --note-tone: var(--primary-blue); }
-    .note-box.note-box--amber { --note-tone: var(--orange); --note-wash: 10%; --note-edge: 40%; }
-    .note-box.note-box--error { --note-tone: var(--error-red); --note-wash: 10%; --note-edge: 40%; background: var(--error-bg); }
-    /* HOW WIDE AN ACT IS (owner, 26 Dec 2026: "Buttons have a lot of padding?"; SATIN §0.1, Acts): full width is the FOOT's — the
-       navy act that finishes a form, and a quiet one stacked right under it. Any other quiet act is its words' width. */
-    .btn-action.btn-secondary { width: fit-content; max-width: 100%; border: 0; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
-    .btn-primary:not([hidden]) + .btn-action.btn-secondary:not(.btn-small), .lb-content .btn-action.btn-secondary { width: 100%; }
-    /* An act on ONE THING IN A LIST: 30px drawn, 44 to touch. */
-    .btn-action.btn-small { position: relative; flex: 0 0 auto; width: auto; min-height: 30px; margin: 0; padding: 0 10px; border-radius: 10px; font-size: var(--type-label); line-height: max(30px, 1.3em); }
-    .btn-action.btn-small::before { content: ''; position: absolute; inset: -7px -3px; }
-    /* ONE FACE FOR AN ACT THAT CANNOT BE USED YET, wherever it stands on paper (§6.14): never a fade, which took white on navy
-       to 4.4:1 while "Signing in…" was the one thing to read. */
-    body.card-page :is(.btn-action:is(.btn-primary, .btn-secondary), .email-set-save, .btn-rr-clear, .fill-roster-btn):disabled,
-    :is(#loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #loginOverlay .login-reset-request, .dialog-btn-confirm):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
-    body.card-page .shift-badge.badge-unknown { border: 0; }
-    /* ── A COMPUTER: the rail, and the page beside it ── */
-    @media (min-width: 600px) {
-        .app-header, main.container, body.card-page main.app, .app { margin-inline: auto; }
-        #loginCard, #pwForceContent, .cal-lock-card, .role-card { max-width: var(--sign-in-w, 440px); margin-inline: auto; }   /* at any height: a laptop at 150% zoom is 853 × 480 */
-        @media (min-width: 1200px) and (min-height: 500px) and (max-height: 639px) { body { --sign-in-w: 560px; } }   /* a computer's bigger words take a line fewer, so "Sign in" is on the screen (e2e/auth.spec.js) */
-        @media (max-height: 499px) { body { --sign-in-w: 600px; } }   /* room for Grade and Your name on one line (shared-login.css) */
-    }
-    @media (min-width: 600px) and (min-height: 500px) {
-        body.card-page { padding: 16px 24px 32px; }
-        main.container, body.card-page main.app { margin-bottom: 24px; }
-        .app > main { margin-bottom: 0; }
-        body.roster-page { padding-inline: 24px; }
-        body.roster-page > .container { gap: 0; }
-        body.roster-page.roster-page.roster-page { padding-bottom: 104px; }
-        body.roster-page.roster-page .sp-bar { left: 50%; right: auto; bottom: 16px; transform: translateX(-50%); width: max-content; min-width: min(480px, calc(100vw - 48px)); max-width: calc(100vw - 24px); padding: 6px 8px 8px; border: 0; border-radius: var(--radius-panel); box-shadow: inset 0 0 0 1px var(--on-navy-hairline), var(--shadow-3); }
-        body[data-app-page="newlink"] #nlWeeksKey .nl-key { margin-top: 0; }
-        #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { justify-content: center; top: calc(16px + max(56px, var(--masthead, 56px))); padding-top: 0; }   /* 16px of page above the masthead here, not a phone's 3: the scroller starts at its foot, so a box the keyboard reaches never stops under it */
-    }
-    /* A SHORT SCREEN SLIMS THE BAR (device audit, owner 20 Dec 2026: "slim the Links Selector bar"). Wider than tall and
-       under 560px high (a laptop at 150%, 853 × 533 or 911 × 512; a phone on its side), the bar's tiles-over-words took 70px,
-       a sixth of the screen, laid over the month or the grid. Here each button is its tile BESIDE its word, one 44px line
-       (the reach, §7.1), and the page keeps that much less room under its last row. An upright phone never matches: there
-       the two-line buttons are where the thumb is, by design (§7.2). The Calendar's dock is the same bar, so it slims too;
-       the Selector's row in the page (from 1024px) is not floating and is left alone. Held by e2e/satin-pages.spec.js →
-       "a short screen slims the floating bar". */
-    @media (orientation: landscape) and (max-height: 560px) {
-        body.roster-page nav.sp-bar:not(.sp-selbar--inpage) { align-items: center; padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
-        body.roster-page nav.sp-bar:not(.sp-selbar--inpage) button { flex-direction: row; justify-content: center; align-self: center; gap: 8px; height: 44px; min-height: 44px; padding: 0 6px; margin: 0; }
-        nav.sp-bar:not(.sp-selbar--inpage) button > span[aria-hidden="true"] { width: max(28px, 1.3em); height: max(28px, 1.3em); border-radius: var(--radius-sm); font-size: var(--type-body); }
-        html body.roster-page.roster-page.roster-page { padding-bottom: calc(64px + max(4px, env(safe-area-inset-bottom))); }
-    }
-    /* …AND AT 400% ZOOM (a 1280px window is then 320 × 256; WCAG 1.4.10) there is no room for both: the fifth button, Pay,
-       ran off the screen's edge. The words alone. */
-    @media (orientation: landscape) and (max-height: 560px) and (max-width: 479px) {
-        nav.sp-bar:not(.sp-selbar--inpage) button > span[aria-hidden="true"] { display: none; }
-    }
-    @media (orientation: landscape) and (max-height: 560px) and (min-width: 600px) and (min-height: 500px) {
-        body.roster-page nav.sp-bar:not(.sp-selbar--inpage) { padding-inline: 6px; bottom: 12px; }
-        html body.roster-page.roster-page.roster-page { padding-bottom: 76px; }
-    }
-    @media (orientation: landscape) and (max-height: 560px) and (min-width: 1024px) {
-        html body.roster-page.roster-page.roster-page { padding-bottom: 24px; }
-        body.roster-page nav.sp-bar:not(.sp-selbar--inpage) { bottom: 24px; }   /* the dock's 24px, as the page leaves (CAL2) */
-    }
-    @media (min-width: 600px) and (min-height: 900px) {
-        body:not(.sp-rail) #calendarDisplay .calendar-day, body:not(.sp-rail) #calendarDisplay .cp-d, body:not(.sp-rail) #calendarSnapshot .calendar-day { min-height: max(70px, calc((100dvh - 440px) / 6)); }
-        body:not(.sp-rail) #calendarDisplay .calendar-day:not(.other-month), body:not(.sp-rail) #calendarSnapshot .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
-        body:not(.sp-rail) #calendarDisplay .sf-body, body:not(.sp-rail) #calendarSnapshot .sf-body { margin-top: 10px; padding-bottom: 0; }
-        body:not(.sp-rail) #calendarDisplay .sf-start, body:not(.sp-rail) #calendarDisplay .sf-end, body:not(.sp-rail) #calendarSnapshot .sf-start, body:not(.sp-rail) #calendarSnapshot .sf-end { font-size: var(--type-medium); line-height: 1.2; }
-        body:not(.sp-rail) #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body:not(.sp-rail) #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-medium); line-height: 1.2; }
-    }
-    @media (min-width: 1024px) {
-        main.container > .sp-page-head, main.app > .sp-page-head { grid-column: 1 / -1; grid-row: 1; }
-        body.auth-ready main.container > .col-main, body.auth-ready main.container > .col-side { grid-row: 2; }
-        main > .sp-page-head { grid-column: 1 / -1; grid-row: 1; }
-        main > .pc-work, main > .pc-side { grid-row: 2; }
-        main > .guide-footer-link { grid-row: 3; }
-        main > .disclaimer { grid-row: 4; }
-        body[data-app-page="settings"] .settings-summary { align-items: center; }
-        body.auth-ready main.container > .col-side { margin-top: 0; }
-    }
-    @media (min-width: 1200px) {
-        body.sp-rail:has(> #navPanel) { --rail-w: 288px; padding-left: calc(var(--rail-w) + 40px); }
-        body.sp-rail .nav-panel { top: 16px; bottom: 16px; left: 16px; width: var(--rail-w, 288px); transform: none; visibility: visible; transition: none; border-radius: var(--radius-panel); box-shadow: var(--shadow-3); z-index: calc(var(--z-drawer) - 1000); }
-        body.sp-rail .nav-panel-footer { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
-        body.sp-rail .nav-panel-overlay, body.sp-rail .nav-panel-close { display: none; }
-        body.sp-rail .nav-panel-pill--current::after { margin: 0 0 0 6px; }   /* its name on one line beside the menu's own scroll bar, too */
-        /* BESIDE THE RAIL THE HEADER IS NOT DRAWN, BUT IT IS STILL THE PAGE'S BANNER AND ITS ONLY <h1>: clipped to nothing as
-           .visually-hidden is, so it reads "Marylebone Roster" first, as on a phone. Its controls are removed outright (☰, the
-           logo's way back): a clipped control would still take a Tab press, with nothing to see (e2e/screen-reader.spec.js). */
-        body.sp-rail:has(> #navPanel) .app-header, body.sp-rail:has(> #navPanel) .container > .header { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
-        body.sp-rail:has(> #navPanel) .app-header :is(button, a, img), body.sp-rail:has(> #navPanel) .container > .header :is(button, a, img, .header-left, .header-right, [tabindex]) { display: none; }
-        body.sp-rail:has(> #navPanel):is(.card-page, .roster-page) { padding-top: 16px; }
-        body.sp-rail:has(> #navPanel) #stickyTotal { left: calc(50% + (var(--rail-w) + 16px) / 2); width: min(var(--sub-page-max-width), calc(100% - var(--rail-w) - 64px)); }
-        body.sp-rail:has(> #navPanel) #slowSaveNotice { left: calc(var(--rail-w) + 40px); right: 24px; }
-    }
-    /* A SHORT LAPTOP WINDOW, the rail a step denser (laptop polish, 13 Nov 2026, carried to Satin at 2.10): an admin's nine
-       pages and the Latest documents put Reference under the rail's fold at 593-650px tall, so the guides gave no sign of
-       being there (and under it to 800px). For a mouse alone: a 32px row is a comfortable target there, and a touch tablet on its side is over 1200px too. */
-    @media (min-width: 1200px) and (max-height: 799px) and (pointer: fine) {
-        body.sp-rail .nav-panel { --nav-col: max(44px, 1.57em + 12px); --nav-tile: 28px; --nav-row-tile: 28px; }
-        body.sp-rail .nav-panel-head { padding-top: 10px; padding-bottom: 8px; }
-        body.sp-rail :is(.nav-panel-pill, .nav-panel-link) { min-height: 32px; padding-block: 2px; }
-        body.sp-rail .nav-panel-pill > .sp-ico, body.sp-rail .nav-panel-link > span:first-child { border-radius: var(--radius-sm); font-size: var(--type-medium); }
-        body.sp-rail .nav-panel-body { gap: 8px; }
-        body.sp-rail .nav-panel-section { padding-top: 6px; }
-    }
-    /* …and at 640px and under (a 1280×720 screen less the browser's own bars), one step further. */
-    @media (min-width: 1200px) and (max-height: 639px) and (pointer: fine) {
-        body.sp-rail .nav-panel { --nav-tile: 26px; --nav-row-tile: 26px; }
-        body.sp-rail .nav-panel-head { padding-top: 8px; padding-bottom: 6px; }
-        body.sp-rail :is(.nav-panel-pill, .nav-panel-link) { min-height: 28px; padding-block: 1px; }
-        body.sp-rail .nav-panel-body { gap: 6px; }
-        body.sp-rail .nav-panel-section { padding-top: 4px; }
-    }
-    @media (min-width: 600px) and (min-height: 900px), (min-width: 1024px) {
-        body.roster-page #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body.roster-page #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { content: '0\A 0'; white-space: pre; visibility: hidden; font-weight: 600; }
-    }
-    @media (min-width: 1024px) {
-        body.roster-page > .container { max-width: 1040px; flex: none; }
-        body.roster-page.roster-page #calendarDisplay, .calendar-container { flex: none; }
-        #calendarDisplay .calendar-grid, #calendarSnapshot .calendar-grid { flex: none; grid-auto-rows: auto; }
-        body.roster-page.roster-page #calendarDisplay .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-day { aspect-ratio: 16 / 10; min-height: 84px; min-width: 0; justify-self: stretch; }
-        /* …WITHIN ITS COLUMN: through the 16:10, the 84px floor asks every day for 134px across, wider than a column under
-           about 1400px, and the days run over the gaps and each other (e2e/calendar-access.spec.js → "the grid lands where the skeleton drew it"). */
-        #calendarDisplay .calendar-day:not(.other-month), #calendarSnapshot .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
-        /* …AND NEVER SHORTER THAN ITS WORDS: at 1.3× text and up a day of fixed shape cut its finish time (25 Dec 2026). The floor
-           moves to the words (`--day-room`: the floor less its edges and the words' top margin), so the day itself can ask for
-           what they take. At the normal size every day is the size it was. */
-        #calendarDisplay, #calendarSnapshot { --day-room: 72px; }
-        body.roster-page.roster-page.roster-page :is(#calendarDisplay, #calendarSnapshot) .calendar-day:has(> .sf-body) { min-height: auto; }   /* its words': a shaped box takes them unless it scrolls, hence `overflow: clip` (index.css) */
-        :is(#calendarDisplay, #calendarSnapshot) .sf-body { min-height: var(--day-room); justify-content: center; }
-        #calendarDisplay .sf-body, #calendarSnapshot .sf-body { margin-top: 10px; padding-bottom: 0; }
-        body.roster-page.roster-page #calendarDisplay .sf-start, body.roster-page.roster-page #calendarDisplay .sf-end, body.roster-page.roster-page #calendarSnapshot .sf-start, body.roster-page.roster-page #calendarSnapshot .sf-end { font-size: var(--type-medium); line-height: 1.2; }
-        body.roster-page.roster-page #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body.roster-page #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-medium); line-height: 1.2; }
-        #calendarDisplay .day-number, #calendarSnapshot .day-number { top: 7px; left: 8px; font-size: var(--type-small); }
-        #calendarDisplay .calendar-day.today .day-number, #calendarSnapshot .calendar-day.today .day-number { top: 5px; left: 6px; }
-        #calendarDisplay .sf-glyph, #calendarDisplay .sf-corner, #calendarSnapshot .sf-glyph, #calendarSnapshot .sf-corner { top: 7px; right: 8px; font-size: var(--type-small); }
-        #calendarDisplay .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after, #calendarSnapshot .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { top: 7px !important; right: 8px; font-size: var(--type-small) !important; }
-        body.roster-page.roster-page.roster-page { padding-bottom: 24px; }
-        body.roster-page.roster-page .sp-bar { position: sticky; bottom: 24px; left: auto; transform: none; align-self: center; margin-top: 16px; border: 0; border-radius: var(--radius-panel); box-shadow: inset 0 0 0 1px var(--on-navy-hairline), var(--shadow-3); }
-        /* THE DOCK KEEPS ITS PLACE (owner, 16 Dec 2026): Team Week View's card is a different height from the month's, and
-           the five must not move under the pointer as the view changes. So the page's spare height goes ABOVE the dock: where the
-           card fits, it stands at the window's foot in both views; where the page is taller it sticks at the same 24px the
-           page leaves below it in flow, so the two agree to the pixel (e2e/calendar-desktop.spec.js → CAL2). */
-        body.roster-page > .container { margin-bottom: auto; }
-    }
-    @media (min-width: 1024px) and (min-height: 800px) {
-        body.roster-page > .container { max-width: clamp(1040px, calc(186.67vh - 547px), 1320px); }
-    }
-    @media (min-width: 1600px) and (min-height: 1000px) {
-        body.roster-page.roster-page #calendarDisplay .sf-start, body.roster-page.roster-page #calendarDisplay .sf-end, body.roster-page.roster-page #calendarSnapshot .sf-start, body.roster-page.roster-page #calendarSnapshot .sf-end { font-size: var(--type-large); }
-        body.roster-page.roster-page #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body.roster-page #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-large); }
-        #calendarDisplay .sf-kind, #calendarDisplay .sf-word, #calendarDisplay .day-number, #calendarDisplay .sf-glyph, #calendarDisplay .sf-corner, #calendarSnapshot .sf-kind, #calendarSnapshot .sf-word, #calendarSnapshot .day-number, #calendarSnapshot .sf-glyph, #calendarSnapshot .sf-corner { font-size: var(--type-body); }
-        #calendarDisplay .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after, #calendarSnapshot .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { font-size: var(--type-body) !important; }
-    }
-    /* A TALL PORTRAIT SCREEN GROWS THE DAYS, NOT THE MONTH (device audit, 20 Dec 2026). An iPad Pro held upright is
-       1024 × 1366: the computer's 16:10 days made a 132 × 84px tile and left half the screen empty navy under the key.
-       The month cannot grow wider there — the window is its width — so it grows down: square days, their words a step
-       up, the way 1600 × 1000 takes them. A six-week month still ends above the dock (six 132px rows + head + key
-       ≈ 1,050px). Landscape and every computer keep 16:10. */
-    @media (min-width: 1024px) and (orientation: portrait) and (min-height: 1200px) {
-        body.roster-page.roster-page #calendarDisplay .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-day { aspect-ratio: 1 / 1; }
-        body.roster-page.roster-page #calendarDisplay .sf-start, body.roster-page.roster-page #calendarDisplay .sf-end, body.roster-page.roster-page #calendarSnapshot .sf-start, body.roster-page.roster-page #calendarSnapshot .sf-end { font-size: var(--type-large); }
-        body.roster-page.roster-page #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body.roster-page #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-large); }
-        #calendarDisplay .sf-kind, #calendarDisplay .sf-word, #calendarDisplay .day-number, #calendarDisplay .sf-glyph, #calendarDisplay .sf-corner, #calendarSnapshot .sf-kind, #calendarSnapshot .sf-word, #calendarSnapshot .day-number, #calendarSnapshot .sf-glyph, #calendarSnapshot .sf-corner { font-size: var(--type-body); }
-        .cal-boot-grid .cal-boot-cell { aspect-ratio: 1 / 1; }   /* the skeleton draws the days it stands in for (index-loading.css) */
-    }
-    @media (min-width: 1024px) {
-        /* Room for every name in full (on a phone a long one ends in "…": index-team.css). */
-        body.roster-page .team-table tbody th.tv-name-col { font-size: var(--type-body); width: auto; min-width: 72px; white-space: nowrap; }
-    }
-    /* …AND THE WHOLE WEEK FIRST, here too: the rail takes 352px as the letters grow, and at 1280px Saturday ran off the side (27 Dec
-       2026). The days give up their side padding and the names a step of size; under 1260px a name takes what is left, so only the
-       longest end in "…". index-team.css does the same for a tablet. */
-    @media screen and (min-width: 1200px) and (max-width: 1319px) {
-        body.sp-rail .team-view-container td.tv-cell:not(.tv-today-col) { padding-inline: 1px; }
-        body.sp-rail.roster-page .team-view-container .team-table tbody th.tv-name-col { font-size: var(--type-small); }
-    }
-    @media screen and (min-width: 1200px) and (max-width: 1259px) {
-        body.sp-rail .team-view-container .team-table:has(tbody th) th.tv-name-col { width: 100%; max-width: 0; }
-    }
-    @media (min-width: 1320px) { body.roster-page .team-table th.tv-name-col { max-width: 200px; } }
-    @media (min-width: 1440px) { body.roster-page .team-table th.tv-name-col { max-width: none; } }
-    @media (min-width: 1024px) and (max-height: 799px) {
-        body.roster-page.roster-page #calendarDisplay .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; }
-        #calendarDisplay .sf-body, #calendarSnapshot .sf-body { margin-top: 4px; --day-room: 58px; }
-    }
-    /* A six-week month under the masthead (an iPad Air on its side, 1180 × 820): at 16:10 the dock covered its last days and key. */
-    @media (min-width: 1024px) and (max-width: 1199px) and (min-height: 800px) and (max-height: 899px) {
-        body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; --day-room: 52px; }
-    }
-    @media (min-width: 1024px) and (max-height: 719px) {
-        body.sp-rail.roster-page.roster-page .sp-bar:not(.sp-selbar--inpage) { margin-top: 12px; }   /* a five-week month and the bar in a 1366 × 768 laptop's 641px, with no scroll bar for half a pixel */
-        body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day { aspect-ratio: auto; min-height: 56px; }   /* a height, not a shape: at 9:4 a 1366px laptop's wider days pushed the key under the dock */
-        #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body, #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-body { margin-top: 0; --day-room: 54px; }
-        body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-start, body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-end, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-start, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-end { font-size: var(--type-body); line-height: 1.1; }
-        body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body:has(> .sf-word:only-child)::after, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-body); line-height: 1.1; }
-    }
-    @media (min-width: 1600px) {
-        body.sp-rail:has(> #navPanel) { --sub-page-max-width: 1320px; }
-    }
-    @media (hover: hover) and (pointer: fine) {
-        .sp-bar:not(.sp-selbar--inpage) button:hover { background: var(--on-navy-raised); color: white; }
-        /* Today answers the pointer as every day does — its edge darkens and it gains a shadow — and keeps its gold ring, the
-           glow beneath it deepening (owner, 16 Dec 2026; e2e/calendar-desktop.spec.js → CAL9). */
-        .calendar-day.today:not(.other-month):hover { border-color: color-mix(in oklab, var(--k) 80%, var(--primary-blue)); box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 6px 18px var(--gold-glow), 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
-        .calendar-day:not(.other-month):not(.today):not(.selector-blank):hover { border-color: color-mix(in oklab, var(--k) 80%, var(--primary-blue)); box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
-        .card.is-drop-target { outline: 2px dashed var(--primary-blue); outline-offset: -4px; border-radius: var(--radius-md); background: color-mix(in oklab, var(--primary-blue) 7%, white); }   /* a file held over it (file-drop.js) */
-        .card-header-toggle:hover, .content-card .card-header-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 3%, transparent); }
-        .calendar-header button#prevMonth:not([aria-disabled="true"]):hover, .calendar-header button#nextMonth:not([aria-disabled="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
-        body .btn-burger:hover { background: var(--on-navy-raised-strong); }
-        /* THE SHARED PARTS ANSWER TOO: the control's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1), a chosen or
-           disabled one never; a season card's ✕ keeps its own. What one page draws answers at the end of its own Satin rules.
-           Held by e2e/hover.spec.js. */
-        body:is(.card-page, .roster-page) :is(.btn-save, .dialog-btn-confirm:not(.danger), .notice-cta, .btn-action.btn-primary):hover:not(:disabled) { background: var(--primary-blue-dark); }
-        body:is(.card-page, .roster-page) :is(.btn-card-tips, .dialog-btn-cancel, .notices-item-more, .btn-action.btn-secondary):hover:not(:disabled), :is(.picker-sheet, .dp-content, .notice-lb-content:not(.notice-lb-content--season), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navInfoContent, #travelSheetContent, #periodSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
-        .dialog-btn-confirm.danger:hover:not(:disabled) { background: var(--error-banner); }
-        body:is(.card-page, .roster-page) button.btn-destroys.btn-destroys.btn-destroys:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 12%, white); }
-        .dialog-other:hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
-        /* A fold's arrow deepens with its heading, which is what the click works, and the name pickers in their sunken pill.
-           `background-color`: Admin's chevron is an image. */
-        .collapse-chevron:hover, body:is(.card-page, .roster-page) .card-header-toggle:hover .collapse-chevron { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
-        body :is(.login-field, .field, .dialog-lb-content) .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 8%, white); }   /* the app's own dropdown in a form answers as Account status's does */
-        body .sp-sub .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
-        #loginCard .login-reset-request:hover:not(:disabled) .login-reset-clause + .login-reset-clause, .pwf-escape:not([hidden]):hover:not(:disabled), .dp-quick-btn:hover:not(:disabled), :is(#loginCard, #pwForceContent) .login-pw-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
-        :is(#loginCard, .cal-lock-card) .login-back:not([hidden]):hover { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
-        .login-about-link:hover, :is(.pck-link, .setup-restore-link, .setup-settings-link, .actuals-import-link, .banner-link, .disclaimer-toggle):hover { text-decoration-thickness: 2px; }   /* words with an underline: as every link's */
-        .back-now:hover, #todayPeriodBtn:hover, #thisWeekBtn:hover, :is(.save-receipt, .pt-paste-fold, .al-sheet-more, .error-stack-details) > summary:hover { text-decoration: underline; text-underline-offset: 3px; }   /* 📍 the way back to now, on three pages, and a line of words that opens */
-    }
-    /* ── A PRESS ANSWERS, EVERYWHERE (SATIN_DESIGN_LANGUAGE.md §7.1): the browser's grey tap flash is off (shared-base.css), so
-       something must say it. One rule, by what a thing IS, so a new control has it already; an act that also moves in
-       (`--press-scale`) keeps that. Opacity, so it shows on paper, navy and a tint alike and moves nothing. Safari draws
-       `:active` only on a page that listens for a touch: page-shell.js. Held by e2e/press.spec.js. ── */
-    body:is(.card-page, .roster-page) :where(button, a[href], summary, [role="button"], [role="gridcell"][tabindex], .calendar-day, .month-year, .huddle-file-label):not(:disabled, [aria-disabled="true"], .other-month):active { opacity: 0.72; }
-    /* …AND THE WORDS THAT ACT TINT AS WELL: an iPhone's engine matches the rule above on a button set in a line of words
-       (`inline-block`) and does not draw the fade (e2e/press.spec.js on WebKit). A tint of its own ink it does draw. */
-    :is(.net-ytd-btn, .banner-link, .bp-ytd-link, .actuals-import-link, .top-prompt-dismiss, .top-prompt-later):active:not(:disabled) { background-color: color-mix(in oklab, currentColor 14%, transparent); }
-    :is(.net-ytd-btn, .banner-link, .bp-ytd-link, .actuals-import-link):active:not(:disabled) { border-radius: 7px; }   /* the words alone: the strip's ✕ and "Not now" keep their own shape */
-    /* ── WINDOWS HIGH CONTRAST on the card pages (audit, 22 Dec 2026): the theme drops a Save's fill, and left a loose word.
-       After every resting rule above. Admin's, Settings' and each other page's own acts: at the end of their own rules. ── */
-    @media (forced-colors: active) {
-        body:is(.card-page, .roster-page) :is(.btn-save, .btn-action.btn-primary, .btn-action.btn-secondary), body:is(.card-page, .roster-page) .notice-actions .btn-action[class] { border: 1px solid ButtonText; }
-        /* The sign-in card's other acts (the one its notice asks for, "I have a code", the request for one) and the date picker's. */
-        #loginCard .login-lead, .pwf-escape:not([hidden]), #loginCard .login-reset-clause + .login-reset-clause, .dp-nav-btn, .dp-quick-btn { border: 1px solid ButtonText; }
-    }
-    /* ── THE EMOJI on Windows (windows-emoji.js → emojiOnWindows) ── */
-    @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-0.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F1E6, U+1F1E7, U+1F1E8, U+1F1E9, U+1F1EA, U+1F1EB, U+1F1EC, U+1F1ED, U+1F1EE, U+1F1F0, U+1F1F1, U+1F1F2, U+1F1F3, U+1F1F4, U+1F1F5, U+1F1F7, U+1F1F8, U+1F1F9, U+1F1FA, U+1F1FB, U+1F1FD, U+1F1FF; }
-    @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-1.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F6A9; }
-    @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-2.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+2139, U+23ED, U+23F8, U+262A, U+26A0, U+26D4, U+2705, U+274C, U+2753, U+2795, U+2796, U+2B1C, U+1F195, U+1F310, U+1F441, U+1F4AC, U+1F4F2, U+1F4F5, U+1F500, U+1F501, U+1F502, U+1F504, U+1F515, U+1F522, U+1F534, U+1F535, U+1F6AB, U+1F7E2, U+1F7E3, U+1F7E9; }
-    @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-3.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+2328, U+23F0, U+23F1, U+23F3, U+2696, U+2699, U+2702, U+2709, U+270F, U+1F393, U+1F3F7, U+1F4A1, U+1F4B7, U+1F4BC, U+1F4BE, U+1F4C4, U+1F4C5, U+1F4C6, U+1F4C8, U+1F4CA, U+1F4CB, U+1F4CC, U+1F4CD, U+1F4CF, U+1F4D0, U+1F4D1, U+1F4D2, U+1F4D6, U+1F4D8, U+1F4DA, U+1F4DC, U+1F4DD, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4E7, U+1F4F0, U+1F4F1, U+1F50D, U+1F50E, U+1F50F, U+1F510, U+1F511, U+1F512, U+1F514, U+1F517, U+1F527, U+1F550, U+1F552, U+1F558, U+1F55B, U+1F570, U+1F58C, U+1F5A5, U+1F5A8, U+1F5D1, U+1F5D3, U+1F5DE, U+1F6AA, U+1F6CB, U+1F6E1, U+1F9EE, U+1F9F9, U+1F9FE, U+1FA7A, U+1FA91, U+1FAAA; }
-    @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-4.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F0CF, U+1F381, U+1F384, U+1F39F, U+1F3A8, U+1F3AB, U+1F3AF, U+1F58C, U+1F9E9; }
-    @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-5.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+26F4, U+1F310, U+1F3D9, U+1F3DB, U+1F3E0, U+1F3E2, U+1F3E6, U+1F54C, U+1F5FA, U+1F686, U+1F689, U+1F68F, U+1F6A8, U+1F9ED; }
-    @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-6.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F34E, U+1F7E9; }
-    @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-7.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+2600, U+26A1, U+2728, U+2B50, U+1F305, U+1F30A, U+1F319, U+1F342, U+1F3D4, U+1F3D6, U+1F41B, U+1F422, U+1F423, U+1F989; }
-    @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-8.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+2696, U+1F384, U+1F393, U+1F3A8, U+1F467, U+1F468, U+1F469, U+1F4BC, U+1F527, U+1F64B, U+1F91D; }
-    @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-9.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+26A1, U+270D, U+2728, U+2B50, U+1F440, U+1F441, U+1F446, U+1F44B, U+1F464, U+1F465, U+1F642, U+1F916, U+1F91D, U+1F9E0; }
-    html.sp-win { --font-sans: 'Inter', 'MYB Emoji', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; }
-    /* ── `hidden` still hides ── */
-    .nav-panel-bell[hidden], .dialog-btn[hidden], .notice-cta[hidden], .notice-actions[hidden] { display: none; }
-}
-@media screen and (max-width: 600px) {
-    /* ── the bottom sheets, a phone's ── */
-    .lb-sheet .picker-sheet, .lb-sheet .dp-content { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
-}
-
-/* The page head (page-shell.js → `.sp-door-head`, and the sign-in card's lead line) is screen furniture: printed,
-   it pushed a filled pay estimate onto a third sheet. Paper keeps each page's own printed heading (10 Dec 2026). */
-@media print { .sp-door-head, .sp-door-lead { display: none !important; } }
-
 /* THE MASTHEAD every Satin printout opens with, and the paper's tokens. Once, here, in a sheet every app page loads.
- * SATIN ON PAPER (owner, 11 Dec 2026; experiments/print/ holds the capture spec that drew every sheet). OUTSIDE the
- * sheet's `@media screen`: every rule is `@media print`. It changes HOW a printout looks, never WHAT prints: each page's
+ * SATIN ON PAPER (owner, 11 Dec 2026; experiments/print/ holds the capture spec that drew every sheet). It changes HOW a printout looks, never WHAT prints: each page's
  * own print stylesheet still decides what is hidden, the breaks and the paper. The conventions: SATIN_DESIGN_LANGUAGE.md §6.12.
  */
 @media print {
@@ -1068,9 +553,7 @@ p > .card-retry-btn { display: flex; }   /* under its sentence, never inside the
         --pr-green-ink: var(--success-text, oklch(42.5% 0.1159 144.3deg));
         --pr-red-ink: var(--error-text);
     }
-    .pr-mast[hidden] { display: none !important; }
 
-    /* ══ 2 · THE MASTHEAD ════════════════════════════════════════════════════════════════════════════════════════ */
     body:is(.card-page, .roster-page) .pr-mast {   /* only a page that builds one has one */
         display: grid !important;
         grid-template-columns: minmax(0, 1fr) auto;

@@ -8,10 +8,8 @@
    floating overlay (lb-overlay / lb-content / lb-close). Theme
    rules (colours, width, corners, z-index) go in the overlay's
    own id or modifier class.
-   THE LOOK OF THE POP-UPS IS SATIN'S — the dialogs, About, the
-   pickers, the date picker and the notices — in the block that
-   closes shared-cards.css. Here is what it
-   stands on, and the season's two notices' own look.
+   What every pop-up looks like is one list, THE POP-UPS' ONE LOOK,
+   below the bottom sheet; then each pop-up, with only its own.
    ============================================================ */
 .lb-overlay {
     display: none;
@@ -130,7 +128,6 @@ body.lb-open #stickyTotal { display: none !important; }
     background: none;
     border: none;
     -webkit-appearance: none;
-    font-family: inherit;
     font-size: 22px;
     line-height: 1;
     cursor: pointer;
@@ -198,9 +195,9 @@ body.lb-open #stickyTotal { display: none !important; }
     .lb-overlay.lb-sheet .lb-content.is-dragging { transition: none; }
     /* The handle: a 28px strip edge to edge, drawn as a small bar; sticky, `touch-action: none` for the drag. */
     .lb-sheet-grab {
-        display: block; position: sticky; top: 0; z-index: 1; min-height: 28px; box-sizing: border-box;
+        display: block; position: sticky; top: 0; z-index: 1; min-height: 28px;
         width: calc(100% + 2 * var(--sheet-pad-x, 24px));   /* a button shrinks to its content: it spans by width */
-        margin-inline: calc(-1 * var(--sheet-pad-x, 24px)); padding: 0; border: none; background: none;
+        margin-inline: calc(-1 * var(--sheet-pad-x, 24px)); border: none; background: none;
         cursor: grab; touch-action: none;
     }
     .lb-sheet-grab::before {
@@ -236,6 +233,30 @@ body.lb-open #stickyTotal { display: none !important; }
 @media screen and (max-width: 600px) and (prefers-reduced-motion: reduce) { .lb-overlay.lb-foot .lb-content { transition: none; } }
 
 /* ============================================================
+   THE POP-UPS' ONE LOOK: every lightbox, sheet, picker, dialog and notice. The ground behind, the white paper,
+   the ✕, the title and the line under it. A pop-up joins these lists and then adds only what is its own.
+   ============================================================ */
+.lb-overlay#iconLightbox, .lb-overlay#travelSheet, .lb-overlay#periodSheet, .lb-overlay#tipsLightbox, .lb-overlay#navNoticesLightbox, .lb-overlay#navInfoLightbox, .lb-overlay.picker-sheet-overlay, .lb-overlay.dp-overlay, .lb-overlay.dialog-overlay, .lb-overlay:has(> .notice-lb-content:not(.notice-lb-content--season), > .dialog-lb-content) { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.picker-sheet, .dp-content, #tipsLightboxContent, #travelSheetContent, #periodSheetContent, #iconLightboxContent, .notice-lb-content:not(.notice-lb-content--season), #navNoticesContent, #navInfoContent, .dialog-lb-content { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); background: var(--surface); color: var(--text-dark); border: 0; border-radius: var(--radius-panel); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); text-align: left; }
+.picker-top, .picker-search, .tips-lb-top { background: var(--surface); }
+.picker-sheet .lb-close, #travelSheetContent .lb-close, #periodSheetContent .lb-close, .dp-content .lb-close, #tipsLightboxContent .lb-close, #iconLightboxContent .lb-close, .notice-lb-content:not(.notice-lb-content--season) .lb-close, #navNoticesContent .lb-close, #navInfoContent .lb-close { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
+.picker-sheet .lb-close::before, #travelSheetContent .lb-close::before, #periodSheetContent .lb-close::before, .dp-content .lb-close::before, #tipsLightboxContent .lb-close::before, #iconLightboxContent .lb-close::before, .notice-lb-content:not(.notice-lb-content--season) .lb-close::before, #navNoticesContent .lb-close::before, #navInfoContent .lb-close::before { content: ''; position: absolute; inset: -4px; }
+.picker-head b, .dp-title, .tips-lb-title, .travel-lb-title, .dialog-title, .notice-lb-content:not(.notice-lb-content--season) .lightbox-app-name, #navNoticesContent > .nav-info-title, #navInfoContent .nav-info-title { color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-align: left; text-wrap: balance; }
+.picker-head span, .notice-date:not(.notice-lb-content--season *), .lightbox-version, .nav-notices-intro { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-align: left; text-wrap: wrap; }
+@media (hover: hover) and (pointer: fine) {
+    :is(.picker-sheet, .dp-content, .notice-lb-content:not(.notice-lb-content--season), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navInfoContent, #travelSheetContent, #periodSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+}
+
+/* Their acts: a notice's and a dialog's, the same button. */
+.notice-cta, .dialog-btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-button); box-shadow: none; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: var(--type-body); font-weight: 600; letter-spacing: 0; }
+.notice-cta, .dialog-btn-confirm { background: var(--primary-blue); color: white; }
+.dialog-btn-cancel { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+.dialog-btn[hidden], .notice-cta[hidden], .notice-actions[hidden] { display: none; }
+@media (forced-colors: active) {
+    .notice-cta, .dialog-btn { border: 2px solid ButtonText; }
+}
+
+/* ============================================================
    CONFIRM / PROMPT DIALOG (overlay.js confirmDialog/promptDialog)
    In-app replacement for the browser-native confirm()/prompt() so
    these read as part of the app, not the OS. Built on .lb-overlay /
@@ -253,12 +274,7 @@ body.lb-open #stickyTotal { display: none !important; }
     max-height: var(--modal-max-h);
     padding: 20px 18px 18px;
 }
-.dialog-title {
-    margin: 0;
-}
 .dialog-message {
-    text-wrap: var(--wrap-prose);
-    margin: 0;
     white-space: pre-line;   /* preserve the paragraph break in the overwrite-conflict message */
     /* The panel's one FLEXIBLE part: the title and the buttons stay put and a long message
     scrolls between them. `overflow-y: auto` scrolls, AND lets the item shrink at all (a flex
@@ -282,8 +298,12 @@ body.lb-open #stickyTotal { display: none !important; }
 }
 .dialog-lb-content :is(.date-trigger--empty, .fieldpick:has(+ select > option[value=""]:checked)) { color: var(--text-light); }   /* nothing chosen yet */
 /* The one line under a field at fault (SATIN_DESIGN_LANGUAGE.md §0.3 A): in the markup and empty until there is one. */
-.dialog-lb-content .field-error { margin: 0; color: var(--error-text); font-size: var(--type-small); line-height: 1.4; }
+.dialog-lb-content .field-error { color: var(--error-text); font-size: var(--type-small); line-height: 1.4; }
 .dialog-lb-content .field-error:not(:empty) { margin-top: 4px; }
+.dialog-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; box-shadow: var(--focus-ring); }
+@media (forced-colors: active) {
+    .dialog-input { border: 1px solid CanvasText; }
+}
 /* The message and its option, scrolled as one between the title and the buttons. Never under six lines: past that the card
    itself scrolls. The side padding is the box's focus ring's, which a scroller would cut. */
 .dialog-words { display: grid; gap: 12px; overflow-y: auto; min-height: 6em; margin: 0 -6px; padding: 0 6px; }
@@ -303,14 +323,17 @@ body.lb-open #stickyTotal { display: none !important; }
        `fit-content` stops at the row's width, where a label still too long, in larger text, takes a second line. */
     flex-wrap: wrap-reverse;
 }
-.dialog-actions .dialog-btn { min-width: fit-content; padding-block: 8px; }
+.dialog-actions .dialog-btn { min-width: fit-content; padding-block: 8px; flex: 1; }
 .dialog-btn {
-    font-family: inherit;
     cursor: pointer;
     touch-action: manipulation;
     transition: transform var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
 }
 .dialog-btn:active { transform: scale(var(--press-scale)); }
+.dialog-lb-content .dialog-btn-confirm.danger { background: var(--error-red); color: white; }
+@media (hover: hover) and (pointer: fine) {
+    .dialog-btn-confirm.danger:hover:not(:disabled) { background: var(--error-banner); }
+}
 /* A question's quieter second choice (`confirmWithOption`'s `other`): words alone under the buttons, 44px to the thumb. Its
    negative margins take back the panel's gap and half its foot, so the words sit close to the buttons, not adrift. */
 .dialog-other {
@@ -322,11 +345,13 @@ body.lb-open #stickyTotal { display: none !important; }
     border-radius: var(--radius-button);
     background: none;
     color: var(--primary-blue);
-    font-family: inherit;
     font-size: var(--type-label);
     font-weight: 600;
     cursor: pointer;
     touch-action: manipulation;
+}
+@media (hover: hover) and (pointer: fine) {
+    .dialog-other:hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
 }
 /* ── THE `-confirm`/`-cancel` MODIFIERS ARE ALSO AN IDENTITY, NOT ONLY A COLOUR ─────────────────
    `confirmDialog`/`promptDialog` BUILD their dialog and remove it on close, so at any moment at
@@ -340,14 +365,24 @@ body.lb-open #stickyTotal { display: none !important; }
    or tips, Print, the link rows, Report a bug.
    ============================================================ */
 
-/* Content card — layout only; structural rules from .lb-content. Its surface is the white paper
-   every pop-up shares (the Satin block in shared-cards.css). */
+/* Content card — layout only; structural rules from .lb-content, its surface THE POP-UPS' ONE LOOK (above). */
 #iconLightboxContent { max-height: var(--modal-max-h); display: flex; flex-direction: column; align-items: stretch; row-gap: 2px; padding: 20px 18px 18px; width: min(var(--modal-standard), var(--modal-cap)); }
 
 /* Enlarged app icon */
 #iconLightboxContent img {
     object-fit: cover;
 }
+#iconLightboxContent > .lb-close, #alLightboxContent > .lb-close { grid-area: auto; }
+#iconLightboxContent > * { flex-shrink: 0; }   /* taller than a phone at larger text, it scrolls: its lines are never squeezed into each other */
+@media screen {
+    /* About is a COLUMN, its logo placed absolutely beside the name: a grid panel cannot pin its ✕ (overlay-panel-scroll.js →
+       pinCloseButton), so on a short phone the ✕ scrolled away (2.10). The name and version share the logo's 44px, centred. */
+    #lightboxAppIcon { position: absolute; top: 20px; left: 18px; width: 44px; height: 44px; border-radius: 10px; box-shadow: 0 0 0 1px var(--border-light), 0 2px 6px color-mix(in srgb, black 18%, transparent); }
+}
+#iconLightboxContent > .lightbox-app-name { margin: max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 32px 0 56px; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; text-align: left; }
+#iconLightboxContent > .lightbox-app-name .sp-w1 { color: var(--primary-blue); }
+#iconLightboxContent > .lightbox-app-name .sp-w2 { color: var(--text-mid); font-weight: 600; }
+#iconLightboxContent > .lightbox-version { margin: 0 0 max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 56px; line-height: 1.2; }
 
 .lightbox-app-name {
     color: white;
@@ -360,94 +395,45 @@ body.lb-open #stickyTotal { display: none !important; }
    every page's About panel (e2e/axe.spec.js). */
 .lightbox-badge {
     margin-top: 10px;
-    padding: 5px 14px;
+    padding: 3px 10px;
     background: color-mix(in oklch, var(--page-accent) 15%, white);
     border: 1px solid color-mix(in oklch, var(--page-accent) 35%, white);
     border-radius: var(--radius-pill);
     color: var(--page-accent-text);
-    font-size: var(--type-badge);
-    font-weight: 700;
+    font-size: var(--type-label);
+    font-weight: 600;
 }
+/* "Up to date" and the page's badge SHARE A LINE, one shape, in a row of their OWN: a panel made a row cannot pin its ✕. */
+.lightbox-marks { display: flex; flex-wrap: wrap; column-gap: 8px; }
+/* The update line. Three states reach it: `up-to-date`, `needs-update`, and the bare class — "Couldn't check for an
+   update" (`refreshUpdateStatus`'s catch, about-lightbox.js) — each with a ground and ink of its own. */
+.lightbox-status {
+    min-height: 24px;
+}
+.lightbox-marks > .lightbox-status { margin-top: 10px; padding: 3px 10px; border-radius: var(--radius-pill); font-size: var(--type-label); font-weight: 600; text-align: left; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
+/* The three states of `UPDATE_STATUS` (about-lightbox.js), each its own colour: a check that failed must not look like a pass. */
+.lightbox-marks > .lightbox-status.up-to-date { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
+.lightbox-marks > .lightbox-status.needs-update { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
+.lightbox-marks > .lightbox-status:empty { display: none; }
+#iconLightboxContent > .lightbox-tips:not([hidden]) { margin-top: 14px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; text-align: left; }
+.lightbox-tips-title { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; margin-bottom: 6px; text-align: left; }
+.lightbox-tip { color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; justify-content: space-between; text-align: left; padding: 2px 0; }
+.lightbox-tip strong { color: var(--primary-blue); }
+.lightbox-tip-key { border: 0; border-radius: 7px; padding: 1px 7px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
 
 /* An About row's `display: flex` (`.travel-link`, shared-nav.css) out-specifies the `hidden` attribute, so a hidden row would be drawn
    for everyone. Found by page-visibility-parity.test.mjs. */
 .lightbox-bug-link[hidden] { display: none !important; }
-
-/* Forced set-password overlay (password-force.js, AUTH_AND_SESSIONS.md → "The forced password overlay"). It reuses the whole
-   login-overlay visual family (shared-login.css) — only two elements are its own. */
-/* This overlay's subtitle is four lines of PROSE, not the sign-in card's one line, so it is left-aligned. */
-#pwForceContent .login-subtitle { text-wrap: var(--wrap-prose); }
-@media print { #pwForceContent .login-subtitle { text-align: left; margin-top: 10px; line-height: 1.45; } }   /* a paragraph under a two-line title, not a caption tight beneath it */
-
-/* The escape hatch. Deliberately QUIET and hidden until a failure the member cannot type their way
-   out of reveals it (rate-limit / offline / three failures) — it must never read as an equal choice
-   to setting a password, but it must exist, or a mandatory overlay becomes a lockout. */
-.pwf-escape {
-    display: block;
-    width: 100%;
-    margin-top: 14px;   /* == .login-reset-request; same role, same offset */
-    background: none;
-    border: none;
-    font-family: inherit;
-    font-size: var(--type-small);
-    color: var(--text-light);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-    padding: 6px;
+/* touch-only: hidden by default, revealed on coarse-pointer devices.
+   Using pointer:coarse rather than (hover:hover and pointer:fine) inverted,
+   because some Android devices misreport hover:hover and would hide touch hints. */
+.touch-only { display: none; }
+@media (pointer: coarse) {
+    .touch-only { display: revert; }
 }
-/* MUST out-specify the `display: block` above. The HTML `hidden` attribute works through a
-   UA `display: none`, which any author display rule silently beats — so without this the escape hatch
-   shows from the moment the overlay opens, and the "mandatory" overlay can be dismissed on sight. */
-.pwf-escape[hidden] { display: none; }
-
-/* Login overlay's "ask the admin to reset your password" route (AUTH_AND_SESSIONS.md → "The reset-request queue").
-   ALWAYS PRESENT, BELOW the Sign in button, where a reader looks for a forgotten-password link; quiet by
-   default, `--prompted` raises it once the member is plainly stuck. [hidden] out-specifies the display rule
-   (as .pwf-escape's does), because a SENT request hides the control rather than leaving it re-tappable. */
-.login-reset-request {
-    display: block;
-    width: 100%;
-    margin: 14px 0 0;
-    background: none;
-    border: none;
-    font-family: inherit;
-    font-size: var(--type-small);
-    color: var(--text-light);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-    padding: 6px;
-    /* The label runs to two lines in the 340px card, and centred+underlined it left a single orphaned
-       word on line 2. Balance evens the two lines instead of shortening the wording — the
-       sentence has to stay explicit about what tapping it does, because it messages a real person. */
-    text-wrap: balance;
-}
-/* WHERE the balanced line breaks: balance chose "Can’t get in? Ask the admin" over "to reset your password" —
-   a request cut in half. The question and the request are each one atomic inline, so the only break is between
-   them. `inline-block`, not `nowrap`, so at 320px it still wraps INSIDE itself rather than overflowing.
-   `text-decoration: inherit` is load-bearing: a decoration does not PROPAGATE into an atomic inline. */
-.login-reset-clause { display: inline-block; text-decoration: inherit; }
-.login-reset-request[hidden] { display: none; }
-/* Two credential failures in a row: the member is not mistyping, they are locked out. The link does
-   not MOVE or change wording — only its weight — because a control that relocates at the moment of
-   frustration is harder to use, not easier. Colour only would be too weak at this size on white. */
-.login-reset-request--prompted {
-    color: var(--primary-blue);
-    font-weight: 600;
-}
-/* The outcome of tapping it: a receipt for a message sent to a real person, so it looks like one (as
-   small grey `.login-hint` text, a completed action read as a footnote). Geometry is `.login-error`'s,
-   the card's one message-box shape in the same slot, so success and failure differ only in tint. */
-.login-receipt {
-    font-size: var(--type-label);
-    border-radius: var(--radius-sm);
-    padding: 8px 12px;
-    margin-top: 12px;
-    text-align: left;
-    line-height: 1.4;
-}
-.login-receipt:empty { display: none; }
+/* `revert` rolls back past the `hidden` attribute (a presentational hint), so a touch-only line the code had
+   hidden showed anyway. */
+.touch-only[hidden] { display: none; }
 
 /* ── THE PICKER SHEET — the app's own dropdown ─────────────────────────────
    `select-sheet.js`'s, and its only definition
@@ -481,7 +467,6 @@ body.lb-open #stickyTotal { display: none !important; }
 }
 
 .fieldpick {
-    font-family: inherit;
     cursor: pointer;
     text-align: left;
     min-width: 0;
@@ -513,7 +498,12 @@ body.lb-open #stickyTotal { display: none !important; }
     white-space: nowrap;
     pointer-events: none;
 }
-
+@media (hover: hover) and (pointer: fine) {
+    body :is(.login-field, .field, .dialog-lb-content) .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 8%, white); }   /* the app's own dropdown in a form answers as Account status's does */
+}
+@media screen and (hover: hover) and (pointer: fine) {
+    body .sp-sub .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
+}
 /* THE SHEET OUTRANKS WHATEVER OPENED IT: the sign-in card (`--z-login`, 9000) opens it, and at `--z-lightbox` it drew
    behind the card. Nothing else fixed lives below `--z-splash`, bar a confirm dialog lifted over the top layer at run
    time (overlay.js, `_openDialog`): it holds the keyboard. */
@@ -530,7 +520,6 @@ body.lb-open #stickyTotal { display: none !important; }
     padding: var(--sheet-pad-x);
     width: min(var(--modal-wide), var(--modal-cap));
     max-height: var(--modal-max-h);
-    overflow-y: auto;
 }
 /* 52px on the right: the 44px ✕ at `right: 14px` takes the panel's last 58px, and a title ran 9px under it
    at 40. A title that no longer fits takes a second, balanced line. */
@@ -543,13 +532,17 @@ body.lb-open #stickyTotal { display: none !important; }
 .picker-top { position: sticky; top: calc(-1 * var(--sheet-pad-x)); z-index: 1;
     margin-top: calc(-1 * var(--sheet-pad-x)); padding-top: var(--sheet-pad-x); }
 .picker-top > .lb-close { top: calc(6px + var(--sheet-pad-x)); right: 6px; z-index: 2; }
-.picker-search { padding: 4px 12px 10px; border-bottom: 1px solid var(--border-light); position: relative; }
+.picker-sheet .lb-close::before { inset: -4px -4px -13px; }
+/* The lens in a search box: a picker's, and the menu's (`.nav-gs-box`, which has no padding of its own round the field). */
+.picker-search { padding: 4px 12px 10px; border-bottom: 1px solid var(--border-light); position: relative; --lens-x: 26px; --lens-y: calc((100% - 14px) / 2); }
+.nav-gs-box { --lens-x: 14px; --lens-y: calc(50% - 1px); }
+.picker-search::before, .nav-gs-box::before { content: ''; position: absolute; left: var(--lens-x); top: calc(var(--lens-y) - 7px); width: 11px; height: 11px; pointer-events: none; border: 2.2px solid var(--text-mid); border-radius: 50%; }
+.picker-search::after, .nav-gs-box::after { content: ''; position: absolute; left: calc(var(--lens-x) + 11px); top: calc(var(--lens-y) + 5px); width: 6px; height: 2.2px; pointer-events: none; background: var(--text-mid); border-radius: 2px; transform: rotate(45deg); transform-origin: left center; }
+@media (forced-colors: active) { .picker-search::after, .nav-gs-box::after { forced-color-adjust: none; background: CanvasText; } }   /* its fill dropped, the lens lost its handle */
 .picker-search-input {
     width: 100%;
-    box-sizing: border-box;
     min-height: 44px;
     padding: 10px 12px;
-    font-family: inherit;
     /* Never below 16px on a focusable field (iOS zooms on focus). */
     font-size: var(--type-medium);
     transition: background-color var(--dur-fast) var(--ease-standard),
@@ -563,14 +556,16 @@ body.lb-open #stickyTotal { display: none !important; }
     color: var(--text-dark);
     font-weight: 400;
 }
-.picker-search-input::placeholder { color: var(--text-light); }
 /* The OS clear button, suppressed: `type="search"` is kept for
    the iOS keyboard's Search key, not for the widget the engine draws with it. */
 .picker-search-input::-webkit-search-cancel-button,
 .picker-search-input::-webkit-search-decoration { display: none; }
+.picker-search-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); background-color: white; box-shadow: var(--focus-ring); }
 
 .picker-list { display: grid; gap: 2px; padding: 4px 0 0; }
 .picker-group + .picker-group { margin-top: 10px; }
+.picker-group-label { display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; padding: 12px 12px 4px; }
+.picker-group-label[data-count]::after { content: attr(data-count); padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6; }
 /* A row: the label and its optional second line on the left, a tick on the right for the
    chosen one. The tick is a SECOND signal beside the tint, so the choice is never carried
    by colour alone. */
@@ -583,7 +578,6 @@ body.lb-open #stickyTotal { display: none !important; }
     text-align: left;
     border: none;
     background: none;
-    font-family: inherit;
     cursor: pointer;
     transition: background var(--dur-fast) var(--ease-standard);
     min-height: 48px;
@@ -594,15 +588,18 @@ body.lb-open #stickyTotal { display: none !important; }
 /* Hover never repaints the CURRENT row: at (0,3,0) this beat `.is-current`'s (0,2,0) tint below,
    so pointing at the ticked row turned it grey — the page's colour gone from the one row that wears it. */
 @media (hover: hover) and (pointer: fine) { .picker-opt:hover:not(:disabled):not(.is-current) { background: var(--surface-sunken); } }
-.picker-opt:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+.picker-opt:focus-visible { outline-offset: -2px; }
 .picker-opt:disabled { opacity: 0.45; cursor: default; }
 .picker-opt-text { min-width: 0; }
 .picker-opt-name { display: block; line-height: 1.3; overflow-wrap: anywhere; color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
 .picker-opt small { display: block; font-size: var(--type-small); font-weight: 400; margin-top: 2px; color: var(--text-mid); }
 .picker-opt-tick { font-size: var(--type-medium); font-weight: 700; text-align: center; color: var(--primary-blue); }
 .picker-opt.is-current .picker-opt-name { color: var(--primary-blue); font-weight: 700; }
-.picker-empty { padding: 14px 12px 18px; margin: 0; font-size: var(--type-body); color: var(--text-mid); }
+.picker-empty { padding: 14px 12px 18px; font-size: var(--type-body); color: var(--text-mid); }
 @media (prefers-reduced-motion: reduce) { .picker-opt { transition: none; } }
+.picker-opt + .picker-opt::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--border-light); pointer-events: none; }
+.picker-opt.is-current + .picker-opt::before, .picker-opt.is-current::before { display: none; }
+.picker-opt.is-current { background: white; box-shadow: var(--shadow-1), inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 58%, white); }
 
 /* ── THE DATE PICKER (date-picker.js) — HERE, as three pages open it (`page-css-parity.test.mjs`), its trigger with it:
    the shared field look (border, `--field-bg`, radius, 44px), as the native input was, but themable. */
@@ -616,18 +613,18 @@ body.lb-open #stickyTotal { display: none !important; }
     min-height: 44px;
     border-radius: var(--radius-field);
     color: var(--text-dark);
-    font-family: inherit;
     /* 14px matches the sibling "Choose file" label — a button, so the 16px iOS-focus-zoom rule
        for text inputs doesn't apply. nowrap keeps the date on one line so the box height matches
        the file button instead of wrapping to two lines. */
     font-size: var(--type-body);
     text-align: left;
     cursor: pointer;
-    box-sizing: border-box;
     transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
 }
 .date-trigger::after { content: "📅"; font-size: var(--type-button); line-height: 1; flex: 0 0 auto; }
-.date-trigger--empty { color: var(--text-light); }
+@media screen {
+    body.roster-page, body.card-page { --sp-today-disc: radial-gradient(circle closest-side, var(--primary-blue) 62%, transparent 66%); --sp-dp-band: color-mix(in oklab, var(--primary-blue) 5%, white); }
+}
 
 /* The calendar's card (`.lb-content` is structure only); on a phone a sheet (`.lb-sheet`, above). */
 .dp-content {
@@ -649,7 +646,6 @@ body.lb-open #stickyTotal { display: none !important; }
     border: none;
     line-height: 1;
     cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
     width: 36px;
     height: 36px;
     position: relative;
@@ -658,6 +654,11 @@ body.lb-open #stickyTotal { display: none !important; }
     font-size: var(--type-title);
     font-weight: 600;
     border-radius: 50%;
+}
+.dp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
+.dp-nav-btn[aria-disabled="true"] { cursor: default; color: var(--text-light); background: none; box-shadow: inset 0 0 0 1px var(--border-light); }
+@media (hover: hover) and (pointer: fine) {
+    .dp-nav-btn:hover:not([aria-disabled="true"]) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
 }
 .dp-month { text-align: center; font-weight: 700; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
 .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
@@ -671,13 +672,11 @@ body.lb-open #stickyTotal { display: none !important; }
     justify-content: center;
     border: none;
     background: none;
-    font-family: inherit;
     font-size: var(--type-label);
     cursor: pointer;
     position: relative;
     -webkit-user-select: none;
     user-select: none;
-    -webkit-tap-highlight-color: transparent;
     color: var(--primary-blue);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -687,7 +686,7 @@ body.lb-open #stickyTotal { display: none !important; }
     .dp-grid:not(.dp-week) .dp-day:not(.dp-off):not(.dp-sel):hover { background: var(--bg-light); border-radius: 50%; }
 }
 /* The light-surface ring: gold is ~1.5:1 on the white panel, and invisible on a gold chosen day. */
-.dp-day:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 50%; }
+.dp-day:focus-visible { outline-offset: -2px; border-radius: 50%; }
 .dp-day.dp-off { cursor: default; color: var(--border-mid); }
 /* WEEK MODE (`openDatePicker(…, { week: true })`): Sunday-first, so a week is one grid ROW, drawn as a band — the
    hovered week and the chosen week (Satin's tints), rounded at `dp-wk-first`/`-last`. */
@@ -699,6 +698,86 @@ body.lb-open #stickyTotal { display: none !important; }
 .dp-week .dp-day.dp-wk-last:is(.dp-inweek, .dp-hoverweek) {
     border-top-right-radius: var(--radius-pill); border-bottom-right-radius: var(--radius-pill);
 }
+.dp-week .dp-day.dp-wk-first.dp-inweek:not(.dp-off) { box-shadow: inset 0 1.5px 0 var(--dp-edge), inset 0 -1.5px 0 var(--dp-edge), inset 1.5px 0 0 var(--dp-edge); }
+.dp-week .dp-day.dp-wk-last.dp-inweek:not(.dp-off) { box-shadow: inset 0 1.5px 0 var(--dp-edge), inset 0 -1.5px 0 var(--dp-edge), inset -1.5px 0 0 var(--dp-edge); }
+.dp-day.dp-sel { background: none; color: var(--primary-blue); font-weight: 700; border-radius: 50%; position: relative; }
+.dp-day.dp-sel::before { content: ''; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 0 2px var(--primary-blue); pointer-events: none; }
+.dp-week .dp-day.dp-inweek.dp-sel { background: white; }
+.dp-week .dp-day.dp-inweek.dp-sel::before { content: none; }
+.dp-day.dp-today { color: var(--accent-gold); font-weight: 700; background: var(--sp-today-disc); }
+.dp-week .dp-day.dp-inweek.dp-today { color: var(--primary-blue); background: radial-gradient(circle closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), white; }
+.dp-week .dp-day.dp-today.dp-hoverweek:not(.dp-inweek) { background: var(--sp-today-disc), var(--sp-dp-band); }
+.dp-grid:not(.dp-week) .dp-day.dp-today:not(.dp-off):not(.dp-sel):hover { background: var(--sp-today-disc); }
+.dp-quick:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 2px 0 10px; }
+.dp-quick-btn { cursor: pointer; min-height: 36px; padding: 0 12px; white-space: nowrap; border: 0; border-radius: var(--radius-pill); position: relative; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font: inherit; font-size: var(--type-label); font-weight: 600; }
+.dp-quick-btn::after { content: ''; position: absolute; inset: -4px -2px; }
+.dp-quick-now::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent-gold); vertical-align: 1px; }
+.dp-quick-btn:disabled { cursor: default; color: var(--text-light); background: var(--surface-sunken); }
+@media (hover: hover) and (pointer: fine) {
+    .dp-quick-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+}
+@media (forced-colors: active) {
+    .dp-nav-btn, .dp-quick-btn { border: 1px solid ButtonText; }
+}
+
+/* ── Tips lightbox content (shared across all sub-pages) ────────── */
+#tipsLightbox { padding: 20px; }
+#tipsLightboxContent {
+    /* The dialogs' width, not the forms': a Tips panel is prose to read (owner, 29 Nov 2026), and at 340px Pay's
+    ran to a long narrow column on a desktop. A phone is capped by --modal-cap either way. */
+    width: min(var(--modal-wide), var(--modal-cap));
+    max-height: var(--modal-max-h);
+    padding: 18px 12px 12px;
+}
+/* THE HEAD, STAYING WHILE THE TIPS SCROLL as `.picker-top` does: the card's own emoji on its page's tile, then the title,
+   clear of the ✕. The glossary adds a way back to the card it was opened from, and a search box. */
+.tips-lb-top { position: sticky; z-index: 1; top: -18px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; margin: -18px -12px 0; padding: 18px 16px 12px; }
+.tips-lb-top > :is(.tips-lb-title, .tips-lb-back) { grid-column: 2; margin-right: 44px; }
+.tips-lb-top > .sp-ptile { grid-row: span 2; }
+.tips-lb-top > .sp-ptile:not(:has(~ .tips-lb-back)) { grid-row: 1; }
+.tips-lb-top > :is(.picker-search, .tips-lb-none) { grid-column: 1 / -1; margin: 10px -4px 0; padding: 0; border: 0; }
+.tips-lb-top > .picker-search { --lens-x: 14px; --lens-y: calc(50% - 1px); }
+.tips-lb-none { color: var(--text-mid); font-size: var(--type-body); line-height: 1.4; }
+.tips-lb-back { position: relative; justify-self: start; padding: 0; border: 0; background: none; color: var(--primary-blue); font: inherit; font-size: var(--type-label); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; touch-action: manipulation; }
+.tips-lb-back::before { content: ''; position: absolute; inset: -6px -10px -20px -60px; }   /* 44px, down and left: the title stands on it */
+/* While words are typed the panel keeps its TOP and shortens from its foot: centred, each letter moved the box under the finger. */
+#tipsLightboxContent.tips-lb--glossary { align-self: flex-start; margin-top: calc((100dvh - var(--modal-max-h)) / 2 - 20px); }   /* 20px: the overlay's own padding */
+
+/* A SECTION IS ONE WHITE CARD, A TIP ONE ROW (tips-render.js). `--k` and `--ink` are the row's kind of day or pay; with none
+   its tile is a breath of navy, because colour here means something. */
+.tips-lb-section { margin: 14px 4px 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+.tips-lb-section:first-child { margin-top: 0; }
+.tips-lb-list { list-style: none; padding: 0 10px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+.tips-lb-item { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 8px 0; color: var(--text-dark); font-size: var(--type-body); line-height: 1.35; }
+.tips-lb-item + .tips-lb-item { border-top: 1px solid var(--border-light); }
+.tips-lb-icon { width: max(32px, 1.3em); height: max(32px, 1.3em); border-radius: 10px; display: grid; place-items: center; line-height: 1; font-size: var(--type-medium); }
+.tips-lb-icon:not(.sp-ptile) { background: color-mix(in oklab, var(--primary-blue) 7%, white); }   /* a page's own tile keeps its page's colour */
+.tips-lb-item:is([class*="pn-k--"], .tips-lb-item--warn) > .tips-lb-icon { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+.tips-lb-item--warn { --k: var(--warning-amber); }
+.tips-lb-step { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
+.tips-lb-words { min-width: 0; align-self: center; overflow-wrap: break-word; text-wrap: var(--wrap-prose); }
+.tips-lb-name { color: var(--ink, var(--primary-blue)); font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.tips-lb-words ul { list-style: none; margin: 3px 0 0; display: grid; gap: 3px; }
+.tips-lb-words li { position: relative; padding-left: 12px; }
+.tips-lb-words li::before { content: ''; position: absolute; left: 1px; top: calc(0.675em - 2.5px); width: 5px; height: 5px; border-radius: 50%; background: var(--k, var(--text-light)); }
+.tips-lb-after { margin-top: 3px; }
+
+/* A ROW THAT LEADS ON, at the foot of a ? panel, as the day panel's do: "What these words mean" redraws the panel as the
+   glossary; a panel's `guide` opens its guide page (tips-lightbox.js). */
+.tips-lb-onward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 12px; padding: 7px 12px 7px 10px; border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font: inherit; font-size: var(--type-button); font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+@media (hover: hover) and (pointer: fine) { .tips-lb-onward:hover { background: var(--surface-sunken); } }
+.tips-lb-onward:active { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
+/* Two of them are one list: the pair's outer corners, and one line between. */
+.tips-lb-onward:has(+ .tips-lb-onward) { border-radius: 14px 14px 0 0; }
+.tips-lb-onward + .tips-lb-onward { margin-top: -1px; border-radius: 0 0 14px 14px; }
+#tipsLbBody strong { color: var(--primary-blue); }
+/* Windows High Contrast draws no shadow and no fill: these panels, and the cards and buttons in them, keep their edge as a line
+   (App Notices' and Travel's: shared-nav.css). */
+@media (forced-colors: active) {
+    .tips-lb-list, .lb-content[class]:is(#tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navInfoContent, .notice-lb-content:not(.notice-lb-content--season)) { border: 1px solid CanvasText; }
+    .tips-lb-onward { border: 1px solid ButtonText; }
+    .tips-lb-words li::before { background: CanvasText; forced-color-adjust: none; }
+}
 
 /* ── One-time notice lightboxes (shared) ─────────────────────────────────
    Card layout: .notice-lb-content (below) — use class="lb-content notice-lb-content".
@@ -708,7 +787,7 @@ body.lb-open #stickyTotal { display: none !important; }
    occasion cards, Christmas and its like (index-panels.css), on the owner's word. ── */
 
 /* The section's name on an occasion card's masthead (.notice-badge--season, index-panels.css). Every other notice wears its
-   page's tile, `.sp-ptile` (shared-cards.css). */
+   page's tile, `.sp-ptile` (shared-base.css). */
 .notice-badge {
     display: inline-flex;
     align-items: center;
@@ -725,7 +804,7 @@ body.lb-open #stickyTotal { display: none !important; }
    each zone owns its own. Two faults that are easy to reintroduce:
 
    1. A SEE-THROUGH CARD. A notice is an interruption, not a look AT something behind it, so its ground
-      is solid: white paper (the Satin block in shared-cards.css), or a gradient of its own on an
+      is solid: every pop-up's white paper (above), or a gradient of its own on an
       occasion card.
 
    2. NO GROUPING. Space is tight WITHIN a zone and generous BETWEEN zones, with a hairline under
@@ -738,44 +817,13 @@ body.lb-open #stickyTotal { display: none !important; }
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    padding: 0;
     border-radius: var(--radius-panel);
     width: min(var(--modal-standard), var(--modal-cap));
     text-align: left;
     max-height: var(--modal-max-h);
 }
-
-/* ── THE STATUS STRIP (owner, 29 Nov 2026: "why are the two messages at the top not consistent") ──
-   A page's one-line answer at the top to "is anything outstanding here?" — Settings' summary and
-   Operations' "Needs attention" strip, which grew apart: one a green band, the other bare text on the
-   navy. One shell, one line, two tones set by `data-tone` (the JS sets one value, so it cannot leave two
-   tones on): `all-set` green, `todo` orange; with neither, the sunken grey: still checking, or a check that failed
-   (nothing was learnt, so nothing is coloured as a finding; owner). Each page keeps
-   what goes UNDER the line — Settings its to-do links, Operations its card pills.
-   `display: flex` out-specifies the UA's `[hidden] { display: none }`, so the companion below keeps a
-   hidden strip hidden (page-visibility-parity.test.mjs). */
-.status-strip[hidden] { display: none !important; }
-.status-strip {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin: 12px 16px 4px;   /* 12px under the page's head, as every section's first words stand */
-    padding: 12px 14px;
-    border-radius: 14px;
-    background: var(--surface-sunken);
-    box-shadow: inset 0 0 0 1px var(--border-light);
-    line-height: 1.45;
-}
-/* A section's 14px: larger, it out-sizes every section under it (owner). */
-.status-strip-line { margin: 0; font-size: var(--type-body); font-weight: 700; color: var(--text-dark); }
-.status-strip[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
-.status-strip[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
-/* ALL SET IS ONE SLIM LINE (owner): with nothing to list it is a band, 7px above and below. */
-.status-strip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
-.status-strip[data-tone="all-set"] .status-strip-line { color: var(--success-text); font-size: var(--type-label); line-height: 1.4; }
-
-/* THE THREE ZONES as the occasion cards draw them; every other notice has its own spacing, white paper and dark ink in
-   the Satin block (shared-cards.css).
+/* THE THREE ZONES as the occasion cards draw them; every other notice's spacing, white paper and dark ink are
+   AN ORDINARY NOTICE's, below.
    Header zone — badge, title, optional date. The 28px top padding is load-bearing: .lb-close is a
    44px target at top:14px, so it occupies y 14–58, and this padding plus the badge's own height
    puts the title's first line at ~62px, clear of it. Reducing it puts the title under the ✕. */
@@ -824,9 +872,46 @@ body.lb-open #stickyTotal { display: none !important; }
     font-size: var(--type-label);
     line-height: 1.55;
     text-align: left;
-    text-wrap: var(--wrap-prose);
-    margin: 0;
 }
+/* AN ORDINARY NOTICE, which is every one but an occasion's: its page's tile and its day over the title, dark ink on the
+   pop-ups' white paper, its act at the foot. */
+.notice-head:not(.notice-lb-content--season *) { display: grid; column-gap: 12px; align-items: center; background: none; border: 0; text-align: left; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 10px; padding: 18px 18px 10px; }
+.notice-head:not(.notice-lb-content--season *) > .lightbox-app-name { grid-row: 2; grid-column: 1 / -1; align-self: start; width: auto; min-width: 0; }
+.notice-head:not(.notice-lb-content--season *) > .notice-date:not(.notice-lb-content--season *) { margin: 0; grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
+.notice-head:not(.notice-lb-content--season *) > .sp-ptile { grid-row: 1; grid-column: 1; }
+.notice-head:not(.notice-lb-content--season *):not(:has(.notice-date:not(.notice-lb-content--season *))) > .lightbox-app-name { grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
+.notice-section { display: block; }   /* its section over its day, so neither is cut in two */
+.notice-day { display: inline-block; }   /* to the next line whole, and broken only where even that is too narrow */
+.notice-main:not(.notice-lb-content--season *) { padding: 4px 18px 6px; background: none; }
+.notice-main:not(.notice-lb-content--season *):not(:has(~ .notice-actions:not([hidden]))) { padding-bottom: 18px; }   /* no act below it: the words keep the panel's own foot */
+.notice-body:not(.notice-lb-content--season *) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
+.notice-body:not(.notice-lb-content--season *) strong, .step-list strong { color: var(--primary-blue); }
+.notice-body:not(.notice-lb-content--season *) a { color: var(--primary-blue); font-weight: 600; }
+.notice-actions > * { width: 100%; }
+.notice-actions .btn-action.btn-primary, .notice-actions .btn-action.btn-secondary, body.card-page .notice-actions .btn-action.btn-primary, body.card-page .notice-actions .btn-action.btn-secondary { border: 0; font-size: var(--type-body); }
+.notice-series:not(.notice-lb-content--season *) { color: var(--text-mid); }
+
+/* A PAYSLIP, DRAWN: the one line to look for, marked in the app's gold, the rest of the slip only suggested. */
+.payslip-peek { margin: 16px 2px; padding: 12px 16px 16px; border-radius: 10px; background: white; box-shadow: var(--shadow-2); }
+.payslip-peek > p { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px; }
+.payslip-peek > p > :last-child { margin-left: auto; }   /* the amount keeps its side where larger text wraps it */
+.payslip-peek-head { padding-bottom: 10px; border-bottom: 1px dashed var(--border-mid); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+.payslip-peek-head > :last-child { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
+.payslip-peek > .payslip-peek-blank { margin: 12px 0; }
+.payslip-peek > .payslip-peek-blank:last-child { margin-bottom: 0; }
+.payslip-peek-blank::before, .payslip-peek-blank::after { content: ''; width: 44%; height: 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); }
+.payslip-peek-blank::after { width: 16%; }
+.payslip-peek > .payslip-peek-line { margin-inline: -8px; padding: 10px 8px; border-radius: 7px; background: color-mix(in oklab, var(--accent-gold) 18%, white); box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
+.notice-aside { color: var(--text-mid); font-size: var(--type-small); }
+.notice-lb-content:has(.payslip-peek) { width: min(var(--modal-wide), var(--modal-cap)); }
+
+/* A REAL SEQUENCE IS NUMBERED (Settings' install card, the install notice): each number a 22px chip. */
+.step-list:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; display: grid; gap: 3px; }
+.step-list li { counter-increment: step; position: relative; padding-left: 32px; min-height: 22px; color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+.step-list li[hidden] { display: none; }
+.step-list li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
+.notice-main > .step-list { margin: 0; gap: 6px; }
+.notice-main > .step-list li { font-size: var(--type-body); }
 
 /* A PHOTO IN A NOTICE (`<figure class="notice-photo">` first in .notice-main, with its credit; first: the history notice,
    2 Dec 2026), written once for the next. Its FILE is the whole photo, uncropped (images/notices/CREDITS.md); the card
@@ -839,24 +924,28 @@ body.lb-open #stickyTotal { display: none !important; }
    No more than 92%: the dimmed strip either side is the easiest way out once a notice has no "Not now", and the
    visible page edge is what says this is a panel over the app, not a page. */
 .notice-lb-content--photo { max-height: 92vh; max-height: 92dvh; }
-.notice-photo { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.notice-photo { display: flex; flex-direction: column; gap: 6px; }
 .notice-photo img { --photo-focus: 50% 50%; display: block; width: 100%; height: auto; aspect-ratio: 5 / 2; object-fit: cover; object-position: var(--photo-focus); border-radius: var(--radius-sm); }
 @media (min-height: 700px) { .notice-photo img { aspect-ratio: 2 / 1; } }
 @media (min-height: 900px) { .notice-photo img { aspect-ratio: 8 / 5; } }
 .notice-photo-credit { font-size: var(--type-badge); line-height: 1.35; }
 /* THE PHOTO IS A BUTTON: a tap shows it whole (notice-photo-viewer.js). The ⤢ mark in its corner says so, drawn (a
    font's ⤢ is an emoji on some phones), on the sheet's own navy with the on-navy edge; the whole photo is the target. */
-.notice-photo-open { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none;
+.notice-photo-open { position: relative; display: block; width: 100%; border: 0; background: none;
     font: inherit; color: inherit; cursor: zoom-in; touch-action: manipulation; }
 .notice-photo-expand { position: absolute; right: 6px; bottom: 6px;
     display: grid; place-items: center; pointer-events: none; }
+.notice-photo-credit:not(.notice-lb-content--season *) { color: var(--text-mid); }
+.notice-photo-credit:not(.notice-lb-content--season *) a { color: var(--primary-blue); }
+.notice-photo-open:not(.notice-lb-content--season *) { border-radius: 10px; overflow: hidden; }
+.notice-photo-expand:not(.notice-lb-content--season *) { width: 32px; height: 32px; border-radius: 10px; color: white; border: 0; background: color-mix(in srgb, var(--primary-blue) 72%, transparent); }
 
 /* THE PHOTO, WHOLE (notice-photo-viewer.js): the standard .lb-overlay ground and ✕, over the notice it came from. No
    sheet of its own — the photo is the content — and a 16px margin and the photo's own corners, as the app's panels
    keep off the screen's edge (owner, 4 Dec 2026: the margin, not edge to edge). Above the notices (`--z-notice`). */
 .photo-viewer { z-index: var(--z-notice); --lb-close-color: var(--lb-close-navy); --lb-close-hover: var(--lb-close-navy-hover); }
-.photo-viewer-content { box-sizing: border-box; cursor: default; position: relative; --photo-h: calc(var(--modal-max-h) - 60px); width: min(100% - 32px, 960px, var(--photo-h) * var(--photo-ratio, 9) + 20px); padding: 10px; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-3); }
-.photo-viewer-figure { margin: 0; display: flex; flex-direction: column; gap: 0; align-items: stretch; }
+.photo-viewer-content { cursor: default; position: relative; --photo-h: calc(var(--modal-max-h) - 60px); width: min(100% - 32px, 960px, var(--photo-h) * var(--photo-ratio, 9) + 20px); padding: 10px; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-3); }
+.photo-viewer-figure { display: flex; flex-direction: column; gap: 0; align-items: stretch; }
 .photo-viewer-figure img {
     display: block;
     max-width: 100%;
@@ -869,6 +958,9 @@ body.lb-open #stickyTotal { display: none !important; }
 }
 .photo-viewer-caption { line-height: 1.35; padding: 9px 6px 2px; color: var(--text-mid); font-size: var(--type-small); text-align: left; }
 .photo-viewer-caption a { text-decoration: underline; text-underline-offset: 2px; color: var(--primary-blue); font-weight: 600; }
+.lb-overlay.photo-viewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.photo-viewer .lb-close { top: 18px; right: 18px; z-index: 2; width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--primary-blue); font-size: var(--type-body); box-shadow: var(--shadow-2); }
+.photo-viewer .lb-close::before { content: ''; position: absolute; inset: -4px; }
 /* A link in a notice's prose (a credit, a quiet second link): its words' colour, underlined — on the navy a colour alone
    marks nothing (axe `link-in-text-block`), and the browser's blue is unreadable there. */
 .notice-main a { text-decoration: underline; text-underline-offset: 2px; }
@@ -895,25 +987,3 @@ body.lb-open #stickyTotal { display: none !important; }
 /* High contrast repaints a fill as the page, so a notice's button and badge lost their edges.
    System colours only: a `var(--…)` here would paint over the reader's theme. */
 @media (forced-colors: active) { .notice-badge { border: 1px solid CanvasText; } }
-
-/* ============================================================
-   ABOUT LIGHTBOX EXTRAS — the update status, tips and Print.
-   ============================================================ */
-
-/* The update line. Three states reach it: `up-to-date`, `needs-update`, and the bare class — "Couldn't check for an
-   update" (`refreshUpdateStatus`'s catch, about-lightbox.js) — each with a ground and ink of its own in the Satin block
-   (shared-cards.css). */
-.lightbox-status {
-    min-height: 24px;
-}
-/* touch-only: hidden by default, revealed on coarse-pointer devices.
-   Using pointer:coarse rather than (hover:hover and pointer:fine) inverted,
-   because some Android devices misreport hover:hover and would hide touch hints. */
-.touch-only { display: none; }
-@media (pointer: coarse) {
-    .touch-only { display: revert; }
-}
-/* `revert` rolls back past the `hidden` attribute (a presentational hint), so a touch-only line the code had
-   hidden showed anyway. */
-.touch-only[hidden] { display: none; }
-

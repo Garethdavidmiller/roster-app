@@ -147,7 +147,7 @@
         }).catch(once);
     }
 
-    // `page-waits`: every app page but the Calendar (shared-cards.css → THE LOADING SHEET).
+    // `page-waits`: every app page but the Calendar (shared-base.css → THE LOADING SHEET).
     if (document.body.classList.contains('page-waits')) {
         window.addEventListener('load', function () {
             if (document.documentElement.classList.contains('page-drawn')) standDown();
@@ -168,7 +168,7 @@
         if (!splash || !document.body.contains(splash)) {
             splash = document.createElement('div');
             splash.id = 'splash';
-            // Shown at once: the loading sheet holds a page's own parts hidden for three seconds (shared-cards.css).
+            // Shown at once: the loading sheet holds a page's own parts hidden for three seconds (shared-base.css).
             splash.style.cssText = 'position:fixed;inset:0;z-index:9999;visibility:visible;animation:none';
             document.body.appendChild(splash);
         }

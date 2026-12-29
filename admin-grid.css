@@ -17,8 +17,8 @@
 
         /* The week on screen, and the neighbour a swipe brings in. They share one layout, so both are the same height. */
         .week-panel, .week-carousel-panel {
+            gap: 6px;
             width: 100%;
-            box-sizing: border-box;
             display: flex;
             flex-direction: column;
         }
@@ -26,15 +26,13 @@
 
         /* ── THE BASE-ROSTER COLUMN IS A COLUMN ────────────────────────────────────────
            The badges are right-aligned, so one width for all of them is what gives the column a left edge:
-           `--wg-base-col` (admin.css), used here and by the grid template of BOTH the header and the rows. It is
+           `--wg-base-col` (below), used here and by the grid template of BOTH the header and the rows. It is
            sized for the widest badge, a night one (🦉 has a wider advance than ☀️ or 🌙), in the badge's own type
            size, so it grows with larger text; `tabular-nums` makes every TIME the same width.
            Scoped to `.col-base`: a calendar cell's badge sizes to its content, and the roster review has its own. */
-        .day-row .col-base .shift-badge {
-            min-width: var(--wg-base-col);
-            justify-content: center;
-            font-variant-numeric: tabular-nums;
-        }
+        body .day-row .col-base .shift-badge { --k: var(--border-mid); --ink: var(--text-mid); border-radius: 7px; padding: 5px 8px; border: 0; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-size: var(--type-small); font-weight: 600; min-width: var(--wg-base-col); justify-content: center; font-variant-numeric: tabular-nums; }
+        .day-row .col-base .shift-badge.badge-rest { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
+        .day-row .col-base .shift-badge:not(.badge-rest) { background: white; }
 
         /* ONE STACKED TEMPLATE AT EVERY WIDTH: checkbox | day | base on row 1, the type pills on row 2, the times on
            row 3. The header heads the three columns of row 1. `var(--wg-base-col)`, never `auto`: the header and the
@@ -51,9 +49,14 @@
             background: transparent;
             font-weight: 600;
         }
+        /* ONE WIDTH DOWN THE BASE-ROSTER COLUMN (css-tokens.md → "A card has ONE left edge"). The badge is a step
+           larger on a computer (--type-small) and padded 8px a side, so one fixed width would leave a ragged left edge. A time measures 16px + 8.16em in Inter 600 with
+           tabular figures (113.9px at 12px, 129.1px at 14px here; CI's fonts drew one 1px wider), so the column is that and
+           some room, from the badge's own size token. The header and the rows read the same variable: one template. */
+        .week-grid-header, .day-row, body .day-row .col-base .shift-badge { --wg-base-col: calc(var(--type-small) * 8.5 + 16px); }
 
         /* Each row is a discrete rounded card — gaps come from the flex .week-panel.
-           A row's STATE is its fill and inset edge (admin.css), never a wider border, which moves the row.
+           A row's STATE is its fill and inset edge (below), never a wider border, which moves the row.
            NO `grid-template-rows`: an explicit track keeps its GAP while empty. The pills and the time name
            their rows, which exist only while occupied. */
         .day-row {
@@ -72,8 +75,37 @@
             transition: background var(--dur-fast) var(--ease-standard),
                         box-shadow var(--dur-fast) var(--ease-standard);
         }
+        /* ITS STATES, in the order that settles two at once: today's gold ring outlasts every one but a day being removed, or one with a fault. */
+        .day-row.today { box-shadow: inset 0 0 0 2px var(--accent-gold); }
+        .day-row:not(.selected):not(.active):not(.has-override):has(.col-base .shift-badge:not(.badge-rest)) { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+        .day-row:not(.selected):not(.active):not(.has-override):has(.col-base .badge-rest) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
+        .day-row.today:not(.selected):not(.active):not(.has-override):has(.col-base .shift-badge) { box-shadow: inset 0 0 0 2px var(--accent-gold); }
+        .day-row.selected { background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 26%, white); }
+        .day-row.has-override, .day-row.has-override.prefilled-existing { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+        .day-row.active, .day-row.has-override.active { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--k) 70%, white); }
+        .day-row.today.selected, .day-row.today.active, .day-row.today.has-override { box-shadow: inset 0 0 0 2px var(--accent-gold); }
+        @media (hover: hover) and (pointer: fine) {
+            /* AN UNTOUCHED DAY ANSWERS THE MOUSE, as a Calendar day does (owner, 16 Dec 2026: every control answers the pointer):
+            its edge darkens toward navy and it gains the Calendar's lift. A row being edited, chosen or saved already wears
+            its own state, so it is left alone; today keeps its gold ring and takes only the lift.
+            (e2e/admin-week-grid.spec.js). */
+            .day-row:not(.today):not(.selected):not(.active):not(.has-override):not(.row-error):hover { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 80%, var(--primary-blue)), 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
+            .day-row.today:not(.selected):not(.active):not(.has-override):not(.row-error):hover { box-shadow: inset 0 0 0 2px var(--accent-gold), 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
+        }
+        .day-row[data-type="correction"] { --k: var(--text-mid); }
+        .day-row[data-type="correction"]:is(.active, .has-override) { background: transparent; }
+        .day-row[data-type="correction"].has-override:not(.active, .today) { box-shadow: inset 0 0 0 1px var(--border-mid); }
+        .day-row.has-override:not(.active):not(.prefilled-existing) { background: white; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 45%, white); }
+        /* Row with a validation error (e.g. time not filled) — highlighted red */
+        .day-row.row-error { background: var(--error-bg) !important; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 60%, white) !important; }
         .day-row .col-check { position: relative; z-index: 1; grid-column: 1; grid-row: 1; }
         .day-row .col-day   { position: relative; align-self: stretch; align-content: center; grid-column: 2; grid-row: 1; cursor: pointer; }
+        .col-day { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; }
+        /* THE DAY'S TAP IS THE WHOLE OF ITS LINE, tick included (test audit, 22 Dec 2026). The label is the tick's target, and
+           it was one line of words: a 23px band in a 52px row, with the rest of the row answering nothing. It now fills the
+           row's first line, and reaches over the tick's column and the row's own padding; the tick stays on top, so a tap on
+           the box is still the box's. It stops at the row gap, short of the pills a ticked day opens beneath. */
+        .day-row .col-day::before { content: ''; position: absolute; inset: -9px 0 -8px -52px; }
         .day-row .col-base  { grid-column: 3; grid-row: 1; justify-self: end; }
         .day-row .col-pills { grid-column: 1 / -1; grid-row: 2; display: flex; }
         .day-row .col-time  { grid-column: 1 / -1; grid-row: 3; }
@@ -114,6 +146,18 @@
             /* LEFT AT EVERY WIDTH, the card's one left edge. */
             justify-content: flex-start;
         }
+        .day-row.active .col-pills, .day-row.selected .col-pills { border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); padding-top: 8px; margin-top: 2px; }
+        /* What the two short names stand for, said where the choice is made: under the first ticked day with no type yet, once
+           for the week however many are ticked. A Sunday's own note names RDW. */
+        .pill-key { display: none; flex-basis: 100%; margin-top: -6px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+        .day-row.selected .pill-key { display: block; }
+        .day-row.selected:has(.pill-key) ~ .day-row.selected .pill-key { display: none; }
+        /* THE DAY A LINK ASKED FOR (admin-week-row-state.js, `askRow`): the Calendar's own ring, and, on a day already changed,
+           the way back, said where the choice is. Gone once the day is being edited. */
+        .day-row.asked:focus { outline: var(--focus-outline); outline-offset: -2px; }   /* inside: the week clips its sides */
+        .day-row.asked.today:focus { outline-offset: -4px; }   /* within today's gold, never over it */
+        .undo-key { display: none; flex-basis: 100%; margin-top: -4px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+        .day-row.asked.prefilled-existing .undo-key { display: block; }
 
         .col-time {
             display: flex;
@@ -161,6 +205,7 @@
         }
         .time-input.input-error ~ .time-error-msg,
         .col-time:has(.time-input.input-error) .time-error-msg { display: block; }
+        .time-error-msg::before { content: '⚠ '; content: '⚠ ' / ''; }
 
         /* Fixed types (AL, Set as Rest Day): hide inputs, show note instead.
            `display: none`, not `visibility: hidden`: hidden inputs keep their ~190px and push the note off the card's
@@ -173,6 +218,7 @@
         /* RD disambiguation hint — shown when Shift is chosen on a base rest day */
         .col-rd-hint { background: none; border: 0; border-radius: 0; padding: 8px 0 0; margin-top: 2px; border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; grid-column: 1 / -1; }
         .col-rd-hint[hidden] { display: none; }
+        .col-rd-hint strong { color: var(--rdw-text); }
 
         /* What the day markers mean: one quiet row under the grid, listing only the icons this week carries. */
         .week-badge-legend {
@@ -207,30 +253,24 @@
             line-height: 1.5;
         }
         .col-al-swap[hidden] { display: none !important; }
+        .al-swap-q { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+        .al-swap-q::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); }
         /* The accept button grows from one basis, so beside the warning it shares the row
            and on a phone it is the row's width. */
         .al-swap-opts { display: flex; gap: 6px; flex-wrap: wrap; }
         .al-swap-opts > * { flex: 1 1 15em; }
-        .al-swap-btn {
-            padding: 6px 12px;
-            font: inherit;
-            cursor: pointer;
-            transition: background var(--dur-fast) var(--ease-standard);
-        }
+        body .al-swap-btn { min-height: 40px; border: 0; border-radius: var(--radius-pill); position: relative; background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); color: var(--al-text); font-size: var(--type-label); font-weight: 700; padding: 6px 12px; line-height: inherit; cursor: pointer; transition: background var(--dur-fast) var(--ease-standard); }
         .al-swap-btn:active { scale: var(--press-scale); }
+        .al-swap-btn::before { content: ''; position: absolute; inset: -2px 0; }
+        .al-swap-btn[aria-pressed="true"] { background: var(--al); color: white; box-shadow: none; }
 
         /* "Has override" badge — shown when a day already has a saved override: "✓ Saved" while untouched,
-           "⚠ Updating" once changed, "⚠ Removing" once its type is taken off. Its colours are Satin's (admin.css). */
-        .overwrite-badge {
-            border: none;
-            margin-left: 4px;
-            vertical-align: middle;
-            white-space: nowrap;
-            transition: background var(--dur-fast) var(--ease-standard);
-        }
-
-        /* Row with a validation error (e.g. time not filled) — highlighted red */
-        .day-row.row-error { background: var(--error-bg) !important; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 60%, white) !important; }
+           "⚠ Updating" once changed, "⚠ Removing" once its type is taken off. */
+        .overwrite-badge, .day-row.prefilled-existing .overwrite-badge { background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600; padding: 1px 7px; border-radius: var(--radius-pill); margin-left: 4px; vertical-align: middle; white-space: nowrap; transition: background var(--dur-fast) var(--ease-standard); }
+        .day-row.active .overwrite-badge { background: color-mix(in oklab, var(--primary-blue) 12%, white); color: var(--primary-blue); }
+        /* "⚠ Updating": Save will write over what is recorded. A warning, so orange, never Saved's quiet navy. */
+        .day-row.active:not(.prefilled-existing) .overwrite-badge { background: color-mix(in oklab, var(--orange) 10%, white); color: var(--orange-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+        .day-row:not(.active):not(.prefilled-existing) .overwrite-badge { background: var(--error-bg); color: var(--error-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
 
         .week-empty {
             text-align: center;
@@ -242,7 +282,7 @@
            in rem so it grows with the text as the rows do, or Save drops 376px when the days arrive
            (satin-pages.spec.js → "the Admin week does not jump when it loads"). Only the loading line: a failure or an
            empty choice has no week coming. */
-        .week-empty[role="status"] { min-height: 28.5rem; box-sizing: border-box; }
+        .week-empty[role="status"] { min-height: 28.5rem; }
 
         /* ---- Grid change preview — calm "what you're about to do" line above the
            Save button. Names the member so a wrong-person edit is caught before saving.
@@ -268,7 +308,7 @@
         /* What each staged day becomes (owner, 27 Nov 2026): under the sentence, one day a line, the time
            pair kept whole. The emoji stays at the top of a preview that grows to more than one line. */
         .grid-preview:has(.grid-preview-days) { align-items: flex-start; }
-        .grid-preview-days { color: var(--primary-blue); list-style: none; margin: 4px 0 0; padding: 0; font-variant-numeric: tabular-nums; }
+        .grid-preview-days { color: var(--primary-blue); list-style: none; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
         .grid-preview-days li { overflow-wrap: anywhere; text-wrap: var(--wrap-prose); }   /* pretty: no "Rest" / "day" orphan */
         /* A date, a pair of times or a member's name is never split across two lines: the page's lines wrap them in this
            span (`keepWholeHtml`, admin-period-dates.js) — the previews, the receipts and Saved Changes. */
@@ -303,7 +343,6 @@
             left: 0;
             right: 0;
             z-index: var(--z-question);
-            box-sizing: border-box;
             display: flex;
             font-size: var(--type-label);
             visibility: hidden;
@@ -316,13 +355,16 @@
             transform: translateY(0);
             transition: transform var(--dur-slow) var(--ease-standard);
         }
+        .al-confirm-bar .al-confirm-icon { width: max(40px, 1.3em); height: max(40px, 1.3em); border-radius: 10px; display: grid; place-items: center; font-size: 19px; flex: none; background: color-mix(in oklab, var(--orange) 14%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 46%, white); }
         .al-confirm-bar .al-confirm-body { flex: 1; }
         .al-confirm-bar .al-confirm-msg  { color: var(--primary-blue); font-size: var(--type-button); line-height: 1.4; margin-bottom: 3px; font-weight: 700; }
+        /* An override's warnings stand on a line each; a week of them scrolls inside the bar, so its buttons stay on screen. */
+        .al-confirm-bar .al-confirm-sub { color: var(--text-mid); font-size: var(--type-label); margin-bottom: 12px; white-space: pre-line; max-height: 45dvh; overflow-y: auto; }
         .al-confirm-bar .al-confirm-btns { gap: 8px; display: flex; flex-wrap: wrap; }
+        .al-confirm-bar .btn-confirm-save, .al-confirm-bar .btn-confirm-cancel { min-height: 44px; padding: 0 18px; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; border: 0; }
         .al-confirm-bar .btn-confirm-save {
             background: var(--primary-blue);
             color: white;
-            font-family: inherit;
             cursor: pointer;
             touch-action: manipulation;
         }
@@ -330,7 +372,6 @@
         .al-confirm-bar .btn-confirm-cancel {
             background: color-mix(in oklab, var(--primary-blue) 7%, white);
             color: var(--primary-blue);
-            font-family: inherit;
             cursor: pointer;
             touch-action: manipulation;
         }
@@ -347,7 +388,6 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            box-sizing: border-box;
             width: 400px;
             max-width: calc(100vw - 24px);
             min-height: 56px;
@@ -369,7 +409,7 @@
             opacity: 1;
             transform: translateX(-50%) translateY(0);
         }
-        /* The ✓ or ⚠, as Satin draws them: a tile of its colour, clear of a second line of words. */
+        /* The ✓ or ⚠: a tile of its colour, clear of a second line of words. */
         #saveToast > [aria-hidden] {
             --k: var(--success-green);
             flex: none; display: grid; place-items: center; width: max(28px, 1.3em); height: max(28px, 1.3em); border-radius: var(--radius-sm);
@@ -384,9 +424,12 @@
             min-width: calc(2.8em + 28px);   /* "Undo", so "…" is no narrower */
         }
         .toast-act:disabled { opacity: 0.55; cursor: default; }
-        .toast-act:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; }
+        .toast-act:focus-visible { outline: var(--focus-outline-gold); }
         @media (hover: hover) and (pointer: fine) { .toast-act:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); } }
         #saveToast:not(.visible) .toast-act { visibility: hidden; transition: visibility 0s var(--dur-base); }   /* gone from the keyboard too */
+        @media (min-width: 1200px) {
+            body.sp-rail:has(> #navPanel) #saveToast { left: calc(50% + (var(--rail-w) + 16px) / 2); }   /* the middle of the page, as #stickyTotal */
+        }
         /* Reduce motion: the two surfaces that slide up from the foot of the page appear in place. */
         @media (prefers-reduced-motion: reduce) {
             .al-confirm-bar, .al-confirm-bar.visible, #saveToast { transition: none; }

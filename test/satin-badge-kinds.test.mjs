@@ -5,7 +5,7 @@
  *
  * `shared-header.css` gives each kind of shift its badge (`.badge-early` … `.badge-unknown`). Satin re-dresses them as
  * its tile, one rule per kind, in each family that shows a badge: the day sheet's `.ddc-badge` (index-panels.css) and
- * the card pages' `.shift-badge` (the Satin block that closes shared-cards.css: Admin's week AND Operations' roster review wear them, so they stayed shared when Admin's own rules moved). A kind a family leaves out keeps TODAY'S badge inside the Satin page —
+ * the card pages' `.shift-badge` (shared-cards.css: Admin's week AND Operations' roster review wear them). A kind a family leaves out keeps TODAY'S badge inside the Satin page —
  * which is how the unreadable value's white badge with its dashed amber edge survived two Satin sweeps (the third
  * Satin check, 12 Dec 2026). So the list of kinds is read from shared-header.css, never written here.
  */
@@ -27,7 +27,7 @@ const rulesOf = f => [...read(f).replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/([^
 
 // The two families that show a badge each name every kind: Rest's outline and the unreadable value's edge in their own
 // sheets, the rest in the kinds' one block.
-for (const [files, family] of [[['shared-header.css', 'index-panels.css'], '.ddc-badge'], [['shared-header.css', 'shared-cards.css', 'admin.css'], '.shift-badge']]) {
+for (const [files, family] of [[['shared-header.css', 'index-panels.css'], '.ddc-badge'], [['shared-header.css', 'shared-cards.css', 'admin-grid.css'], '.shift-badge']]) {
     test(`${family} dresses every kind of shift badge`, () => {
         const selectors = files.flatMap(rulesOf).map(([sel]) => sel).join(', ');
         assert.deepEqual(KINDS.filter(k => !new RegExp(`\\${family}\\.${k}(?![\\w-])`).test(selectors)), [], `no Satin rule for these, so they keep the plain badge (${files.join(', ')})`);

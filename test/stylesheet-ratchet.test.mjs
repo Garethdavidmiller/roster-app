@@ -35,46 +35,47 @@ const CAPS = {
     // The Calendar: one sheet split in seven at its component borders (3 Dec 2026), every page linking all seven in order.
     // Raised 27 Dec 2026, index-loading.css halved: Satin's rules moved from its end to the part each one dresses.
     'index.css':          750,   // the Calendar's chrome, controls, prompt strips, month grid and legend
-    'index-layouts.css':  200,   // desktop, tablet, short-window and phone-on-its-side layouts
+    'index-layouts.css':  300,   // desktop, tablet, short-window and phone-on-its-side layouts, and the dock's; the Links Selector wears them too
     'index-team.css':     600,   // Team Week View and its "On with" card
     'index-print.css':    450,   // paper: the month and Team View
     'index-panels.css':   700,   // the splash, About's Tips, the day panel and the leave panel (the Travel sheet moved to shared-nav.css, 21 Dec 2026)
     'index-viewers.css':  250,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
     'index-loading.css':  450,   // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; Windows High Contrast
-    // The shared layer: one sheet split in seven (3 Dec 2026); Satin's shared rules close shared-cards.css (2.10).
+    // The shared layer: one sheet split in seven (3 Dec 2026). Six were raised on 28 Dec 2026, shared-cards.css nearly
+    // halved: the second layer at its end went to the part each rule dresses (one-layer-parity.test.mjs keeps it so).
     'shared.css':          500,   // the tokens: every page's colours, type, corners, motion, sizes, layers
-    'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities
-    'shared-overlays.css': 950,   // lightbox base, bottom sheets, dialog, About, pickers, date picker, notices
-    'shared-header.css':   200,   // the sub-pages' header and the shift-type badges
-    'shared-nav.css':      550,   // the nav drawer, and the Travel sheet its Travel row opens
-    'shared-login.css':    450,   // the sign-in card and the boot placeholder
-    'shared-cards.css':    1150,  // the card components: header system, buttons, Tips, notes; then Satin's shared layer
-    // Admin: split in seven (4 Dec 2026); its Satin rules open admin.css (2.9).
-    'admin.css':          550,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
+    'shared-base.css':     600,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities, a press, the loading sheet
+    'shared-overlays.css': 1050,   // lightbox base, the pop-ups' one look, bottom sheets, dialog, About, pickers, date picker, notices
+    'shared-header.css':   300,   // the masthead, the shift-type badges and the kinds of day
+    'shared-nav.css':      650,   // the nav drawer and the rail, App Notices, and the Travel sheet
+    'shared-login.css':    550,   // the sign-in card, the boot placeholder and the page behind a full-page door
+    'shared-cards.css':    700,   // the card components: header system, buttons, fields, Tips, notes, the status strip, the receipt; the paper masthead
+    // Admin, in seven (4 Dec 2026). admin.css's block of Satin rules went to the parts they restyled on 28 Dec 2026.
+    'admin.css':          350,   // the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
     'admin-bulk.css':     200,   // the bulk bar
-    'admin-grid.css':     500,   // the week grid, the change preview, feedback, the over-allowance question, the toast
+    'admin-grid.css':     450,   // the week grid, the change preview, feedback, the over-allowance question, the toast
     'admin-saved.css':    250,   // Saved Changes
-    'admin-leave.css':    450,   // the leave and absence cards: range picker, year chips, recorded dates, leave year
+    'admin-leave.css':    400,   // the leave and absence cards: range picker, year chips, recorded dates, leave year
     'admin-layouts.css':  300,   // touch sizes, the widths, paper, the page colour
     'admin-staged.css':   250,   // the header leave chip, the Unsaved bar, All staff, Other day controls, the receipt
-    // Operations: split in six (4 Dec 2026); its Satin rules close operations-reports.css (2.5).
-    'operations.css':          200,   // the frame, the needs-attention strip, the Huddle upload card
+    // Operations: split in six (4 Dec 2026); operations.css raised 28 Dec 2026, operations-reports.css halved, the same way.
+    'operations.css':          350,   // the frame, the needs-attention strip, the Huddle upload card, the buttons and feedback every card wears
     'operations-roster.css':   400,   // the roster upload card
     'operations-review.css':   250,   // the roster review's rows, the form inputs, the widths
     'operations-accounts.css': 450,   // work email, account status, account setup, error log, reset requests
     'operations-leave.css':    250,   // the Annual Leave sheet card
-    'operations-reports.css':   650,  // Usage and App Speed, the attention strip's place, then Operations' Satin rules
-    // The Pay Calculator: split in six (4 Dec 2026), then nine (22 Dec, when three parts stood at their caps).
+    'operations-reports.css':   450,  // Usage and App Speed
+    // The Pay Calculator, in eight. Four raised 28 Dec 2026: the ninth file, Satin's rules laid over the others, was joined to the
+    // parts it restyled, 170 lines fewer in all.
     'paycalc.css':             250,   // the page's tokens, the shared recipes it leans on, the period selector
-    'paycalc-result.css':      250,   // the result card, the content cards, the ? panels, Show more
+    'paycalc-result.css':      350,   // the result card, the content cards, the ? panels, Show more
     'paycalc-cards.css':       150,   // the money cards' own parts: premium, back pay, what Year to Date changed, Coming up
-    'paycalc-hours.css':       500,   // the hours rows, the refusal card, the no-storage state, About
+    'paycalc-hours.css':       600,   // the hours rows, the refusal card, the no-storage state, About
     'paycalc-layouts.css':     140,   // the widths, the Year to Date notice, reduced motion
-    'paycalc-panels.css':      375,   // converter, collapsibles, tax-year tabs, ticks, take-home bar, roster suggestion
-    'paycalc-fields.css':      280,   // field utilities, Back up, refusals, Fill the year, the comparison
-    'paycalc-satin.css':       350,   // Satin's rules for the screen
-    'paycalc-paper.css':       345,   // what prints, then Satin's ledger
-    'newlink.css':    750,    // New CEA Link, its Satin rules (2.3)
+    'paycalc-panels.css':      400,   // converter, collapsibles, tax-year tabs, ticks, take-home bar, roster suggestion
+    'paycalc-fields.css':      315,   // field utilities, Back up, refusals, Fill the year, the comparison
+    'paycalc-paper.css':       345,   // what prints, then how the sheet looks
+    'newlink.css':    650,    // New CEA Link, its Satin rules (2.3)
 };
 
 describe('an already-large stylesheet may not get larger', () => {
@@ -121,7 +122,7 @@ describe('an already-large stylesheet may not get larger', () => {
  * later quietly wins and the first misleads the next edit. ⚠️ THIS MAY ONLY GO DOWN: change the first rule, or give a
  * page's difference to the page that has it. What is left is a family and one member's difference, or a state.
  */
-const SAID_TWICE = 48;
+const SAID_TWICE = 41;
 
 /** A sheet's rules outside paper: the at-rules round each (`@media screen` left out), its selectors, its properties. @param {string} css */
 function screenRules(css) {

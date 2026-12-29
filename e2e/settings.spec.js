@@ -1049,8 +1049,8 @@ test('settings: a saved email does not push the card\'s own chevron off it (v23.
     expect(m.over, 'the chevron must stay inside its own card').toBeLessThanOrEqual(0);
     expect(m.hittable, 'and it must be the thing under its own centre').toBe(true);
     // Teeth, until 28 Nov 2026: removing `overflow-wrap: anywhere` from `.card-header .hint` failed both of the
-    // above. Since then a header showing a chip gives its hint a row of its own (shared.css → "A CHIP SHARES THE
-    // TITLE'S ROW"), so at 320px the address no longer sits beside the cluster at all, and the wrap is the guard
+    // above. Since then a header showing a chip gives its hint a row of its own (shared-cards.css →
+    // `.sp-chip-up`), so at 320px the address no longer sits beside the cluster at all, and the wrap is the guard
     // for a hint longer than the row; the two assertions stay as the outcome that matters.
 
     // The other half, and it is not cosmetic: the collapsed card's job is to answer "which address is saved?"

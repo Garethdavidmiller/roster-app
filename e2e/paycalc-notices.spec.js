@@ -467,7 +467,7 @@ test('paycalc: joiner ytd-mode HPP excludes pre-employment non-premium pay', asy
     const ytdFigure = async () => parseFloat(
         ((await page.locator('#hppModeYtdAmt').textContent()) || '').replace(/[^0-9.]/g, '')) || 0;
     expect(await ytdFigure(), 'premise: no Year to Date figure, no estimate from it').toBe(0);
-    // Opened first: a closed card's fields are out of reach (paycalc.css → `.collapsible-body`).
+    // Opened first: a closed card's fields are out of reach (paycalc-panels.css → `.collapsible-body`).
     await page.locator('#payslipCardToggle .collapse-chevron').click();
     await page.fill('#ytdPay','3050');
     await page.dispatchEvent('#ytdPay','input');

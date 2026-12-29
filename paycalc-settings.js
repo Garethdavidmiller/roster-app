@@ -217,7 +217,7 @@ const SETTINGS_NOT_SAVED = '⚠ Not saved — this device didn\u2019t keep your 
 const SETTINGS_SAVED = '✓ Settings saved';
 
 /**
- * Say a line on the Settings card as the app's one receipt (shared.css → THE RECEIPT): ✓ is a success, any other a
+ * Say a line on the Settings card as the app's one receipt (shared-cards.css → THE RECEIPT): ✓ is a success, any other a
  * warning.
  * @param {HTMLElement} fb @param {string} line
  */
@@ -387,7 +387,7 @@ export function paintSettingsHint(ty, p) {
  *  codes are not out, so a check now would stand for ever in place of April's. @param {TaxYear} ty */
 const yearNeedsNoCheck = ty => !!lsGet(settingsKey(ty)) || (!taxYearBegun(ty) && !!lsGet(SK.setup));
 
-/** The Settings tile's status (paycalc-satin.css): 'yes' green, 'no' orange, '' none (a year over and never checked).
+/** The Settings tile's status (paycalc-cards.css): 'yes' green, 'no' orange, '' none (a year over and never checked).
  *  @param {'yes'|'no'|''} state */
 const markSettingsChecked = state => { const card = document.getElementById('settingsCard'); if (card) card.dataset.checked = state; };
 

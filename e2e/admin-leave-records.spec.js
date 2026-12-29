@@ -551,7 +551,7 @@ test('admin: a year chosen for one member is not carried over to the next', asyn
     await expect(active, 'opens on the year the banner describes').toHaveText('2026');
     // The chips meet the same 44px target as every other control on the card (v23.15) — they
     // shipped at 36px, the only new control under the standard its neighbours meet. Satin (Admin's only design since 2.9)
-    // draws a chip 34px and reaches 5px past it above and below (admin.css): the TARGET is read off what the browser hits.
+    // draws a chip 34px and reaches 5px past it above and below (admin-leave.css): the TARGET is read off what the browser hits.
     const target = await active.evaluate(el => {
         const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
         const go = (/** @type {number} */ dy) => { let n = 0; for (let i = 1; i <= 40; i++) { const h = document.elementFromPoint(x, y + dy * i); if (!h || !el.contains(h)) break; n = i; } return n; };

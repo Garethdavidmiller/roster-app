@@ -95,7 +95,7 @@ const NO_INDICATOR_EXEMPT = [
     '#selectorControls .fieldpick:focus-visible',
     // Settings' work email from 381px: the ROW is the field (its "@chilternrailways.co.uk" inside it), so the row wears
     // the outline and the ring (`.contact-email-row:has(.contact-email-input:focus-visible)`, settings.css), as above.
-    '.contact-email-row .contact-email-input:focus-visible',
+    '.contact-email-row > .contact-email-input:focus-visible',
     // The FIP guide's country search: its edge and ring, and in a forced-colours theme its outline again (asserted below).
     '.cf-input:focus-visible',
 ];

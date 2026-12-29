@@ -1,6 +1,6 @@
-/* Marylebone Roster — paycalc-cards.css, part 3 of the 9 files paycalc.css is served as:
+/* Marylebone Roster — paycalc-cards.css, part 3 of the 8 files paycalc.css is served as:
    the money cards' own parts: the Holiday Pay Premium card, the back-pay card, what the Year to Date figures changed, and the result
-   card's "Coming up" rows. paycalc.css's header names all 9 and says why their order is the cascade. Cut out of paycalc-result.css
+   card's "Coming up" rows. paycalc.css's header names all 8 and says why their order is the cascade. Cut out of paycalc-result.css
    and paycalc-panels.css on 22 Dec 2026, when both stood at their caps, as whole blocks with no rule changed. */
 
 /* ── THE HOLIDAY PAY PREMIUM CARD'S FOUR PARTS (Release 1 of the evolution plan, sketches S1–S2) ──────────
@@ -8,7 +8,7 @@
    ledger rows — so only their placing and two states are new here: a tile with no figure yet is SUNKEN (never
    green: green is money that is yours, Satin §3.4), and the year after the lead sits behind a quiet disclosure. */
 @media screen {
-  #hppCardBody .hpp-when { margin: 0 0 12px; font-size: var(--type-body); line-height: 1.4; }   /* Satin's one reading rhythm (satin-pages.spec) */
+  #hppCardBody .hpp-when { margin: 0 0 12px; font-size: var(--type-body); }   /* Satin's one reading rhythm (satin-pages.spec) */
   .hpp-when strong { color: var(--primary-blue); }
   #hppCardBody .hpp-result.hpp-result--none { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
   #hppCardBody .hpp-result.hpp-result--none .hpp-label { color: var(--text-mid); }
@@ -20,9 +20,9 @@
   /* The chosen source's act, UNDER the list (never inside a radio's label) */
   #hppCardBody .hpp-act { margin: 10px 0 0; }
   #hppCardBody .hpp-act .btn-action[hidden], .hpp-next-toggle[hidden] { display: none !important; }
-  #hppCardBody .hpp-act .btn-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--type-body); }
+  #hppCardBody .hpp-act .btn-action { gap: 8px; font-size: var(--type-body); }
   #hppCardBody .hpp-act .field-hint { margin-top: 6px; }
-  #hppCardBody .hpp-receipt { margin: 10px 0 0; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--text-dark); }
+  #hppCardBody .hpp-receipt { margin: 10px 0 0; padding: 10px 12px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--text-dark); }
   #hppCardBody .hpp-receipt:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
   .hpp-ytd-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-blue); font-weight: 600; }
   /* The rough source's line takes focus once its box has kept a figure (call 8), so its ring is the receipt's. */
@@ -31,22 +31,20 @@
      keeps the line's own rhythm), and the label, which wraps on a phone, at the reading line height. */
   #hppCardBody .hpp-ytd-field > label { line-height: 1.4; }
   #hppCardBody .hpp-ytd-needs + .hpp-ytd-field { margin-top: 16px; }
-  #hppCardBody .hpp-ytd-field input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
   #hppCardBody .hpp-ytd-needs .bp-ytd-link { display: inline-flex; align-items: center; min-height: 44px; margin: -14px -4px; padding: 0 4px; }
   /* 4 · When your payslip arrives: the box, then the estimate, the payslip and the difference, stacked so they
      reflow at 375px and at 2× text; the difference's figure is navy 700, its sentence a hint under the rows. */
   .hpp-arrives { margin: 18px 0 0; }
-  .hpp-arrives .section-subhead { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; border: 0; padding: 0; margin: 0 0 6px; }
+  .hpp-arrives .section-subhead { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; border: 0; margin: 0 0 6px; }
   .hpp-arrives > .field-hint { margin: 0; }
   .hpp-ledger { margin: 10px 0 0; }
-  .hpp-ledger .sum-row { display: flex; align-items: baseline; gap: 12px; font-size: var(--type-body); }
-  .hpp-ledger .sum-row .lbl { color: var(--text-mid); }
-  .hpp-ledger .sum-row .val { margin-left: auto; white-space: nowrap; }
+  .hpp-ledger .sum-row { align-items: baseline; gap: 12px; font-size: var(--type-body); }
+  .hpp-ledger .sum-row .val { margin-left: auto; }
   .hpp-ledger .hpp-ledger-diff .val { color: var(--primary-blue) !important; font-weight: 700; }
   .hpp-ledger .field-hint { margin-top: 8px; }
   .hpp-explainer { margin: 18px 0 0; }
   /* The year after the lead: a quiet row with a hairline above it. */
-  .hpp-next-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; margin: 16px 0 0; padding: 0; border: 0; border-top: 1px solid var(--border-light); background: none; color: var(--primary-blue); font: inherit; font-size: var(--type-body); font-weight: 600; text-align: left; cursor: pointer; }
+  .hpp-next-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; margin: 16px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; color: var(--primary-blue); font: inherit; font-size: var(--type-body); font-weight: 600; text-align: left; cursor: pointer; }
   .hpp-next-body { padding: 4px 0 0; }
   @media (hover: hover) and (pointer: fine) {
     .hpp-next-toggle:hover { color: var(--text-dark); }
@@ -69,7 +67,7 @@
   #backPayNotice { margin-top: 16px; }
   /* Inline in the sentence, its 44px reach an invisible ::before (§7.1), so its focus ring hugs the words. One piece
      (inline-block) that wraps inside only when the line is too short: at 2× text on a 320px phone it ran 6px off (Release 10). */
-  .bp-ytd-link { position: relative; display: inline-block; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .bp-ytd-link { position: relative; display: inline-block; max-width: 100%; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
   .bp-ytd-link::before { content: ''; position: absolute; inset: -14px -4px; }
   @media (hover: hover) and (pointer: fine) {
     .bp-ytd-link:hover { text-decoration-thickness: 2px; }
@@ -81,17 +79,36 @@
    inside 337px and 368px alike. It belongs to the Income Tax row above it: no rule between them. The £ it names is navy. */
 @media screen {
   .sum-row.sum-ytd-payoff { display: block; margin-top: -6px; border-top: 0; line-height: 1.4; }
-  .sum-row.sum-ytd-payoff .lbl { color: var(--text-mid); text-wrap: pretty; }
-  .sum-row.sum-ytd-payoff strong { color: var(--primary-blue); font-weight: 700; }
+  .sum-row.sum-ytd-payoff .lbl { text-wrap: pretty; }
+  .sum-row.sum-ytd-payoff strong { color: var(--primary-blue); }
   /* The Year to Date card's two jobs (C5): "For your tax" leads the well; its status follows it; "For the premium" is
      one sentence, the good-news green where the premium reads a Taxable Pay that is there. */
   #payslipCardBody > .sec-hd.first { margin: 0 0 8px; }   /* 12–14px under the card's description on every width, the type audit's one gap (a 2px top read 16 on a phone) */
   .ytd-premium-part > .sec-hd { margin-top: 4px; }
   /* It ends the card, so the card's foot is its gap (12px more made 28 over the next hairline). */
-  .ytd-premium-line { margin: 0; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
+  .ytd-premium-line { color: var(--text-dark); font-size: var(--type-body); text-wrap: pretty; }
   .ytd-premium-note--used { color: var(--success-text); font-weight: 600; }
   .ytd-premium-part[hidden] { display: none; }
 }
+/* A TITLE'S TILE SAYS HOW ITS CARD STANDS. Orange, something to do: the Year to Date figures are not this payslip's, the payslip
+   check is waiting or has a question (paycalc-check-html.js → headOf), Your Settings are not checked for this tax year
+   (paintSettingsForYear). Green, done. */
+@media screen {
+    #payslipCard:has(.ytd-status-chip:not(:empty):not(.ytd-status-chip--live):not(.ytd-status-chip--plain)) .card-header h2 > span[aria-hidden="true"],
+    #payCheck:is([data-state="todo"], [data-state="ask"]) .card-header h2 > span[aria-hidden="true"],
+    #settingsCard[data-checked="no"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); --fill: 16%; --edge: 46%; }
+    #payslipCard:has(.ytd-status-chip--live) .card-header h2 > span[aria-hidden="true"],
+    #payCheck[data-state="ok"] .card-header h2 > span[aria-hidden="true"],
+    #settingsCard[data-checked="yes"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
+}
+#payslipCardBody > .field:has(.field-pair) { margin: 0; padding: 12px 12px 10px; border-radius: 14px 14px 0 0; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px 1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
+#payslipCardBody > #ytdSrcField { margin: 0 0 12px; padding: 2px 12px 12px; border-radius: 0 0 14px 14px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px -1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
+/* The well is green only where the pair is used FOR TAX (the note's own live state) — "✓ for the premium" greens the chip, not the well. */
+#payslipCard:has(.ytd-upto-note--live) #payslipCardBody > .field:has(.field-pair), #payslipCard:has(.ytd-upto-note--live) #payslipCardBody > #ytdSrcField { background: color-mix(in oklab, var(--green) 7%, white); }
+#payslipCardBody > .field:has(.field-pair) .field-pair { gap: 10px; }
+#payslipCardBody .field-hint { margin-top: 8px; }
+#payslipCardBody > .field:has(.field-pair) input:not([type="checkbox"]):not([type="radio"]), #payslipCardBody > .field:has(.field-pair) .pfx { background-color: white; }
+#payslipCard .field-eyebrow, #decimalConverterCard .field-eyebrow { margin: 0 0 4px; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
 
 /* ── "COMING UP" — the result card's green-note slot (evolution plan, Release 4; call 6) ─────────────────────────────
    On the two payslips BEFORE the one that carries a lump (owner, 19 Dec 2026: "Before only, clearly marked"): a quiet
@@ -100,14 +117,14 @@
    group. Each row the `.sum-row` recipe as a whole-row button: its title, a quieter line under it (which payslip, and
    what is known of the figure — its £ in that quiet ink, never the figures' own) and a trailing ›, at a 44px reach;
    the rows split by hairlines, the first sitting straight under the label. Through the slot's id,
-   so it outranks the ledger's own `.sum-row` rules, which paycalc-satin.css (later in the cascade) sets. The words
+   so it outranks the ledger's own `.sum-row` rules, which paycalc-result.css sets. The words
    wrap at the one reading rhythm, 1.4. Empty, the slot takes no room. On paper it is hidden (paycalc-paper.css):
    it opens a card, and the cards do not print. */
 @media screen {
   #lumpsComing:empty { display: none; }
   #lumpsComing { margin: var(--space-3) 0 0; padding: var(--space-3) 0 0; border-top: 1px solid var(--border-light); }
-  #lumpsComing .coming-label { margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
-  #lumpsComing .coming-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 10px 0; border: 0; border-radius: 0; background: none; color: var(--text-dark); font: inherit; font-size: var(--type-body); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #lumpsComing .coming-label { margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+  #lumpsComing .coming-row { justify-content: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 10px 0; border-radius: 0; font: inherit; font-size: var(--type-body); text-align: left; cursor: pointer; }
   #lumpsComing .coming-label + .coming-row { border-top: 0; }
   /* A row's icon on its 32px tile, as the calendar row's (§6.1 "Body"); it grows with the emoji at larger text. */
   #lumpsComing .coming-ico { flex: none; align-self: flex-start; display: grid; place-items: center; min-width: max(32px, 1.75em); min-height: max(32px, 1.75em); border-radius: 10px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-medium); line-height: 1; }
@@ -115,7 +132,7 @@
   #lumpsComing .coming-title { font-weight: 600; }
   #lumpsComing .coming-line { color: var(--text-mid); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
   #lumpsComing .coming-go { flex: none; color: var(--primary-blue); font-size: var(--type-xl); line-height: 1; }
-  #lumpsComing .coming-row:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-xs); }
+  #lumpsComing .coming-row:focus-visible { border-radius: var(--radius-xs); }
   /* Where a row lands: the card's part 1, focused so a screen reader starts where the eye does (never a Tab stop). */
   :is(#hppWhen, #bpAwardScope):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) {

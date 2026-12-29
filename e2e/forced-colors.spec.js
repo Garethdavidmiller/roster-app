@@ -477,7 +477,7 @@ async function ink(loc) {
 // were bare words (measured: 0 px of edge each). And every Usage and App Speed bar is a background or a gradient, so
 // the theme left blank tracks — "By page" had nothing to compare. The page's first forced-colours rule (v28.82) sat
 // before the `border: 0` it answered and never applied, which is why this reads PIXELS: a rule can be present,
-// correct and beaten. operations-reports.css → "WINDOWS HIGH CONTRAST" has the recipe.
+// correct and beaten.
 
 /** Operations as the admin, every card open, with something in each. @param {import('@playwright/test').Page} page */
 async function opsEveryCardOpen(page) {
@@ -735,7 +735,7 @@ test.describe('Windows High Contrast — the Calendar', () => {
 // PAY'S STATES UNDER A FORCED-COLOURS THEME (evolution plan, Release 10). Satin draws Pay's tiles and chips as a tint in an
 // inset shadow, and the theme drops both: the take-home, each lump's tile, the check's verdict, Year to Date's well and
 // chips and the welcome's list were loose words. And the three kinds of hours box — typed, the calendar's and kept (gold),
-// the calendar's and not yet saved (gold, dashed) — were two: gold is a colour, and the theme has none. paycalc-satin.css
+// the calendar's and not yet saved (gold, dashed) — were two: gold is a colour, and the theme has none. paycalc-fields.css
 // → "EVERY TILE AND CHIP KEEPS ITS EDGE" gives each tile a 1px edge in the reader's text colour, and the kept calendar
 // figure a double edge beside the dash. Counted as the Calendar's are (`drawnBy`): the same patch with the edge's style
 // changed, and the pixels that moved.

@@ -1486,7 +1486,7 @@ test('satin paper: the Links Selector\'s masthead — the Year view\'s line has 
 // ── THE LINKS SELECTOR'S TABLE STARTS ON THE FIRST SHEET (an outside review, 11 Dec 2026) ─────────────────────────
 // Compare all (retired with the vote) and With mine printed a blank first sheet in Satin, and in today's design a first sheet holding only
 // the heading: the Calendar's print rules keep its month whole on one sheet, and a comparison is taller than one, so the
-// browser moved it whole to the second (links-selector.css → A COMPARISON FLOWS FROM SHEET TO SHEET). February 2027 is
+// browser moved it whole to the second (links-selector.css → A TABLE FLOWS FROM SHEET TO SHEET). February 2027 is
 // the month the review found printing the key alone on a third sheet. The sheets are READ, with the PDF.js the project
 // already carries: the first holds the title and the first day, every date and the month's totals survive, every
 // continuation sheet opens with the column heads, and no sheet holds the key alone.

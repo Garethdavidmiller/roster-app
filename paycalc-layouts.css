@@ -1,6 +1,6 @@
-/* Marylebone Roster — paycalc-layouts.css, part 5 of the 9 files paycalc.css is served as:
+/* Marylebone Roster — paycalc-layouts.css, part 5 of the 8 files paycalc.css is served as:
    the desktop layout and reduced motion (paper is paycalc-paper.css).
-   paycalc.css's header names all 9 and says why their order is the cascade. */
+   paycalc.css's header names all 8 and says why their order is the cascade. */
 
     /* THE READING MEASURE, AT EVERY WIDTH (SATIN_DESIGN_LANGUAGE.md §8): a phone never reaches it, a window beside another did, at
        113 characters a line. On the PARAGRAPH, never the box: the boxes span their column, so the page keeps one left and one right edge. A boxed note takes it as padding. */
@@ -9,6 +9,12 @@
       .setup-banner p { max-width: 68ch; }
       .field-hint, .roster-card-note, .save-status, .pay-check p:not(.pck-note) { max-width: 64ch; }
       .pay-check p.pck-note { padding-inline-end: max(12px, calc(100% - 64ch - 12px)); }
+    }
+    @media screen {
+        .pc-work, .pc-side { gap: 0; }
+        /* 2× TEXT AT 320px IS SUPPORTED (O3). A container query in em asks "is the sheet narrow FOR ITS TEXT?" (css-tokens.md),
+           so the normal size cannot change: the sheet is 22em at 320px and 1×, 17em at 1.3×, 11–13em only at 2× to 360px. */
+        main { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 6px; box-shadow: var(--shadow-3); gap: 0; container: pc-sheet / inline-size; }
     }
 
     /* ── Desktop: 1024px — a three-column WORKSPACE in ONE shared grid row: .pc-work across the two work columns,
@@ -30,11 +36,11 @@
          recipe's `margin: auto` centres it, as the sign-in card is centred. */
       #unsupportedGradeBanner  { grid-column: 1 / -1; grid-row: 1; }
 
-      /* Both wrappers share row 1; the shorter column simply ends, so the gap falls at its BOTTOM, never
+      /* Both wrappers share row 2, under the page's head; the shorter column simply ends, so the gap falls at its BOTTOM, never
          mid-page. The notes heading the page are the work column's first children (paycalc.html says why):
          they span the work columns, a hidden one takes no gap, and the take-home heads column 3 level. */
       .pc-work {
-        grid-column: 1 / 3; align-self: start;
+        grid-column: 1 / 3; grid-row: 2; align-self: start;
         display: flex; flex-direction: column;
       }
       /* The period band heads the work stack, then Hours (Fill from calendar at its top is the obvious
@@ -48,14 +54,18 @@
          work column) and the occasional cards. NOT sticky — the fixed #stickyTotal bar keeps the £ in
          view. */
       .pc-side {
-        grid-column: 3; align-self: start;
-        display: flex; flex-direction: column;
+          grid-column: 3;
+          grid-row: 2;
+          align-self: start;
+          display: flex;
+          flex-direction: column;
       }
+      @media screen { .pc-side { border-top: 1px solid var(--border-light); padding: 14px 0 2px; } }   /* below this it is no box of its own (paycalc.css) */
 
       /* The footer rows sit on the work columns too, so the page has the SAME two edges at the
          bottom as at the top. */
-      .guide-footer-link    { grid-column: 1 / 3; }
-      .disclaimer           { grid-column: 1 / 3; }
+      .guide-footer-link    { grid-column: 1 / 3; grid-row: 3; }
+      .disclaimer           { grid-column: 1 / 3; grid-row: 4; }
     }
     @media (min-width: 1024px) {
       /* Fill from calendar — the obvious first action, top left — takes a little more room. */

@@ -33,7 +33,7 @@ import { escapeHtml } from './html-utils.js';
 /** The glossary's key among a page's tips. Not a `data-card` value any page uses. */
 const GLOSSARY_KEY = 'glossary';
 
-/** The page's name on its `.sp-ptile`, where that is not its own key (shared-cards.css). @type {Record<string, string>} */
+/** The page's name on its `.sp-ptile`, where that is not its own key (shared-base.css). @type {Record<string, string>} */
 const TILE_PAGE = { paycalc: 'pay', operations: 'ops' };
 
 /** @param {import('./glossary.js').GlossaryEntry} g */

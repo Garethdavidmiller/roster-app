@@ -53,7 +53,7 @@ h2.section { margin: 0 0 10px; }
     background: var(--white);
     color: var(--mid);
 }
-@media print { .key { border-radius: 12px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 3px 16px; margin-top: 8px; padding: 0; font-size: 11px; } }
+@media print { .key { border-radius: 12px; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 3px 16px; margin-top: 8px; padding: 0; font-size: 11px; } }
 /* The marks in one column and what they say in the next, as wide as the widest mark at the reader's own text size. */
 .key-item { display: grid; grid-template-columns: subgrid; grid-column: span 2; justify-items: start; align-items: baseline; overflow-wrap: anywhere; }
 @media print { .key-item { grid-column: auto; display: inline-flex; align-items: center; gap: 5px; } }
@@ -320,18 +320,14 @@ h2.section { margin: 0 0 10px; }
 }
 .check-item:last-child { border-bottom: none; }
 .check-num {
-    margin-top: 1px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--navy);
-    color: var(--white);
     font-weight: 700;
     font-size: var(--type-badge);
     display: flex;
     align-items: center;
     justify-content: center;
 }
+/* Paper's solid circle; the screen's quiet chip is guide-shell.css's. */
+@media print { .check-num { margin-top: 1px; width: 18px; height: 18px; border-radius: 50%; background: var(--navy); color: var(--white); } }
 
 .rr-notes {
     margin-top: 10px;      /* a card's own gap, over it and under it: at 16px the boxes stood 16, 10, 16 apart */

@@ -9,7 +9,7 @@
  * One failure matters, and it is silent: a panel open while its button tells a screen reader
  * "collapsed" — which a class flipped on its own once did. So every disclosure is asserted on the
  * panel and the button's `aria-expanded` together, on the click AND on a programmatic set. The arrow
- * is turned over BY `aria-expanded` (shared.css → .disclosure-arrow), so it is asserted never written:
+ * is turned over BY `aria-expanded` (shared-cards.css → .disclosure-arrow), so it is asserted never written:
  * a script that wrote a glyph as well could draw one state while saying the other.
  */
 

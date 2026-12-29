@@ -120,7 +120,7 @@ for (const motion of /** @type {const} */ (['no-preference', 'reduce'])) test(`t
 });
 
 // WITH LESS MOVEMENT THE MENU COMES WHOLE. Its rows came a layer at a time, and on a busy iPhone runner it stood empty for two
-// seconds (26 Dec 2026): the rule that shortens every movement had started one on each part shown again (shared-cards.css).
+// seconds (26 Dec 2026): the rule that shortens every movement had started one on each part shown again (shared-base.css).
 test('less movement: the menu and all it holds are there together', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });

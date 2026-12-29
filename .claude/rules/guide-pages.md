@@ -112,11 +112,10 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   (`button, input, select, textarea { font-family: inherit }`), because a control does not take the
   page's font by itself.
 - **The design is Satin's** (v29.24; the accessibility pass of 10 Dec 2026):
-  its rules END `guide-shell.css`, for the screen only, so they win over the ones above them. **Do
-  not "restore" a look the older rules or an old note describe** — the gold chosen chip, the gold header
-  rule, the gold-dash heading on screen, the `←` and the "⤓ PDF" button were all replaced on purpose. A
-  rule above the Satin block that Satin outranks on every guide is dead, and is deleted rather than
-  kept.
+  each part is written ONCE in `guide-shell.css`, its look first and then what differs on paper (28 Dec 2026;
+  Satin's rules used to stand as a second layer at its end). **Do
+  not "restore" a look an old note describes** — the gold chosen chip, the gold header
+  rule, the gold-dash heading on screen, the `←` and the "⤓ PDF" button were all replaced on purpose.
 - **Header:** full-bleed sticky navy `.page-header` (`top: 0`), a 56px bar: the `‹` `.btn-back` (a 40px
   circle, left) and the app's masthead (`.sp-gbrand`: its icon and "Marylebone Roster"). No rule under it
   on screen; Satin's navy corners hang 24px below it. Top padding `max(8px, env(safe-area-inset-top))`

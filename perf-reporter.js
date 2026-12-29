@@ -207,7 +207,7 @@ export function markMilestone(id) {
 let _readyRequested = false;
 
 /**
- * THE PAGE HAS DRAWN WHAT IT FIRST SHOWS — the moment a card page's loading sheet may lift (shared-cards.css → THE
+ * THE PAGE HAS DRAWN WHAT IT FIRST SHOWS — the moment a card page's loading sheet may lift (shared-base.css → THE
  * LOADING SHEET). On a first visit the page's own script waits behind the Firebase download, so a sheet lifted at
  * load would show bare headings, then every section moving down at once. `startPage` (page-start.js) calls this once
  * its decision has drawn the page, the sign-in card or the refusal, and `markPageReady` for a page that draws without

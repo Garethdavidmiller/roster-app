@@ -4,6 +4,8 @@
 
         /* ---- Staged changes bar (fixed bottom, shown when pending saves exist) ---- */
         #stagedBar {
+            flex-wrap: wrap;
+            border-radius: var(--radius-panel) var(--radius-panel) 0 0;
             position: fixed;
             bottom: 0;
             left: 0;
@@ -60,7 +62,6 @@
             font-size: var(--type-button);
             font-weight: 600;
             cursor: pointer;
-            font-family: inherit;
             touch-action: manipulation;
         }
         .staged-save-btn {
@@ -72,7 +73,6 @@
             font-size: var(--type-button);
             font-weight: 700;
             cursor: pointer;
-            font-family: inherit;
             touch-action: manipulation;
         }
         /* A thumb's 44px, as the card's own Save (the bar's were 32px). After both base rules. */
@@ -85,7 +85,7 @@
            "waiting for signal" line exists to explain. */
         .staged-save-btn:disabled, .staged-discard-btn:disabled { opacity: 0.55; cursor: default; }
         /* Both gold: the ring sits 2px out, on the NAVY bar. */
-        .staged-discard-btn:focus-visible, .staged-save-btn:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; }
+        .staged-discard-btn:focus-visible, .staged-save-btn:focus-visible { outline: var(--focus-outline-gold); }
 
         /* The bars span the window; their content keeps to the page. HERE, after their base rules: at equal specificity a block
            placed earlier loses, and silently. */
@@ -93,6 +93,15 @@
             #stagedBar {
                 padding-inline: max(20px, calc((100% - var(--content-max-width)) / 2 + 20px));   /* 100%, never 100vw: that counts the scroll bar */
             }
+        }
+        @media (min-width: 1200px) {
+            /* Beside the rail (shared-nav.css: from 1200px), Admin's bars stand under the page, not over the rail (the Satin
+            review, 13 Dec 2026). */
+            body.sp-rail:has(> #navPanel) #stagedBar, body.sp-rail:has(> #navPanel) #alConfirmBar { left: calc(var(--rail-w) + 40px); right: 24px; }
+            /* …and what they hold starts and ends where a card's own words do: 16px inside the page, which stops growing at --sub-page-max-width
+               while the bar goes on. The bar is already clear of the rail, so the whole window is the wrong width to halve (the
+               rule above does, and stood the words up to 306px too far in). `100%` is the window without its scrollbar. */
+            body.sp-rail:has(> #navPanel) :is(#stagedBar, #alConfirmBar) { padding-inline: max(16px, calc((100% - var(--rail-w) - 64px - var(--sub-page-max-width)) / 2 + 16px)); }
         }
 
         /* ---- "All staff" toggle button in the overrides list toolbar ----
@@ -111,8 +120,11 @@
             font-weight: 600;
             cursor: pointer;
             white-space: nowrap;
-            font-family: inherit;
             transition: background var(--dur-fast);
+        }
+        .btn-show-all-overrides::before { content: ''; position: absolute; inset: -6px 0; }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-show-all-overrides:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         }
 
         /* ── Other sub-controls (OTHER_DAYS.md) — flavour + RDW tick, shown while the
@@ -146,9 +158,14 @@
             min-height: 32px;
             padding: 0 11px;
             font-size: var(--type-small);
-            font-family: inherit;
             cursor: pointer;
             transition: background var(--dur-med), color var(--dur-med);
+        }
+        .other-flavour-btn::before { content: ''; position: absolute; inset: -6px 0; }
+        .other-flavour-btn[aria-pressed="true"], .other-flavour-btn.active { background: var(--other); color: white; box-shadow: none; }
+        .other-flavour-spare { --other: var(--purple); --other-text: var(--purple); }
+        @media (hover: hover) and (pointer: fine) {
+            .other-flavour-btn:not([aria-pressed="true"], .active):hover:not(:disabled) { background: color-mix(in oklab, var(--other) 18%, white); }
         }
         /* Spare has no RDW tick, no times, and no "pick a type / times optional" hint — hide them. */
         .day-row.other-spare .other-rdw-label,
@@ -180,7 +197,10 @@
         .start-note,
         /* …and leave saved over a rest day the pattern does not have, which costs nothing. */
         .free-leave-note { font-weight: 400; }
+        /* 8px under the pills, not two lines of pills' 12px. */
+        :is(.sunday-note, .christmas-note, .start-note, .free-leave-note) { flex-basis: 100%; margin-top: -4px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; background: none; border: 0; }
         .other-rdw-warn { color: var(--orange-text); font-size: var(--type-small); font-weight: 600; line-height: 1.4; margin-top: 4px; flex-basis: 100%; }
+        .other-rdw-warn::before { content: '⚠ '; content: '⚠ ' / ''; }
         .other-rdw-warn[hidden] { display: none; }
         .other-opts-hint { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; flex-basis: 100%; padding-inline-end: max(0px, calc(100% - 64ch)); text-wrap: var(--wrap-prose); }
         /* ── SAVE RECEIPT ───────────────────────────────────────────────────────────────────────
@@ -196,33 +216,11 @@
             font-weight: 400;                       /* the LIST is data; the headline above carries the weight */
         }
         .save-receipt li { padding: 1px 0; }
+        @media (forced-colors: active) {
+            /* WINDOWS HIGH CONTRAST (audit, 22 Dec 2026): the theme drops every fill and shadow, and those were these controls' only edge.
+            1px, so a chosen pill's 2px Highlight ring (shared-base.css) still reads as the choice. Theme colours only
+            (native-surface-parity contract 14); e2e/forced-colors.spec.js → "Admin: …" and "Settings: …". */
+            :is(.btn-bulk-select, .btn-bulk-apply, .btn-bulk-delete, .type-pill-btn, .btn-edit, .btn-delete, .btn-period-delete, .btn-show-all-overrides, .staged-save-btn, .staged-discard-btn, .toast-act, .rp-chip, .rp-nav-btn, .other-flavour-btn, .al-swap-btn, .al-year-chip, .leaveyear-opt, #prevWeekBtn, #nextWeekBtn, #fieldMemberTrigger) { border: 1px solid ButtonText; }
+            :is(.day-row, .day-row.has-override.prefilled-existing, .override-card, #saveToast, #saveToast > [aria-hidden]) { border: 1px solid CanvasText; }   /* the middle one is for its weight */
+        }
 
-/* ══ SATIN'S LAST WORD ON ADMIN ══ after every resting rule of the page, at Satin's weight. */
-@media screen {
-    /* A MOUSE GETS HOVER (audit, 22 Dec 2026): the older `:hover` rules lost to Satin's faces, so these did nothing. The thing's
-       own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1); a chosen or disabled control is never repainted. Save, the ?
-       and the pop-ups' buttons are shared-cards.css's. Held by e2e/hover.spec.js. */
-    @media (hover: hover) and (pointer: fine) {
-        :is(#prevWeekBtn, #nextWeekBtn):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
-        :is(.btn-edit, .btn-delete, .btn-period-delete):not(.confirming):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
-        :is(.btn-delete, .btn-period-delete).confirming:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 20%, white); }
-        .btn-bulk-select:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
-        .btn-show-all-overrides:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
-        .btn-bulk-delete:hover:not(:disabled) { background: var(--error-banner); }
-        .other-flavour-btn:not([aria-pressed="true"], .active):hover:not(:disabled) { background: color-mix(in oklab, var(--other) 18%, white); }
-        /* The pickers that are only words take a quiet tint, its 5px of air at each side a shadow so nothing moves. `background-color`: the chevron is an image. */
-        :is(#weekNavLabel, #bulkBarToggle, .overrides-month-filter):hover:not(:disabled) { --tint: color-mix(in oklab, var(--primary-blue) 6%, transparent); border-radius: var(--radius-sm); background-color: var(--tint); box-shadow: -5px 0 var(--tint), 5px 0 var(--tint); }
-        /* A day in the leave and absence pickers: its kind's own tint deeper, a plain one the quiet tint; today keeps its disc. */
-        .rp-day[data-kind]:not([data-kind="rest"]):not([data-kind="unknown"]):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today):hover { background: color-mix(in oklab, var(--k) 28%, white); }
-        .rp-day:is([data-kind="rest"], [data-kind="unknown"], :not([data-kind])):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today):not(.rp-filler):hover { background: color-mix(in oklab, var(--primary-blue) 6%, transparent); }
-        .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-filler):hover { border-radius: 7px; background-color: color-mix(in oklab, var(--primary-blue) 6%, transparent); }
-    }
-    /* WINDOWS HIGH CONTRAST (audit, 22 Dec 2026): the theme drops every fill and shadow, and those were these controls' only edge.
-       1px, so a chosen pill's 2px Highlight ring (shared-base.css) still reads as the choice. Theme colours only
-       (native-surface-parity contract 14); e2e/forced-colors.spec.js → "Admin: …" and "Settings: …". */
-    @media (forced-colors: active) {
-        :is(.btn-bulk-select, .btn-bulk-apply, .btn-bulk-delete, .type-pill-btn, .btn-edit, .btn-delete, .btn-period-delete, .btn-show-all-overrides, .staged-save-btn, .staged-discard-btn, .toast-act, .rp-chip, .rp-nav-btn, .other-flavour-btn, .al-swap-btn, .al-year-chip, .leaveyear-opt, #prevWeekBtn, #nextWeekBtn, #fieldMemberTrigger) { border: 1px solid ButtonText; }
-        .rp-day.rp-today:not(.rp-from, .rp-to, .rp-in-range, .rp-preview) { border: 2px solid CanvasText; border-radius: 50%; }   /* today's navy disc, which this mode does not draw */
-        :is(.day-row, .day-row.has-override.prefilled-existing, .override-card, #saveToast, #saveToast > [aria-hidden]) { border: 1px solid CanvasText; }   /* the middle one is for its weight */
-    }
-}

@@ -21,7 +21,7 @@
 .pay-emoji { font-size: 17px; flex-shrink: 0; margin-top: 1px; line-height: 1; }
 .pay-name  { font-weight: 700; color: var(--navy); display: block; font-size: var(--type-body); }
 @media print { .pay-name { font-size: 11.5px; } }
-/* EACH RATE WEARS ITS ROW'S BADGE FROM THE PAY PAGE, so a reader can match a row here to one there by sight: paycalc-satin.css
+/* EACH RATE WEARS ITS ROW'S BADGE FROM THE PAY PAGE, so a reader can match a row here to one there by sight: paycalc-hours.css
    `.rate-badge` and its `.badge-*` colours — the kind's colour as a 10% tint, a 1px inset ring of it at
    40%, and its darker words, on a 7px corner. A worked Sunday and Boxing Day wear Rest Day Working's raspberry there.
    The guides load none of the app's tokens, so each badge's three colours are restated as the values the Pay page
@@ -69,7 +69,6 @@
     content: ""; position: absolute; left: 3px; top: calc(0.7em - 2.5px);   /* centred on its first line; navy: gold is only "now" (SATIN_DESIGN_LANGUAGE.md §3); edged, for a theme that drops fills */
     box-sizing: border-box; width: 5px; height: 5px; border-radius: 50%; border: 2px solid var(--navy); background: var(--navy);
 }
-.guide-disc-list li strong { color: var(--text); }
 
 @media print {
     /* ONE FLOW OF TWO COLUMNS: as a grid, the longer half ran on alone to a fifth sheet holding five lines, whatever the
@@ -82,7 +81,7 @@
     .cols #pg-pay-types { margin-top: 0; }
     .pr-mast { column-span: all; }
     .guide-footer { text-align: left; break-inside: avoid; }
-    .page { columns: 2; column-gap: 18px; padding: 0 1px 0 0; }   /* the sheet's own margin is enough, and the width saves a sheet; the 1px is fip-guide.css's `.content` */
+    .page { columns: 2; column-gap: 18px; }
     .guide-disc-list li::before { top: 6px; }   /* centred on the 10px print line */
 }
 
