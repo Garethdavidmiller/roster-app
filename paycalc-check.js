@@ -70,7 +70,8 @@ export const ASK_FIELD = 'askAbout';
  *  own of ("hours rdw:0 ot:300"; `hpp:0`, no premium on it), the rate it was paid at where that is not theirs ("rate:21486", paycalc-check-rate.js), then what it has of an EARLIER payslip's (`late`: paycalc-check-owed.js rule 3). '' for nothing to
  *  keep. @param {Record<string, number>} slip @param {string} kind @param {Record<string, number>} [late] @param {number} [rate] what it paid an hour, 0 for theirs */
 export const askText = (slip, kind, late = {}, rate = 0) => { const lines = Object.entries({ ...slip, ...(rate ? { rate: Math.round(rate * 1000) } : {}), ...late }).map(([k, mins]) => `${k}:${mins}`); return lines.length ? [kind, ...lines].filter(Boolean).join(' ') : ''; };
-/** …and read back: only a line this page has, with minutes that are a number. @param {unknown} text
+/** …and read back: only a line this page has, with minutes that are a number. A MINUS IS READ: unread, hours added to a line whose hours were being taken back
+ *  (`add-missing`) were kept and then forgotten, and the next payslip never asked about them. @param {unknown} text
  *  @returns {{ slip: Record<string, number>, kind: import('./paycalc-check-names.js').PayslipKind, late: Record<string, number>, rate: number }} */
 export function readAsk(text) {
   const words = typeof text === 'string' ? text.split(' ') : [];
@@ -81,7 +82,7 @@ export function readAsk(text) {
     const [, day = '', k = '', n = ''] = /^(\d{4}-\d\d-\d\d\/)?([a-zA-Z]+):(-?\d{1,7})$/.exec(w) ?? [];
     if (k === 'rate' && !day && Number(n) > 0) rate = Number(n) / 1000;
     if (k !== 'hpp' && !HM_PAIRS.some(p => p.cat === k)) continue;
-    if (day) late[day + k] = Number(n); else if (/^\d{1,5}$/.test(n)) slip[k] = Number(n);
+    if (day) late[day + k] = Number(n); else if (/^-?\d{1,5}$/.test(n)) slip[k] = Number(n);   // below nothing: hours taken back, and fewer of its own
   }
   return { slip, kind: words[0] === 'hours' || words[0] === 'plain' ? words[0] : '', late, rate };
 }

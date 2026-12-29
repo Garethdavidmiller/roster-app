@@ -33,9 +33,10 @@ import { checkView, newCheck, checkFrom, dropStale, asShown, hoursFields, calend
 import { lateBy, allOf, shareOut } from './paycalc-check-owed.js';
 import { agrees, WHY } from './paycalc-check-parts.js';
 import { gradeAt } from './paycalc-check-rate.js';
+import { isWeekly } from './paycalc-check-names.js';
 import { loanKey, loanOf, loanSaid, loanWhich } from './paycalc-check-loan.js';
 import { noteOpened } from './overlay-tap.js';
-import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, unreadHtml, noteText, minsOf, moveBy, peerDaysIn, EXTRA_LINE } from './paycalc-check-html.js';
+import { basicUnsure, checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, unreadHtml, noteText, minsOf, moveBy, peerDaysIn, EXTRA_LINE } from './paycalc-check-html.js';
 
 /** @typedef {import('./paycalc-check.js').CheckFigures} CheckFigures */
 /**
@@ -187,15 +188,25 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
     return hours[k] > 0 ? money[k] / hours[k] : 0;
   }
 
-  /** The figure in the box, or null: hours as the payslip prints them ("8.25"), or "8:15"; a £ without its minus, which some lines print. A
-   *  payslip with no Hours column has only the £ of an hours line, so its hours are worked out from that: never from one typed with a minus, which read as pay. */
-  function typedNow() {
-    const k = asked(), text = draft.trim(), hours = lineOf(k)?.hours && (kind !== 'plain' || !!check.missing), hm = hours ? hoursTextToHM(text) : null;
-    if (hm) return hm.h + hm.m / 60;
+  /** The figure in the box as it was typed, or null: hours as the payslip prints them ("8.25"), or "8:15"; a £ without its minus, which some lines print. A
+   *  payslip with no Hours column has only the £ of an hours line, so its hours are worked out from that: never from one typed with a minus, which read as pay.
+   *  ON A LINE THAT COUNTS HOURS TAKEN BACK a minus is those hours: its figure here can be one too, and "-2" was refused as not what a payslip prints. */
+  function typedRaw() {
+    const k = asked(), back = !check.missing && !!lineOf(k)?.hours && lateMins(k) < 0 && /^[-−]/.test(draft.trim()), sign = back ? -1 : 1;
+    const text = back ? draft.trim().replace(/^[-−]\s*/, '') : draft.trim(), hours = lineOf(k)?.hours && (kind !== 'plain' || !!check.missing), hm = hours ? hoursTextToHM(text) : null;
+    if (hm) return sign * (hm.h + hm.m / 60);
     const v = parseAmountOrNull(lineOf(k)?.hours ? text : text.replace(/^[-−]\s*/, ''));
-    if (v === null || hours || !lineOf(k)?.hours) return v;
+    if (v === null || hours || !lineOf(k)?.hours) return v === null ? null : sign * v;
     const each = anHour(k);
-    return each ? v / each : null;
+    return each ? sign * v / each : null;
+  }
+  /** …and as it is read. A LINE PRINTED ONCE A WEEK is typed as its lines added up, each rounded to a hundredth of an hour: three of 7.67 come to 23.01 for 23h. A minute
+   *  from this page's hours, with an earlier payslip's or without, is that rounding and is read as them: "Which is right?" was asked of a payslip that was. */
+  function typedNow() {
+    const k = asked(), v = typedRaw(), mins = minsOf(v);
+    if (mins === null || check.missing || !isWeekly(k, kind)) return v;
+    const to = [ownMins(k) + lateMins(k), ownMins(k)].find(t => Math.abs(t - mins) === 1);
+    return to === undefined ? v : to / 60;
   }
 
   const typedMoney = () => parseAmountOrNull(draft.trim().replace(/^[-−]\s*/, ''));
@@ -204,14 +215,23 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
    *  again, as a code this page did not have. An empty box, and a bare "/0", read as the standard code and are no code typed. `slash`: it was typed with the "/ 0". */
   const typedCode = () => { const text = draft.toUpperCase().replace(/\s+/g, ''), bare = text.replace(/\/0$/, ''), reads = readTaxCode(text); return reads.recognised && reads.code === bare ? { code: reads.code, slash: bare !== text } : null; };
 
+  /** What can be done with a figure that reads. @param {string} k @param {number|null} v @param {NonNullable<typeof last>} now */
+  function offerFor(k, v, now) {
+    if (check.missing) return missingWhich(k, v);
+    if (k === 'sl') return loanWhich(v, rowNow()?.money ?? 0, now.facts.loan, left);
+    const code = typedCode(), hours = !!lineOf(k)?.hours, minus = v !== null && v < 0;
+    return whichHtml(k, v, code ? shownTaxCode(code.code) : draft.toUpperCase().replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: !!code, sameCode: !!code && shownTaxCode(code.code) === now.facts.code.shown, slash: !!code?.slash, left, mine: ownMins(k) + lateMins(k), late: lateMins(k), owing: owedOf(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain', rates: check.rate ? null : pass?.rates,
+      paid: (hours && kind !== 'plain') || minus ? null : typedMoney(), peer: now.facts.own.peer, unsure: k === 'basic' && basicUnsure(now.view), near: typedRaw() !== v });   // a minus is hours, and its £ no rate
+  }
   /** What can be done with the text in the box; once it is left, why it cannot be read. */
   function drawWhich() {
     const at = byId('payCheckWhich'), k = asked(), v = typedNow();
     if (!at || !last) { tellWhy(''); return; }
-    const code = typedCode(), hours = !!lineOf(k)?.hours;
+    const hours = !!lineOf(k)?.hours;
     // A slipped decimal point ("1683" for 16.83) reads as a number nobody works in four weeks: said at once.
-    const unread = k !== 'tax' && draft.trim() !== '' && (v === null ? left : hours && v >= TOO_MANY_HOURS);
-    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing), !!check.missing) : check.missing ? missingWhich(k, v) : k === 'sl' ? loanWhich(v, rowNow()?.money ?? 0, last.facts.loan, left) : whichHtml(k, v, code ? shownTaxCode(code.code) : draft.toUpperCase().replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: !!code, sameCode: !!code && shownTaxCode(code.code) === last.facts.code.shown, slash: !!code?.slash, left, mine: ownMins(k) + lateMins(k), late: lateMins(k), owing: owedOf(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain', rates: check.rate ? null : pass?.rates, paid: hours && kind !== 'plain' ? null : typedMoney(), peer: last.facts.own.peer });
+    const slipped = k !== 'tax' && draft.trim() !== '' && (v === null ? left : hours && v >= TOO_MANY_HOURS), offer = slipped ? '' : offerFor(k, v, last);
+    // A minus with nothing to offer for it (more taken back than this check counts) is said not to read, as any figure that cannot be used is.
+    const unread = slipped || (left && v !== null && v < 0 && !offer), html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing), !!check.missing) : offer;
     if (unread) boxOf('payCheckIn').setAttribute('aria-invalid', 'true'); else boxOf('payCheckIn').removeAttribute('aria-invalid');
     // Against what was last drawn: the browser writes the element's own markup back differently, and every read would redraw.
     if (html !== drawnWhich) at.innerHTML = drawnWhich = html;
@@ -378,7 +398,8 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
     some(v) {
       const k = asked(), found = (minsOf(v) ?? 0) - ownMins(k), due = owedOf(k).reduce((n, o) => n + o.mins, 0), much = fmtHrsMins(Math.abs(found) / 60);
       change({ told: `${found === due ? `All ${much}` : found ? `Only ${much}` : 'None'} of the ${due < 0 ? 'extra' : 'missing'} ${HOURS_LABELS[k]} is counted now`, undo() {},
-        write() { delete check.slip[k]; Object.assign(check.late, shareOut(owedOf(k), found)); answer(k, 'same'); } });
+        // ALL OF IT is each payslip's own, short or over: shared out oldest first, 4h found of "8h short" and "4h over" went to the first alone, and the end still said to ask.
+        write() { delete check.slip[k]; Object.assign(check.late, found === due ? allOf(owedOf(k), true) : shareOut(owedOf(k), found)); answer(k, 'same'); } });
     },
     /** That payslip was right, so its page's hours were not: they are put right there. A premium is a figure to copy, so that is done on its own page. */
     wasnt() {

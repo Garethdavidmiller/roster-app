@@ -33,12 +33,14 @@ const youAre = (/** @type {Rates} */ { grade, from }) => `this page has you as a
 /** A line that comes to another grade's figure. @param {{ grade: string, rate: number }} other @param {Rates} rates */
 export const rateHtml = (other, rates) => `<p><strong>That’s the ${other.grade} rate${rates.from ? ' all the way through' : ''}</strong>, and ${youAre(rates)}. Which is right?</p>${whichGrade(other, rates)}`;
 
-/** Hours that are the same, on the payslip with an Hours column: pence are rounding, and any more is the rate. @param {number} money @param {Rates|null} rates @param {string} settings the way to the grade, where there is no one figure to look for */
-export function sameHoursHtml(money, rates, settings) {
+/** Hours that are the same, on the payslip with an Hours column: pence are rounding, and any more is the rate. @param {number} money @param {Rates|null} rates @param {string} settings the way to the grade, where there is no one figure to look for
+ *  @param {boolean} [near] a minute out: a line a week, each printed to a hundredth of an hour, and three of 7.67 come to 23.01 for 23h */
+export function sameHoursHtml(money, rates, settings, near = false) {
   const count = act('count', 'Count it as the same'), other = rates?.others.length === 1 ? rates.others[0] : null;
-  return rates && other ? `<p>That’s the same as this page. If the money is only pence out, that’s rounding.</p>${acts(count)}`
+  const same = near ? 'That’s only a minute out, which is rounding: each week’s line is rounded on its own. If the money is only pence out, that’s rounding too.' : 'That’s the same as this page. If the money is only pence out, that’s rounding.';
+  return rates && other ? `<p>${same}</p>${acts(count)}`
     + `<p><strong>Is the money ${fmt(money * other.rate / rates.rate)}?</strong> That’s the ${other.grade} rate, and ${youAre(rates)}. Which is right?</p>${whichGrade(other, rates)}`
-    : `<p>That’s the same as this page. If the money is only pence out, that’s rounding. If it’s more, it’s the rate: check your grade in Your Settings.</p>${acts(count, settings)}`;
+    : `<p>${same} If it’s more, it’s the rate: check your grade in Your Settings.</p>${acts(count, settings)}`;
 }
 
 /** What to ask about, to the member, and in their note. @param {number} rate the payslip's @param {Rates|null} rates */

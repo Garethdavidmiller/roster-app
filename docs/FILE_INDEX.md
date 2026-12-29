@@ -1433,7 +1433,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-calendar-figures.js` — `unsavedCalendarFigures` · `unsavedCalendarCats` · `markUnsavedCalendarFigures` · `fillReceiptWords`
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
 - `paycalc-check-card.js` — `createPayslipCheck`
-- `paycalc-check-html.js` — `askName` · `noteText` · `EXTRA_LINE` · `lumpAdded` · `headOf` · `headOfLast` · `checkHtml` · `moveBy` · `minsOf` · `unreadHtml` · `missingWhich` · `whichHtml` · `peerDaysIn`
+- `paycalc-check-html.js` — `basicUnsure` · `askName` · `noteText` · `EXTRA_LINE` · `lumpAdded` · `headOf` · `headOfLast` · `checkHtml` · `moveBy` · `minsOf` · `unreadHtml` · `missingWhich` · `whichHtml` · `peerDaysIn`
 - `paycalc-check-loan.js` — `loanKey` · `loanOf` · `loanSaid` · `loansTaking` · `loanHtml` · `loanWhich` · `loanAsk`
 - `paycalc-check-names.js` — `nameOf` · `fullNameOf` · `PLACE` · `placeSaid` · `codePlace` · `isWeekly` · `whatOf`
 - `paycalc-check-owed-html.js` — `lookLine` · `owedHtml` · `owedLinks` · `rightedWords` · `whyMore` · `owingHtml` · `owingNotes` · `sinceWords` · `settledHtml` · `settledLine`

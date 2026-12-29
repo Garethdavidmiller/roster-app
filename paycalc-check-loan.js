@@ -49,7 +49,9 @@ export function loanWhich(v, money, loan, left) {
   const mine = act('myloan', money ? `${short(loan.on)} is right` : 'I don’t have a loan', 'So ask about it'), has = money ? named(loan.on) : 'no loan';
   // £1 out counts (loansTaking), so two that are £2 apart can both be found: "the same" was untrue of those.
   const level = found.every(l => Math.abs(loan.takes(l) - loan.takes(found[0])) < 0.005);
-  if (found.length > 1) return `<p><strong>That could be ${found.map(named).join(' or ')}</strong>: they take ${level ? '' : 'nearly '}the same from this pay. This page has ${has}. Which is right?</p>${pair(use(found[0], short(found[0])), use(found[1], short(found[1])))}${acts(mine)}`;
+  // A button for EACH: three can sit within £1 of each other, and the third was named with no way to choose it.
+  if (found.length > 1) return `<p><strong>That could be ${found.map(named).join(', ').replace(/, (?=[^,]*$)/, ' or ')}</strong>: they take ${level ? '' : 'nearly '}the same from this pay. This page has ${has}. Which is right?</p>`
+    + `${found.length > 2 ? acts(...found.map(l => use(l, short(l)))) : pair(use(found[0], short(found[0])), use(found[1], short(found[1])))}${acts(mine)}`;
   return `<p><strong>That’s what ${named(found[0])} takes</strong>, and this page has ${has}. Which is right?</p>${pair(use(found[0], money ? `${short(found[0])} is right` : `Use ${short(found[0])}`), mine)}`;
 }
 

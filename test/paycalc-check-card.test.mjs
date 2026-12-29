@@ -160,6 +160,70 @@ describe('an earlier payslip was short: this one is asked whether it was put rig
         press('[data-do="mine"]');
         assert.equal(kept(), 'hours rdw:360 2026-12-18/rdw:0');
     });
+    // THE AUDIT, 29 DEC 2026 — the four below. Each was reproduced on the real page first; each sentence here was wrong, or missing, before.
+    test('ONE LINE SHORT ON ONE PAYSLIP AND OVER ON ANOTHER, and all of it is here: each is kept as its own, and nothing is left to ask about', () => {
+        // 20 November 8h short, 18 December 4h over: 4h more than this payslip's own 8h puts both right. Shared out oldest first, the 4h went to November alone and December's
+        // stayed "not there": the card said "All 4h … is counted now" and the end still said to ask.
+        owed = [owes({ id: '2026-11-20/rdw', num: 58, payslip: '20 November' }), owes({ mins: -240, own: 480, shown: 720 })]; jan();
+        press('[data-do="neither"]'); press('[data-do="notthere"]'); press('[data-do="notthere"]'); hoursKind(); walkTo('rdw'); press(now(DIFF)); type('12');
+        assert.match(el('#payCheckWhich').textContent, /Is the extra 4h from your earlier payslips\? They were short of 4h\./);
+        press('[data-do="some"]');
+        assert.equal(kept(), 'hours 2026-11-20/rdw:480 2026-12-18/rdw:-240');
+        assert.match(el('#payCheckBody').textContent, /All 4h of the missing Rest Day Working is counted now/);
+        // …and a part of them is still shared out, oldest first: 2h of November's 8h, and none of December's.
+        press('[data-do="undo"]'); type('10'); press('[data-do="some"]');
+        assert.equal(kept(), 'hours 2026-11-20/rdw:120 2026-12-18/rdw:0');
+    });
+    test('A LINE PRINTED ONCE A WEEK, ADDED UP A MINUTE OUT, is read as this page’s hours: three weeks of 7.67 come to 23.01 for 23h, and “Which is right?” was asked of a payslip that was', () => {
+        owed = []; onPage('rdwH', '23'); press(DIFF); hoursKind(); press(DIFF); walkTo('rdw'); press(now(DIFF));
+        const said = () => el('#payCheckWhich').textContent.replace(/\s+/g, ' ');
+        type('23.01');
+        assert.match(said(), /^That’s only a minute out, which is rounding: each week’s line is rounded on its own\. If the money is only pence out, that’s rounding too\./);
+        assert.deepEqual([...el('#payCheckWhich').querySelectorAll('button')].map(b => b.dataset.do), ['count', 'settings'], 'count it as the same; nothing offers to change the hours');
+        type('22.99'); assert.match(said(), /^That’s only a minute out/, 'a minute under too');
+        type('23'); assert.match(said(), /^That’s the same as this page\./, 'the very same is still said to be');
+        type('23.02'); assert.match(said(), /^That’s only a minute out/, 'two hundredths of an hour is a minute too: six lines can be that far out');
+        type('23.03'); assert.match(said(), /^Which is right\?.*Payslip: 23h 2m.*Mine: 23h/, 'two minutes is more than rounding makes, and is asked about');
+        type('23.01'); press('[data-do="count"]');
+        assert.equal(kept(), '', 'nothing to ask about is kept, and the page’s hours are as they were');
+        assert.equal(/** @type {any} */ (doc.getElementById('rdwH')).value, '23');
+    });
+    test('…with an earlier payslip’s hours on the line it is the two together that a minute is read as, and never on a line the payslip prints once', () => {
+        press('[data-do="neither"]'); press('[data-do="there"]'); hoursKind(); walkTo('rdw'); press(now(DIFF));
+        const said = () => el('#payCheckWhich').textContent.replace(/\s+/g, ' ');
+        type('16.01'); assert.match(said(), /^That’s only a minute out/, '8h of its own and 8h from 18 December');
+        type('8.01'); assert.match(said(), /^That’s this payslip’s own hours, so the 8h from an earlier payslip isn’t in them\./, 'a minute from its own alone is its own');
+        type('15.97'); assert.match(said(), /^That has only 7h 58m of the 8h from an earlier payslip\./, 'two minutes short is not rounding');
+        // Saturdays are one line however many there were: its hundredths are the shift's own minutes.
+        owed = []; onPage('satH', '8'); jan(); press('[data-do="restart"]'); press(DIFF); hoursKind(); press(DIFF); walkTo('sat'); press(now(DIFF));
+        type('8.01'); assert.match(said(), /^Which is right\?.*Payslip: 8h 1m.*Mine: 8h/);
+    });
+    test('HOURS TAKEN BACK: a minus typed on that line is read — all of them, or some — and one this check cannot place is said not to read, once the box is left', async () => {
+        // 18 December paid 4h too many; this payslip takes them back, and the line is asked with them counted: 8h of its own less 4h.
+        owed = [owes({ mins: -240, own: 240, shown: 480 })]; onPage('rdwH', '0'); jan();
+        press('[data-do="neither"]'); press('[data-do="there"]'); hoursKind(); walkTo('rdw');
+        assert.match(el('.pck-line--now').textContent, /-4\.00 hours/, 'premise: the line stands below nothing');
+        press(now(DIFF));
+        const said = () => el('#payCheckWhich').textContent.replace(/\s+/g, ' ');
+        for (const minus of ['-2', '−2', '- 2']) { type(minus); assert.match(said(), /^That has only 2h of the 4h from an earlier payslip\./, minus); }
+        type('-4'); assert.match(said(), /^That’s the same as this page\./);
+        type('-6'); assert.equal(said(), '', 'more than was extra: nothing to offer while it is typed, and nothing is guessed');
+        el('#payCheckIn').dispatchEvent(new win.Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 5));
+        assert.match(said(), /⚠ Type the hours as your payslip prints them/, '…and once the box is left it is said not to read');
+        type('-2'); press('[data-do="some"]');
+        assert.equal(kept(), 'hours 2026-12-18/rdw:-120');
+        assert.match(el('#payCheckBody').textContent, /Only 2h of the extra Rest Day Working is counted now/);
+    });
+    test('…and hours ADDED to such a line are kept below nothing, read back, and said as hours worked: never “You worked none, and your payslip shows none”', () => {
+        owed = [owes({ mins: -240, own: 240, shown: 480 })]; onPage('rdwH', '0'); jan();
+        press('[data-do="owed-all"]');                                   // the figure with the 4h taken back is theirs
+        press('[data-do="more"]'); press('[data-missing="rdw"]'); type('2.25'); press('[data-do="add-missing"]');
+        assert.equal(kept(), 'rdw:-240 2026-12-18/rdw:-240', 'what the payslip shows on the line: the 4h taken back, and none of the 2h 15m');
+        assert.match(ending(), /^Ask Resources or your manager about Rest Day WorkingYou worked 2h 15m, and your payslip shows none\. That’s about £11\.25 less in your bank\./);
+        // The page shut and opened again: the words kept are all there is to go on.
+        card = createPayslipCheck({ setOther: () => {}, goTo: () => {}, agree: () => null, keepOnly: () => {} }); jan();
+        assert.match(ending(), /^Ask Resources or your manager about Rest Day WorkingYou worked 2h 15m, and your payslip shows none\. That’s about £11\.25 less in your bank\./);
+    });
     test('January’s premium, missing there: asked for by its £ before anything else, and what is typed is kept as late', () => {
         owed = [owes(), owes({ id: '2027-01-15/hpp', num: 60, payslip: '15 January', cat: 'hpp', mins: 1, own: 0 })]; jan();
         assert.match(ending(), /First, your Holiday Pay Premium/);
@@ -308,7 +372,10 @@ describe('a payslip paid at another grade’s rate, and one with Peer Training i
     const ask = () => /** @type {any} */ (doc.getElementById('askAboutInput')).value;
     /** The page's own figures, everything by the hour at `at`. */
     const paid = (o = {}) => { /** @type {number[]} */ const asked = []; pass({ rates: RATES, figuresOn: (/** @type {any} */ _s, /** @type {any} */ _l, at = 0) => { asked.push(at); const k = at ? at / 20 : 1; return { money: { ...MONEY, basic: MONEY.basic * k, net: MONEY.net * k, total: MONEY.total * k }, hours: HOURS }; }, ...o }); return asked; };
-    const toBasic = () => { press(DIFF); hoursKind(); press(DIFF); if (el('[data-open="basic"]')) press('[data-open="basic"]'); if (el(now(DIFF))) press(now(DIFF)); type(String(MONEY.basic * 0.95)); };
+    /** To Basic Pay with the other grade's figure typed; `sat`, the Saturday line is said to be the same first, as the card asks ("start there"). */
+    const toBasic = (sat = true) => { press(DIFF); hoursKind(); press(DIFF); if (sat) { press('[data-open="sat"]'); press(now(SAME)); }
+        if (el('[data-open="basic"]')) press('[data-open="basic"]'); if (el(now(DIFF))) press(now(DIFF)); type(String(MONEY.basic * 0.95)); };
+    const which = () => el('#payCheckWhich').textContent.replace(/\s+/g, ' ');
     test('the payslip’s rate is kept, the rest is worked out at it, and the bank is asked again; Undo and Start again forget it', () => {
         paid(); toBasic();
         assert.match(el('#payCheckWhich').textContent.replace(/\s+/g, ' '), /That’s the CEA rate, and this page has you as a CES/);
@@ -321,6 +388,18 @@ describe('a payslip paid at another grade’s rate, and one with Peer Training i
         if (el('[data-do="restart"]')) press('[data-do="restart"]');
         toBasic(); press('[data-do="rate"]'); assert.equal(ask(), 'hours rate:19000'); press('[data-do="restart"]');
         assert.equal(ask(), '');
+    });
+    test('BASIC PAY SAYS NOTHING OF THE RATE while the Saturday line is not yet the same: a Saturday paid as an ordinary day moves it by what the other rate would. The same figure, once it is, asks', () => {
+        paid(); toBasic(false);
+        assert.doesNotMatch(which(), /rate/);
+        assert.equal(el('[data-do="rate"]'), null, 'nothing to press that would price the whole payslip at another grade');
+        assert.match(which(), /Use £2,694\.85.*My hours are right/, 'the figure, and the grade as one of two equal answers');
+        assert.match(el('.pck-line--now').textContent, /Rostered Saturday hours come out of Basic Pay\. If that line is different too, start there/, 'and where to look first is over them');
+        press('.pck-chips [data-open="sat"]'); press(now(SAME));   // the chip under those words; said to be the same, Basic Pay is in hand again
+        assert.equal(el('.pck-line--now').dataset.line, 'basic');
+        type(String(MONEY.basic * 0.95));
+        assert.match(which(), /That’s the CEA rate, and this page has you as a CES/);
+        assert.ok(el('[data-do="rate"]'));
     });
     test('the page is given that grade: there is nothing left to ask', () => {
         paid(); toBasic(); press('[data-do="rate"]');

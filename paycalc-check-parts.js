@@ -59,10 +59,11 @@ export const LUMP = { hpp: 'Holiday Pay Premium', bp: 'pay rise back pay' };
 
 /**
  * One hours line in the note to copy, after "it" or "That one": what the payslip says, what they worked and when. No £.
- * @param {{ line: string, name: string, theirs: number, mine: number, plain: boolean, weeks: CalendarWeek[] }} d  minutes; `plain`: that payslip prints no hours
+ * @param {{ line: string, name: string, theirs: number, mine: number, own?: number, plain: boolean, weeks: CalendarWeek[] }} d  minutes; `plain`: that payslip prints no hours;
+ *   `own`: the hours of `mine` worked on this payslip, which are the calendar's: an earlier payslip's hours on the line are not its days
  */
-export function claimWords({ line, name, theirs, mine, plain, weeks }) {
-  const days = daysOn(weeks, mine);
+export function claimWords({ line, name, theirs, mine, own = mine, plain, weeks }) {
+  const days = daysOn(weeks, own);
   const shows = theirs <= 0 ? `shows nothing for ${line}` : plain ? `pays me for ${fmtHrsMins(theirs / 60)} of ${line}` : `shows ${dec(theirs / 60)} hours for ${line}`;
   return `${shows}, and I worked ${mine > 0 ? `${fmtHrsMins(mine / 60)} of` : 'no'} ${name}${days ? ` (${days})` : ''}`;
 }
