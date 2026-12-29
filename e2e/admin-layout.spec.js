@@ -540,9 +540,14 @@ test('admin: a save error is never under the Unsaved bar — scrolled to, or at 
     const tue = page.locator('.day-row[data-date="2026-07-14"]');
     await tue.locator('label.col-day').click();
     await tue.locator('.pill-shift').click();
+    // The words under the press are never replaced by it: leaving the time box runs the bar's update in the middle of the press,
+    // and Safari then drops the click. Watched, so every browser sees what only Safari acts on.
+    await page.evaluate(() => { const w = /** @type {any} */ (window); w.__rewritten = 0;
+        new MutationObserver(r => { w.__rewritten += r.length; }).observe(/** @type {Element} */ (document.getElementById('stagedSaveBtn')), { childList: true, characterData: true, subtree: true }); });
     await tue.locator('.day-start').fill('');
     await tue.locator('.day-end').fill('');
     await page.locator('#stagedSaveBtn').click();
+    expect(await page.evaluate(() => /** @type {any} */ (window).__rewritten), 'Save\'s words written again though they had not changed').toBe(0);
     const feedback = page.locator('#formFeedback');
     await expect(feedback).toContainText('fill in the start and end time');
     const gap = () => page.evaluate(() => {

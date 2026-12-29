@@ -1336,13 +1336,16 @@ test('settings (signed in): card "?" button opens the Tips lightbox, not the car
     // …and the strip above it has its final size, so the ? is not moved under the press (the contrast test, below).
     await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', /^(todo|all-set|error)$/);
 
+    // A shut card keeps its ? to itself (shared-cards.css), so open it first.
+    await page.locator('#contactChevron').click();
+    await expect(page.locator('#contactBody')).toHaveClass(/\bopen\b/);
     await page.locator('.btn-card-tips[data-card="work-email"]').click();
 
     await expect(page.locator('#tipsLightbox')).toBeVisible();
     await expect(page.locator('#tipsLbTitle')).toHaveText('Work Email');
     // … and the "?" click MUST NOT have toggled the card (the reported bug symptom:
-    // clicking "?" fell through to the header). It stays closed.
-    await expect(page.locator('#contactBody')).not.toHaveClass(/\bopen\b/);
+    // clicking "?" fell through to the header and collapsed the card). It stays open.
+    await expect(page.locator('#contactBody')).toHaveClass(/\bopen\b/);
 
     expect(errors, 'Uncaught JS exceptions on signed-in settings.html').toHaveLength(0);
 });
@@ -1417,6 +1420,7 @@ test('settings: the Tips panel\'s ✕ clears the text contrast floor on its pane
     // The strip above grows by a line per to-do once the LAST card answers, moving this ? from under a press made sooner
     // (failed once in 472 runs): `data-tone` leaving 'checking' is that answer.
     await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', /^(todo|all-set|error)$/);
+    await page.locator('#contactChevron').click();   // a shut card keeps its ? to itself
     await page.locator('.btn-card-tips[data-card="work-email"]').click();
     await expect(page.locator('#tipsLightbox')).toBeVisible();
     const [panel, glyph] = await page.evaluate(() => [getComputedStyle(/** @type {HTMLElement} */ (document.getElementById('tipsLightboxContent'))).backgroundColor,
