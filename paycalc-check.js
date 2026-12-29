@@ -11,8 +11,9 @@
  * 3. AN ANSWER BELONGS TO THE FIGURE IT WAS GIVEN FOR: a line whose figure moves is asked again; the rest stand.
  * 4. AN ANSWER IS KEPT AS WHAT IT WAS. "Same" is a JUDGEMENT, near enough: `MATCH_FIELD` keeps the figure it was said of, and no word
  *    calls that figure theirs. An amount typed off the payslip goes in the five fields it always had (`KEPT_FIELD`), where old
- *    "Same"s are too, so one found there is never called theirs either. WHAT IS TO BE ASKED ABOUT is kept in `ASK_FIELD`, with no £
- *    (`askText`). The hours lines' other answers last until the page is left.
+ *    "Same"s are too, so one found there is never called theirs either. WHAT IS TO BE ASKED ABOUT is kept in `ASK_FIELD` (`askText`): the
+ *    hours the payslip shows, its rate, and which line the money in "Any other payslip adjustment" is for. That box already saves the £, so
+ *    no figure is kept that the payslip's own entries did not have. The hours lines' other answers last until the page is left.
  * 5. IT COULD BE EITHER, AND THE MEMBER SAYS WHICH (owner): a shift missed or wrong in the calendar or on this page, or a mistake
  *    on the payslip. The payslip's hours change this page; the member's own are kept, the figures worked out on the payslip's
  *    (`slip`), and they are helped to ask. Never a nudge to delete hours somebody worked.
@@ -66,31 +67,47 @@ export const readMatch = text => Object.fromEntries((typeof text === 'string' ? 
 
 /** The saved field of what is to be asked about, and its box (rule 4). */
 export const ASK_FIELD = 'askAbout';
+/** The lines whose £ can be taken as the payslip's ("Use £…"): they have no box of their own, so the difference is carried in "Any other payslip adjustment". */
+export const MOVABLE = Object.freeze(['basic', 'london']);
 /** What is to be asked about, as it is saved: which of the two payslips it is, then the minutes the payslip shows for each line the member keeps their
- *  own of ("hours rdw:0 ot:300"; `hpp:0`, no premium on it), the rate it was paid at where that is not theirs ("rate:21486", paycalc-check-rate.js), then what it has of an EARLIER payslip's (`late`: paycalc-check-owed.js rule 3). '' for nothing to
- *  keep. @param {Record<string, number>} slip @param {string} kind @param {Record<string, number>} [late] @param {number} [rate] what it paid an hour, 0 for theirs */
-export const askText = (slip, kind, late = {}, rate = 0) => { const lines = Object.entries({ ...slip, ...(rate ? { rate: Math.round(rate * 1000) } : {}), ...late }).map(([k, mins]) => `${k}:${mins}`); return lines.length ? [kind, ...lines].filter(Boolean).join(' ') : ''; };
+ *  own of ("hours rdw:0 ot:300"; `hpp:0`, no premium on it), the rate it was paid at where that is not theirs ("rate:21486", paycalc-check-rate.js), then what it has of an EARLIER payslip's (`late`: paycalc-check-owed.js rule 3),
+ *  then the PENCE the payslip pays differently on a line taken as its own, with what the adjustment box held then ("basic:-24636 other:-24636": `moved`, `carried`). '' for nothing to
+ *  keep. @param {Record<string, number>} slip @param {string} kind @param {Record<string, number>} [late] @param {number} [rate] what it paid an hour, 0 for theirs
+ *  @param {Record<string, number>} [moved] pounds, by line @param {number} [carried] pounds */
+export const askText = (slip, kind, late = {}, rate = 0, moved = {}, carried = 0) => {
+  const pence = Object.entries(moved).map(([k, by]) => /** @type {const} */ ([k, Math.round(by * 100)])).filter(([, by]) => by !== 0);
+  const lines = Object.entries({ ...slip, ...(rate ? { rate: Math.round(rate * 1000) } : {}), ...late, ...(pence.length ? { ...Object.fromEntries(pence), other: Math.round(carried * 100) || 0 } : {}) }).map(([k, n]) => `${k}:${n}`);
+  return lines.length ? [kind, ...lines].filter(Boolean).join(' ') : '';
+};
 /** …and read back: only a line this page has, with minutes that are a number. A MINUS IS READ: unread, hours added to a line whose hours were being taken back
- *  (`add-missing`) were kept and then forgotten, and the next payslip never asked about them. @param {unknown} text
- *  @returns {{ slip: Record<string, number>, kind: import('./paycalc-check-names.js').PayslipKind, late: Record<string, number>, rate: number }} */
+ *  (`add-missing`) were kept and then forgotten, and the next payslip never asked about them. A LINE TAKEN AS THE PAYSLIP'S is read only with what the adjustment box
+ *  held: without it nothing can say the box still carries that money (`dropStale`). @param {unknown} text
+ *  @returns {{ slip: Record<string, number>, kind: import('./paycalc-check-names.js').PayslipKind, late: Record<string, number>, rate: number, moved: Record<string, number>, carried: number }} */
 export function readAsk(text) {
   const words = typeof text === 'string' ? text.split(' ') : [];
   /** @type {Record<string, number>} */ const slip = {};
   /** @type {Record<string, number>} */ const late = {};
-  let rate = 0;
+  /** @type {Record<string, number>} */ const moved = {};
+  let rate = 0, /** @type {number|null} */ carried = null;
   for (const w of words) {
     const [, day = '', k = '', n = ''] = /^(\d{4}-\d\d-\d\d\/)?([a-zA-Z]+):(-?\d{1,7})$/.exec(w) ?? [];
     if (k === 'rate' && !day && Number(n) > 0) rate = Number(n) / 1000;
+    if (k === 'other' && !day) carried = Number(n) / 100;
+    if (MOVABLE.includes(k) && !day && Number(n)) moved[k] = Number(n) / 100;
     if (k !== 'hpp' && !HM_PAIRS.some(p => p.cat === k)) continue;
     if (day) late[day + k] = Number(n); else if (/^-?\d{1,5}$/.test(n)) slip[k] = Number(n);   // below nothing: hours taken back, and fewer of its own
   }
-  return { slip, kind: words[0] === 'hours' || words[0] === 'plain' ? words[0] : '', late, rate };
+  return { slip, kind: words[0] === 'hours' || words[0] === 'plain' ? words[0] : '', late, rate, moved: carried === null ? {} : moved, carried: carried ?? 0 };
 }
 /** How far a kept figure may sit and still be "the same", in £: payroll's own rounding on the tax, and so the bank; to the penny on
  *  the pension, a setting to be proved right (owner). */
 const ROOM = Object.freeze({ bank: 2, tax: 2, pension: 0.005 });
 /** What a payslip's own rounding comes to: it rounds each week's line, this page each total. */
 export const PENCE = 0.05;
+/** The lines taken as the payslip's that are STILL MORE THAN PENCE from this page's own, in the payslip's order. Nobody has said which of the two is right, so each
+ *  is one to ask about (owner, 29 Dec 2026): it ended on a tick, "Your payslip matches", over a line £246 apart. Pence are rounding, and nothing to ask.
+ *  @param {Record<string, number>} moved @returns {{ k: string, by: number }[]} by — £ the payslip pays more (less, below nothing) than this page works out */
+export const movedOut = moved => LINES.filter(l => Math.abs(moved[l.k] ?? 0) > PENCE + 1e-9).map(l => ({ k: l.k, by: moved[l.k] }));
 /** The room one question has. @param {string} k */
 const roomOf = k => /** @type {Record<string, number>} */ (ROOM)[k] ?? PENCE;
 
@@ -130,8 +147,9 @@ export function checkFigures({ parts, inputs, priced, peerDays, other }) {
  *    Kept with the payslip (`askText`).
  *    `rate`: £ an hour the payslip paid, where the member says theirs is another (paycalc-check-rate.js); 0, this page's.
  *  - `moved`: £ the payslip pays differently on a line with no box of its own, carried in "Any other payslip adjustment",
- *    which holds `carried` while it is so. Not kept past a reload, so money already in that box is asked about before more is
- *    moved, or the same difference is taken twice; `apart`: the lines it was said not to be for.
+ *    which holds `carried` while it is so. KEPT WITH THE PAYSLIP (`askText`): a line still more than pence out is one to ask about
+ *    (`movedOut`), and forgotten on a reload it went back to a tick. After Start again it is not known, so money already in that box
+ *    is asked about before more is moved, or the same difference is taken twice; `apart`: the lines it was said not to be for.
  *  - `open`: the line opened by hand. `extra`: a line the payslip has and the estimate does not. `codeOk`: the tax code the
  *    member says is right. `missing`: '' while they pick what neither has (rule 8), then its category.
  *  - `changes`: what this check has changed on the page, one a thing, with what it was before the first (`from`; `cat` and `mins`: an Hours row, and what it is now). `note` says the last one over the question it asks again, at the
@@ -146,8 +164,9 @@ export function checkFigures({ parts, inputs, priced, peerDays, other }) {
 /** @returns {Check} */
 export const newCheck = () => ({ late: {}, rate: 0, look: false, refused: [], said: {}, skip: {}, slip: {}, moved: {}, carried: 0, apart: {}, open: null, extra: null, missing: null, codeOk: '',
   changes: [], wrote: {}, note: '', first: false, at: 0, undo: null });
-/** A payslip's check as it was left, from what is kept: the lines to be asked about are asked no more. @param {Record<string, number>} slip @param {Record<string, number>} [late] @param {number} [rate] @returns {Check} */
-export const checkFrom = (slip, late = {}, rate = 0) => ({ ...newCheck(), slip, late, rate, skip: Object.fromEntries(Object.keys(slip).map(k => [k, true])) });
+/** A payslip's check as it was left, from what is kept: the lines to be asked about are asked no more. @param {Record<string, number>} slip @param {Record<string, number>} [late] @param {number} [rate]
+ *  @param {Record<string, number>} [moved] @param {number} [carried] @returns {Check} */
+export const checkFrom = (slip, late = {}, rate = 0, moved = {}, carried = 0) => ({ ...newCheck(), slip, late, rate, moved, carried, skip: Object.fromEntries(Object.keys(slip).map(k => [k, true])) });
 
 /**
  * The answer standing for one question, or null: what was said about this very figure, else what is kept for the payslip
@@ -199,9 +218,9 @@ export function asShown(f, moved) {
  * @typedef {{ line: CheckLine, money: number, hours: number|null, answer: 'same'|'diff'|null, now: boolean }} CheckRow
  * @typedef {{ step: 'hpp'|'owed'|'bank'|'kind'|'total'|'lines'|'done', half: Half, net: number, total: number, keptNet: number|null, matchedNet: number|null,
  *   answers: { bank: 'same'|'diff'|null, total: 'same'|'diff'|null }, rows: CheckRow[], now: string|null, absent: CheckLine[],
- *   disputes: string[], settled: string[], owed: import('./paycalc-check-owed.js').OwedView, halfway: boolean, rough: boolean, kinds: string[] }} CheckView
+ *   disputes: string[], out: ReturnType<typeof movedOut>, settled: string[], owed: import('./paycalc-check-owed.js').OwedView, halfway: boolean, rough: boolean, kinds: string[] }} CheckView
  *   `rows` — the half being walked, each with a figure; `now` — the line asked about, null when none is left; `absent` — lines this
- *   payslip could carry that the estimate has none of; `disputes` — the lines kept against the payslip (`rate`: every hour's), but for those a later one has put right (`settled`); `halfway` — the pay before tax is the same and
+ *   payslip could carry that the estimate has none of; `disputes` — the lines kept against the payslip (`rate`: every hour's), but for those a later one has put right (`settled`); `out` — the lines taken as the payslip's and still more than pence out (`movedOut`); `halfway` — the pay before tax is the same and
  *   the bank still to ask, or not asked since the page was opened, which is an end for anyone who stops there; `rough` — the tax is; `kinds` — the hours lines this payslip could have;
  *   `keptNet`, `matchedNet` — the take-home on record: what was typed, else what it matched at (rule 4)
  */
@@ -232,7 +251,7 @@ export function checkView({ figures, all = figures, owed: owes = null, settled: 
   const { net, total } = f.money;
   const answers = { bank: answerFor('bank', net, check, kept, matched), total: answerFor('total', total, check, kept, matched) };
   const against = [...(check.rate ? ['rate'] : []), ...toAsk(check.slip, () => -1, !!premium?.estimate)];   // hours that agree now have left `slip` already (dropStale)
-  const settled = against.filter(k => right.includes(k)), disputes = against.filter(k => !right.includes(k));
+  const settled = against.filter(k => right.includes(k)), disputes = against.filter(k => !right.includes(k)), out = movedOut(check.moved);
   const owed = owedView({ owed: owes, late: check.late, look: check.look, asked: answers, rough, none: f, all, room: roomOf(rough ? 'total' : 'bank') });
   const half = /** @type {Half} */ (answers.total === 'same' ? 'ded' : 'pay');
   const step = stepOf({ premiumAsked: !!premium && premium.actual === null && !('hpp' in check.slip), answers, rough, kind, settled: settled.length > 0 && !disputes.length, owed: owed.undecided.length > 0 });
@@ -245,7 +264,7 @@ export function checkView({ figures, all = figures, owed: owes = null, settled: 
   /** @type {Record<string, boolean>} */ const only = { other: false, box: hasBox, bh: hasBh, bhOt: hasBh, hpp: !!premium, bp: hasBp };
   const possible = (/** @type {CheckLine} */ l) => only[l.k] ?? true;
   return { step, half, net, total, keptNet: kept.bank, matchedNet: matched.bank ?? null, answers, rows, now: step === 'hpp' || (step === 'owed' && owed.look?.cat === 'hpp') ? 'hpp' : open && step === 'lines' ? open.line.k : null,
-    absent: ofHalf.filter(l => !shows(l) && possible(l)), disputes, settled, owed, halfway: step === 'bank' && answers.total === 'same' && (rough || !check.said.bank || disputes.length + owed.owing.length > 0), rough,
+    absent: ofHalf.filter(l => !shows(l) && possible(l)), disputes, out, settled, owed, halfway: step === 'bank' && answers.total === 'same' && (rough || !check.said.bank || disputes.length + out.length + owed.owing.length > 0), rough,
     kinds: LINES.filter(l => l.hours && possible(l)).map(l => l.k) };
 }
 
