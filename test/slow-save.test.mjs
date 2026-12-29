@@ -3,7 +3,7 @@
 // Pure: timers are injected, so nothing here waits eight real seconds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { watchSlowCommit, trackHiddenTime, trackOwnWritesWaits, withSlowSaveNotice, writesInFlight, SLOW_SAVE_MS, SLOW_SAVE_TEXT, SLOW_SAVE_TEXT_BATCHED, SLOW_SAVE_TEXT_ONLINE, SLOW_SAVE_TEXT_BATCHED_ONLINE, SLOW_SAVE_TEXT_UNHELD, SLOW_SAVE_TEXT_UNHELD_ONLINE, slowSaveText, SLOW_SAVE_EVENT, redrawSlowSaveNotice } from '../slow-save.js';
+import { watchSlowCommit, trackHiddenTime, trackOwnWritesWaits, withSlowSaveNotice, writesInFlight, OFFLINE_SAVE_MS, SLOW_SAVE_MS, SLOW_SAVE_TEXT, SLOW_SAVE_TEXT_BATCHED, SLOW_SAVE_TEXT_ONLINE, SLOW_SAVE_TEXT_BATCHED_ONLINE, SLOW_SAVE_TEXT_UNHELD, SLOW_SAVE_TEXT_UNHELD_ONLINE, slowSaveText, SLOW_SAVE_EVENT, redrawSlowSaveNotice } from '../slow-save.js';
 
 /** A controllable clock: fire() runs every pending timer, as if its time had come. */
 function fakeTimers() {
@@ -129,6 +129,38 @@ test('the notice: the wording for an unheld write holds while it waits, and give
         assert.equal(el.hidden, true);
     } finally {
         globalThis.document = prevDoc; globalThis.__E2E = prevE2E;
+    }
+});
+
+// EIGHT SECONDS OF A GREY SAVE AND NOT A WORD, on a phone that already knew it had no signal (UX audit, 29 Dec 2026).
+test('no signal: the notice comes at once, and its words follow the signal', async () => {
+    const el = { id: 'slowSaveNotice', hidden: true, textContent: '', style: { cssText: '' }, setAttribute() {} };
+    const g = /** @type {any} */ (globalThis), had = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const was = { document: g.document, setTimeout: g.setTimeout, addEventListener: g.addEventListener, __E2E: g.__E2E };
+    /** @type {{ fn: () => void, ms: number }[]} */ const timers = [];
+    /** @type {Record<string, () => void>} */ const heard = {};
+    const online = (/** @type {boolean} */ v) => Object.defineProperty(globalThis, 'navigator', { value: { onLine: v }, configurable: true });
+    delete g.__E2E;   // the seam would answer for the rule
+    g.document = { getElementById: () => el, createElement: () => el, body: { appendChild() {} } };
+    g.addEventListener = (/** @type {string} */ e, /** @type {() => void} */ fn) => { heard[e] = fn; };
+    g.setTimeout = (/** @type {() => void} */ fn, /** @type {number} */ ms) => { timers.push({ fn, ms }); return 0; };
+    try {
+        // A copy of its own: the module listens once, from its first notice, and an earlier test here has raised that.
+        const { withSlowSaveNotice: wait } = await import('../slow-save.js?signal');
+        online(true); const a = deferred(), pa = wait(a.p);
+        online(false); const b = deferred(), pb = wait(b.p);
+        assert.deepEqual(timers.map(t => t.ms), [SLOW_SAVE_MS, OFFLINE_SAVE_MS]);
+        assert.ok(OFFLINE_SAVE_MS <= 500, 'at once, to the person who pressed Save');
+        timers[1].fn();
+        assert.equal(el.textContent, SLOW_SAVE_TEXT);
+        online(true); heard.online?.();
+        assert.equal(el.textContent, SLOW_SAVE_TEXT_ONLINE, 'the signal is back, and it still named it');
+        online(false); heard.offline?.();
+        assert.equal(el.textContent, SLOW_SAVE_TEXT);
+        a.resolve(); b.resolve(); await pa; await pb; await Promise.resolve();
+    } finally {
+        for (const [k, v] of Object.entries(was)) if (v === undefined) delete g[k]; else g[k] = v;
+        if (had) Object.defineProperty(globalThis, 'navigator', had); else delete g.navigator;
     }
 });
 

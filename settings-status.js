@@ -31,8 +31,8 @@
 
 /**
  * The cards the summary speaks for, in the order their to-dos are listed: password first, then the work email (what
- * makes a future self-service reset possible), then `install`, and notifications last, an inconvenience. `pay-data`
- * is deliberately ABSENT: it has no wrong state, so it can never be a to-do or delay "all set".
+ * makes a future self-service reset possible; until then it is never `action`, settings-email-card.js), then `install`,
+ * and notifications last, an inconvenience. `pay-data` is deliberately ABSENT: it has no wrong state, so it can never be a to-do or delay "all set".
  *
  * ── WHY `install` IS HERE, AND ALMOST ALWAYS `n/a` ──
  * Installing is normally an OFFER, and naming it as a to-do on every device would be a false alarm. On an iPhone in a

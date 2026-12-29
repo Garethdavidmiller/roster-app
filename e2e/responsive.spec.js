@@ -632,6 +632,7 @@ for (const width of [360, 375]) {
         await page.setViewportSize({ width, height: 800 });
         await seedSession(page, 'G. Miller');
         await page.goto('/settings.html');
+        await page.locator('#contactChevron[aria-expanded="false"]').click();   // an offer, so it stays folded
         // Visible, not attached (failed under a loaded two-worker run, test audit, 21 Dec 2026): the page is laid out only
         // once its access is decided, and the row's container query has no width to answer before then. Settled, too: a
         // field's edge eases to its colour, and a read mid-ease is neither.
@@ -666,6 +667,7 @@ for (const [width, k, joined] of /** @type {const} */ ([[384, 1, false], [390, 1
         await page.setViewportSize({ width, height: 800 });
         await seedSession(page, 'G. Miller');
         await page.goto('/settings.html');
+        await page.locator('#contactChevron[aria-expanded="false"]').click();   // an offer, so it stays folded
         // Visible, not attached: the page is laid out only once its access is decided, and a width read before then is 0.
         // And Inter loaded, or the domain is measured in the fallback face.
         await expect(page.locator('#workEmailInput')).toBeVisible();

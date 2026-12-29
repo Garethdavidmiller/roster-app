@@ -64,7 +64,7 @@ that explains it is a note tile.
 ## Admin
 
 **Admin's many-days panel opens folded, on every screen** (owner, 20 Dec 2026): one 48px row, its title a button with a ▾, one press
-either way, and **a day ticked in the week opens it**, because the tick is its first step. It is folded in the MARKUP, so a phone's
+either way, and **a day ticked in the week opens it**, because the tick is its first step; the ticked day stays under the finger. It is folded in the MARKUP, so a phone's
 week does not jump when the script folds it.
 
 **The year's leave** (Record Annual Leave) is the leave panel's card: four EQUAL figures in the panel's order — Taken · Booked ·

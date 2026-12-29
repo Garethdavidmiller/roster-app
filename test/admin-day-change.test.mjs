@@ -222,13 +222,15 @@ test('what a day shows NOW is what the Calendar draws: a Spare turn saved on Box
 // day, and says where fewer will be written, so it never contradicts the preview or a receipt that says "Nothing to record".
 test('the Unsaved bar counts what is staged, and says how many of it Save will record', () => {
     const says = (/** @type {any} */ o) => stagedCountWords({ saveCount: 0, delCount: 0, ...o });
-    assert.equal(says({ saveCount: 1 }), '1 day');
-    assert.equal(says({ saveCount: 3 }), '3 days');
-    assert.equal(says({ saveCount: 2, delCount: 1 }), '2 days, 1\u00a0to\u00a0remove');
+    assert.equal(says({ saveCount: 1 }), '1\u00a0day');
+    assert.equal(says({ saveCount: 3 }), '3\u00a0days');
+    assert.equal(says({ saveCount: 2, delCount: 1 }), '2\u00a0days,\n1\u00a0to\u00a0remove');
     assert.equal(says({ delCount: 2 }), '2\u00a0to\u00a0remove');
-    assert.equal(says({ saveCount: 3, leftAlone: 1 }), '3 days (2 to record)');
-    assert.equal(says({ saveCount: 1, leftAlone: 1 }), '1 day (nothing to record)');
-    assert.equal(says({ saveCount: 2, waiting: 1 }), '2 days (1 to record, 1 waiting for “Use a leave day”)');
-    assert.equal(says({ saveCount: 1, waiting: 1, delCount: 1 }), '1 day (nothing to record, 1 waiting for “Use a leave day”), 1\u00a0to\u00a0remove');
+    assert.equal(says({ saveCount: 3, leftAlone: 1 }), '3\u00a0days\n(2 to record)');
+    assert.equal(says({ saveCount: 1, leftAlone: 1 }), '1\u00a0day\n(nothing to record)');
+    assert.equal(says({ saveCount: 2, waiting: 1 }), '2\u00a0days,\n1 to answer');
+    assert.equal(says({ saveCount: 1, waiting: 1 }), '1\u00a0day\nneeds an answer');
+    assert.equal(says({ saveCount: 3, waiting: 3 }), '3\u00a0days\nneed answers');
+    assert.equal(says({ saveCount: 1, waiting: 1, delCount: 1 }), '1\u00a0day\nneeds an answer,\n1\u00a0to\u00a0remove');
     assert.equal(says({}), '');
 });

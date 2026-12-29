@@ -575,7 +575,8 @@ export function updateSaveBtn() {
     const staged     = rows.filter(isStagedRow), total = staged.length;
     const saveCount  = staged.filter(r => r.dataset.type).length, delCount = total - saveCount;   // a staged row with no type is a removal
     saveBtn.disabled = total === 0 || _saveInFlight;
-    for (const id of ['stagedSaveBtn', 'stagedDiscardBtn']) { const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id)); if (b) b.disabled = _saveInFlight; }
+    for (const id of ['stagedSaveBtn', 'stagedDiscardBtn']) { const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id));
+        if (b) { b.disabled = _saveInFlight; if (id === 'stagedSaveBtn') b.textContent = _weekHeld ? 'Saving…' : 'Save changes'; } }   // said where it was pressed
     // The discard question holds its Discard too (a landing save would reset the NEW view's rows) and says what happens next. Only
     // this WEEK's save leaves nothing staged, and moves on.
     _onSending({ saving: _saveInFlight, week: _weekHeld });

@@ -446,6 +446,14 @@ describe('populateTeamMemberDropdown — who the picker offers', () => {
             ], () => assert.deepEqual(buildPicker().groups, ['CEA', 'CES', 'Dispatcher']));
         });
 
+        test('within a grade the names run A to Z, and each still chooses its own person', () => {
+            const rows = ['T. Brook', 'A. Marsh', 'K. Lane'].map((name, i) => ({ name, currentWeek: i + 1, role: 'CEA', rosterType: 'main' }));
+            const pairs = () => buildPicker().options.filter(o => o.textContent !== PROMPT).map(o => [o.textContent, o.value]);
+            const wanted = [['A. Marsh', '1'], ['K. Lane', '2'], ['T. Brook', '0']];
+            withRoster(rows, () => assert.deepEqual(pairs(), wanted, 'one grade, no headings'));
+            withRoster([...rows, { name: 'B. Jones', currentWeek: 2, role: 'CES', rosterType: 'ces' }], () => assert.deepEqual(pairs(), [...wanted, ['B. Jones', '3']]));
+        });
+
         test('a grade CONFIG.GRADE_ORDER does not name goes last', () => {
             withRoster([
                 { name: 'E. White', currentWeek: 1, role: 'Trainee',    rosterType: 'main' },

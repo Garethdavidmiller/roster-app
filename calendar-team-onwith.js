@@ -29,7 +29,7 @@
  * rule 7; `noOverlapWords`).
  */
 
-import { teamMembers, TEAM_GRADES, hasTeamGradeLine, MONTH_NAMES, isWorkedShift } from './roster-data.js';
+import { teamMembers, byName, TEAM_GRADES, hasTeamGradeLine, MONTH_NAMES, isWorkedShift } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
 import { DAY_NAMES, DAY_NAMES_FULL, parseISODate } from './date-format.js';
 import { isBeforeMemberStart } from './override-utils.js';
@@ -99,7 +99,7 @@ export function onWithOffered(iso, today) {
 export function colleaguesOf(shown, date) {
     return teamMembers
         .filter(m => m !== shown && hasTeamGradeLine(m) && !isBeforeMemberStart(m, date))
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .sort(byName);
 }
 
 /** The member's own role first, then the rest in the grade tabs' order. @param {string} own @returns {string[]} */

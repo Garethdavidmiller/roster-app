@@ -4,10 +4,10 @@
  *
  * With `persistentLocalCache` (firebase-client.js) a Firestore write lands in the phone's own database FIRST, and
  * `batch.commit()` resolves only when the SERVER acknowledges it, so on a weak signal "Saving 1 change…" reads as a
- * freeze. After SLOW_SAVE_MS without an answer this shows one line: the change is held on this phone and will send by
- * itself or, for a transaction, which no device holds, that it needs the server and the page should stay open. When
- * the write settles the line goes, and the caller's own receipt or error takes over; this module never touches the
- * result.
+ * freeze. After SLOW_SAVE_MS without an answer (at once, with no signal) this shows one line: the change is held on
+ * this phone and will send by itself or, for a transaction, which no device holds, that it needs the server and the
+ * page should stay open. When the write settles the line goes, and the caller's own receipt or error takes over; this
+ * module never touches the result.
  *
  * TWO THINGS IT DELIBERATELY DOES NOT DO:
  * 1. It does not say "Saved". A held write can still be REFUSED by the server when it arrives (a signed-out session,
@@ -27,6 +27,10 @@ export const STILL_SAVING_LINE = 'Another change is still saving — try again w
 
 /** How long a write may wait for the server before the app says why. */
 export const SLOW_SAVE_MS = 8000;
+
+/** …and how long when the browser already says it is offline: at once, bar a moment for the save to be put on hold, which
+ *  decides the line. Eight silent seconds over a greyed Save read as a freeze (UX audit, 29 Dec 2026). */
+export const OFFLINE_SAVE_MS = 400;
 
 /**
  * The line while a write is waiting. It never says "saved", nor "You can leave this page": with the app open in a
@@ -80,7 +84,7 @@ export function slowSaveText(batched, held = true) {
 
 /**
  * The event a SLOW save announces twice, both carrying the save's `id`: `{ phase: 'slow', batched }` the moment it
- * passes SLOW_SAVE_MS, and `{ phase: 'done', ms, hiddenMs, ownWrites, onlineWhenSlow, batched, ok }` when it settles
+ * passes SLOW_SAVE_MS (OFFLINE_SAVE_MS with no signal), and `{ phase: 'done', ms, hiddenMs, ownWrites, onlineWhenSlow, batched, ok }` when it settles
  * (`hiddenMs`: trackHiddenTime; `ownWrites`: trackOwnWritesWaits). A diagnostic: error-reporter.js records the case
  * signal cannot explain. An event rather than an import, because this module must stay free of Firebase so its rules
  * can be unit-tested.
@@ -274,11 +278,17 @@ const _heldAsks = new Set();
 /** Draw the notice again, for a waiting write whose answer has just changed. */
 export function redrawSlowSaveNotice() { _render(); }
 
+let _hearsSignal = false;
+
 /**
  * Raise the notice for one more waiting write. The line stays up until the LAST of them settles.
  * @param {boolean} batched @param {() => boolean} held
  */
 function _show(batched, held) {
+    if (!_hearsSignal) {   // the signal comes and goes under a line that names it
+        _hearsSignal = true;
+        for (const e of ['online', 'offline']) globalThis.addEventListener?.(e, _render);
+    }
     _waiting++;
     if (batched) _batchedWaiting++;
     _heldAsks.add(held);
@@ -321,10 +331,9 @@ export function withSlowSaveNotice(promise, { batched = false, held = true } = {
         return w && span.overlapped ? { ...w, overlapped: true } : w;
     };
     promise.then(settle, settle);   // observe only
-    // `window.__E2E?.slowSaveMs` is a TEST SEAM. Nothing in production sets __E2E, so production always waits
-    // SLOW_SAVE_MS.
+    // `window.__E2E?.slowSaveMs` is a TEST SEAM. Nothing in production sets __E2E.
     const seam = /** @type {any} */ (globalThis).__E2E?.slowSaveMs;
-    const ms = typeof seam === 'number' && seam > 0 ? seam : SLOW_SAVE_MS;
+    const ms = typeof seam === 'number' && seam > 0 ? seam : _offline() ? OFFLINE_SAVE_MS : SLOW_SAVE_MS;
     const started = Date.now();
     const id = ++_saveSeq;   // pairs this save's 'slow' with its 'done' when two overlap
     const heldNow = () => (typeof held === 'function' ? held() : held);

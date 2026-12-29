@@ -190,7 +190,7 @@ test('settings: an email typed before the saved one loads is kept — and the ca
     await openSettings(page, { configured: true, noPush: true });
     await expect.poll(() => page.evaluate(() => typeof /** @type {any} */ (window).__E2E?.releaseGetDoc),
         { message: 'premise: the saved email is still being read' }).toBe('function');
-    if (!(await cardOpen(page, 'contactBody'))) await page.locator('#contactChevron').click();
+    await openBody(page, 'contactBody', '#contactChevron');
     await page.locator('#workEmailInput').fill('q.example');
     await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseGetDoc());
     await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
@@ -207,7 +207,7 @@ test('settings: a Save refused before the saved email loads keeps its reason whe
     await openSettings(page, { configured: false, noPush: true });
     await expect.poll(() => page.evaluate(() => typeof /** @type {any} */ (window).__E2E?.releaseGetDoc),
         { message: 'premise: the saved email is still being read' }).toBe('function');
-    if (!(await cardOpen(page, 'contactBody'))) await page.locator('#contactChevron').click();
+    await openBody(page, 'contactBody', '#contactChevron');
     await page.locator('#workEmailInput').fill('not an address');
     await page.locator('#workEmailSaveBtn').click();
     await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like an email address. Check it and save again.');
@@ -283,8 +283,8 @@ test('settings: an Other Staff login saves a work email on any domain, typed who
     await page.goto('/settings.html');
     await expect(page.locator('#contactHint')).toHaveText('Save your work email for account recovery if you forget your password');
     await expect(page.locator('#workEmailDomain'), 'no Chiltern domain beside their field').toHaveCount(0);
-    // Nothing is saved, so the card has opened itself (a card that needs attention does).
-    expect(await cardOpen(page, 'contactBody')).toBe(true);
+    await expect(page.locator('#contactStatusChip')).toHaveText('Not saved');
+    await openBody(page, 'contactBody', '#contactChevron');
     await expect(page.locator('#workEmailInput')).toHaveAttribute('placeholder', 'name@yourcompany.co.uk');
     const corners = await page.locator('#workEmailInput').evaluate(el => getComputedStyle(el).borderTopRightRadius);
     expect(corners, 'a whole field, with its own right-hand corners').not.toBe('0px');
@@ -315,6 +315,7 @@ test('settings: an Other Staff login saves a work email on any domain, typed who
 test('settings: a correction typed while a save is out stays in the box, and the card says it is not saved yet — until it is typed back', async ({ page, context }) => {
     await openSettings(page, { configured: false, noPush: true });
     await context.setOffline(true);
+    await openBody(page, 'contactBody', '#contactChevron');
     await page.locator('#workEmailInput').fill('g.millr');
     await page.locator('#workEmailSaveBtn').click();
     await expect(page.locator('#workEmailSaveBtn')).toHaveText('Saving…');
@@ -339,6 +340,7 @@ test('settings: a correction typed while a save is out stays in the box, and the
 // the card says the new one is not saved yet.
 test('settings: an address typed while a removal is out stays in the box, and the card says it is not saved yet', async ({ page, context }) => {
     await openSettings(page, { configured: false, noPush: true });
+    await openBody(page, 'contactBody', '#contactChevron');
     await page.locator('#workEmailInput').fill('g.miller');
     await page.locator('#workEmailSaveBtn').click();
     await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
@@ -361,6 +363,7 @@ test('settings: an address typed while a removal is out stays in the box, and th
 // was drawn in the quiet grey of "Saving…", with no tile. Read against the token on this page, so a rule that loses shows.
 test('settings: a refused address is drawn in the error\'s colour, on its tile', async ({ page }) => {
     await openSettings(page, { configured: false, noPush: true });
+    await openBody(page, 'contactBody', '#contactChevron');
     await page.locator('#workEmailInput').fill('not an address');
     await page.locator('#workEmailSaveBtn').click();
     const feedback = page.locator('#contactFeedback');
@@ -380,6 +383,7 @@ test('settings: a refused address is drawn in the error\'s colour, on its tile',
 // with words that say why — it used to pass here and come back from the server as "please sign out and sign back in".
 test('settings: an address over 200 characters is refused here, saying so', async ({ page }) => {
     await openSettings(page, { configured: false, noPush: true });
+    await openBody(page, 'contactBody', '#contactChevron');
     await page.locator('#workEmailInput').fill('a'.repeat(190));
     await page.locator('#workEmailSaveBtn').click();
     await expect(page.locator('#contactFeedback')).toHaveText('That address is too long. An email address can be up to 200 characters.');
@@ -418,11 +422,12 @@ test('settings: a card that needs attention opens ITSELF, and is named at the to
     // The other direction — a summary that only ever reassures is worth nothing.
     await openSettings(page, { configured: false, noPush: true });
     await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', 'todo');
-    await expect(page.locator('#settingsSummaryItems li')).toHaveText([
-        'Set your own password', 'Save your work email',
-    ]);
+    await expect(page.locator('#settingsSummaryItems li')).toHaveText(['Set your own password']);
     expect(await cardOpen(page, 'passwordBody'), 'the password card must open itself').toBe(true);
-    expect(await cardOpen(page, 'contactBody'), 'and so must the work email card').toBe(true);
+    // A WORK EMAIL NOT SAVED IS NOT A THING TO FINISH (owner, 29 Dec 2026): it does nothing for the member until a password can
+    // be reset by email. The card is there, folded, and says so quietly.
+    await expect(page.locator('#contactStatusChip')).toHaveText('Not saved');
+    expect(await cardOpen(page, 'contactBody'), 'an offer does not open itself').toBe(false);
     // …but a card with nothing wrong is left alone even on a page that has to-dos.
     expect(await cardOpen(page, 'payDataBody')).toBe(false);
 });
@@ -435,7 +440,7 @@ const paintOf = (page, sel) => page.locator(sel).evaluate(el => {
 
 for (const [label, configured, stripTone, chipTone, chips] of [
     ['nothing to do',     true,  'all-set', 'ok',     [['contactStatusChip', '✓ Saved'],   ['passwordStatusChip', '✓ Password set']]],
-    ['a thing to finish', false, 'todo',    'action', [['contactStatusChip', 'Not saved'], ['passwordStatusChip', 'Using surname']]],
+    ['a thing to finish', false, 'todo',    'action', [['passwordStatusChip', 'Using surname']]],
 ]) {
     test(`settings: a chip with ${label} is written in the summary strip's own ink, on a tint of its own`, async ({ page }) => {
         // v25.14. A chip is coloured by the state that wrote its words, so the strip and a chip can never say one thing
@@ -990,7 +995,7 @@ test('settings: the Enter that accepts an input method\'s suggestion neither mov
     await expect(page.locator('#pwNew')).toBeFocused();
 
     await expect(page.locator('#contactFeedback'), 'premise: the saved-email check has answered').not.toContainText('Checking');
-    await expect(page.locator('#workEmailInput'), 'premise: with no email saved, the card opens itself').toBeVisible();
+    await openBody(page, 'contactBody', '#contactChevron');
     await page.locator('#workEmailInput').fill('g.mil');
     expect(await composingEnter('#workEmailInput'), 'the email took a composition\'s Enter').toBe(false);
     await expect(page.locator('#workEmailSaveBtn')).toHaveText('Save email');
@@ -1169,7 +1174,8 @@ test('settings: a settled card ends where its siblings do — no empty line rese
 
 test('settings: under a thumb each to-do in the summary is a 44px target', async ({ page }, info) => {
     test.skip(!isTouchProject(info), 'a coarse pointer');
-    await openSettings(page, { configured: false, noPush: true });
+    await openSettings(page, { configured: false, forcePush: true });   // two to-dos: password, notifications
+    await expect(page.locator('#settingsSummaryItems a')).toHaveCount(2);
     const heights = await page.locator('#settingsSummaryItems a').evaluateAll(as => as.map(a => Math.round(a.getBoundingClientRect().height)));
     expect(heights.length).toBe(2);
     for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
@@ -1178,6 +1184,7 @@ test('settings: under a thumb each to-do in the summary is a 44px target', async
 // 42px once their border thinned to 1.5px (v30.55; found 23 Dec 2026): these boxes had no height of their own.
 test('settings: the work email and the password boxes are 44px tall', async ({ page }) => {
     await openSettings(page);
+    await openBody(page, 'contactBody', '#contactChevron');
     for (const box of ['.contact-email-row', '#pwCurrent', '#pwNew', '#pwConfirm']) {
         const b = await page.locator(box).first().boundingBox();
         expect(b?.height, box).toBeGreaterThanOrEqual(44);
@@ -1189,6 +1196,7 @@ test('settings: the work email and the password boxes are 44px tall', async ({ p
 test('settings: a work email saved and then removed — what is written, what the card says, and what the summary counts', async ({ page }) => {
     await openSettings(page, { configured: false, noPush: true });
     await expect(page.locator('#contactStatusChip')).toHaveText('Not saved');
+    await openBody(page, 'contactBody', '#contactChevron');
     await page.locator('#workEmailInput').fill('g.miller');
     await page.locator('#workEmailSaveBtn').click();
     const today = await page.evaluate(() => import('/date-format.js').then(m => m.formatDayMonthYear(new Date())));
@@ -1207,7 +1215,6 @@ test('settings: a work email saved and then removed — what is written, what th
     await expect(page.locator('#workEmailRemoveBtn')).toBeHidden();
     await expect(page.locator('#contactFeedback')).toHaveText('');
     await expect(page.locator('#workEmailInput')).toHaveValue('');
-    await expect(page.locator('#settingsSummaryItems')).toContainText('Save your work email');
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths), 'the record itself was deleted').toContain('staffContact/G. Miller');
 });
 
@@ -1216,12 +1223,12 @@ test('settings: a work email saved and then removed — what is written, what th
 test('settings: a work email the server refuses to save is not called saved', async ({ page }) => {
     await page.addInitScript(() => { (globalThis.__E2E || (globalThis.__E2E = {})).failSetCode = 'unavailable'; });
     await openSettings(page, { configured: false, noPush: true });
+    await page.locator('#contactChevron').click();
     await page.locator('#workEmailInput').fill('g.miller');
     await page.locator('#workEmailSaveBtn').click();
     await expect(page.locator('#contactFeedback')).toHaveText('Couldn’t save — check your connection and try again.');
     await expect(page.locator('#contactStatusChip')).toHaveText('Not saved');
     await expect(page.locator('#workEmailRemoveBtn'), 'nothing is saved, so there is nothing to remove').toBeHidden();
-    await expect(page.locator('#settingsSummaryItems'), 'the to-do stands').toContainText('Save your work email');
     await expect(page.locator('#workEmailInput'), 'what was typed is kept for the retry').toHaveValue('g.miller');
     await expect(page.locator('#workEmailSaveBtn'), 'and the retry can be made').toBeEnabled();
 });
@@ -1257,6 +1264,7 @@ test('settings: a plain member\'s token reads and saves their own two records, a
     await seedMemberSession(page, member);
     await page.goto('/settings.html');
     await expect(page.locator('#contactStatusChip')).toHaveText('Not saved');
+    await openBody(page, 'contactBody', '#contactChevron');
     await page.locator('#workEmailInput').fill('q.example');
     await page.locator('#workEmailSaveBtn').click();
     await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
@@ -1318,14 +1326,13 @@ test('settings (signed in): card "?" button opens the Tips lightbox, not the car
     // Proof that initApp() → initContactCard() → initCardCollapse() ran: the collapse helper sets
     // aria-expanded on the toggle CONTROL — the chevron, not the header (v17.50: the header is no
     // longer role="button", so it can't nest the Tips "?" button; the chevron is the focusable
-    // toggle). "true" because the seeded member has no work email saved: the card reports a to-do and
-    // opens itself (cards start closed — settings-status.js → shouldOpen). The static HTML
+    // toggle). "false": a card starts closed, and an unsaved work email is not a to-do. The static HTML
     // has no aria-expanded, so its presence proves the signed-in init wired the collapse — meaning
     // the "?" handler is in place and the click below cannot race the wiring.
-    await expect(page.locator('#contactChevron')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#contactChevron')).toHaveAttribute('aria-expanded', 'false');
 
     await expect(page.locator('#tipsLightbox')).toBeHidden();
-    await expect(page.locator('#contactBody')).toHaveClass(/\bopen\b/);
+    await expect(page.locator('#contactBody')).not.toHaveClass(/\bopen\b/);
     // …and the strip above it has its final size, so the ? is not moved under the press (the contrast test, below).
     await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', /^(todo|all-set|error)$/);
 
@@ -1334,8 +1341,8 @@ test('settings (signed in): card "?" button opens the Tips lightbox, not the car
     await expect(page.locator('#tipsLightbox')).toBeVisible();
     await expect(page.locator('#tipsLbTitle')).toHaveText('Work Email');
     // … and the "?" click MUST NOT have toggled the card (the reported bug symptom:
-    // clicking "?" fell through to the header and collapsed the card). It stays open.
-    await expect(page.locator('#contactBody')).toHaveClass(/\bopen\b/);
+    // clicking "?" fell through to the header). It stays closed.
+    await expect(page.locator('#contactBody')).not.toHaveClass(/\bopen\b/);
 
     expect(errors, 'Uncaught JS exceptions on signed-in settings.html').toHaveLength(0);
 });
@@ -1495,10 +1502,10 @@ for (const { who, arrange } of [
 // items named a thing to finish without leading to it. On a desktop they run along the strip now, and
 // each is a link to the card that fixes it, opening that card on the way even after it was shut.
 test('settings: on a desktop the to-dos run along the strip, and each one opens its card', async ({ page }) => {
-    await openSettings(page, { configured: false, noPush: true });   // two to-dos: password, work email
+    await openSettings(page, { configured: false, forcePush: true });   // two to-dos: password, notifications
     await page.setViewportSize({ width: 1366, height: 768 });
     const items = page.locator('#settingsSummaryItems a');
-    await expect(items).toHaveText(['Set your own password', 'Save your work email']);
+    await expect(items).toHaveText(['Set your own password', 'Turn on notifications']);
     // The WORDS' tops, not the boxes': under a thumb each link is a 44px target round its line of text.
     const tops = await page.locator('#settingsSummaryLine, #settingsSummaryItems a').evaluateAll(els => els.map(el => {
         const r = document.createRange(); r.selectNodeContents(el); return Math.round(r.getBoundingClientRect().top);
@@ -1506,13 +1513,13 @@ test('settings: on a desktop the to-dos run along the strip, and each one opens 
     expect(tops.length, 'premise: the line and its two to-dos').toBe(3);
     expect(Math.max(...tops) - Math.min(...tops), 'the count and its to-dos share one row').toBeLessThanOrEqual(6);
 
-    await page.locator('#contactChevron').click();   // the card opened itself; the member shuts it
-    expect(await cardOpen(page, 'contactBody')).toBe(false);
+    await page.locator('#notifChevron').click();   // the card opened itself; the member shuts it
+    expect(await cardOpen(page, 'notifBody')).toBe(false);
     const stepsBefore = await page.evaluate(() => history.length);
     await items.nth(1).click();
-    await expect.poll(() => cardOpen(page, 'contactBody'), { message: 'the link opens the card it names' }).toBe(true);
-    await expect(page.locator('#contactCard')).toBeInViewport();
-    await expect(page.locator('#contactChevron'), 'the keyboard goes with the eye').toBeFocused();
+    await expect.poll(() => cardOpen(page, 'notifBody'), { message: 'the link opens the card it names' }).toBe(true);
+    await expect(page.locator('#notificationsCard')).toBeInViewport();
+    await expect(page.locator('#notifChevron'), 'the keyboard goes with the eye').toBeFocused();
     // Each to-do was a step of its own in Back, so leaving Settings took a press for every one looked at (27 Dec 2026).
     await expect(page).toHaveURL(/settings\.html$/);
     expect(await page.evaluate(() => history.length), 'nothing added to Back').toBe(stepsBefore);

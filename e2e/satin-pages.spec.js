@@ -437,7 +437,7 @@ test('satin pages: Settings in two equal columns on a computer, Your data under 
 // a work email not saved and a surname password open both sections, the left column ran twice the right's length and
 // Pay Calculator Data fell below the screen. Your data stays at the foot of the right column, where the markup puts it —
 // and it NEVER LEAVES IT (15 Dec 2026): before both cards had answered it went under Your account and came straight back.
-test('satin pages: Settings keeps Your data in the right column while Work Email or Password has opened itself', async ({ page }, info) => {
+test('satin pages: Settings keeps Your data in the right column while Password has opened itself', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s columns');
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedMemberSession(page, 'G. Miller');
@@ -451,7 +451,8 @@ test('satin pages: Settings keeps Your data in the right column while Work Email
         }).observe(document, { childList: true, subtree: true });
     });
     await page.goto('/settings.html');
-    await expect(page.locator('#contactStatusChip')).toHaveAttribute('data-tone', /^(action|blocked|error)$/);
+    await expect(page.locator('#passwordStatusChip')).toHaveAttribute('data-tone', /^(action|blocked|error)$/);
+    await expect(page.locator('#contactStatusChip'), 'an offer, not a thing to finish').toHaveAttribute('data-tone', 'n/a');
     await expect(page.locator('.col-side > #payDataCard')).toBeAttached();
     const order = await page.evaluate(() => [...(/** @type {HTMLElement} */ (document.querySelector('.col-side'))).children].map(c => c.id).filter(Boolean));
     expect(order.slice(-2), 'Your data\'s label and card at the foot of the right column').toEqual(['payDataLabel', 'payDataCard']);
@@ -2975,9 +2976,14 @@ test('satin pages: Admin\'s many-days panel opens folded on every screen; its ti
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(apply).toBeHidden();
     // The tick is the first step: a day ticked in the week opens the panel's other two.
-    await page.locator('.day-cb').first().check();
+    // …and the day stays under the finger that ticked it: the panel opens above, and pushed it 252px down (UX audit, 29 Dec 2026).
+    const tick = page.locator('.day-cb').nth(2);
+    await tick.scrollIntoViewIfNeeded();
+    const stood = (await tick.boundingBox())?.y ?? 0;
+    await tick.check();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(apply).toBeVisible();
+    await expect.poll(async () => Math.abs(((await tick.boundingBox())?.y ?? 0) - stood), { message: 'the ticked day moved' }).toBeLessThanOrEqual(8);
 });
 
 // THE CALENDAR'S FRONT DOOR SAYS WHAT SIGNING IN GIVES YOU (owner, 10 Dec 2026, "Add it"): one sentence under the head,

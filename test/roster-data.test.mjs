@@ -958,18 +958,29 @@ test('getMembersForGrade(Management) returns every CONFIG.MANAGER_NAMES manager 
     assert.ok(names.length >= CONFIG.MANAGER_NAMES.length, 'Management group must not be empty');
 });
 
+// A NAME IS FOUND BY LOOKING WHERE IT SHOULD BE (UX audit, 29 Dec 2026): the lists ran in the table's order, newest last.
+test('every grade\'s names run A to Z, and the table itself is left in its own order', () => {
+    const table = teamMembers.map(m => m.name);
+    for (const g of CONFIG.GRADE_ORDER) {
+        const names = getMembersForGrade(g).map(m => m.name);
+        assert.ok(names.every((n, i) => i === 0 || names[i - 1].localeCompare(n) < 0), `${g} is out of order`);
+    }
+    assert.ok(getMembersForGrade('CEA').length > 1, 'premise');
+    assert.deepEqual(teamMembers.map(m => m.name), table, 'a sort of the table would move every saved index to somebody else');
+});
+
 // THE "OTHER STAFF" GRADE (owner, 23 Nov 2026): a login with no roster, picked by its own flag as managers are by
 // theirs — so it is not lost to the `hidden` it carries. The person is INVENTED and lives only for the test.
 test('Other Staff: their own sign-in group, in everybody who can sign in, and in the server\'s list', async () => {
     const row = { name: 'Q. Example', currentWeek: 1, rosterType: 'main', role: 'Other Staff', hidden: true, otherStaff: true };
     const before = getMembersForGrade('Other Staff').map(m => m.name);
     assert.ok(!before.includes('Q. Example'), 'premise: the invented name is not a real login');
-    assert.deepEqual(before, teamMembers.filter(m => m.role === 'Other Staff').map(m => m.name),
+    assert.deepEqual(before, teamMembers.filter(m => m.role === 'Other Staff').map(m => m.name).sort((a, b) => a.localeCompare(b)),
         'every real Other Staff row is in the group, and nothing else is');
     teamMembers.push(/** @type {any} */ (row));
     try {
         assert.ok(isOtherStaff(row) && !isOtherStaff({ ...row, otherStaff: 'yes' }), 'the flag must be exactly true');
-        assert.deepEqual(getMembersForGrade('Other Staff').map(m => m.name), [...before, 'Q. Example']);
+        assert.deepEqual(getMembersForGrade('Other Staff').map(m => m.name), [...before, 'Q. Example'].sort((a, b) => a.localeCompare(b)));
         for (const g of ['CEA', 'CES', 'Dispatcher', 'Management']) {
             assert.ok(!getMembersForGrade(g).includes(/** @type {any} */ (row)), `not also listed under ${g}`);
         }
