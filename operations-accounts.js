@@ -4,7 +4,8 @@
  *
  * Owns: Account status — every sign-in member's work email (Set / Edit / Remove) and password posture, with "Give a
  * code" and the older Reset — and the reset-request queue behind the sign-in's "ask the admin to reset your password".
- * Does NOT own: what ONE row draws and remembers (operations-account-row.js), what a code or a Reset asks and says
+ * Does NOT own: what ONE row draws and remembers (operations-account-row.js), the email form in it, its checks and its save
+ * (operations-email-form.js; this card keeps one through a redraw or a filter), what a code or a Reset asks and says
  * (operations-code.js, operations-reset.js), Set up accounts and the sign-in audit (operations-account-setup.js), the Needs-attention
  * strip (operations-attention.js), or the cards' collapse and deep links (operations-app.js).
  *
@@ -14,8 +15,7 @@
  */
 import { CONFIG, signInMembers, getMembersForGrade } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
-import { contactEmailProblem, contactEmailProblemWords, workEmailFrom, emailMayBeAnyDomain } from './email-utils.js';
-import { getAllStaffContacts, saveStaffContact, deleteStaffContact, getAllPasswordStatus, resetMemberPassword, issueRecoveryCode,
+import { getAllStaffContacts, deleteStaffContact, getAllPasswordStatus, resetMemberPassword, issueRecoveryCode,
          getResetRequests, clearResetRequest, withClaimRetry } from './firebase-client.js';
 import { isPasswordMigrated } from './auth-identity.js';
 import { isUnknownOutcome, writeFailureLine } from './claim-retry.js';
@@ -27,16 +27,9 @@ import { twoTap, disarmConfirm } from './two-tap.js';
 import { sessionReady } from './session.js';
 import { confirmDialog, confirmWithOption, createLightbox } from './overlay.js';
 import { withSlowSaveNotice } from './slow-save.js';
+import { createEmailForm, formState, unsavedIn, focusWasHere } from './operations-email-form.js';
 import { createRowLedger, buildAccountRow, nextAct, paintCode, paintRemove, say, sayEmail, REMOVE_WORDS } from './operations-account-row.js';
 import { reportWork } from './unsaved-work.js';
-import { setStatus, markFault } from './status-text.js';
-
-/** How many email forms this page has opened, for their error lines' ids. */
-let _emailForms = 0;
-
-/** Focus may follow a write only from the page (a button disabled while it was out drops it there) or from what a redraw
- *  removed — never out of a box the admin has moved on to. Ask AFTER the redraw. @param {Element|null} was  what had it */
-const focusWasHere = (was) => !was || was === document.body || !was.isConnected;
 
 /**
  * Draw Account status, joining getAllStaffContacts + getAllPasswordStatus (both admin-only). A failed load offers Try
@@ -103,14 +96,6 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
     /** @type {HTMLElement} */ let listEl;
     /** @type {HTMLElement|null} */ let parkedEl = null;   // whose email form the filter is hiding
 
-    /**
-     * Where an email form is (`data-state`): 'editing' — another form's opening closes it if nothing was typed in it;
-     * 'saving' — its save is out, so it stays open and its Cancel is held; 'failed' — REFUSED, so it stays until the admin cancels or tries
-     * again; 'unconfirmed' — its OUTCOME IS UNKNOWN (signed out mid-save, `isUnknownOutcome`): nothing may say it did
-     * not save, and Save stays off (AUTH_AND_SESSIONS 21/22).
-     * @param {HTMLElement} f @returns {'editing'|'saving'|'failed'|'unconfirmed'}
-     */
-    const formState = (f) => /** @type {'editing'|'saving'|'failed'|'unconfirmed'|undefined} */ (f.dataset.state) ?? 'editing';
     /** @param {Element} btn @param {string} nm */
     const sayEmailOf = (btn, nm) => sayEmail(btn, nm, emailMap.has(nm));
 
@@ -188,13 +173,8 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
     // Every way off the page asks about these forms: an address refused, unconfirmed, still saving, or typed and
     // different from what is stored. Shown and parked alike; the worst is reported.
     /** What a form holds that is not saved, or null for one opened and left as it was. @param {HTMLElement} f */
-    const formHolds = (f) => {
-        const state = formState(f);
-        if (state !== 'editing') return state;
-        const typed = /** @type {HTMLInputElement|null} */ (f.querySelector('.email-set-input'))?.value.trim() ?? '';
-        return typed !== (emailMap.get(f.dataset.member ?? '') ?? '') ? 'editing' : null;
-    };
-    /** @type {Array<'editing'|'saving'|'failed'|'unconfirmed'>} */
+    const formHolds = (f) => unsavedIn(f, emailMap.get(f.dataset.member ?? ''));
+    /** @type {Array<import('./operations-email-form.js').FormState>} */
     const WORST_FIRST = ['unconfirmed', 'failed', 'saving', 'editing'];
     reportWork('a work email', () => {
         const forms = new Set([...(listEl?.querySelectorAll('.email-set-form') ?? []), ...parked.values()]);
@@ -314,7 +294,7 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
     function toggleEmailForm(
         /** @type {HTMLElement} */ row,
         /** @type {HTMLElement} */ acts,
-        /** @type {any} */ m,
+        /** @type {{ name: string }} */ m,
         /** @type {HTMLButtonElement} */ setBtn,
     ) {
         const own = /** @type {HTMLElement|null} */ (row.querySelector('.email-set-form'));
@@ -327,70 +307,11 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
         closeIdleEmailForms();
         say(setBtn, 'Cancel', `Cancel editing the email for ${m.name}`);
 
-        const form = document.createElement('div');
-        form.className = 'email-set-form';
-        form.dataset.state = 'editing';
-        form.dataset.member = m.name;   // for `reportWork`, above
-        form.setAttribute('role', 'group');
-        form.setAttribute('aria-label', `Work email for ${m.name}`);
-
-        // AN OTHER STAFF LOGIN'S ADDRESS MAY BE ON ANY DOMAIN (owner decision), as the staffContact rule allows for
-        // their record alone, so nothing completes it to Chiltern's.
-        const anyDomain = emailMayBeAnyDomain(m.name);
-        const full = (/** @type {string} */ v) => (anyDomain ? v.trim() : workEmailFrom(v));
-        const input = document.createElement('input');
-        input.type = 'email';
-        input.className = 'email-set-input';
-        input.placeholder = anyDomain ? 'name@theircompany.co.uk' : 'firstname.surname';
-        input.autocomplete = 'off';
-        input.autocapitalize = 'off';
-        input.spellcheck = false;
-        input.value = emailMap.get(m.name) || '';
-        input.setAttribute('aria-label', `Work email address for ${m.name}`);
-        input.enterKeyHint = 'done';
-        // `workEmailFrom` is the one completion rule, Settings' too: it leaves an address whose `@` was deleted as it
-        // is.
-        input.addEventListener('blur', () => {
-            const v = input.value.trim();
-            if (v) input.value = full(v);
-        });
-
-        const saveBtn = document.createElement('button');
-        saveBtn.type = 'button';
-        saveBtn.className = 'email-set-save';
-        saveBtn.textContent = 'Save';
-
-        const errorEl = document.createElement('span');
-        errorEl.className = 'email-set-error';
-        errorEl.id = `emailSetError${++_emailForms}`;   // one per form: a hidden one keeps its own
-        // `role="alert"` alone: an `aria-live="polite"` beside it would contradict it.
-        errorEl.setAttribute('role', 'alert');
-
-        /** @param {string} msg @param {HTMLElement|null} [at]  the box, where it is what is wrong */
-        const sayError = (msg, at = null) => { setStatus(errorEl, msg && `⚠ ${msg}`); markFault([input], errorEl.id, at); };
-
-        form.append(input, saveBtn, errorEl);
-        acts.after(form);
-        input.select();
-
-        saveBtn.addEventListener('click', async () => {
-            const email = full(input.value);
-            if (email) input.value = email;
-            // The one decision (contactEmailProblem, email-utils.js) Settings and the rules share.
-            const problem = contactEmailProblem(email, m.name);
-            if (problem) {
-                sayError(contactEmailProblemWords(problem, { empty: 'Enter their work email address, or select Cancel.', whose: 'a' }), input);
-                input.focus(); return;
-            }
-            const hadFocus = document.activeElement === saveBtn;
-            // Held while the save is out: the row is redrawn as it lands, over anything typed meanwhile.
-            saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; sayError(''); input.readOnly = true;
+        const { form, input } = createEmailForm(m.name, {
+            saved: emailMap.get(m.name),
             // A save cannot be called back, so the row's Cancel is held.
-            form.dataset.state = 'saving';
-            const heldBtn = emailBtnOf(m.name);
-            if (heldBtn) heldBtn.disabled = true;
-            try {
-                await withSlowSaveNotice(saveStaffContact(m.name, email));
+            onSaving: () => { const held = emailBtnOf(m.name); if (held) held.disabled = true; },
+            onSaved: (email) => {
                 contacts.wrote();
                 emailMap.set(m.name, email);
                 // A saved address supersedes a removal that failed.
@@ -401,28 +322,17 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
                 redrawMember(m.name);
                 if (focusWasHere(was)) focusEmailBtnOf(m.name);
                 catchUp();
-            } catch (e) {
-                console.error('[AccountStatus] email save failed', e);
-                // An UNKNOWN outcome keeps Save off: the gate would refuse a second (AUTH_AND_SESSIONS 21/22).
-                const unknown = isUnknownOutcome(e);
-                sayError(writeFailureLine(e, { failed: 'Couldn’t save', what: 'this save', whereToCheck: 'this list' }));
-                saveBtn.disabled = unknown; saveBtn.textContent = 'Save'; input.readOnly = false;
-                form.dataset.state = unknown ? 'unconfirmed' : 'failed';
+            },
+            onNotSaved: () => {
                 if (parked.get(m.name) === form) sayParked();
                 const btn = emailBtnOf(m.name);
                 if (btn) btn.disabled = false;
-                if (hadFocus && focusWasHere(document.activeElement)) (unknown ? input : saveBtn).focus({ preventScroll: true });
-            }
-        });
-
-        input.addEventListener('keydown', e => {   // isComposing: the Enter that accepts an input method's suggestion must not save half-typed text
-            if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveBtn.click(); }
+            },
             // Focus the row's button as it is NOW, not the page: the row may have been redrawn around this form.
-            if (e.key === 'Escape' && formState(form) !== 'saving') {
-                closeForm(form, m.name);
-                (emailBtnOf(m.name) ?? setBtn).focus();
-            }
+            onEscape: () => { closeForm(form, m.name); (emailBtnOf(m.name) ?? setBtn).focus(); },
         });
+        acts.after(form);
+        input.select();
     }
 
     async function removeEmail(/** @type {any} */ m, /** @type {HTMLButtonElement} */ removeBtn) {

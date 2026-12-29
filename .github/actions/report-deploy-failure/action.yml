@@ -93,9 +93,9 @@ runs:
         else
           COMMIT="\`${SHA}\`"
           if [ "$SHA" = "$(git rev-parse HEAD 2>/dev/null)" ]; then
-            VERSION=$(grep -oE "APP_VERSION = '[^']+'" roster-data.js 2>/dev/null | grep -oE "[0-9]+\.[0-9]+" || true)
+            VERSION=$(grep -oE "APP_VERSION = '[^']+'" app-version.js 2>/dev/null | grep -oE "[0-9]+\.[0-9]+" || true)
           else
-            VERSION=$(gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/roster-data.js?ref=$SHA" 2>/dev/null \
+            VERSION=$(gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/app-version.js?ref=$SHA" 2>/dev/null \
               | grep -oE "APP_VERSION = '[^']+'" | grep -oE "[0-9]+\.[0-9]+" || true)
           fi
         fi

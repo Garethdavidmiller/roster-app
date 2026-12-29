@@ -489,6 +489,7 @@ test('operations account status: the email box is held while its save is out, an
     await expect(input, 'nothing can be typed under a save that is out').toHaveJSProperty('readOnly', true);
     await input.press('Escape');
     await expect(input, 'Escape put away a save whose answer has still to be said').toHaveCount(1);
+    await expect(row.locator('.email-set-btn').first(), 'and its Cancel is off, for the same reason').toBeDisabled();
     await context.setOffline(false);
     await expect(row).toContainText('a.b@chilternrailways.co.uk');
 });
@@ -565,6 +566,16 @@ test('operations account status: an email form hidden by the grade filter keeps 
     await expect(row.locator('.email-set-error'), 'nothing said it had not saved').not.toBeEmpty();
     await expect(row.locator('.email-set-save'), 'and it can be tried again').toBeEnabled();
     await expect(note).toBeHidden();
+    // Tried again, hidden again, and this time it saves: nothing is waiting any more.
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.queuedSetRefusal = undefined; });
+    await context.setOffline(true);
+    await row.locator('.email-set-save').click();
+    await choose('CES');
+    await expect(note, 'premise: the save is out, its row hidden').toContainText(String(name));
+    await context.setOffline(false);
+    await expect(note, 'the note outlived the save it was waiting for').toBeHidden();
+    await choose('');
+    await expect(row).toContainText('slow.save@chilternrailways.co.uk');
 });
 
 // The Enter that accepts an input method's suggestion is left to it (sign-in audit E4, 13 Nov 2026): the inline form

@@ -465,23 +465,23 @@ jobs:
       - name: Verify live site (post-deploy health check)
         run: |
           set -uo pipefail
-          VERSION=$(grep -oE "APP_VERSION = '[^']+'" roster-data.js | grep -oE "[0-9]+\.[0-9]+")
+          VERSION=$(grep -oE "APP_VERSION = '[^']+'" app-version.js | grep -oE "[0-9]+\.[0-9]+")
           echo "Expecting APP_VERSION $VERSION live on myb-roster.web.app"
           ok=false
           # Every read is limited to 30s (10 Nov 2026): an origin that accepts the connection and
           # never answers otherwise holds this step until the whole job runs out of time.
           for i in 1 2 3 4 5 6; do
             code=$(curl -sS --max-time 30 -o /tmp/root.html -w '%{http_code}' https://myb-roster.web.app/ || echo 000)
-            curl -sS --max-time 30 -o /tmp/rd.js https://myb-roster.web.app/roster-data.js || true
+            curl -sS --max-time 30 -o /tmp/version.js https://myb-roster.web.app/app-version.js || true
             # The FILES, never a pipe into `grep -q`: under pipefail, grep closing the pipe at its first match
             # fails the pipeline exactly when the version DID match.
-            if [ "$code" = "200" ] && grep -q "Marylebone Roster" /tmp/root.html && grep -q "APP_VERSION = '$VERSION'" /tmp/rd.js; then
+            if [ "$code" = "200" ] && grep -q "Marylebone Roster" /tmp/root.html && grep -q "APP_VERSION = '$VERSION'" /tmp/version.js; then
               ok=true; break
             fi
             echo "Attempt $i: http=$code, v$VERSION not yet live — retrying in 10s"; sleep 10
           done
           if [ "$ok" != true ]; then
-            echo "::error::Live health check FAILED — myb-roster.web.app did not serve v$VERSION (root+roster-data.js)."
+            echo "::error::Live health check FAILED — myb-roster.web.app did not serve v$VERSION (root+app-version.js)."
             exit 1
           fi
           echo "OK: myb-roster.web.app serving v$VERSION"

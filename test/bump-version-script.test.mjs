@@ -34,12 +34,12 @@ function bump(t, rd, sw, ...args) {
     copyFileSync(SCRIPT, join(dir, 'scripts', 'bump-version.mjs'));
     copyFileSync(CLAIMS, join(dir, 'scripts', 'version-claims.mjs'));
     copyFileSync(CONFLICT, join(dir, 'scripts', 'version-conflict.mjs'));
-    writeFileSync(join(dir, 'roster-data.js'), `// header\nexport const APP_VERSION = '${rd}';\nexport const X = 1;\n`);
+    writeFileSync(join(dir, 'app-version.js'), `// header\nexport const APP_VERSION = '${rd}';\nexport const X = 1;\n`);
     writeFileSync(join(dir, 'service-worker.js'), `// header\nconst APP_VERSION = '${sw}';\nconst CACHE = 'v' + APP_VERSION;\n`);
     const r = spawnSync(process.execPath, [join(dir, 'scripts', 'bump-version.mjs'), ...args], { encoding: 'utf8' });
     const at = (/** @type {string} */ f) => (readFileSync(join(dir, f), 'utf8').match(/APP_VERSION = '([^']*)'/) || [])[1];
-    return { status: r.status, out: r.stdout + r.stderr, rd: at('roster-data.js'), sw: at('service-worker.js'),
-        rdText: readFileSync(join(dir, 'roster-data.js'), 'utf8') };
+    return { status: r.status, out: r.stdout + r.stderr, rd: at('app-version.js'), sw: at('service-worker.js'),
+        rdText: readFileSync(join(dir, 'app-version.js'), 'utf8') };
 }
 
 test('a two-decimal version above the current one is written to both files, and nothing else changes', (t) => {
@@ -112,7 +112,7 @@ function scratchRepo(t, { here, main, others }) {
     copyFileSync(CONFLICT, join(dir, 'scripts', 'version-conflict.mjs'));
     /** @param {string} v */
     const at = (v) => {
-        writeFileSync(join(dir, 'roster-data.js'), `export const APP_VERSION = '${v}';\n`);
+        writeFileSync(join(dir, 'app-version.js'), `export const APP_VERSION = '${v}';\n`);
         writeFileSync(join(dir, 'service-worker.js'), `const APP_VERSION = '${v}';\n`);
         git(dir, 'add', '-A');
         git(dir, 'commit', '--quiet', '--allow-empty', '-m', v);
@@ -130,7 +130,7 @@ function scratchRepo(t, { here, main, others }) {
 function bumpIn(dir, wanted) {
     const r = spawnSync(process.execPath, [join(dir, 'scripts', 'bump-version.mjs'), wanted], { cwd: dir, encoding: 'utf8' });
     const v = (/** @type {string} */ f) => (readFileSync(join(dir, f), 'utf8').match(/APP_VERSION = '([^']*)'/) || [])[1];
-    return { status: r.status, out: r.stdout + r.stderr, rd: v('roster-data.js'), sw: v('service-worker.js'),
+    return { status: r.status, out: r.stdout + r.stderr, rd: v('app-version.js'), sw: v('service-worker.js'),
         leftover: git(dir, 'for-each-ref', 'refs/bump-check/') };
 }
 
@@ -180,10 +180,10 @@ test('this branch\'s own number is never a clash with itself', (t) => {
 test('…asked for by name: a branch restarted below its own pushed number may take that number, and `next` offers it', (t) => {
     for (const how of ['25.61', 'next']) {
         const dir = scratchRepo(t, { here: '25.61', main: '25.60', others: { 'claude/other-session': '25.62' } });
-        for (const [f, line] of [['roster-data.js', 'export const APP_VERSION'], ['service-worker.js', 'const APP_VERSION']]) {
+        for (const [f, line] of [['app-version.js', 'export const APP_VERSION'], ['service-worker.js', 'const APP_VERSION']]) {
             writeFileSync(join(dir, f), `${line} = '25.60';\n`);   // this checkout is back at main's number
         }
-        assert.match(git(dir, 'show', 'origin/mine:roster-data.js'), /'25\.61'/, 'premise: the pushed copy of THIS branch holds 25.61');
+        assert.match(git(dir, 'show', 'origin/mine:app-version.js'), /'25\.61'/, 'premise: the pushed copy of THIS branch holds 25.61');
         const r = bumpIn(dir, how);
         assert.equal(r.status, 0, `${how}: ${r.out}`);
         assert.deepEqual([r.rd, r.sw], ['25.61', '25.61'], `${how}: its own number is free to it`);
@@ -279,10 +279,10 @@ test('a clone that was ALREADY partial keeps its own settings', (t) => {
 });
 
 // ── A BRANCH THAT HAS NO VERSION IS NOT A BRANCH THAT COULD NOT BE READ ───────────────────────────
-// `git show <ref>:roster-data.js` failing used to mean "this branch holds no version", whatever the
+// `git show <ref>:app-version.js` failing used to mean "this branch holds no version", whatever the
 // reason — a timeout or a missing object hid a branch that might hold the very number asked for.
 
-test('a branch with no roster-data.js holds no version, and is not reported as unreadable', (t) => {
+test('a branch with no app-version.js holds no version, and is not reported as unreadable', (t) => {
     const dir = scratchRepo(t, { here: '25.60', main: '25.60', others: {} });
     git(dir, 'checkout', '--quiet', '--orphan', 'docs-only');
     git(dir, 'rm', '--quiet', '-r', '--cached', '.');
@@ -296,11 +296,25 @@ test('a branch with no roster-data.js holds no version, and is not reported as u
     assert.doesNotMatch(r.out, /could not be read/, r.out);
 });
 
-test('a branch whose roster-data.js could not be READ is named in a warning, not counted as empty', (t) => {
+// Goes with HOMES' old home (scripts/bump-version.mjs, which has the date).
+test('a branch cut before the version had a file of its own still holds its number, in roster-data.js', (t) => {
+    const dir = scratchRepo(t, { here: '25.60', main: '25.60', others: { 'claude/older': '25.61' } });
+    git(dir, 'checkout', '--quiet', '-B', 'older', 'origin/claude/older');
+    git(dir, 'mv', 'app-version.js', 'roster-data.js');
+    git(dir, 'commit', '--quiet', '-m', 'the old layout');
+    git(dir, 'push', '--quiet', 'origin', 'HEAD:refs/heads/claude/older');
+    git(dir, 'checkout', '--quiet', 'mine');
+    const r = bumpIn(dir, '25.61');
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /25\.61 is already held by claude\/older/);
+    assert.equal(bumpIn(dir, 'next').rd, '25.62');
+});
+
+test('a branch whose app-version.js could not be READ is named in a warning, not counted as empty', (t) => {
     const dir = scratchRepo(t, { here: '25.60', main: '25.60', others: { 'claude/unreachable': '25.66' } });
-    // Take that branch's roster-data.js out of both object stores, so reading it fails the way a
+    // Take that branch's app-version.js out of both object stores, so reading it fails the way a
     // timeout or a blob the remote will not send fails — not with "no such path".
-    const blob = git(dir, 'rev-parse', 'origin/claude/unreachable:roster-data.js').trim();
+    const blob = git(dir, 'rev-parse', 'origin/claude/unreachable:app-version.js').trim();
     for (const store of [join(dir, '.git', 'objects'), join(dir, '..', 'origin.git', 'objects')]) {
         rmSync(join(store, blob.slice(0, 2), blob.slice(2)));
     }
@@ -320,10 +334,10 @@ function bumpTexts(t, rd, sw, arg) {
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     mkdirSync(join(dir, 'scripts'));
     for (const [from, name] of [[SCRIPT, 'bump-version.mjs'], [CLAIMS, 'version-claims.mjs'], [CONFLICT, 'version-conflict.mjs']]) copyFileSync(from, join(dir, 'scripts', name));
-    writeFileSync(join(dir, 'roster-data.js'), rd);
+    writeFileSync(join(dir, 'app-version.js'), rd);
     writeFileSync(join(dir, 'service-worker.js'), sw);
     const r = spawnSync(process.execPath, [join(dir, 'scripts', 'bump-version.mjs'), arg], { encoding: 'utf8' });
-    return { status: r.status, out: r.stdout + r.stderr, rd: readFileSync(join(dir, 'roster-data.js'), 'utf8'), sw: readFileSync(join(dir, 'service-worker.js'), 'utf8') };
+    return { status: r.status, out: r.stdout + r.stderr, rd: readFileSync(join(dir, 'app-version.js'), 'utf8'), sw: readFileSync(join(dir, 'service-worker.js'), 'utf8') };
 }
 const conflict = (/** @type {string} */ ours, /** @type {string} */ theirs) => `<<<<<<< HEAD\n${ours}\n=======\n${theirs}\n>>>>>>> origin/main`;
 const RD = (/** @type {string} */ v) => `export const APP_VERSION = '${v}';`;
@@ -337,7 +351,7 @@ test('mid-merge, the version blocks are resolved, every cleanly merged line is k
     assert.match(r.sw, /const APP_VERSION = '28\.12';/);
     assert.match(r.sw, /from-main\.webp/, 'the line main added outside the conflict is kept');
     assert.doesNotMatch(r.sw + r.rd, /<<<<<<<|=======|>>>>>>>/);
-    assert.match(r.out, /git add roster-data\.js service-worker\.js/);
+    assert.match(r.out, /git add app-version\.js service-worker\.js/);
 });
 
 test('mid-merge, the number must be above the version being merged in, not only this branch\'s', (t) => {
@@ -351,7 +365,7 @@ test('a conflict in anything but the version or generated lines is refused, and 
     const rd = `${conflict(`${RD('28.12')}\nexport const X = 1;`, `${RD('28.11')}\nexport const X = 2;`)}\n`;
     const r = bumpTexts(t, rd, conflict(SW('28.12'), SW('28.11')) + '\n', '28.12');
     assert.equal(r.status, 1, r.out);
-    assert.match(r.out, /roster-data\.js: the conflict at line 1 differs in more than the version/);
+    assert.match(r.out, /app-version\.js: the conflict at line 1 differs in more than the version/);
     assert.equal(r.rd, rd);
     assert.match(r.sw, /<<<<<<< HEAD/, 'the other file was not written either');
 });

@@ -59,7 +59,7 @@ const CAPS = {
     'admin-layouts.css':  300,   // touch sizes, the widths, paper, the page colour
     'admin-staged.css':   250,   // the header leave chip, the Unsaved bar, All staff, Other day controls, the receipt
     // Operations: split in six (4 Dec 2026); operations.css raised 28 Dec 2026, operations-reports.css halved, the same way.
-    'operations.css':          350,   // the frame, the needs-attention strip, the Huddle upload card, the buttons and feedback every card wears
+    'operations.css':          300,   // the frame, the needs-attention strip, the Huddle upload card, the buttons and feedback every card wears
     'operations-roster.css':   400,   // the roster upload card
     'operations-review.css':   250,   // the roster review's rows, the form inputs, the widths
     'operations-accounts.css': 450,   // work email, account status, account setup, error log, reset requests

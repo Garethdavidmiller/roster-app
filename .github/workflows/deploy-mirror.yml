@@ -261,11 +261,11 @@ jobs:
       - name: Verify the mirror serves this release
         run: |
           set -uo pipefail
-          VERSION=$(grep -oE "APP_VERSION = '[^']+'" _site/roster-data.js | grep -oE "[0-9]+\.[0-9]+")
+          VERSION=$(grep -oE "APP_VERSION = '[^']+'" _site/app-version.js | grep -oE "[0-9]+\.[0-9]+")
           echo "Expecting APP_VERSION $VERSION on the Pages mirror"
           for i in $(seq 1 12); do
-            curl -sS --max-time 30 -o /tmp/rd.js "https://garethdavidmiller.github.io/roster-app/roster-data.js?release=$GITHUB_RUN_ID-$i" || true
-            if grep -q "APP_VERSION = '$VERSION'" /tmp/rd.js; then
+            curl -sS --max-time 30 -o /tmp/version.js "https://garethdavidmiller.github.io/roster-app/app-version.js?release=$GITHUB_RUN_ID-$i" || true
+            if grep -q "APP_VERSION = '$VERSION'" /tmp/version.js; then
               echo "OK: the Pages mirror is serving v$VERSION"
               exit 0
             fi

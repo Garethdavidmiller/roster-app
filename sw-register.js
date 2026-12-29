@@ -15,7 +15,7 @@ import { SW_UPDATE_RELOAD as SW_RELOAD_KEY } from './storage-keys.js';
 // mocks.
 import { backgroundWritesInFlight } from './claim-retry.js';
 import { signInUnderWay } from './unsaved-work.js';   // imports nothing
-import { APP_VERSION } from './roster-data.js';
+import { APP_VERSION } from './app-version.js';
 import { versionNumber } from './perf-stats.js';   // pure
 // Christmas 2026's background pattern, until 31 December (festive.js): every app page loads this module at start-up.
 import './festive.js';

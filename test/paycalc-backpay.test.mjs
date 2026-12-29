@@ -78,7 +78,7 @@ mock.module('../ls.js', { namedExports: {
 const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', { namedExports: {
     ..._realRosterData,
-    teamMembers: _members, APP_VERSION: '13.00',
+    teamMembers: _members,
     // No bank holidays unless a case names one (paycalc-periods.js reads them here, and keeps its own filtered copy
     // per LIST — so a case assigns a new array, and `openCard` puts an empty one back).
     getBankHolidays: () => _bankHolidays,

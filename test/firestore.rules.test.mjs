@@ -19,7 +19,7 @@ import { manualOverrideId } from '../override-id.js';
 import { planUndo } from '../al-leave-log.js';
 import { teamMembers } from '../roster-member-data.js';
 import { buildAnalyticsClient } from '../analytics-client.js';
-import { APP_VERSION } from '../roster-data.js';
+import { APP_VERSION } from '../app-version.js';
 import { monthKey, dayKey } from '../usage-stats.js';
 import { buildDocumentClient } from '../documents-client.js';
 import { resolveUploadCommit } from '../upload-commit.js';

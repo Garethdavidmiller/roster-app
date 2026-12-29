@@ -10,7 +10,7 @@ name: Is the live site up?
 # somebody remembering to run it.
 #
 # `production-currency.yml` runs hourly and does NOT cover this. It asks whether the served VERSION
-# matches main, by downloading `roster-data.js` — a question a stuck splash, a broken module graph
+# matches main, by downloading `app-version.js` — a question a stuck splash, a broken module graph
 # or a 404 on `admin.html` all answer "yes, current" to, because that one file still downloads
 # fine. The two workflows are deliberately separate: that one is two curls and can run every hour;
 # this one is a real browser opening every page e2e/live.spec.js lists, and a few times

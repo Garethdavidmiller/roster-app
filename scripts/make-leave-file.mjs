@@ -1400,7 +1400,8 @@ export async function main(argv) {
     if (!answers || typeof answers !== 'object' || Array.isArray(answers)) throw new Error('the answers file must hold one JSON object');
     const bytes = readFileSync(workbookPath);
     const sha256 = createHash('sha256').update(bytes).digest('hex');
-    const { teamMembers, APP_VERSION } = await import('../roster-data.js');
+    const { teamMembers } = await import('../roster-data.js');
+    const { APP_VERSION } = await import('../app-version.js');
     let script = 'unknown';
     try { script = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim(); } catch { /* not a checkout */ }
 

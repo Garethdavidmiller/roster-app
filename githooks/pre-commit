@@ -249,9 +249,9 @@ const root = process.env.STAGED_TREE;
 const read = (p) => (existsSync(`${root}${p}`) ? readFileSync(`${root}${p}`, 'utf8') : null);
 // AN UNREADABLE VERSION IS A FAILURE, NOT A PASS: a version that is not two decimals is one the toolchain
 // reads two ways (25.7 is 25.07 to the service worker), so the stamps cannot be judged against it.
-const app = ((read('roster-data.js') || '').match(/export const APP_VERSION = '([^']*)'/) || [])[1];
+const app = ((read('app-version.js') || '').match(/export const APP_VERSION = '([^']*)'/) || [])[1];
 if (!app || !/^\d+\.\d{2}$/.test(app)) {
-    process.stderr.write(`\n  doc-checkpoint: APP_VERSION in roster-data.js (as staged) is ${app ? `'${app}'` : 'not readable'} —\n`
+    process.stderr.write(`\n  doc-checkpoint: APP_VERSION in app-version.js (as staged) is ${app ? `'${app}'` : 'not readable'} —\n`
         + '  it must be exactly two decimals (npm run bump), so the documentation stamps were NOT checked.\n');
     process.exit(1);
 }

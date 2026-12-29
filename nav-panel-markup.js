@@ -18,7 +18,8 @@
  */
 
 import { notifSupported } from './notif.js';
-import { APP_VERSION, avatarInitials, avatarHue } from './roster-data.js';
+import { APP_VERSION } from './app-version.js';
+import { avatarInitials, avatarHue } from './roster-data.js';
 import { newsletterInMenu } from './newsletter-recency.js';
 import { docDateLabel } from './doc-dates.js';
 import { NAV_PAGES, NAV_INFORMATION, NAV_GUIDES, visiblePills } from './nav-destinations.js';

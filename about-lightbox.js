@@ -11,7 +11,8 @@
  * @module about-lightbox
  */
 
-import { APP_VERSION, CONFIG } from './roster-data.js';
+import { APP_VERSION } from './app-version.js';
+import { CONFIG } from './roster-data.js';
 import { createLightbox, confirmDialog, followLinkOutOf } from './overlay.js';
 import { printOrExplain, explainNoPrint } from './print-guard.js';
 import { setStatus } from './status-text.js';

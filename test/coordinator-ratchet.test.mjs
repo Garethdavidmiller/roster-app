@@ -104,7 +104,7 @@ const CAPS = {
     'session.js':               700,
     'calendar-app.js':         750,
     'roster-data.js':          800,   // mostly data, not logic
-    'operations-roster-upload.js':  1000,
+    'operations-roster-upload.js':  600,
     'nav-panel.js':             550,   // ← 20 Dec 2026, raised: the Travel links' tap counter, a listener of its own (wiring — when to count is recordOpen's and the rules')
     'overlay.js':               600,
     'settings-app.js':          300,   // 27 Dec 2026: lowered from 330, the Pay Calculator Data card its own module

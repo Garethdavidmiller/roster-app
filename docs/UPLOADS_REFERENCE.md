@@ -298,7 +298,7 @@ becomes, and why: `.claude/rules/roster-import.md`.
    | GUARDED | the app's rules refuse to record what is printed | shown, never written. An absence on a base rest day ASKS "Was it a swapped working day?": only "Swapped — record it" writes; "Rest day — leave it" clears an earlier upload's record; unanswered writes nothing |
    | UNREADABLE | the cell could not be read (`UNKNOWN\|`) | nothing until the admin picks one of two readings, or enters the shift (`roster-entry-control.js`) under the same guards as a parsed value; "Rest day — leave it" there clears an earlier upload's record too |
 
-2. **`renderReviewTable`** draws a card per person under a plain-language summary of what Save will do. **The
+2. **`roster-review-table.js`** draws a card per person under a plain-language summary of what Save will do. **The
    original PDF is offered as a DOWNLOAD, not a new tab**: a blob: document inherits the page's CSP, whose
    `object-src 'none'` blocks Chrome's PDF viewer. Its object URL is made at CLICK time and revoked on a timer (an
    immediate revoke cancels the download on Android).

@@ -72,7 +72,8 @@ import { comparePerson } from './al-leave-compare.js';
 import { chipsFor, CARD_WORDS, SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords,
     saveButtonWords, savingWords, refusalWords, saveReceipt, lastSaveWords, undoConfirmWords, undoneWords,
     absenceQuestionWords, replacedQuestionWords, shiftQuestionWords, answeredNoWords, januaryWords, dayLabel } from './al-leave-words.js';
-import { teamMembers, APP_VERSION } from './roster-data.js';
+import { APP_VERSION } from './app-version.js';
+import { teamMembers } from './roster-data.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from './al-leave-file.js';
 import { tsToMillis } from './override-utils.js';
 import { confirmDialog } from './overlay.js';

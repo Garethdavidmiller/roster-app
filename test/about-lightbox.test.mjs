@@ -51,7 +51,8 @@ let ios = false, standalone = false;
 mock.module('../display-mode.js', { namedExports: { isIOS: () => ios, isStandalone: () => standalone } });
 
 const { initAboutLightbox, wireHeaderLogo, UPDATE_STATUS } = await import('../about-lightbox.js');
-const { APP_VERSION, CONFIG } = await import('../roster-data.js');
+const { APP_VERSION } = await import('../app-version.js');
+const { CONFIG } = await import('../roster-data.js');
 const { noteLastError, _resetLastErrorForTest } = await import('../last-error.js');
 
 /** paycalc.html's About panel, as shipped: balanced on its divs, as about-markup-parity.test.mjs reads it. */
