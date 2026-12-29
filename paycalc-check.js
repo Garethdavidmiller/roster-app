@@ -232,7 +232,7 @@ export function checkView({ figures, all = figures, owed: owes = null, settled: 
   const half = /** @type {Half} */ (answers.total === 'same' ? 'ded' : 'pay');
   const step = stepOf({ premiumAsked: !!premium && premium.actual === null && !('hpp' in check.slip), answers, rough, kind, settled: settled.length > 0 && !disputes.length, owed: owed.undecided.length > 0 });
   const ofHalf = LINES.filter(l => l.half === half);
-  const shows = (/** @type {CheckLine} */ l) => ['basic', 'tax', 'ni'].includes(l.k) || f.money[l.k] !== 0 || (f.hours[l.k] ?? 0) > 0 || check.extra === l.k || against.includes(l.k);
+  const shows = (/** @type {CheckLine} */ l) => ['basic', 'tax', 'ni'].includes(l.k) || f.money[l.k] !== 0 || (f.hours[l.k] ?? 0) > 0 || check.extra === l.k || (check.said[l.k]?.said === 'diff' && check.said[l.k].fig === 0) || against.includes(l.k);
   const rows = ofHalf.filter(shows).map(line => ({ line, money: f.money[line.k], hours: line.k in f.hours ? f.hours[line.k] : null,
     answer: answerFor(line.k, f.money[line.k], check, kept, matched) ?? (against.includes(line.k) ? 'diff' : null), now: false }));
   const open = rows.find(r => r.line.k === check.open) ?? rows.find(r => r.answer === null || (r.answer === 'diff' && !check.skip[r.line.k]));

@@ -506,7 +506,7 @@ test('paycalc: hours kept against the payslip are still asked about when the tax
     await open(page);
     await walkCheck(page, 'DDSSSS D none mine DS D codeyes next S');
     await expect(check(page)).toContainText('You worked 8h, and your payslip shows none.');
-    await expect(check(page)).toContainText('The only other difference is the tax.');
+    await expect(check(page)).toContainText('The other difference is the tax.');
     await expect(check(page).locator('.pck-tile--ok'), 'nor is any of it called a match').toHaveCount(0);
     await expect(page.locator('#payCheckHint')).toHaveText('Ask Resources or your manager about Rest Day Working');
     await expect(page.locator('#payCheckNote')).toContainText('Could you look into it, please?');
@@ -769,7 +769,51 @@ test('paycalc: a student loan the payslip did not take is left out of this paysl
     await walkCheck(page, 'D noloan');
     await expect(page.locator('#slSkipCheck')).toBeChecked();
     await walkCheck(page, 'S');
-    await expect(check(page)).toContainText('The student loan was the difference. It wasn’t taken this time.');
+    await expect(check(page)).toContainText('The student loan was the difference. It wasn’t taken this time. If it has stopped for good, say so in Your Settings.');
+});
+
+// OWNER, 29 Dec 2026: a wrong plan, or one never chosen, is "far more likely to be a user error than a payroll error", and nobody knows their plan by heart. The page said only "Check your plan".
+for (const [name, was, had, took, key, label] of /** @type {[string, Record<string, string>, number, number, string, string][]} */ ([
+    ['the wrong plan', { sl: 'plan1' }, 190, 173, 'plan2', 'Plan 2'],
+    ['a loan never chosen', {}, 0, 203, 'plan5', 'Plan 5'],
+    ['a Postgraduate Loan forgotten beside a plan', { sl: 'plan2' }, 173, 327, 'plan2+pg', 'Plan 2 with a Postgraduate Loan'],
+])) test(`paycalc: ${name} — the amount on the payslip says which plan it is, one tap puts it in Your Settings, and Undo takes it out`, async ({ page }) => {
+    const errors = collectFatalErrors(page); await open(page, {}, { seed: was });
+    const before = await page.locator('#netDisplay').textContent() ?? '', put = `=${took} plan`;
+    const set = () => page.evaluate(() => [/** @type {HTMLSelectElement} */ (document.getElementById('studentLoan')).value, /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked]);
+    await walkCheck(page, `${was.sl ? 'DSSSD' : 'DSSS +sl'} =${took}`);
+    await expect(page.locator('#payCheckWhich')).toContainText(`That’s what ${label} takes`);
+    await expect(page.locator('#payCheckWhich [data-do="plan"]'), 'one plan takes it, so one is offered').toHaveCount(1);
+    await walkCheck(page, 'plan');
+    expect(await set()).toEqual([key.split('+')[0], key.endsWith('+pg')]);
+    expect(poundsOf(await page.locator('#netDisplay').textContent()), 'and the page now takes what the payslip did').toBeCloseTo(poundsOf(before) + had - took, 2);
+    await expect(page.locator('#studentLoanTrigger'), 'the list Your Settings shows says it too').toContainText(label.slice(0, 6));
+    await page.locator('#payCheck [data-do="undo"]').click();
+    expect(await set()).toEqual([was.sl ?? 'none', false]); await expect(page.locator('#netDisplay')).toHaveText(before);
+    await walkCheck(page, `${was.sl ? 'D ' : '+sl '}${put} S`);
+    await expect(check(page)).toContainText(`Your student loan was the difference. It’s now ${label}.`);
+    await page.reload(); await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    expect(await set(), 'and it is kept').toEqual([key.split('+')[0], key.endsWith('+pg')]);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: no student loan, and the payslip takes one — the end says whom to ask', async ({ page }) => {
+    await open(page); await walkCheck(page, 'DSSS +sl =173 myloan');
+    await expect(check(page)).toContainText('The only difference is the student loan. If you don’t have a student loan, ask Resources or your manager about it.');
+    await expect(page.locator('#studentLoan')).toHaveValue('none');
+});
+
+test('paycalc: Your Settings say the loan has stopped and the payslip still takes one — it goes to where that is said', async ({ page }) => {
+    await open(page, {}, { seed: { sl: 'plan1', sl_paid_off: '58' } }); await walkCheck(page, 'DSSS +sl');
+    await expect(check(page)).toContainText('Your Settings say your student loan stopped from your 20 Nov payslip.');
+    await walkCheck(page, 'loanstop'); await expect(page.locator('#slPaidOffFromTrigger')).toBeFocused();
+});
+
+// Without Year to Date figures the tax is out for everybody, and "The only difference is the tax" ended the check with the loan never found.
+test('paycalc: no Year to Date figures and no loan chosen — before it ends on the tax, it asks whether the payslip takes one', async ({ page }) => {
+    await open(page, {}, { ytd: false }); await walkCheck(page, 'SDD codeyes next S');
+    await expect(check(page)).toContainText('Does yours take off a student loan too? This page has none.');
+    await walkCheck(page, '+sl'); await expect(now(page)).toHaveText('Student Loans'); await expect(page.locator('#payCheckIn')).toBeVisible();
 });
 
 test('paycalc: what is half typed survives the page being worked out again, and what cannot be read says why once it is left', async ({ page }) => {

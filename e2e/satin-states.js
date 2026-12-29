@@ -231,6 +231,14 @@ export const STATES = {
     'pay-check-owed': owed(''),
     'pay-check-owed-two': owed('', { ask: 'hours rdw:0 ot:0' }),
     'pay-check-owed-look': owed('neither'),
+    // The student loan: a wrong plan, one never chosen, two that take the same, an amount no plan takes, and the end for whoever is sure of theirs.
+    'pay-check-loan': check('DSSSD =173', {}, { ...YTD_18_DEC, sl: 'plan1' }),
+    'pay-check-loan-none': check('DSSS +sl'),
+    'pay-check-loan-none-typed': check('DSSS +sl =173'),
+    'pay-check-loan-no-plan': async p => { await check('DSSSD =99', {}, { ...YTD_18_DEC, sl: 'plan1' })(p); await p.locator('#payCheckIn').blur(); },   // said once the box is left
+    'pay-check-loan-stopped': check('DSSS +sl', {}, { ...YTD_18_DEC, sl: 'plan1', sl_paid_off: '58' }),
+    'pay-check-loan-mine': check('DSSSD =173 myloan', {}, { ...YTD_18_DEC, sl: 'plan1' }),
+    'pay-check-loan-too': check('SDD codeyes next S', {}, {}),
     'pay-check-owed-extra': owed('neither notthere D SSSSSS +rdw =5'),
     'pay-check-owed-right': owed('owed-all'),
     'pay-check-owed-not-yet': owed('owed-none'),

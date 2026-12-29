@@ -286,6 +286,15 @@ describe('2027/28 prices on its own figures, and says where one is last year\'s'
         return summary();
     };
 
+    test('the payslip check is told Your Settings’ loan and what ANY plan would take from this pay, whichever is chosen, left out, or stopped', () => {
+        priced('1257L', 'plan1', TY26); const own = check.figuresOn({}).money.sl, takes = (/** @type {string} */ plan, pg = false, slip = {}) => check.loan.takes(slip, {}, 0, { plan, pg });
+        assert.deepEqual(check.loan.on, { plan: 'plan1', pg: false }); assert.ok(own > 0); assert.equal(takes('plan1'), own);
+        assert.ok(takes('plan5') > own && takes('plan2') < own && takes('plan1', true) > own, 'each its own amount'); assert.equal(takes('none'), 0);
+        assert.ok(takes('plan1', false, { ot: 600 }) > own, 'on the hours the payslip shows');
+        const skip = /** @type {HTMLInputElement} */ (doc.getElementById('slSkipCheck')); skip.checked = true; calculate();
+        assert.equal(check.figuresOn({}).money.sl, 0, 'premise: left out of this payslip'); assert.equal(takes('plan1'), own); skip.checked = false;
+        priced('1257L', 'none', TY26); assert.equal(check.figuresOn({}).money.sl, 0); assert.equal(takes('plan1'), own, 'the same whichever this page has');
+    });
     test('1257L, no loan: £435.00 tax, £174.02 NI, £2,533.26 home, and nothing to explain', () => {
         const s = priced('1257L', 'none');
         assert.match(s, /Income Tax−£435\.00/);

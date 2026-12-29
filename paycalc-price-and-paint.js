@@ -381,14 +381,16 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck
     // The payslip check, priced by this pass's own two steps whichever hours it asks for.
     const _checked = _checkFacts({ p: _curP, ty: _ty, ytdCopy: _ytdCopy, ytdFrom, usingCumulative, code: taxCodeUsed, recognised: taxCodeKnown,
       hpp: _hppRes, premiumIn: _hppForPeriod, backPayHere: _bpAvailableHere, backPay: _bp.amount, backPayIn: _bpThisPeriod });
+    const pricedOn = (/** @type {Record<string, number>} */ slip, /** @type {Record<string, number>} */ late = {}, at = 0) => {
+      // The hours this page COUNTS, so every row can be read: an earlier bank holiday's or Boxing Day's can be paid on a payslip with neither.
+      const own = { sat: satHrs, bh: bhHrs, bhOt: bhOtHrs, ot: oHrs, rdw: rHrs, sun: sHrs, box: bHrs }, yes = () => true;
+      const on = grossOn(hoursAsSlip(cat => /** @type {Record<string, number>} */ (own)[cat], slip, late), { hasBankHoliday: yes, hasBoxingDay: yes }, at || rate);
+      const inputs = inputsOn(on.gross, late.hpp ? { amount: late.hpp / 100, included: true } : { amount: _hppRes.amount, included: !('hpp' in slip) && _hppRes.included });
+      return { on, inputs };
+    };
     paintCheck({ ..._checked, rates: gradeRates(_ty, _curP),
-      figuresOn: (slip, late = {}, at = 0) => {
-        // The hours this page COUNTS, so every row can be read: an earlier bank holiday's or Boxing Day's can be paid on a payslip with neither.
-        const own = { sat: satHrs, bh: bhHrs, bhOt: bhOtHrs, ot: oHrs, rdw: rHrs, sun: sHrs, box: bHrs }, yes = () => true;
-        const on = grossOn(hoursAsSlip(cat => /** @type {Record<string, number>} */ (own)[cat], slip, late), { hasBankHoliday: yes, hasBoxingDay: yes }, at || rate);
-        const inputs = inputsOn(on.gross, late.hpp ? { amount: late.hpp / 100, included: true } : { amount: _hppRes.amount, included: !('hpp' in slip) && _hppRes.included });
-        return checkFigures({ parts: on, inputs, priced: pricePayslip(inputs.pricing), peerDays: peer, other: otherAdj });
-      } }, _curP);
+      loan: { on: { plan, pg: pgLoan }, stopped: paidOffDay, takes: (slip, late, at, l) => pricePayslip({ ...pricedOn(slip, late, at).inputs.pricing, plan: l.plan, pgLoan: l.pg, slSkip: false, slPaidOff: false }).sl },
+      figuresOn: (slip, late, at) => { const { on, inputs } = pricedOn(slip, late, at); return checkFigures({ parts: on, inputs, priced: pricePayslip(inputs.pricing), peerDays: peer, other: otherAdj }); } }, _curP);
 
     _paintGreenNotes({ p: _curP, bp: _bp, bpAvailable: _bpAvailableHere, bpThisPeriod: _bpThisPeriod,
       hpp: _hppRes, hppAvailable: _hppAvailableHere, hppForPeriod: _hppForPeriod });

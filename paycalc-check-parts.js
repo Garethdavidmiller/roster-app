@@ -19,6 +19,7 @@ export const dec = h => h.toFixed(2);
 /** An act. `what`: what it changes, on a line of its own; `at`: what the card needs to know with it. @param {string} act @param {string} words @param {string} [what] @param {string|number} [at] */
 export const act = (act, words, what = '', at = '') => `<button type="button" class="btn-action btn-secondary" data-do="${act}"${at ? ` data-at="${at}"` : ''}>${words}${what ? `<small>${what}</small>` : ''}</button>`;
 export const acts = (/** @type {string[]} */ ...xs) => `<div class="pck-acts">${xs.join('')}</div>`;
+export const next = act('next', 'Carry on to the next line');
 /** Two answers to one question: equal, side by side. */
 export const pair = (/** @type {string} */ a, /** @type {string} */ b) => `<div class="pck-pair">${a}${b}</div>`;
 export const link = (/** @type {string} */ to, /** @type {string} */ words) => `<button type="button" class="pck-link" data-do="${to}">${words}</button>`;

@@ -9,7 +9,8 @@
 
 import { fmt, decimalToHM, listWords, plural, HOURS_LABELS } from './paycalc-format.js';
 import { fmtHrsMins } from './paycalc-breakdown.js';
-import { act, acts, agrees, box, claimWords, dec, face, had, hads, lead, link, LUMP, minsIn, nb, pair, row, said, WHO } from './paycalc-check-parts.js';
+import { act, acts, agrees, box, claimWords, dec, face, had, hads, lead, link, LUMP, minsIn, nb, next, pair, row, said, WHO } from './paycalc-check-parts.js';
+import { loanAsk, loanHtml } from './paycalc-check-loan.js';
 import { rateAsk, rateHtml, rateNote, sameHoursHtml, paidAt } from './paycalc-check-rate.js';
 import { lookLine, owedHtml, owedLinks, owingHtml, owingNotes, rightedWords, settledHtml, settledLine, sinceWords, whyMore } from './paycalc-check-owed-html.js';
 import { formatWeekdayDate } from './date-format.js';
@@ -29,20 +30,19 @@ import { nameOf, fullNameOf, PLACE, codePlace, isWeekly, whatOf } from './paycal
  *   code: { shown: string, recognised: boolean },
  *   ytd: { copy: string, from: string, next: boolean },
  *   lumps: { k: 'hpp'|'bp', amount: number }[], premium: import('./paycalc-check.js').CheckPremium,
- *   inScheme: boolean, loanOff: boolean,
+ *   inScheme: boolean, loanOff: boolean, loan: import('./paycalc-check-loan.js').LoanFacts,
  *   weeks: (cat: string) => CalendarWeek[]|null, rates: import('./paycalc-check-rate.js').Rates|null, rate: number,
  * }} CheckFacts
  *   payslip — its payday, "18 December"; next — the same for the one a mistake is put right on, '' where it won't be asked about there; kind — which of the two payslips it is, '' until said; mine — the estimate on this page's own hours (no premium, where the payslip has none), with what this payslip has of an earlier one's; own — without it; late — those minutes, by line;
  *   looked — the £ of the earlier hours being looked for; since — what later payslips put right of this one's; owedWeeks — the calendar's days for an earlier payslip's line; ytd — the payslip whose Year to Date
  *   figures would bring this estimate closer (`copy`), and the one those in use came from (`from`), '' for none; `next`:
  *   this payslip's own can bring the NEXT one closer; lumps — money
- *   this payslip should carry that the estimate leaves out; premium — the one it carries, null for none; inScheme — a pension is being paid; loanOff — "Student loan was not deducted on this payslip" is ticked;
+ *   this payslip should carry that the estimate leaves out; premium — the one it carries, null for none; inScheme — a pension is being paid; loanOff — "Student loan was not deducted on this payslip" is ticked; loan — Your Settings' loan;
  *   weeks — the calendar's days for an hours line, null where it cannot say; rates — what an hour is paid here, and at another grade; rate — what the payslip paid, where that is to be asked about, else 0
  */
 
 /** A date's day and month as the payslip prints them. @param {Date} d */
 const printed = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-const next = act('next', 'Carry on to the next line');
 const settings = act('settings', 'Open Your Settings');
 
 /** The two answers. @param {string} k @param {string} name @param {string} figure @param {'same'|'diff'|null} answer */
@@ -97,10 +97,7 @@ function helpHtml(row, facts, check, view) {
   if (k === 'bp') return `<p>Type what your payslip paid in the Pay Rise Back Pay card, and this estimate will use it.</p>${acts(act('bp', 'Open Pay Rise Back Pay'), next)}`;
   if (k === 'hpp') return premiumBox;
   if (k === 'ni') return `<p>This estimate works out letter A. If yours has another letter, that’s why.</p>${acts(next)}`;
-  if (k === 'sl') return row.money > 0
-    ? pair(act('noloan', 'It’s not there', 'Leaves it out'), act('loan', 'It’s there', 'Check your plan'))
-    : facts.loanOff ? `<p>This page says no student loan was taken this time.</p>${acts(act('withloan', 'It was taken', 'Puts it back'), next)}`
-    : `<p>Check your plan in Your Settings, and this estimate will take it off too.</p>${acts(act('loan', 'Open Your Settings'), next)}`;
+  if (k === 'sl') return loanHtml(line.name, row.money, facts.loanOff, facts.loan);
   return taxHtml(facts, check);
 }
 
@@ -121,9 +118,9 @@ function taxHtml({ kind, code, ytd }, check) {
 
 /** One line of the walk. @param {CheckRow} r @param {CheckFacts} facts @param {Check} check @param {CheckView} view */
 function lineHtml(r, facts, check, view) {
-  const { line, answer, now } = r, extra = check.extra === line.k && !r.money;
+  const { line, answer, now } = r, extra = !r.money && [check.extra, 'sl'].includes(line.k);
   const figure = extra ? '–' : fmt(r.money);
-  const sub = extra ? 'Not on this estimate' : line.k === 'basic' && facts.kind === 'plain' ? 'With Ord Basic Pay @ 1.0' : r.hours !== null ? `<span${line.hours ? ' class="pck-chip"' : ''}>${line.k === 'sat' && facts.kind === 'hours' ? 'Saturdays: ' : ''}${facts.kind === 'plain' ? said(Math.round(r.hours * 60)) : `${dec(r.hours)} hours${Number.isInteger(r.hours) ? '' : ` (${fmtHrsMins(r.hours)})`}`}</span>` : PLAIN[line.k] ? `<span class="pck-chip">${PLAIN[line.k]}</span>` : '';
+  const sub = extra ? '<span class="pck-chip">Not on this estimate</span>' : line.k === 'basic' && facts.kind === 'plain' ? 'With Ord Basic Pay @ 1.0' : r.hours !== null ? `<span${line.hours ? ' class="pck-chip"' : ''}>${line.k === 'sat' && facts.kind === 'hours' ? 'Saturdays: ' : ''}${facts.kind === 'plain' ? said(Math.round(r.hours * 60)) : `${dec(r.hours)} hours${Number.isInteger(r.hours) ? '' : ` (${fmtHrsMins(r.hours)})`}`}</span>` : PLAIN[line.k] ? `<span class="pck-chip">${PLAIN[line.k]}</span>` : '';
   const shown = extra ? 'diff' : answer, weeks = (now && line.hours && facts.weeks(line.k)) || [], known = agrees(weeks, ownHours(r, facts, check));
   const weekly = isWeekly(line.k, facts.kind), late = line.hours && !(line.k in check.slip) && facts.late[line.k];
   const what = `<p class="pck-what">${whatOf(line.k, facts.kind)}${late ? ` This counts the <strong>${said(Math.abs(late))}</strong> from an earlier payslip too.` : ''}${weekly && !known ? ' Each week has a line of its own.' : ''}</p>${known ? weeksHtml(weeks, weekly ? 'Each line is dated the Saturday its week ended' : 'Your calendar’s days, by the Saturday each week ended', facts.kind === 'hours') : ''}`;
@@ -146,11 +143,13 @@ function endHtml(view, facts, check) {
   const { copy, next: helpsNext } = facts.ytd, out = view.rows.filter(r => r.answer === 'diff').map(r => r.line.k), taxOut = out.includes('tax');
   if (out.length || check.extra === 'else') {
     const found = foundWords(view, check), ask = toAskAbout(view).length > 0, first = !found && !ask;
-    const rest = out.length ? `The only ${first ? '' : 'other '}difference is ${listWords(out.map(k => TAKEN[k]))}.${taxOut && helpsNext && !copy ? ` ${NEXT_TIME}` : ''}`
+    // With the tax out too, nothing here can tell that a loan is as well: whoever never chose one was told the tax was all of it.
+    const loanToo = out.length > 0 && view.absent.some(l => l.k === 'sl') ? `<p>Does yours take off a student loan too? This page has none.</p><div class="pck-chips">${chip('sl', lineOf('sl')?.name ?? '')}</div>` : '';
+    const rest = out.length ? `The ${loanToo ? '' : 'only '}${first ? '' : 'other '}difference is ${listWords(out.map(k => TAKEN[k]))}.${out.includes('sl') ? ` ${loanAsk(facts.loan)}` : ''}${taxOut && helpsNext && !copy ? ` ${NEXT_TIME}` : ''}`
       : `This estimate only takes off tax, National Insurance, your pension and student loans. Your payslip takes off something more, so your bank is that much less. If you don’t know what it’s for, ask ${WHO}.`;
-    const open = taxOut && (copy || helpsNext) ? act('ytd', 'Open Year to Date Figures') : '', then = `<p>${rest}</p>${open}`;
+    const open = taxOut && (copy || helpsNext) ? act('ytd', 'Open Year to Date Figures') : '', more = open + loanToo, then = `<p>${rest}</p>${more}`;
     if (ask) return askHtml(view, facts, check, then);
-    return first ? okHtml(PAY_MATCHES, rest, view, facts, open) : okHtml(PAY_MATCHES, found, view, facts, calendarBehind(view, facts, check) + then);
+    return first ? okHtml(PAY_MATCHES, rest, view, facts, more) : okHtml(PAY_MATCHES, found, view, facts, calendarBehind(view, facts, check) + then);
   }
   return `<div class="pck-tile" tabindex="-1"><h3 aria-level="4">Yours takes off something that isn’t here</h3><p>Look for a deduction that isn’t in the list above. Which is it?</p>${chips}</div>`;
 }

@@ -28,13 +28,14 @@ import { checkView, newCheck, checkFrom, dropStale, asShown, hoursFields, calend
 import { lateBy, allOf, shareOut } from './paycalc-check-owed.js';
 import { agrees } from './paycalc-check-parts.js';
 import { gradeAt } from './paycalc-check-rate.js';
+import { loanKey, loanOf, loanSaid, loanWhich } from './paycalc-check-loan.js';
 import { noteOpened } from './overlay-tap.js';
 import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, unreadHtml, noteText, minsOf, moveBy, peerDaysIn, EXTRA_LINE } from './paycalc-check-html.js';
 
 /** @typedef {import('./paycalc-check.js').CheckFigures} CheckFigures */
 /**
  * What a pass hands the check.
- * @typedef {{ key: string, inHand: boolean, day: string, due: boolean, last: { num: number, day: string, ask: string[], owed: import('./paycalc-check-owed.js').Owed[] }|null, payslip: string, next: string, figuresOn: (slip: Record<string, number>, late?: Record<string, number>, rate?: number) => CheckFigures, rates: import('./paycalc-check-rate.js').Rates|null,
+ * @typedef {{ key: string, inHand: boolean, day: string, due: boolean, last: { num: number, day: string, ask: string[], owed: import('./paycalc-check-owed.js').Owed[] }|null, payslip: string, next: string, figuresOn: (slip: Record<string, number>, late?: Record<string, number>, rate?: number) => CheckFigures, rates: import('./paycalc-check-rate.js').Rates|null, loan: { on: import('./paycalc-check-loan.js').Loan, stopped: string, takes: (slip: Record<string, number>, late: Record<string, number>, rate: number, loan: import('./paycalc-check-loan.js').Loan) => number },
  *   owed: import('./paycalc-check-owed.js').Owed[]|null, since: ReturnType<typeof import('./paycalc-check-owed.js').putRight>, daysOf: (num: number) => Parameters<typeof calendarWeeks>[0]|null,
  *   hasBh: boolean, hasBox: boolean, premium: import('./paycalc-check.js').CheckPremium, hasBp: boolean, rough: boolean, code: string, recognised: boolean, ytd: { copy: string, from: string, next: boolean },
  *   lumps: { k: 'hpp'|'bp', amount: number }[], days: Parameters<typeof calendarWeeks>[0]|null }} CheckPass
@@ -64,7 +65,7 @@ function tick(id, on = true) {
 }
 
 /** Every box of the page a change here can write. */
-const WRITES = [...HM_PAIRS.flatMap(p => [p.hId, p.mId]), 'taxCode', 'pensionAmt', 'otherAdj', 'priorHppActualInput', 'slSkipCheck', 'hppBannerTick', 'bpBannerTick'];
+const WRITES = [...HM_PAIRS.flatMap(p => [p.hId, p.mId]), 'taxCode', 'pensionAmt', 'otherAdj', 'priorHppActualInput', 'slSkipCheck', 'studentLoan', 'pgLoanCheck', 'hppBannerTick', 'bpBannerTick'];
 /** What one holds, however it is spelt: a payslip left and come back to has no hours as nothing, not "0", and its money to the penny. @param {string} id */
 function holds(id) {
   const el = boxOf(id), text = el.value.toUpperCase().replace(/\s+/g, '');
@@ -76,6 +77,7 @@ const held = () => WRITES.map(id => /** @type {const} */ ([id, holds(id)]));
 const OPEN = {
   settings: () => openCard('settingsCard', 'settingsBody', 'settingsToggle', { focusId: 'gradeSelectTrigger' }),
   loan:     () => openCard('settingsCard', 'settingsBody', 'settingsToggle', { focusId: 'studentLoanTrigger' }),
+  loanstop: () => openCard('settingsCard', 'settingsBody', 'settingsToggle', { focusId: 'slPaidOffFromTrigger' }),
   ytd:      () => openCard('payslipCard', 'payslipCardBody', 'payslipCardToggle', { focusId: 'ytdPay' }),
   bp:       () => openCard('backPayCard', 'backPayBody', 'backPayCardToggle', { focusId: 'bpAwardScope' }),
   calendar: () => byId('rosterViewLink')?.click(),   // the payslip's own dates
@@ -147,7 +149,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     /** @type {import('./paycalc-check-html.js').CheckFacts} */
     const facts = { payslip: p.payslip, next: p.next, kind, mine: asShown(mine, check.moved), own: asShown(own, check.moved), since: p.since, late,
       looked: look && look.cat !== 'hpp' ? pennies(p.figuresOn({}, { [look.cat]: look.mins }).money[look.cat] - own.money[look.cat]) : 0, owedWeeks: o => { const days = p.daysOf(o.num); return days && calendarWeeks(days, o.cat); }, code: { shown: plainTaxCode(p.code) ? shownTaxCode(p.code) : '', recognised: p.recognised }, ytd: p.ytd,
-      lumps: p.lumps.filter(l => !(l.k in check.slip)), premium, inScheme: !boxOf('pensionAmt').disabled, loanOff: boxOf('slSkipCheck').checked, weeks: cat => p.days && calendarWeeks(p.days, cat), rates: p.rates, rate: check.rate };
+      lumps: p.lumps.filter(l => !(l.k in check.slip)), premium, inScheme: !boxOf('pensionAmt').disabled, loanOff: boxOf('slSkipCheck').checked, loan: { ...p.loan, takes: l => p.loan.takes(check.slip, late, check.rate, l) }, weeks: cat => p.days && calendarWeeks(p.days, cat), rates: p.rates, rate: check.rate };
     return { view: v, facts };
   }
 
@@ -177,7 +179,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     const code = draft.toUpperCase().replace(/\s+/g, ''), hours = !!lineOf(k)?.hours;
     // A slipped decimal point ("1683" for 16.83) reads as a number nobody works in four weeks: said at once.
     const unread = k !== 'tax' && draft.trim() !== '' && (v === null ? left : hours && v >= TOO_MANY_HOURS);
-    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing)) : check.missing ? missingWhich(k, v) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k) + lateMins(k), late: lateMins(k), owing: owedOf(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain', rates: check.rate ? null : pass?.rates, paid: hours && kind !== 'plain' ? null : typedMoney(), peer: last.facts.own.peer });
+    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing)) : check.missing ? missingWhich(k, v) : k === 'sl' ? loanWhich(v, rowNow()?.money ?? 0, last.facts.loan, left) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k) + lateMins(k), late: lateMins(k), owing: owedOf(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain', rates: check.rate ? null : pass?.rates, paid: hours && kind !== 'plain' ? null : typedMoney(), peer: last.facts.own.peer });
     if (unread) boxOf('payCheckIn').setAttribute('aria-invalid', 'true'); else boxOf('payCheckIn').removeAttribute('aria-invalid');
     // Against what was last drawn: the browser writes the element's own markup back differently, and every read would redraw.
     if (html !== drawnWhich) at.innerHTML = drawnWhich = html;
@@ -385,6 +387,8 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
       change({ told: `The tax code is now ${code}`, entry: { name: 'The tax code', from: was, to: code, now: () => `It’s now ${code}.` },
         write() { type('taxCode', code); check.codeOk = code; }, undo: () => type('taxCode', was) });
     },
+    plan(_, b) { putLoan(b?.dataset.at ?? ''); },
+    myloan() { answer('sl', 'diff'); check.skip.sl = true; settle(); draw(NEXT); },
     noloan() { loan(false, 'The student loan is left out of this payslip'); setDisclosure('hoursShowMore', 'hoursExtra', true); },
     withloan() { loan(true, 'The student loan is back in this payslip'); },
     'add-hpp'() { addLump('hpp'); },
@@ -437,8 +441,14 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
   function carry(v) { check.carried = pennies(v); setOther(check.carried); }
   /** Take the student loan on this payslip, or leave it out. @param {boolean} taken @param {string} told */
   function loan(taken, told) {
-    change({ told, entry: { name: 'The student loan', from: !taken, to: taken, now: () => (taken ? 'It was taken after all.' : 'It wasn’t taken this time.') },
+    change({ told, entry: { name: 'The student loan', from: !taken, to: taken, now: () => (taken ? 'It was taken after all.' : 'It wasn’t taken this time. If it has stopped for good, say so in Your Settings.') },
       write: () => tick('slSkipCheck', !taken), undo: () => tick('slSkipCheck', taken) });
+  }
+  /** The plan the payslip took, in Your Settings: both boxes, and one save. @param {string} to */
+  function putLoan(to) {
+    const was = loanKey(/** @type {CheckPass} */ (pass).loan.on), name = loanSaid(loanOf(to));
+    const set = (/** @type {string} */ key) => { const { plan, pg } = loanOf(key); boxOf('pgLoanCheck').checked = pg; leave('studentLoan', plan); };
+    change({ told: `Your student loan is now ${name}`, entry: { name: 'Your student loan', from: was, to, now: () => `It’s now ${name}.` }, write() { set(to); answer('sl', 'same'); }, undo: () => set(was) });
   }
   /** Add a lump to the estimate, as its green note's tick does. @param {'hpp'|'bp'} k */
   function addLump(k) { change({ told: lumpAdded(k), write: () => tick(`${k}BannerTick`), undo: () => tick(`${k}BannerTick`, false) }); }

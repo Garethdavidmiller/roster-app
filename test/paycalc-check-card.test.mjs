@@ -468,7 +468,7 @@ describe('the box and the cards it opens', () => {
     });
     test('every card it opens is one on the page, with the focus on a thing that is there', async () => {
         const src = readFileSync(new URL('../paycalc-check-card.js', import.meta.url), 'utf8'), calls = [...src.matchAll(/openCard\('(\w+)', '(\w+)', '(\w+)'(?:, \{ focusId: '(\w+)' \})?\)/g)];
-        assert.equal(calls.length, 4);
+        assert.equal(calls.length, 5);
         for (const [all, card_, body, toggle, focus] of calls) {
             for (const id of [card_, body, toggle]) assert.ok(doc.getElementById(id), id);
             assert.ok(focus && doc.getElementById(focus.replace(/Trigger$/, '')), `${all}: the focus stays behind, and the next Tab jumps back`);

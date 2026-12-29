@@ -14,6 +14,7 @@ import { LINES, checkFigures, checkView, answerFor, newCheck, checkFrom, dropSta
 import { toAsk } from '../paycalc-check-owed.js';
 import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, noteText, moveBy, minsOf, peerDaysIn } from '../paycalc-check-html.js';
 import { paidAt, rateNote } from '../paycalc-check-rate.js';
+import { loansTaking, loanWhich, loanHtml, loanAsk, loanKey, loanOf } from '../paycalc-check-loan.js';
 import { appStylesheetFiles } from '../scripts/app-pages.mjs';
 import { read } from './lib/source-scan.mjs';
 
@@ -45,9 +46,12 @@ function sayOn(days, check, f, ...said) {
 /** `dropStale` against this page's own figures, at a take-home. @param {import('../paycalc-check.js').Check} check @param {{ mine: CheckFigures, net: number, premiumKnown?: boolean, byHand?: boolean }} now */
 const drop = (check, { mine, net, ...now }) => dropStale(check, { priced: () => ({ ...mine, money: { ...mine.money, net } }), ...now });
 const words = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+/** Your Settings' loan, and what any other would take from this pay, by the engine. @param {string} [on] @param {{ pay?: number, year?: string, stopped?: string }} [o] @returns {import('../paycalc-check-loan.js').LoanFacts} */
+const loanFacts = (on = 'none', { pay = 3587.33, year = '2026/27', stopped = '' } = {}) => ({ on: loanOf(on), stopped,
+    takes: l => pricePayslip({ gross: pay, pension: 151.86, taxCode: '1257L', thresholds: getThresholds(year), plan: l.plan, pgLoan: l.pg }).sl });
 /** @param {Partial<import('../paycalc-check-html.js').CheckFacts>} [o] @returns {import('../paycalc-check-html.js').CheckFacts} */
 const facts = (o = {}) => ({ payslip: '18 December', next: '15 January', kind: 'hours', mine: figures(), own: o.mine ?? figures(), late: {}, looked: 0, since: {}, owedWeeks: () => [], code: { shown: '1257L', recognised: true }, ytd: { copy: '', from: '', next: false },
-    lumps: [], premium: null, inScheme: true, loanOff: false, weeks: () => [], rates: null, rate: 0, ...o });
+    lumps: [], premium: null, inScheme: true, loanOff: false, loan: loanFacts(), weeks: () => [], rates: null, rate: 0, ...o });
 
 describe('the lines are the payslip’s, and they add up to it', () => {
     test('every pay line, the pension as a minus, makes Pay And Allowance Totals; that less the deductions is Credited to Bank', () => {
@@ -271,7 +275,50 @@ describe('what the check says', () => {
         assert.match(words(walk(['diff', 'same', 'diff'], { code: { shown: '', recognised: false } })), /The Tax Code in Your Settings isn’t one the calculator recognises/);
         const missing = (/** @type {boolean} */ loanOff) => words(walk(['diff', 'same', 'same', 'same'], { loanOff }, { extra: 'sl', open: 'sl' }));
         assert.match(missing(true), /This page says no student loan was taken this time\. It was taken Puts it back/);
-        assert.match(missing(false), /Check your plan in Your Settings/);
+        assert.match(missing(false), /Not on this estimate .* Your Settings have no student loan\. Student Loans on your payslip \(£\) The amount tells this page which plan it is\./);
+    });
+    test('THE STUDENT LOAN: the amount on the payslip names the plan, whichever this page has, over every pay from £2,300 to £6,000; two at the very most', () => {
+        const every = ['plan1', 'plan2', 'plan4', 'plan5'].flatMap(p => [p, `${p}+pg`]).concat('none+pg'); let two = 0, asked = 0;
+        for (let pay = 2300; pay <= 6000; pay += 9.37) for (const took of every) {
+            const loan = loanFacts('none', { pay }), v = loan.takes(loanOf(took)); if (!v) continue;
+            const found = loansTaking(v, loan).map(loanKey), told = loan.takes({ ...loanOf(took), pg: false }) > 0 ? took : 'none+pg';
+            assert.ok(found.includes(told), `£${pay}: ${took} takes £${v}, and it says ${found}`); assert.ok(found.length <= 2, `£${pay}: ${found}`);
+            asked++; if (found.length > 1) two++;
+        }
+        assert.ok(asked > 2500 && two > 0 && two / asked < 0.06, `${two} of ${asked} could be either`);
+        assert.deepEqual(loansTaking(99, loanFacts()), [], 'no plan’s: none is guessed');
+        assert.deepEqual(loansTaking(loanFacts('none', { pay: 3000 }).takes(loanOf('none+pg')), loanFacts('plan4', { pay: 2700 })).map(loanKey), [], 'and nothing near it');
+        const low = loanFacts('plan4', { pay: 2700 }); assert.equal(low.takes(loanOf('plan4')), 0, 'premise: too little for Plan 4');
+        assert.deepEqual(loansTaking(low.takes(loanOf('plan4+pg')), low).map(loanKey), ['plan4+pg'], 'their own plan is kept beside a Postgraduate Loan, though it takes nothing');
+        const before = loanFacts('plan1', { year: '2025/26' }); assert.equal(before.takes(loanOf('plan5')), 0); assert.ok(loansTaking(before.takes(loanOf('plan2')), before).every(l => l.plan === 'plan2'), 'nobody repaid Plan 5 then');
+    });
+    test('…£1 out is a penny of rounding, but only where no plan takes it exactly; and this page’s own is counted as the same', () => {
+        const loan = loanFacts('plan1'), at = (/** @type {number} */ v, on = 'plan1', left = true) => words(loanWhich(v, on === 'none' ? 0 : loan.takes(loanOf(on)), loanFacts(on), left));
+        const [one, two] = [loan.takes(loanOf('plan1')), loan.takes(loanOf('plan2'))];
+        assert.deepEqual(loansTaking(two + 1, loan).map(loanKey), ['plan2']); assert.deepEqual(loansTaking(two + 2, loan), []);
+        assert.equal(at(one), 'That’s the same as this page. Count it as the same'); assert.equal(at(one - 1), 'That’s only £1 out, which is rounding. Count it as the same');
+        assert.equal(at(two), 'That’s what Plan 2 takes , and this page has Plan 1. Which is right? Plan 2 is right So change Your Settings Plan 1 is right So ask about it');
+        assert.equal(at(two, 'none'), 'That’s what Plan 2 takes , and this page has no loan. Which is right? Use Plan 2 Adds it to Your Settings I don’t have a loan So ask about it');
+        assert.match(at(loan.takes(loanOf('plan1+pg'))), /That’s what Plan 1 with a Postgraduate Loan takes .* Plan 1 \+ Postgraduate is right/);
+        assert.equal(at(99, 'plan1', false), '', 'half an amount is no plan’s'); assert.match(at(99), /^No plan takes that from the pay on this page, so check the amount\. Open Your Settings/);
+        assert.equal(loanWhich(null, one, loan, true) + loanWhich(0, one, loan, true), '');
+        const both = loanFacts('plan1', { pay: 3700 }), v = both.takes(loanOf('plan2')); assert.equal(v, both.takes(loanOf('none+pg')), 'premise: these two take the same here');
+        const html = loanWhich(v, both.takes(loanOf('plan1')), both, true);
+        assert.match(words(html), /^That could be a Postgraduate Loan or Plan 2 : they take the same from this pay\. This page has Plan 1\. Which is right\? Postgraduate .* Plan 2 .* Plan 1 is right So ask about it$/);
+        assert.deepEqual([...html.matchAll(/data-do="plan" data-at="([^"]+)"/g)].map(m => m[1]), ['none+pg', 'plan2']);
+    });
+    test('…one Your Settings say has stopped is sent there; and left different, the end says whom to ask, theirs or none', () => {
+        assert.match(words(loanHtml('Student Loans', 0, false, loanFacts('plan1', { stopped: '20 Nov' }))), /^Your Settings say your student loan stopped from your 20 Nov payslip\. If yours still has one, change that there\. Open Your Settings/);
+        assert.equal(loanAsk(loanFacts('none+pg')), 'If a Postgraduate\u00a0Loan is right, ask Resources or your manager about it.');
+        const f = figures({ plan: 'plan1' }), end = (/** @type {CheckFigures} */ mine, /** @type {any} */ said, loan = loanFacts()) => { const check = newCheck(); say(check, mine, 'diff', 'same', 'same', 'same'); check.said.sl = said; check.skip.sl = true;
+            return words(checkHtml(view(mine, check), facts({ mine, loan }), check)); };
+        assert.match(end(f, { said: 'diff', fig: f.money.sl }, loanFacts('plan1')), /The only difference is the student loan\. If Plan 1 is right, ask Resources or your manager about it\./);
+        assert.match(end(figures(), { said: 'diff', fig: 0 }), /Student Loans Not on this estimate .* The only difference is the student loan\. If you don’t have a student loan, ask Resources or your manager about it\./, 'the line stays, though this page has none');
+    });
+    test('…and with the tax out as well, an end with no loan on the page asks whether there is one, and never calls the tax the only difference', () => {
+        const at = (/** @type {CheckFigures} */ mine) => { const check = newCheck(); say(check, mine, 'diff', 'same', 'diff'); check.skip.tax = true; say(check, mine, 'same'); if (mine.money.sl) say(check, mine, 'same'); return words(checkHtml(view(mine, check), facts({ mine }), check)); };
+        assert.match(at(figures()), /The difference is the tax\..* Does yours take off a student loan too\? This page has none\. Student Loans/);
+        assert.match(at(figures({ plan: 'plan2' })), /The only difference is the tax\./); assert.doesNotMatch(at(figures({ plan: 'plan2' })), /a student loan too/);
     });
     test('Basic Pay different: a Saturday or a bank holiday comes out of it, so it says to start there, by the payslip’s own names; once those are the same it does not', () => {
         const chips = (/** @type {string} */ html) => [...html.matchAll(/data-line="(\w+)" data-(open|extra)="\1">([^<]+)</g)].map(m => `${m[2]} ${m[1]} ${m[3]}`);
@@ -291,7 +338,7 @@ describe('what the check says', () => {
         assert.match(words(walk(['diff', 'same', 'diff'], {}, { skip: { tax: true } })), /NI - A/);
         const check = Object.assign(newCheck(), { skip: { tax: true } }), f = figures();
         const html = words(checkHtml(say(check, f, 'diff', 'same', 'diff', 'same'), facts({ ytd: { copy: '', from: '', next: true } }), check));
-        assert.match(html, /Your pay before tax matches The only difference is the tax\. Copy this payslip’s Year to Date figures/);
+        assert.match(html, /Your pay before tax matches The difference is the tax\. Copy this payslip’s Year to Date figures/);
         assert.match(words(walk(['diff', 'same', 'same', 'same'])), /Yours takes off something that isn’t here .* Student Loans Something else/);
     });
     test('the folded card says how the check stands: to do only for the payslip to check now, then whether it matches, or what to ask about', () => {
@@ -389,7 +436,7 @@ describe('a deduction that differs never hides what the pay half found', () => {
     test('hours kept against the payslip: the manager is still to be asked, with the note, and the folded card says so', () => {
         const { check, v } = ended({ slip: { ot: 180 } }), html = words(checkHtml(v, facts({ mine, ytd: { copy: '', from: '', next: true }, weeks: () => null }), check));
         assert.match(html, /Ask Resources or your manager about Overtime You worked 5h 30m , and your payslip shows 3h \. That’s about £[\d.]+ less in your bank\. Hello\./);
-        assert.match(html, /Copy this note The only other difference is the tax\. Copy this payslip’s Year to Date figures, .* Open Year to Date Figures/);
+        assert.match(html, /Copy this note The other difference is the tax\. Copy this payslip’s Year to Date figures, .* Open Year to Date Figures/);
         assert.match(html, /Your pay before tax matches, so it’s one of these/);
         assert.doesNotMatch(html, /the only difference/);
         assert.deepEqual(headOf(v, check, true, {}), { state: 'ask', hint: 'Ask Resources or your manager about Overtime' });
@@ -399,7 +446,7 @@ describe('a deduction that differs never hides what the pay half found', () => {
     test('hours the payslip was right about: named, with the calendar still to put right', () => {
         const { check, v } = ended({ changes: [{ name: 'Overtime', from: 330, now: 'It’s now 3h.', cat: 'ot', mins: 180 }] });
         assert.match(words(checkHtml(v, facts({ mine: f, weeks: () => [{ week: new Date(), days: [], mins: 330 }] }), check)),
-            /Your pay before tax matches Overtime was the difference\. It’s now 3h\. Your calendar still has different hours for Overtime\. .* Open your calendar The only other difference is the tax\./);
+            /Your pay before tax matches Overtime was the difference\. It’s now 3h\. Your calendar still has different hours for Overtime\. .* Open your calendar The other difference is the tax\./);
     });
     test('one row the payslip was right about, another kept against it: the calendar is still to put right, however the check ends', () => {
         const o = { slip: { ot: 180 }, changes: [{ name: 'Rostered Saturday', from: 480, now: 'It’s now 5h.', cat: 'sat', mins: 300 }] };
@@ -410,9 +457,9 @@ describe('a deduction that differs never hides what the pay half found', () => {
     });
     test('a line still out by pounds is said; one out by pence is not', () => {
         const at = (/** @type {number} */ by) => { const { check, v } = ended({ moved: { basic: by } }); return { html: words(checkHtml(v, facts({ mine: f }), check)), head: headOf(v, check, true, {}).hint }; };
-        assert.match(at(-100).html, /Your pay before tax matches Basic Pay is £100\.00 less .* ask Resources or your manager\. The only other difference is the tax/);
+        assert.match(at(-100).html, /Your pay before tax matches Basic Pay is £100\.00 less .* ask Resources or your manager\. The other difference is the tax/);
         assert.equal(at(-100).head, '✓ Your pay before tax matches');
-        assert.match(at(0.01).html, /Your pay before tax matches The only difference is the tax/);
+        assert.match(at(0.01).html, /Your pay before tax matches The difference is the tax/);
     });
 });
 test('a few pence is rounding, said wherever a figure is compared to the penny: the totals, and the lines under them', () => {
