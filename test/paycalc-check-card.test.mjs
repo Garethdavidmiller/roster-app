@@ -290,6 +290,30 @@ describe('an earlier payslip was short: this one is asked whether it was put rig
     });
 });
 
+// THE AUDIT, 29 DEC 2026: "put right since" was asked of the card by no test, so the one condition that tells ALL of a shortfall from PART of it could be made always
+// true and nothing failed: a payslip still 5h short said "It’s been put right".
+describe('a payslip looked at again after a later one: put right in whole, or only in part', () => {
+    const hint = () => el('#payCheckHint').textContent;
+    beforeEach(() => { /** @type {any} */ (doc.getElementById('askAboutInput')).value = 'hours rdw:0'; });   // kept by an earlier visit: this payslip printed none of its 8h
+    test('ALL of it is on a later payslip: the check has ended, and says where it went', () => {
+        pass({ since: { rdw: { mins: 480, payslips: ['15 January'] } } });
+        assert.equal(hint(), '✓ Put right on your 15 January payslip');
+        assert.match(ending(), /^✓ It’s been put right ?The missing 8h of Rest Day Working is on your 15 January payslip\./);
+        assert.equal(el('[data-do="copy"]'), null, 'nothing is left to ask anybody about');
+    });
+    test('ONLY PART of it is: it is still to be asked about, with what has come said beside it', () => {
+        pass({ since: { rdw: { mins: 180, payslips: ['15 January'] } } });
+        assert.equal(hint(), 'Ask Resources or your manager about Rest Day Working');
+        assert.match(ending(), /^Ask Resources or your manager about Rest Day Working.*3h of the missing Rest Day Working is on your 15 January payslip\./);
+        assert.ok(el('[data-do="copy"]'), 'the note to copy is still offered');
+    });
+    test('CONTROL: nothing has come since, and nothing is said to have', () => {
+        pass();
+        assert.equal(hint(), 'Ask Resources or your manager about Rest Day Working');
+        assert.doesNotMatch(ending(), /It’s been put right|of the missing/);
+    });
+});
+
 describe('a pass lands while somebody is using the check', () => {
     test('the same figures again: nothing is redrawn — the box, its text and the two answers are the very elements a finger is on', () => {
         pass(); toRdw();

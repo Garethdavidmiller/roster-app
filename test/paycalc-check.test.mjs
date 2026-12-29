@@ -894,4 +894,53 @@ describe('Peer Training is paid in Basic Pay, two hours a day', () => {
     test('never for less, for part of a day, for more than the page can hold, or with no rate to work it out', () => {
         assert.deepEqual([peerDaysIn(-42.98, CEA, 0), peerDaysIn(21.49, CEA, 0), peerDaysIn(11 * 42.98, CEA, 0), peerDaysIn(42.98, CEA, 10), peerDaysIn(42.98, null, 0), peerDaysIn(10 * 42.98, CEA, 0)], [0, 0, 0, 0, 0, 10]);
     });
+    // THE AUDIT, 29 DEC 2026: with the room made £5, nothing failed. A difference that is a day's pay and a few pounds is something else, and is never offered as a day.
+    test('a day’s worth to within pence is a day; a few pounds either side of one is not', () => {
+        assert.deepEqual([peerDaysIn(42.98 + 0.04, CEA, 0), peerDaysIn(42.98 - 0.04, CEA, 0), peerDaysIn(2 * 42.98 + 0.05, CEA, 0)], [1, 1, 2]);
+        assert.deepEqual([peerDaysIn(42.98 + 0.06, CEA, 0), peerDaysIn(42.98 + 3, CEA, 0), peerDaysIn(42.98 - 3, CEA, 0), peerDaysIn(2 * 42.98 - 4.9, CEA, 0)], [0, 0, 0, 0]);
+        assert.doesNotMatch(more(42.98 + 3), /Peer Training\?/, 'and the question is not put');
+    });
+});
+
+// THE AUDIT, 29 DEC 2026. Four rule lines about an earlier payslip's hours that only the card's tests reached, and never with a figure that could tell them apart: each
+// was broken on purpose and nothing failed.
+describe('an earlier payslip’s hours in the rules: which question comes next, and which line is still kept against the payslip', () => {
+    const f = figures();
+    /** One thing an earlier payslip was short of. @param {Record<string, any>} [o] @returns {any} */
+    const owe = (o = {}) => ({ id: '2026-11-20/rdw', num: 58, payslip: '20 November', cat: 'rdw', mins: 480, own: 480, shown: 0, kind: 'hours', unseen: null, ...o });
+    const saidAt = (/** @type {Record<string, ['same'|'diff', number]>} */ said) => { const c = newCheck(); for (const [k, [a, fig]] of Object.entries(said)) c.said[k] = { said: a, fig }; return c; };
+
+    test('ALL there was to ask about has been put right since: the check has ended with the bank unanswered. With one line still out, it has not', () => {
+        const all = view(f, Object.assign(newCheck(), { slip: { rdw: 0 } }), NOTHING, { settled: ['rdw'] });
+        assert.deepEqual([all.step, all.settled, all.disputes], ['done', ['rdw'], []]);
+        const part = view(f, Object.assign(newCheck(), { slip: { rdw: 0, ot: 120 } }), NOTHING, { settled: ['rdw'] });
+        assert.deepEqual([part.step, part.settled, part.disputes], ['bank', ['rdw'], ['ot']]);
+        assert.equal(view(f, Object.assign(newCheck(), { slip: { rdw: 0 } })).step, 'bank', 'CONTROL: not put right, it is asked as any payslip is');
+    });
+    test('an earlier payslip’s hours are asked about first, but never once the pay before tax has matched without them', () => {
+        const owed = [owe()];
+        assert.equal(view(f, newCheck(), NOTHING, { owed }).step, 'owed');
+        assert.equal(view(f, saidAt({ bank: ['diff', f.money.net] }), NOTHING, { owed }).step, 'owed', 'the bank differs and the total is not answered: they may be why');
+        const matched = view(f, saidAt({ bank: ['diff', f.money.net], total: ['same', f.money.total] }), NOTHING, { owed });
+        assert.deepEqual([matched.step, matched.half], ['lines', 'ded'], 'the pay before tax is the same with none of them on it: it is a deduction that differs');
+    });
+    test('“Your pay before tax matches” stands over the bank asked AGAIN only while something is still to be asked about', () => {
+        const kept = { ...NOTHING, total: f.money.total }, moved = () => saidAt({ bank: ['diff', f.money.net - 50] });   // said of another take-home: asked afresh
+        const plain = view(f, moved(), kept);
+        assert.deepEqual([plain.step, plain.halfway], ['bank', false], 'nothing kept against the payslip: the bank is simply asked');
+        const disputed = view(f, Object.assign(moved(), { slip: { rdw: 0 } }), kept);
+        assert.deepEqual([disputed.step, disputed.halfway], ['bank', true], 'hours kept against the payslip');
+        const owing = view(f, Object.assign(moved(), { late: { '2026-11-20/rdw': 180 } }), kept, { owed: [owe()] });
+        assert.deepEqual([owing.step, owing.halfway, owing.owed.owing[0].left], ['bank', true, 300], 'and what an earlier payslip is still short of');
+    });
+    test('a line kept against the payslip is let go when this page’s hours WITH the earlier payslip’s come to it, and kept when only its own do', () => {
+        const priced = (/** @type {Record<string, number>} */ slip, /** @type {Record<string, number>} */ late) => figures({ rdw: (slip.rdw ?? 480 + (late.rdw ?? 0)) / 60 });
+        const late = () => ({ '2026-11-20/rdw': 480 });
+        const agrees = Object.assign(newCheck(), { slip: { rdw: 960 }, late: late() });
+        dropStale(agrees, { priced, owed: [owe()] });
+        assert.deepEqual([agrees.slip, agrees.late], [{}, late()], '16h on the payslip is this payslip’s 8h and the earlier 8h: nothing to ask');
+        const differs = Object.assign(newCheck(), { slip: { rdw: 480 }, late: late() });
+        dropStale(differs, { priced, owed: [owe()] });
+        assert.deepEqual(differs.slip, { rdw: 480 }, '8h on the payslip is this payslip’s own alone: the earlier 8h is still out, and it is still asked about');
+    });
 });

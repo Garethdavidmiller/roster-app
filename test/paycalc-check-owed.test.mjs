@@ -323,6 +323,17 @@ describe('the stored payslips', () => {
         assert.equal(lastToCheck(p(61)), null, 'all of it there, and matched: nothing to say');
         assert.equal(lastToCheck(p(60)), null, 'on its own page the card is the check itself');
     });
+    // THE AUDIT, 29 DEC 2026: with the earlier payslip's hours left out of this sum nothing failed, and the next page said to ask about a line that was right.
+    test('…and a line is weighed WITH the earlier payslip’s hours that are on it: 14h printed for 6h of its own and 8h from before is right; 6h printed is 8h short', () => {
+        mock.timers.setTime(new Date(2027, 0, 16, 9).getTime());
+        save(59, { rdwH: 8, askAbout: 'hours rdw:0' });
+        save(60, { rdwH: 6, actualNet: 2000, askAbout: `hours rdw:840 ${DEC}/rdw:480` });
+        assert.equal(lastToCheck(p(61)), null, 'the line is the two together, as printed: nothing to ask about');
+        save(60, { rdwH: 6, actualNet: 2000, askAbout: `hours rdw:360 ${DEC}/rdw:480` });
+        assert.deepEqual(lastToCheck(p(61))?.ask, ['rdw'], 'its own 6h alone, with the earlier 8h said to be on it');
+        save(60, { rdwH: 6, actualNet: 2000, askAbout: `hours ${DEC}/rdw:480` });
+        assert.equal(lastToCheck(p(61)), null, 'CONTROL: no figure kept against the line, nothing to ask');
+    });
 
     // Owner, 28 Dec 2026: it comes on the Wednesday, and by then the Friday's money can't be changed.
     test('a mistake is put right on the first payslip not yet in hand, never on one whose Friday is still to come', () => {
