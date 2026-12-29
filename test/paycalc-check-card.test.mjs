@@ -25,9 +25,13 @@ const RDW = { date: new Date(2026, 11, 3, 12), type: 'rdw', mins: 480, guessed: 
 /** @type {ReturnType<typeof createPayslipCheck>} */ let card;
 /** @type {number[]} */ let went;
 /** What "Any other payslip adjustment" holds. */ let other = 0;
+/** Each save of the check's own fields ALONE (the page's `persistSetting`), as the card asked for it: the fields, in order. Recorded, or a test could not tell it from the page's whole-form save. @type {string[][]} */ let narrow;
+/** The whole-form saves: an `input` on one of the check's hidden boxes is the page's `autosave`. @type {string[]} */ let whole;
+const OWN_BOXES = ['actualNetInput', 'actualGrossInput', 'actualPensionInput', 'actualTaxInput', 'actualNiInput', 'askAboutInput', 'matchedInput'];
+/** The last pass, as it was asked for: a save prices the page again, and paints it with the same. @type {Record<string, any>} */ let last = {};
 /** @param {Record<string, any>} [o] */
-const pass = (o = {}) => card.paint(/** @type {any} */ ({ key: '2026-12-18', inHand: true, day: '18 Dec', due: true, last: null, payslip: '18 December', next: '15 January', hasBh: false, hasBox: false, premium: null, hasBp: false, rough: false, code: '1257L', recognised: true,
-    ytd: { copy: '', from: '', next: false }, lumps: [], days: null, owed: [], since: {}, daysOf: () => null, figuresOn: () => ({ money: MONEY, hours: HOURS }), ...o }));
+const pass = (o = {}) => { last = o; card.paint(/** @type {any} */ ({ key: '2026-12-18', inHand: true, day: '18 Dec', due: true, last: null, payslip: '18 December', next: '15 January', hasBh: false, hasBox: false, premium: null, hasBp: false, rough: false, code: '1257L', recognised: true,
+    ytd: { copy: '', from: '', next: false }, lumps: [], days: null, owed: [], since: {}, daysOf: () => null, figuresOn: () => ({ money: MONEY, hours: HOURS }), ...o })); };
 const el = (/** @type {string} */ sel) => /** @type {any} */ (doc.querySelector(`#payCheck ${sel}`));
 const press = (/** @type {string} */ sel) => { const b = el(sel); assert.ok(b, `${sel} is on the page`); b.dispatchEvent(new win.Event('click', { bubbles: true })); };
 const type = (/** @type {string} */ text) => { const box = el('#payCheckIn'); box.value = text; box.dispatchEvent(new win.Event('input', { bubbles: true })); return box; };
@@ -38,8 +42,10 @@ beforeEach(() => {
     Object.assign(win.HTMLElement.prototype, { scrollIntoView() {}, getClientRects: () => [{}], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });   // linkedom lays nothing out
     /** @type {any} */ (globalThis).window = win;
     went = [];
-    other = 0;
-    card = createPayslipCheck({ setOther: v => { other = v; live(); }, goTo: num => { went.push(num); pass(); }, agree: () => null });
+    other = 0; last = {};
+    narrow = []; whole = [];
+    for (const id of OWN_BOXES) /** @type {any} */ (doc.getElementById(id)).addEventListener('input', () => { whole.push(id); });
+    card = createPayslipCheck({ setOther: v => { other = v; live(); }, goTo: num => { went.push(num); pass(); }, agree: () => null, keepOnly: fields => { narrow.push(fields); pass(last); } });
 });
 afterEach(() => { delete (/** @type {any} */ (globalThis)).window; restore(); });
 
@@ -75,7 +81,7 @@ const owes = (o = {}) => ({ id: '2026-12-18/rdw', num: 59, payslip: '18 December
 
 /** The 15 January page, 8h of rest days and 2h of overtime of its own, £10 an hour, half of it reaching the bank, and what `slip` and `late` say on top. */
 describe('an earlier payslip was short: this one is asked whether it was put right', () => {
-    /** @type {any[]} */ let owed; /** @type {any} */ let more; let agreed = /** @type {any[]} */ ([]), stuck = false;
+    /** @type {any[]} */ let owed; /** @type {any} */ let more; let agreed = /** @type {any[]} */ ([]), stuck = false, changedSince = false;
     const jan = () => pass({ key: '2027-01-15', day: '15 Jan', payslip: '15 January', owed, ...more, figuresOn: (/** @type {Record<string, number>} */ slip, late = {}) => {
         const own = (/** @type {string} */ k) => +(/** @type {any} */ (doc.getElementById(`${k}H`)).value || 0) + +(/** @type {any} */ (doc.getElementById(`${k}M`)).value || 0) / 60;
         const at = (/** @type {string} */ k) => (k in slip ? slip[k] / 60 : own(k) + (/** @type {any} */ (late)[k] ?? 0) / 60);
@@ -84,8 +90,10 @@ describe('an earlier payslip was short: this one is asked whether it was put rig
     } });
     const kept = () => /** @type {any} */ (doc.getElementById('askAboutInput')).value;
     beforeEach(() => {
-        owed = [owes()]; more = {}; agreed = []; stuck = false;
-        card = createPayslipCheck({ setOther: v => { other = v; jan(); }, goTo: num => { went.push(num); }, agree: (num, cat) => { agreed.push([num, cat]); if (stuck) return null; owed = []; jan(); return () => { owed = [owes()]; jan(); }; } });
+        owed = [owes()]; more = {}; agreed = []; stuck = false; changedSince = false;
+        card = createPayslipCheck({ setOther: v => { other = v; jan(); }, goTo: num => { went.push(num); }, keepOnly: fields => { narrow.push(fields); jan(); },
+            // The way back as paycalc-check-saved.js gives it: asked to `look`, it only says whether it still would; `changedSince`, that payslip was written again and it will not.
+            agree: (num, cat) => { agreed.push([num, cat]); if (stuck) return null; owed = []; jan(); return (look = false) => { if (changedSince) return false; if (!look) { owed = [owes()]; jan(); } return true; }; } });
         for (const [id, v] of [['rdwH', '8'], ['otH', '2'], ['taxCode', '1257L']]) /** @type {any} */ (doc.getElementById(id)).value = v;
         doc.addEventListener('input', e => { if (!/** @type {any} */ (e.target).closest('#payCheck')) jan(); });
         jan();
@@ -173,7 +181,7 @@ describe('an earlier payslip was short: this one is asked whether it was put rig
     });
     test('its answers survive the page being opened again', () => {
         press('[data-do="owed-none"]');
-        card = createPayslipCheck({ setOther: () => {}, goTo: () => {}, agree: () => null }); jan();
+        card = createPayslipCheck({ setOther: () => {}, goTo: () => {}, agree: () => null, keepOnly: () => {} }); jan();
         assert.match(ending(), /^Ask Resources or your manager about Rest Day Working/);
     });
 });
@@ -201,7 +209,10 @@ describe('a pass lands while somebody is using the check', () => {
         assert.equal(el('.pck-line--now').dataset.line, 'bank');
         pass();
         assert.equal(el('.pck-line--now').dataset.line, 'rdw');
-        card.forget(); pass();
+        // THE AUDIT, 29 DEC 2026: a Clear forgot the check of the payslip LAST DRAWN, which is another one where the payslip cleared has no rates and draws no check.
+        card.forget('2026-11-20'); pass();
+        assert.equal(el('.pck-line--now').dataset.line, 'rdw', 'another payslip cleared: this one’s answers are its own');
+        card.forget('2026-12-18'); pass();
         assert.equal(el('.pck-line--now').dataset.line, 'bank', 'cleared, it starts again');
     });
     test('not in hand, not shown — unless the last payslip is still to be checked: then it is named, nothing is priced for it, and opening goes there', () => {
@@ -471,7 +482,7 @@ describe('a payslip with no Hours column', () => {
         assert.match(el('#payCheckBody').textContent, /NET PAY/);
         press('[data-do="hours"]');
         assert.match(el('#payCheckBody').textContent, /Pay And Allowance Totals/, 'and changed where it was the wrong answer');
-        card.forget(); pass({ key: '2026-11-20' }); press(DIFF);
+        card.forget('2026-11-20'); pass({ key: '2026-11-20' }); press(DIFF);
         assert.ok(el('[data-do="plain"]') && el('[data-do="hours"]'), 'cleared, it asks again: on a shared device the next person’s may be the other');
     });
 });
