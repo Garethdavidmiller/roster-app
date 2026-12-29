@@ -10,7 +10,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors } from './helpers.js';
-import { openInvented, savedHours, variedPayslips, walkCheck, openCheck, checkFigure, poundsOf, YTD_18_DEC, YTD_15_JAN } from './paycalc-helpers.js';
+import { openInvented, savedHours, variedPayslips, walkCheck, openCheck, checkFigure, poundsOf, payPageReady, YTD_18_DEC, YTD_15_JAN } from './paycalc-helpers.js';
 
 const ME = 'C. Checkexample';
 const RDW = { id: 'o1', memberName: ME, date: '2026-12-03', type: 'rdw', value: '07:00-15:00', source: 'manual' };
@@ -219,4 +219,96 @@ test('paycalc: two kinds of work from two payslips are asked about together, eac
     await expect(check(page).locator('.pck-line--now .pck-chip'), 'then the next').toHaveText('2h 30m from 18 December');
     await walkCheck(page, 'notthere');
     await expect(check(page).locator('.pck-line--now'), 'and then the check goes on').toHaveCount(1);
+});
+
+// THE AUDIT, 29 DEC 2026, on the real page. Each of the five below was found by reading the card and shown in a browser before it was put right: what a tap wrote
+// to the EARLIER payslip's record, and three rules for a line that carries hours from one. The unit tests hold each rule; these hold the wiring to what is saved.
+/** To the rest days' line, the ones before it the same. @param {import('@playwright/test').Page} page */
+const toRestDays = async page => { for (let i = 0; i < 9 && await check(page).locator('.pck-line--now[data-line="rdw"]').count() === 0; i++) await walkCheck(page, 'S'); };
+/** Another payslip's page, drawn. @param {import('@playwright/test').Page} page @param {'#prevBtn'|'#nextBtn'} arrow */
+const turnTo = async (page, arrow) => { await page.locator(arrow).click(); await payPageReady(page); };
+
+test('paycalc: “It wasn’t short after all” and its Undo, with a look at that payslip in between — the Undo is still there, puts back the hours AND what was to be asked, a tap there keeps it, and this payslip asks again', async ({ page }) => {
+    const errors = collectFatalErrors(page), { stored } = await openJanuary(page, { p59: december('hours rdw:300') });
+    await walkCheck(page, 'wasnt');
+    expect(await stored(59), '18 December now holds what its payslip showed').toMatchObject({ rdwH: 5 });
+    expect((await stored(59)).askAbout ?? '', 'and nothing to ask about').toBe('');
+    await turnTo(page, '#prevBtn');
+    await expect(hint(page)).toHaveText('Got this payslip? See if it matches');
+    await turnTo(page, '#nextBtn');
+    await walkCheck(page, 'undo');
+    await expect(page.locator('#payCheckSay')).toHaveText('Undone');
+    expect(await stored(59)).toMatchObject({ rdwH: 8, askAbout: 'hours rdw:300' });
+    await turnTo(page, '#prevBtn');
+    await expect(hint(page)).toHaveText('Ask Resources or your manager about Rest Day Working');
+    // A tap that only looks again (Different, and the other kind of payslip) wiped what was to be asked. It is kept, in that payslip's words.
+    await walkCheck(page, 'D plain');
+    expect(await stored(59)).toMatchObject({ rdwH: 8, askAbout: 'plain rdw:300' });
+    await turnTo(page, '#nextBtn');
+    await expect(hint(page)).toHaveText('Got this payslip? See if it has the Rest Day Working missing from 18 December');
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: once that payslip has been changed again, the Undo is withdrawn — it could only say “Undone” over hours it had not put back', async ({ page }) => {
+    const { stored } = await openJanuary(page, { p59: december('hours rdw:300') });
+    await walkCheck(page, 'wasnt');
+    await expect(check(page).locator('[data-do="undo"]'), 'premise: offered').toHaveCount(1);
+    await turnTo(page, '#prevBtn');
+    await page.locator('#otH').fill('1'); await page.locator('#otH').blur();
+    await expect.poll(async () => (await stored(59)).otH, 'premise: 18 December is changed by hand, and saved').toBe(1);
+    const changed = await stored(59);
+    await turnTo(page, '#nextBtn'); await openCheck(page);
+    await expect(check(page).locator('.pck-line--now'), 'the check is drawn, on its question').toHaveCount(1);
+    await expect(check(page).locator('[data-do="undo"]')).toHaveCount(0);
+    await expect(check(page), 'and the note it stood beside is gone with it').not.toContainText('Rest Day Working on your 18 December payslip is now');
+    expect(await stored(59), '18 December is as they left it').toEqual(changed);
+});
+
+test('paycalc: one line 8h short on one payslip and 4h over on another, and this one puts both right — each is kept as its own, the end says so, and both earlier payslips say where', async ({ page }) => {
+    const { stored } = await openJanuary(page, { p59: december('hours rdw:720'), own: { rdwH: 8 }, seed: { ...PAID, p58: savedHours({ satH: 0, otH: 2, otM: 30, rdwH: 8, askAbout: 'hours rdw:0' }) } });
+    await expect(hint(page)).toHaveText('Got this payslip? See if it puts your 20 November and 18 December ones right');
+    await walkCheck(page, '');
+    await expect(check(page)).toContainText('Rest Day Working 8h short, 20 November');
+    await expect(check(page)).toContainText('Rest Day Working 4h too many, 18 December');
+    await walkCheck(page, 'neither notthere notthere DD'); await toRestDays(page);
+    await walkCheck(page, 'D =12');
+    await expect(page.locator('#payCheckWhich')).toContainText('Is the extra 4h from your earlier payslips? They were short of 4h.');
+    await walkCheck(page, 'some');
+    // Shared out oldest first, the 4h went to November alone and December's stayed "not there": the card said "All 4h … is counted now" and the end still said to ask.
+    expect((await stored(60)).askAbout, 'the 8h that was missing, and the 4h taken back').toBe('hours 2026-11-20/rdw:480 2026-12-18/rdw:-240');
+    await expect(check(page)).toContainText('All 4h of the missing Rest Day Working is counted now.');
+    await walkCheck(page, 'S');
+    await expect(check(page)).toContainText('The 8h of Rest Day Working missing from your 20 November payslip is on this one. The extra 4h of Rest Day Working from your 18 December payslip has been taken back on this one.');
+    await expect(hint(page)).toHaveText('✓ It matches');
+    for (const payslip of ['18 December', '20 November']) { await turnTo(page, '#prevBtn'); await expect(hint(page), payslip).toHaveText('✓ Put right on your 15 January payslip'); }
+});
+
+test('paycalc: hours an earlier payslip paid too many of, and this one takes back only some — the minus on the payslip is read, and the end says how much is still to come back', async ({ page }) => {
+    const { stored } = await openJanuary(page, { p59: december('hours rdw:480', { rdwH: 4 }) });
+    await expect(hint(page)).toHaveText('Got this payslip? See if it puts your 18 December one right');
+    await walkCheck(page, 'neither there DD'); await toRestDays(page);
+    await expect(check(page).locator('.pck-line--now'), 'premise: the line stands below nothing').toContainText('-4.00 hours');
+    // "-2" was answered "Type the hours as your payslip prints them", which is what they had done, and nothing was offered.
+    await walkCheck(page, 'D =-2');
+    await expect(page.locator('#payCheckWhich')).toContainText('That has only 2h of the 4h from an earlier payslip.');
+    await walkCheck(page, 'some');
+    expect((await stored(60)).askAbout).toBe('hours 2026-12-18/rdw:-120');
+    await expect(check(page)).toContainText('Only 2h of the extra Rest Day Working is counted now.');
+    await walkCheck(page, 'S');
+    await expect(check(page)).toContainText('2h is still to be taken back from your 18 December payslip.');
+    await expect(page.locator('#payCheckNote')).toContainText('2h has been taken back since, so 2h is still to be taken back');
+    await expect(hint(page)).toHaveText('Ask Resources or your manager about Rest Day Working');
+});
+
+test('paycalc: hours added to a line that has hours taken back on it — what is kept is the payslip’s own line, the hours are said as worked, and it reads back the same', async ({ page }) => {
+    const { stored } = await openJanuary(page, { p59: december('hours rdw:480', { rdwH: 4 }) });
+    await walkCheck(page, 'owed-all more !rdw =2.25 add-missing');
+    expect(await stored(60), 'the 2h 15m on this page; on the payslip, the 4h taken back and none of them').toMatchObject({ rdwH: 2, rdwM: 15, askAbout: 'rdw:-240 2026-12-18/rdw:-240' });
+    const said = 'You worked 2h 15m, and your payslip shows none.';
+    await expect(check(page)).toContainText(said);
+    await expect(check(page), 'never “You worked none, and your payslip shows none”').not.toContainText('You worked none');
+    await page.reload(); await payPageReady(page);
+    await expect(hint(page)).toHaveText('Ask Resources or your manager about Rest Day Working');
+    await openCheck(page);
+    await expect(check(page), 'kept below nothing, it is read back as it was written').toContainText(said);
 });

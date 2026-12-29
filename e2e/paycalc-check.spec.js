@@ -14,17 +14,17 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, isTouchProject, pastDoubleTap } from './helpers.js';
-import { openInvented, variedPayslips, summaryPounds, savedHours, walkCheck, openCheck, checkFigure, poundsOf, YTD_18_DEC, YTD_15_JAN } from './paycalc-helpers.js';
+import { openInvented, variedPayslips, summaryPounds, savedHours, walkCheck, openCheck, checkFigure, poundsOf, payPageReady, YTD_18_DEC, YTD_15_JAN } from './paycalc-helpers.js';
 
 const ME = 'C. Checkexample';
 const RDW = { id: 'o1', memberName: ME, date: '2026-12-03', type: 'rdw', value: '07:00-15:00', source: 'manual' };
 /** The 18 Dec 2026 payslip, in hand, its tax on Year to Date figures unless `ytd` says not. @param {import('@playwright/test').Page} page @param {Record<string, unknown>} [hours] @param {{ seed?: Record<string, string>, docs?: any[], ytd?: boolean }} [more]
- *  @returns {Promise<{ stored: () => Promise<any>, net: () => Promise<number> }>} */
+ *  @returns {Promise<{ pc: string, stored: () => Promise<any>, net: () => Promise<number> }>} pc — the prefix of this member's own storage keys */
 async function open(page, hours = {}, { seed = {}, docs = [RDW], ytd = true } = {}) {
     const pc = await openInvented(page, { name: ME, clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', docs,
         seed: { p59: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, ...hours }), ...(ytd ? YTD_18_DEC : {}), ...seed } });
     await openCheck(page);
-    return { stored: () => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null'), `${pc}p59`),
+    return { pc, stored: () => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null'), `${pc}p59`),
         net: async () => poundsOf(await page.locator('#netDisplay').textContent()) };
 }
 const check = (/** @type {import('@playwright/test').Page} */ page) => page.locator('#payCheck');
@@ -637,6 +637,12 @@ test('paycalc: paid at another grade’s rate — it is known for what it is, as
     const { pc, net, basic, asCea, mine } = await openSupervisor(page);
     expect(asCea, 'premise: the grade moves the take-home').toBeLessThan(mine - 20);
     await walkCheck(page, `DDD =${basic}`);
+    // THE AUDIT, 29 DEC 2026: with rostered Saturdays on the page, Basic Pay alone cannot tell another grade's rate from a Saturday paid as an ordinary day. It says
+    // where to start, and the Saturday line names the rate: its hours are the same, and its money is the other grade's.
+    await expect(check(page).locator('.pck-help')).toContainText('Rostered Saturday hours come out of Basic Pay. If that line is different too, start there:');
+    await expect(check(page).locator('[data-do="rate"]'), 'not yet: the whole payslip is not priced at another grade on Basic Pay’s word').toHaveCount(0);
+    await check(page).locator('.pck-chips [data-open="sat"]').click();
+    await walkCheck(page, `D =${await page.locator('#satH').inputValue()}:${await page.locator('#satM').inputValue() || '00'}`);
     await expect(check(page).locator('.pck-help')).toContainText(/That’s the CEA rate, and this page has you as a CES\. Which is right\?/);
     await expect(check(page).locator('.pck-help .pck-pair button')).toHaveText([/^CEA is right\s*So change your grade$/, /^CES is right\s*We’ll help you ask$/]);
     await walkCheck(page, 'rate');
@@ -996,3 +1002,153 @@ for (const size of [{ width: 375, height: 812 }, { width: 1366, height: 768 }]) 
         expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
     });
 }
+
+// THE AUDIT, 29 DEC 2026, on the real page: what a tap writes, and what the keyboard and a finger do. Each was found by reading the card and shown in a browser
+// before it was put right. The unit tests hold each rule (paycalc-check-card.test.mjs); these hold the wiring, to what is saved on the phone and what is drawn.
+// The calendar's hours stand on this page in gold, saved nowhere, until the member acts (paycalc.md invariant 11). Asking a question again and Start again are not
+// that act: they saved the whole form, gold hours with it, and the premium estimate moved on a tap that only looked.
+test('paycalc: taking an answer back never saves the calendar’s gold hours — asking again and Start again keep the check’s own fields alone, and “Same” still vouches for the page', async ({ page }) => {
+    const errors = collectFatalErrors(page), { pc, stored } = await open(page, { otH: 2, otM: 0 }, { docs: [] });
+    const estimate = () => page.evaluate(k => localStorage.getItem(k), `${pc}hpp_est_2026_27`);
+    /** The page again, the calendar now holding `docs`: its rest days come up in gold. */
+    const again = async (/** @type {any[]} */ docs, /** @type {string} */ hours) => {
+        await page.addInitScript(d => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: d }; }, docs);
+        await page.reload(); await payPageReady(page);
+        await expect(page.locator('#rdwH')).toHaveValue(hours);
+        await expect(page.locator('#rdwH'), 'premise: the calendar’s, in gold, saved nowhere').toHaveClass(/roster-unsaved/);
+        await openCheck(page);
+    };
+    await walkCheck(page, 'S');
+    expect((await stored()).matched, 'premise: the match is kept').toMatch(/^bank:/);
+    const before = await estimate();
+    await again([RDW], '8');
+    await check(page).locator('[data-again="bank"]').click();
+    expect((await stored()).matched ?? '', 'asked again, the match is forgotten…').toBe('');
+    expect(Number((await stored()).rdwH ?? 0), '…and the 8h nobody typed is not saved').toBe(0);
+    expect(await estimate(), 'so the premium estimate has not moved').toBe(before);
+    await walkCheck(page, 'S');
+    expect(await stored(), '“Same” says this page is their payslip: the hours are theirs now').toMatchObject({ rdwH: 8 });
+    const vouched = await estimate();
+    expect(vouched, 'premise: saved hours do move the estimate').not.toBe(before);
+    await again([RDW, { ...RDW, id: 'o2', date: '2026-12-01' }], '16');
+    await walkCheck(page, 'restart');
+    expect((await stored()).matched ?? '', 'Start again forgets the match…').toBe('');
+    expect(await stored(), '…and saves no hours').toMatchObject({ rdwH: 8 });
+    expect(await estimate()).toBe(vouched);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+// A change made AFTER the page was put right by hand lost its note and its Undo: the check still measured the take-home from before the hand edit.
+test('paycalc: a change made after the page was edited by hand still says what it did, with an Undo of its own', async ({ page }) => {
+    const { pc, stored } = await open(page, { rdwH: 8, otH: 2, otM: 0 }, { docs: [], ytd: false });
+    const code = () => page.evaluate(k => localStorage.getItem(k), `${pc}code`);
+    await walkCheck(page, 'S more !ot =2 add-missing');
+    await expect(check(page).locator('[data-do="undo"]'), 'premise: the hours added can be taken out again').toHaveCount(1);
+    await walkCheck(page, 'D');
+    await page.locator('#otH').fill('5'); await page.locator('#otH').blur();
+    await walkCheck(page, 'D codeno =1100L code');
+    await expect(check(page)).toContainText('The tax code is now 1100L. Is this the same on yours now?');
+    await expect(check(page).locator('[data-do="undo"]')).toHaveCount(1);
+    expect(await code()).toBe('1100L');
+    await walkCheck(page, 'undo');
+    expect(await code(), 'Undo puts the code back…').toBe('1257L');
+    await expect(page.locator('#otH'), '…and leaves what they typed by hand').toHaveValue('5');
+    expect(await stored()).toMatchObject({ otH: 5 });
+});
+
+// Enter held down repeats, and each repeat fell on the "Same" the last answer had just put under the focus: one long press answered the bank too, and kept it.
+test('paycalc: a held Enter answers one question — the key’s own repeat does not answer the next', async ({ page }) => {
+    const { stored } = await open(page, {}, { ytd: false });
+    const focused = () => page.evaluate(() => { const e = /** @type {HTMLElement} */ (document.activeElement); return e.id || e.dataset.do || `${e.dataset.say} ${e.dataset.k}`; });
+    await page.locator('#payCheck .pck-line--now [data-say="same"]').focus();
+    await page.keyboard.down('Enter');
+    await expect.poll(focused, 'the bank is asked next, and the focus is on its “Same”').toBe('same bank');
+    await page.keyboard.down('Enter'); await page.keyboard.down('Enter');   // still held: a second keydown without a keyup is the key's own repeat
+    await expect(hintOf(page)).toHaveText('✓ Your pay before tax matches');
+    expect((await stored()).matched, 'the pay before tax, and nothing after it').toMatch(/^total:[\d.]+$/);
+    await page.keyboard.up('Enter');
+    await page.keyboard.press('Enter');
+    await expect(hintOf(page), 'let go and pressed again, it is an answer').toHaveText('✓ It matches');
+    expect((await stored()).matched).toMatch(/^total:[\d.]+ bank:[\d.]+$/);
+});
+
+// The keyboard put away, the question it covered is brought back into view 300 ms on. It came back from under somebody who had gone to another box of the page.
+test('paycalc: the question is brought back into view once the keyboard is put away — and never from under somebody who has gone to another box of the page', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await open(page);
+    await walkCheck(page, 'DD');
+    while (await now(page).textContent() !== 'Overtime 1.25') await walkCheck(page, 'S');
+    await walkCheck(page, 'D');
+    // Each time the check brings one of its own into view, counted: the page's scroll position would not show a call that had nowhere to move to.
+    await page.evaluate(() => { const w = /** @type {any} */ (window), real = Element.prototype.scrollIntoView; w.__brought = 0;
+        Element.prototype.scrollIntoView = function (...a) { if (this.closest('#payCheck')) w.__brought++; return real.apply(this, /** @type {any} */ (a)); }; });
+    const brought = () => page.evaluate(() => /** @type {number} */ (/** @type {any} */ (window).__brought));
+    const box = page.locator('#payCheckIn');
+    await box.click(); await box.pressSequentially('5');
+    await box.blur();
+    await expect.poll(brought, 'the box left for nothing else: the question is brought back').toBeGreaterThan(0);
+    const then = await brought();
+    await box.click(); await box.pressSequentially('5');
+    await page.locator('#otM').click();
+    await page.waitForTimeout(450);   // longer than the card waits (300 ms): a call that must NOT come cannot be polled for
+    expect(await brought(), 'gone to another box: nothing pulls the page back').toBe(then);
+    await expect(page.locator('#otM')).toBeFocused();
+});
+
+// "-12.50" on an hours line of a payslip with no Hours column is money taken OFF. It was read as £12.50 of pay, and offered as hours to change the page to.
+test('paycalc: on a payslip with no Hours column a minus before the £ is not read as pay — nothing is offered, and once the box is left it says how to type an amount', async ({ page }) => {
+    await open(page);
+    await walkCheck(page, 'D plain D');
+    for (let i = 0; i < 8 && await check(page).locator('.pck-line--now[data-line="ot"]').count() === 0; i++) await walkCheck(page, 'S');
+    await expect(now(page)).toHaveText('Overtime 1.25');
+    const half = (await checkFigure(page, 'Overtime 1.25') / 2).toFixed(2), box = page.locator('#payCheckIn');   // 6h 30m on this page
+    await walkCheck(page, `D =-${half}`);
+    await expect(page.locator('#payCheckWhich button'), 'not “Payslip: 3h 15m”: money taken off is not hours worked').toHaveCount(0);
+    await box.blur();
+    await expect(page.locator('#payCheckWhich')).toContainText('Type the amount in pounds and pence, for example 1,234.56');
+    await expect(box).toHaveAttribute('aria-invalid', 'true');
+    await box.fill(half);
+    await expect(check(page).getByRole('button', { name: /^Payslip: 3h 15m\b/ }), 'the same figure without the minus is pay, and is read').toBeVisible();
+});
+
+// THE AUDIT, 29 DEC 2026 (the rules, on the real page). A rostered Saturday paid as an ordinary day puts its hours into Basic Pay, which moves it by about what
+// the next grade's rate would: the check said "That's the CES rate" and offered to price the whole payslip at it.
+test('paycalc: Basic Pay says nothing of another grade’s rate while the Saturday line is not yet the same — and asks, for the same figure, once it is', async ({ page }) => {
+    const pc = await openInvented(page, { name: ME, clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', docs: [RDW],
+        seed: { p59: savedHours({ satH: 14, otH: 6, otM: 30, rdwH: 0 }), grade: 'ces', grade_from: '50', ...YTD_18_DEC } });
+    await walkCheck(page, 'DD');
+    const asCes = await checkFigure(page, 'Basic Pay');   // worked out by the page itself, given the supervisor's grade in Settings, then put back
+    await page.evaluate(pre => ['grade', 'grade_from'].forEach(k => localStorage.removeItem(pre + k)), pc);
+    await page.reload(); await payPageReady(page);
+    await walkCheck(page, 'DD');
+    expect(asCes, 'premise: the grade moves Basic Pay').toBeGreaterThan(await checkFigure(page, 'Basic Pay') + 20);
+    await walkCheck(page, `D =${asCes}`);
+    const which = page.locator('#payCheckWhich');
+    await expect(which.getByRole('button', { name: /^Use £/ })).toBeVisible();
+    await expect(which).not.toContainText('rate');
+    await expect(check(page).locator('[data-do="rate"]'), 'nothing to press that would price the whole payslip at another grade').toHaveCount(0);
+    await expect(check(page).locator('.pck-line--now')).toContainText('Rostered Saturday hours come out of Basic Pay. If that line is different too, start there:');
+    await check(page).locator('.pck-chips [data-open="sat"]').click();
+    await walkCheck(page, `S =${asCes}`);
+    await expect(which).toContainText('That’s the CES rate, and this page has you as a CEA. Which is right?');
+    await expect(check(page).locator('[data-do="rate"]')).toHaveCount(1);
+});
+
+// With an Hours column a line is printed for each week, to two places, and the hint says "Add them together": three weeks of 7h 40m print as 7.67 each and come
+// to 23.01, which was read as 23h 1m and asked about as a difference, on a payslip that was right.
+test('paycalc: a line printed once a week and added up a minute out is this page’s hours — 23.01 for 23h is rounding, counted as the same, and two minutes out is still asked about', async ({ page }) => {
+    const { stored } = await open(page, { rdwH: 23 }, { docs: [] });
+    await walkCheck(page, 'DD');
+    while (await now(page).textContent() !== 'RDW 1.25') await walkCheck(page, 'S');
+    await walkCheck(page, 'D =23.01');
+    const which = page.locator('#payCheckWhich'), box = page.locator('#payCheckIn');
+    await expect(which).toContainText('That’s only a minute out, which is rounding: each week’s line is rounded on its own. If the money is only pence out, that’s rounding too.');
+    await expect(which.getByRole('button', { name: /^Payslip:/ }), 'nothing offers to put 23h 1m on this page').toHaveCount(0);
+    await box.fill('23.03');
+    await expect(which.getByRole('button', { name: /^Payslip: 23h 2m\b/ }), 'two minutes is more than rounding makes').toBeVisible();
+    await box.fill('23.01');
+    await walkCheck(page, 'count');
+    await expect(check(page).locator('.pck-line--now[data-line="rdw"]'), 'counted as the same, the check goes on').toHaveCount(0);
+    await expect(page.locator('#rdwH')).toHaveValue('23');
+    expect((await stored()).askAbout ?? '', 'and nothing is kept to ask about').toBe('');
+});

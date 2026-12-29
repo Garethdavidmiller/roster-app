@@ -876,11 +876,15 @@ describe('a payslip with no Hours column', () => {
         assert.match(el('.pck-line--now').textContent, /Not there\? A full payslip adds some lines together as “Other”\. If yours has one, choose Same\./);
         assert.ok(el(now(SAME)));
     });
-    test('it is asked once: the next payslip looked at knows, until it is started again or its entries are cleared', () => {
+    test('it is asked once: the next payslip looked at knows, Start again keeps it, it is changed where it was the wrong answer, and a payslip whose entries are cleared asks again', () => {
         openPage(); press(DIFF);
         assert.ok(el('[data-do="plain"]') && el('[data-do="hours"]'), 'premise: asked');
         press('[data-do="plain"]');
         pass({ key: '2026-11-20' }); press(DIFF);
+        assert.equal(el('.pck-line--now').dataset.line, 'total');
+        assert.match(el('#payCheckBody').textContent, /NET PAY/);
+        // Start again begins the ANSWERS again. Which payslip theirs is has not changed, and is not asked a second time.
+        press('[data-do="restart"]'); press(DIFF);
         assert.equal(el('.pck-line--now').dataset.line, 'total');
         assert.match(el('#payCheckBody').textContent, /NET PAY/);
         press('[data-do="hours"]');
