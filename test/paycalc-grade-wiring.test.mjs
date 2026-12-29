@@ -50,7 +50,7 @@ const _els = {};
 
 const { SK, periodKey, hppEstKey, ytdSrcKey, ytdPayKey } = await import('../paycalc-migrations.js');
 const { periodRate, settledRate, settledRateFor, awardGrade, awardGradeSpan, getEffectiveContr,
-    isPeriodPriced, unpricedLineFor, settingsSummary } = await import('../paycalc-settings.js');
+    isPeriodPriced, unpricedLineFor, settingsSummary, gradeRates } = await import('../paycalc-settings.js');
 const { getContr, gradeDaysFor } = await import('../paycalc-grade-setting.js');
 const { GRADES, AWARD_RATES, TAX_YEARS, awardRatesFor, awardFromForYear, getRateForPeriod, isPreAwardPeriod, taxYearForPeriod,
     computeGross, getLondonAllowanceForPeriod, HPP_FRACTION } = await import('../paycalc-calc.js');
@@ -99,6 +99,14 @@ describe('the three payslips around the promotion, priced through the settings m
         assert.deepEqual(periodRate(taxYearForPeriod(AFTER), AFTER), { rate: rate2627('ces'), preAward: false });
         // Today's figures, written out, so a reader can hold them against the real payslips (which print a CEA's as £21.49).
         assert.deepEqual([BEFORE, ACROSS, AFTER].map(p => Number(periodRate(taxYearForPeriod(p), p).rate).toFixed(4)), ['21.4860', '22.3215', '22.6000']);
+    });
+
+    test('what the payslip could have been paid at instead: the other grade, and across a promotion either grade all the way through', () => {
+        who.signInAs(PROMOTED);
+        const cea = { grade: 'CEA', rate: rate2627('cea') }, ces = { grade: 'CES', rate: rate2627('ces') };
+        assert.deepEqual(gradeRates(taxYearForPeriod(BEFORE), BEFORE), { rate: cea.rate, grade: 'CEA', from: '', others: [ces] });
+        assert.deepEqual(gradeRates(taxYearForPeriod(AFTER), AFTER), { rate: ces.rate, grade: 'CES', from: '', others: [cea] });
+        assert.deepEqual(gradeRates(taxYearForPeriod(ACROSS), ACROSS), { rate: periodRate(taxYearForPeriod(ACROSS), ACROSS).rate, grade: 'CES', from: '22 November', others: [cea, ces] });
     });
 
     test('the contracted hours are 140 on each, so the payslip across the change pays £3,125.01 basic', () => {

@@ -12,7 +12,7 @@
 import { GRADES, taxYearForPeriod, getRateForPeriod, isPreAwardPeriod, awardRatesFor, awardFromForYear, lastPNumOf } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, todaysPeriodNum, taxYearBegun, offerRecordedPayslip } from './paycalc-periods.js';
 import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, markNotLegacy, setupYearsKey, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
-import { byDays, chosenGrade, gradeSplitLine, otherGradeLine, printedGrade, windowGrade } from './paycalc-grade.js';
+import { byDays, chosenGrade, dayAfter, gradeSplitLine, otherGradeLine, printedGrade, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
   getGradeSetting, gradeDaysFor, getLoggedMember, holdPageMember, saveGradeSetting, loadGradeSetting, isPeriodPriced,
@@ -21,6 +21,7 @@ import {
 import { lsGet, lsSet, lsSetVerified, lsSetBothVerified, lsGetChecked } from './ls.js';
 import { paySetVerified, unreadNow } from './paycalc-store.js';
 import { fdShort } from './paycalc-format.js';
+import { MONTH_NAMES } from './date-format.js';
 import { setStatus } from './status-text.js';
 import { pensionToStore } from './paycalc-form-data.js';
 import { notSavedWhileUnread } from './paycalc-unread.js';
@@ -109,6 +110,16 @@ export function periodRate(ty, p) {
   const rate  = byDays(parts, g => getRateForPeriod(p, g, ty.label, settledRate(g, ty)));
   const preAward = rate != null && parts.some(x => !!x.grade && isPreAwardPeriod(p, x.grade, ty.label));
   return { rate, preAward };
+}
+
+/** What this page pays a payslip at, and what another grade's rate would (paycalc-check-rate.js). null with no rate; no others where the grade
+ *  changed more than once in it, which has no one day to say. @param {TaxYear} ty @param {Period} p @returns {import('./paycalc-check-rate.js').Rates|null} */
+export function gradeRates(ty, p) {
+  const { rate } = periodRate(ty, p), parts = gradeDaysFor(p).filter(x => x.days > 0), own = parts.at(-1)?.grade;
+  if (rate == null || !own) return null;
+  const others = (parts.length > 2 ? [] : Object.keys(GRADES)).map(g => ({ grade: g.toUpperCase(), rate: getRateForPeriod(p, g, ty.label, settledRate(g, ty)) })).filter(o => o.rate !== rate);
+  const day = parts.length > 1 ? dayAfter(p.start, parts[0].days) : null;
+  return { rate, grade: own.toUpperCase(), from: day ? `${day.getDate()} ${MONTH_NAMES[day.getMonth()]}` : '', others };
 }
 
 /**

@@ -93,18 +93,29 @@ const alSheet = async (/** @type {Page} */ p) => {
 };
 /** The payslip check on the 18 Dec 2026 payslip, in hand, walked as far as `taps` (paycalc-helpers.js → walkCheck).
  *  @param {string|null} taps null: the card left folded @param {Record<string, unknown>} [hours] @param {Record<string, string>} [ytd] none: its tax is rough, so the pay before tax is asked first */
-const check = (taps, hours = {}, ytd = YTD_18_DEC) => async (/** @type {Page} */ p) => {
-    await openInvented(p, { name: 'C. Checkexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18',
+const check = (taps, hours = {}, ytd = YTD_18_DEC, fields = {}) => async (/** @type {Page} */ p) => {
+    await openInvented(p, { name: 'C. Checkexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', fields,
         seed: { p59: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, ...hours }), ...ytd },   // Saturday, Sunday and the rest day worked are the calendar's
         docs: [{ id: 'o1', memberName: 'C. Checkexample', date: '2026-12-03', type: 'rdw', value: '07:00-15:00', source: 'manual' }] });
     if (taps !== null) await walkCheck(p, taps);
 };
+/** A supervisor, whose payslip may have used an ambassador's rate (paycalc-check-rate.js). */
+const CES = { role: 'CES', rosterType: 'ces' };
 /** …and on the 15 January payslip, which carries the 2025/26 premium. @param {string} taps */
 const january = taps => async (/** @type {Page} */ p) => {
     await openInvented(p, { name: 'C. Checkexample', clock: '2027-01-12T09:00:00Z', payday: '2027-01-15',
         seed: { ...variedPayslips(37, 49), p60: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0 }), ...YTD_15_JAN },
         docs: [{ id: 'o1', memberName: 'C. Checkexample', date: '2026-12-29', type: 'rdw', value: '07:00-15:00', source: 'manual' }] });
     await walkCheck(p, taps);
+};
+/** …on the 15 January payslip, its premium on record, after a December one said to be short of `ask` (paycalc-check-owed.js); on that December one, once January's has them (`late`); or on 12 February's,
+ *  January's having no premium. @param {string|null} taps @param {{ ask?: string, late?: string, on?: 59|60|61, noPremium?: boolean, ytd?: Record<string, string> }} [o] */
+const owed = (taps, { ask = 'hours rdw:0', late, on = 60, noPremium = false, ytd = YTD_15_JAN } = {}) => async (/** @type {Page} */ p) => {
+    await openInvented(p, { name: 'C. Checkexample', clock: on === 61 ? '2027-02-13T09:00:00Z' : '2027-01-16T09:00:00Z', payday: { 59: '2026-12-18', 60: '2027-01-15', 61: '2027-02-12' }[on],
+        seed: { ...(noPremium ? variedPayslips(37, 49) : { hpp_actual_2025_26: '240.00', hpp_inc_2025_26: '1' }), p59: savedHours({ satH: 0, otH: 2, otM: 30, rdwH: 8, askAbout: noPremium ? null : ask }),
+            p60: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, askAbout: noPremium ? 'hours hpp:0' : late ?? null }), p61: savedHours({ satH: 0, otH: 0, otM: 0, rdwH: 0 }), ...ytd },
+        docs: [{ id: 'o1', memberName: 'C. Checkexample', date: '2026-12-03', type: 'rdw', value: '07:00-15:00', source: 'manual' }] });
+    if (taps !== null) await walkCheck(p, taps);
 };
 /** The longest names a roster could hold, a Boxing Day and a busy week, for the harder half of each page. */
 const LONG = 'W. Featherstonehaugh-Marchbanks';
@@ -198,6 +209,10 @@ export const STATES = {
     'pay-check-plain-basic': check('D plain D'),
     'pay-check-plain-ask': check('D plain DSSSS D none mine S'),
     'pay-check-basic': check('DDD =2400'),
+    'pay-check-peer': check('DDD =2689.33'),
+    'pay-check-rate': check('DDD =2621.29', {}, YTD_18_DEC, CES),
+    'pay-check-rate-hours': check('DDSSS D =6.5', {}, YTD_18_DEC, CES),
+    'pay-check-rate-ask': check('DDD =2621.29 rate S', {}, YTD_18_DEC, CES),
     'pay-check-claim': check('DDD =2596.85', { otherAdj: -50 }),
     'pay-check-ask': check('DDSSSS D none mine S'),
     'pay-check-end': check('DDSSSSSS', { otH: 0, otM: 0 }),
@@ -211,6 +226,29 @@ export const STATES = {
     'pay-check-premium': january('=240'),
     'pay-check-premium-in': january('=240 premium'),
     'pay-check-premium-ask': january('nohpp S'),
+    'pay-check-basic-bh': january('=240 premium DDD'),
+    'pay-check-owed-shut': owed(null),
+    'pay-check-owed': owed(''),
+    'pay-check-owed-two': owed('', { ask: 'hours rdw:0 ot:0' }),
+    'pay-check-owed-look': owed('neither'),
+    // The student loan: a wrong plan, one never chosen, two that take the same, an amount no plan takes, and the end for whoever is sure of theirs.
+    'pay-check-loan': check('DSSSD =173', {}, { ...YTD_18_DEC, sl: 'plan1' }),
+    'pay-check-loan-none': check('DSSS +sl'),
+    'pay-check-loan-none-typed': check('DSSS +sl =173'),
+    'pay-check-loan-no-plan': async p => { await check('DSSSD =99', {}, { ...YTD_18_DEC, sl: 'plan1' })(p); await p.locator('#payCheckIn').blur(); },   // said once the box is left
+    'pay-check-loan-stopped': check('DSSS +sl', {}, { ...YTD_18_DEC, sl: 'plan1', sl_paid_off: '58' }),
+    'pay-check-loan-mine': check('DSSSD =173 myloan', {}, { ...YTD_18_DEC, sl: 'plan1' }),
+    'pay-check-loan-too': check('SDD codeyes next S', {}, {}),
+    'pay-check-owed-extra': owed('neither notthere D SSSSSS +rdw =5'),
+    'pay-check-owed-right': owed('owed-all'),
+    'pay-check-owed-not-yet': owed('owed-none'),
+    'pay-check-owed-later': owed('', { on: 59, late: 'hours 2026-12-18/rdw:480' }),
+    'pay-check-owed-over': owed('', { ask: 'hours sun:480' }),
+    'pay-check-owed-total': owed('', { ytd: {} }),
+    'pay-check-owed-wasnt': owed('wasnt'),
+    'pay-check-owed-premium': owed('', { on: 61, noPremium: true }),
+    'pay-check-owed-premium-in': owed('=240 premium S', { on: 61, noPremium: true }),
+    'pay-check-owed-unseen': owed('owed-none', { on: 61 }),
     'pay-replace-question': async p => {
         await pay(p); await openCard(p, 'payTransferCard'); await tap(p, '#ptPasteFold summary');
         await p.locator('#ptPaste').fill(JSON.stringify({ format: 'myb-paycalc-backup', version: 1, member: ME, slug: ME.toLowerCase().replace(/[^a-z]/g, ''), data: { [`myb_pc_${ME.toLowerCase().replace(/[^a-z]/g, '')}_p20`]: '{"satH":1,"satM":0}' } }));

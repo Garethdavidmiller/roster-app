@@ -25,8 +25,8 @@ const RDW = { date: new Date(2026, 11, 3, 12), type: 'rdw', mins: 480, guessed: 
 /** @type {number[]} */ let went;
 /** What "Any other payslip adjustment" holds. */ let other = 0;
 /** @param {Record<string, any>} [o] */
-const pass = (o = {}) => card.paint(/** @type {any} */ ({ key: '2026-12-18', inHand: true, day: '18 Dec', due: true, last: null, payslip: '18 December', hasBh: false, hasBox: false, premium: null, hasBp: false, rough: false, code: '1257L', recognised: true,
-    ytd: { copy: '', from: '', next: false }, lumps: [], days: null, figuresOn: () => ({ money: MONEY, hours: HOURS }), ...o }));
+const pass = (o = {}) => card.paint(/** @type {any} */ ({ key: '2026-12-18', inHand: true, day: '18 Dec', due: true, last: null, payslip: '18 December', next: '15 January', hasBh: false, hasBox: false, premium: null, hasBp: false, rough: false, code: '1257L', recognised: true,
+    ytd: { copy: '', from: '', next: false }, lumps: [], days: null, owed: [], since: {}, daysOf: () => null, figuresOn: () => ({ money: MONEY, hours: HOURS }), ...o }));
 const el = (/** @type {string} */ sel) => /** @type {any} */ (doc.querySelector(`#payCheck ${sel}`));
 const press = (/** @type {string} */ sel) => { const b = el(sel); assert.ok(b, `${sel} is on the page`); b.dispatchEvent(new win.Event('click', { bubbles: true })); };
 const type = (/** @type {string} */ text) => { const box = el('#payCheckIn'); box.value = text; box.dispatchEvent(new win.Event('input', { bubbles: true })); return box; };
@@ -38,7 +38,7 @@ beforeEach(() => {
     /** @type {any} */ (globalThis).window = win;
     went = [];
     other = 0;
-    card = createPayslipCheck({ setOther: v => { other = v; live(); }, goTo: num => { went.push(num); pass(); } });
+    card = createPayslipCheck({ setOther: v => { other = v; live(); }, goTo: num => { went.push(num); pass(); }, agree: () => null });
 });
 afterEach(() => { delete (/** @type {any} */ (globalThis)).window; restore(); });
 
@@ -68,6 +68,106 @@ const ending = () => el('.pck-tile').textContent.replace(/\s+/g, ' ');
 
 /** To the rest day worked, said to differ. */
 const toRdw = () => { press('[data-say="diff"]'); hoursKind(); press('[data-say="diff"]'); for (let i = 0; i < 4; i++) press('.pck-line--now [data-say="same"]'); press('.pck-line--now [data-say="diff"]'); };
+
+/** What 18 December was said to be short of, as this payslip's pass is told. @param {Record<string, any>} [o] @returns {any} */
+const owes = (o = {}) => ({ id: '2026-12-18/rdw', num: 59, payslip: '18 December', cat: 'rdw', mins: 480, own: 480, shown: 0, kind: 'hours', unseen: null, ...o });
+
+/** The 15 January page, 8h of rest days and 2h of overtime of its own, £10 an hour, half of it reaching the bank, and what `slip` and `late` say on top. */
+describe('an earlier payslip was short: this one is asked whether it was put right', () => {
+    /** @type {any[]} */ let owed; /** @type {any} */ let more; let agreed = /** @type {any[]} */ ([]), stuck = false;
+    const jan = () => pass({ key: '2027-01-15', day: '15 Jan', payslip: '15 January', owed, ...more, figuresOn: (/** @type {Record<string, number>} */ slip, late = {}) => {
+        const own = (/** @type {string} */ k) => +(/** @type {any} */ (doc.getElementById(`${k}H`)).value || 0) + +(/** @type {any} */ (doc.getElementById(`${k}M`)).value || 0) / 60;
+        const at = (/** @type {string} */ k) => (k in slip ? slip[k] / 60 : own(k) + (/** @type {any} */ (late)[k] ?? 0) / 60);
+        const hours = { ...HOURS, ot: at('ot'), rdw: at('rdw') }, hpp = (/** @type {any} */ (late).hpp ?? 0) / 100, total = 3000 + hours.ot * 10 + hours.rdw * 10 + hpp + other;
+        return { money: { ...MONEY, ot: hours.ot * 10, rdw: hours.rdw * 10, hpp, other, total, net: total / 2 }, hours };
+    } });
+    const kept = () => /** @type {any} */ (doc.getElementById('askAboutInput')).value;
+    beforeEach(() => {
+        owed = [owes()]; more = {}; agreed = []; stuck = false;
+        card = createPayslipCheck({ setOther: v => { other = v; jan(); }, goTo: num => { went.push(num); }, agree: (num, cat) => { agreed.push([num, cat]); if (stuck) return null; owed = []; jan(); return () => { owed = [owes()]; jan(); }; } });
+        for (const [id, v] of [['rdwH', '8'], ['otH', '2'], ['taxCode', '1257L']]) /** @type {any} */ (doc.getElementById(id)).value = v;
+        doc.addEventListener('input', e => { if (!/** @type {any} */ (e.target).closest('#payCheck')) jan(); });
+        jan();
+    });
+    test('the two figures are this payslip’s with the hours and without; each answers the whole check, and is kept as what it was', () => {
+        assert.deepEqual(['owed-all', 'owed-none'].map(a => el(`[data-do="${a}"]`).firstChild.textContent), ['£1,590.00', '£1,550.00']);
+        press('[data-do="owed-all"]');
+        assert.match(ending(), /It’s been put right/); assert.equal(kept(), '2026-12-18/rdw:480');
+        assert.equal(/** @type {any} */ (doc.getElementById('matchedInput')).value, 'bank:1590.00', 'matched on the figure they picked');
+        press('[data-do="restart"]'); assert.equal(kept(), ''); assert.ok(el('[data-do="owed-all"]'), 'started again, it is asked again');
+        press('[data-do="owed-none"]');
+        assert.match(ending(), /^Ask Resources or your manager about Rest Day Working/); assert.equal(kept(), '2026-12-18/rdw:0');
+        assert.equal(el('#payCheckHint').textContent, 'Ask Resources or your manager about Rest Day Working');
+    });
+    test('neither, then found: the figure it makes is one they turned down, so the check goes on to the lines, the late hours counted in theirs', () => {
+        press('[data-do="neither"]');
+        assert.match(el('.pck-line--now').textContent, /8h from 18 December/); assert.equal(el('.pck-line--now .pck-amt').textContent, '£80.00');
+        press('[data-do="there"]'); press('[data-do="undo"]');
+        assert.ok(el('[data-do="there"]'), 'the answer can be taken back'); assert.equal(kept().includes('2026-12-18'), false);
+        press('[data-do="there"]'); hoursKind();
+        assert.equal(el(now(DIFF)).dataset.k, 'total', 'never the bank’s figure they have just said is not theirs');
+        walkTo('rdw'); assert.equal(el('.pck-line--now .pck-amt').textContent, '£160.00');
+    });
+    test('neither, then not there: the bank’s other figure was turned down too', () => {
+        press('[data-do="neither"]'); press('[data-do="notthere"]'); hoursKind();
+        assert.equal(el(now(DIFF)).dataset.k, 'total'); assert.match(kept(), /2026-12-18\/rdw:0/);
+    });
+    test('said not to be short after all: that payslip is put right, this check asks nothing of it, and Undo asks again', () => {
+        press('[data-do="wasnt"]');
+        assert.deepEqual(agreed, [[59, 'rdw']]); assert.equal(el('[data-do="owed-all"]'), null); assert.equal(el(now(DIFF)).dataset.k, 'bank');
+        assert.match(el('#payCheckBody').textContent, /Rest Day Working on your 18 December payslip is now none, not 8h/);
+        press('[data-do="undo"]'); assert.ok(el('[data-do="owed-all"]'));
+    });
+    test('…and where the device would not keep it, it says so, and asks still', () => {
+        stuck = true; press('[data-do="wasnt"]');
+        assert.ok(el('[data-do="owed-all"]')); assert.equal(el('[data-do="undo"]'), null, 'nothing changed, so nothing to undo'); assert.doesNotMatch(el('#payCheckBody').textContent, /is now none/);
+    });
+    test('a line that has some of them: what is typed is shared between this payslip’s own and the late ones', () => {
+        press('[data-do="neither"]'); press('[data-do="there"]'); hoursKind(); walkTo('rdw'); press(now(DIFF)); type('11');
+        press('[data-do="some"]');
+        assert.equal(kept(), 'hours 2026-12-18/rdw:180', '11h, 8 of them its own');
+    });
+    test('“It’s not there”, and then 3h of it is: counted as that payslip’s, never a mystery on this one', () => {
+        press('[data-do="neither"]'); press('[data-do="notthere"]'); hoursKind(); walkTo('rdw'); press(now(DIFF)); type('11');
+        assert.match(el('#payCheckWhich').textContent, /Is the extra 3h from your 18.December payslip\?/);
+        press('[data-do="some"]');
+        assert.equal(kept(), 'hours 2026-12-18/rdw:180'); assert.match(el('#payCheckBody').textContent, /Only 3h of the missing Rest Day Working is counted now/);
+        walkTo('rdw'); press('[data-open="rdw"]');
+    });
+    test('…or all of it', () => {
+        press('[data-do="neither"]'); press('[data-do="notthere"]'); hoursKind(); walkTo('rdw'); press(now(DIFF)); type('16'); press('[data-do="some"]');
+        assert.equal(kept(), 'hours 2026-12-18/rdw:480'); assert.match(el('#payCheckBody').textContent, /All 8h of the missing Rest Day Working is counted now/);
+    });
+    test('a line short of this payslip’s own too: none of the late ones are there', () => {
+        press('[data-do="neither"]'); press('[data-do="there"]'); hoursKind(); walkTo('rdw'); press(now(DIFF)); type('6');
+        press('[data-do="mine"]');
+        assert.equal(kept(), 'hours rdw:360 2026-12-18/rdw:0');
+    });
+    test('January’s premium, missing there: asked for by its £ before anything else, and what is typed is kept as late', () => {
+        owed = [owes(), owes({ id: '2027-01-15/hpp', num: 60, payslip: '15 January', cat: 'hpp', mins: 1, own: 0 })]; jan();
+        assert.match(ending(), /First, your Holiday Pay Premium/);
+        type('240'); press('[data-do="premium"]');
+        assert.equal(kept(), '2027-01-15/hpp:24000'); assert.equal(el('[data-do="owed-all"]').firstChild.textContent, '£1,710.00', 'the hours are asked about next, on top of it');
+    });
+    test('…and on that one all along: its figure is to copy, so that page is where it goes', () => {
+        owed = [owes({ id: '2027-01-15/hpp', num: 60, payslip: '15 January', cat: 'hpp', mins: 1, own: 0 })]; jan();
+        press('[data-do="wasnt"]'); assert.deepEqual([went, agreed], [[60], []]);
+    });
+    test('a payslip nobody checked is offered, and pressing it goes there', () => {
+        owed = [owes({ unseen: { num: 58, payslip: '20 November' } })]; jan(); press('[data-do="owed-none"]');
+        press('[data-do="unseen"]'); assert.deepEqual(went, [58]);
+    });
+    test('an answer about something put right since is dropped, from the box and the page', () => {
+        press('[data-do="owed-none"]'); owed = []; jan();
+        assert.equal(kept(), ''); assert.doesNotMatch(ending(), /Ask Resources/);
+        owed = /** @type {any} */ (null); jan(); assert.doesNotMatch(ending(), /Ask Resources/);
+    });
+    test('its answers survive the page being opened again', () => {
+        press('[data-do="owed-none"]');
+        card = createPayslipCheck({ setOther: () => {}, goTo: () => {}, agree: () => null }); jan();
+        assert.match(ending(), /^Ask Resources or your manager about Rest Day Working/);
+    });
+});
 
 describe('a pass lands while somebody is using the check', () => {
     test('the same figures again: nothing is redrawn — the box, its text and the two answers are the very elements a finger is on', () => {
@@ -99,16 +199,16 @@ describe('a pass lands while somebody is using the check', () => {
         const root = /** @type {any} */ (doc.getElementById('payCheck')), next = { key: '2027-01-15', inHand: false, day: '15 Jan', due: false, figuresOn: () => { throw new Error('priced'); } };
         pass(next);
         assert.equal(root.hidden, true);
-        pass({ ...next, last: { num: 59, day: '18 Dec', ask: [] } });
+        pass({ ...next, last: { num: 59, day: '18 Dec', ask: [], owed: [] } });
         assert.deepEqual([root.hidden, root.dataset.state, el('#payCheckChip').textContent, el('#payCheckBody').innerHTML], [false, 'todo', '18 Dec', '']);
         press('#payCheckChevron');
         assert.deepEqual(went, [59]);
         assert.equal(el('.pck-line--now').dataset.line, 'bank', 'and it is there, open');
         assert.equal(el('#payCheckFold').classList.contains('open'), true);
-        pass({ ...next, last: { num: 59, day: '18 Dec', ask: [] } });
+        pass({ ...next, last: { num: 59, day: '18 Dec', ask: [], owed: [] } });
         assert.equal(el('#payCheckFold').classList.contains('open'), false, 'back on the next one, folded: open, it would show an empty card');
         assert.deepEqual(went, [59], 'and folding goes nowhere');
-        pass({ ...next, last: { num: 59, day: '18 Dec', ask: ['rdw'] } });
+        pass({ ...next, last: { num: 59, day: '18 Dec', ask: ['rdw'], owed: [] } });
         assert.deepEqual([root.dataset.state, el('#payCheckHint').textContent], ['ask', 'Ask Resources or your manager about Rest Day Working'], 'and what is still to be asked about it is said');
     });
 });
@@ -180,6 +280,39 @@ describe('an ending that asks still says all that was found', () => {
         assert.match(ending(), /about Overtime.*takes off something more/s);
         press('[data-again="total"]'); press(DIFF); walkTo('none');
         assert.ok(el('[data-extra="else"]'), 'the pay half asks its own question, not for the deduction’s £');
+    });
+});
+
+describe('a payslip paid at another grade’s rate, and one with Peer Training in it', () => {
+    /** @type {any} */ const RATES = { rate: 20, grade: 'CES', from: '', others: [{ grade: 'CEA', rate: 19 }] };
+    const ask = () => /** @type {any} */ (doc.getElementById('askAboutInput')).value;
+    /** The page's own figures, everything by the hour at `at`. */
+    const paid = (o = {}) => { /** @type {number[]} */ const asked = []; pass({ rates: RATES, figuresOn: (/** @type {any} */ _s, /** @type {any} */ _l, at = 0) => { asked.push(at); const k = at ? at / 20 : 1; return { money: { ...MONEY, basic: MONEY.basic * k, net: MONEY.net * k, total: MONEY.total * k }, hours: HOURS }; }, ...o }); return asked; };
+    const toBasic = () => { press(DIFF); hoursKind(); press(DIFF); if (el('[data-open="basic"]')) press('[data-open="basic"]'); if (el(now(DIFF))) press(now(DIFF)); type(String(MONEY.basic * 0.95)); };
+    test('the payslip’s rate is kept, the rest is worked out at it, and the bank is asked again; Undo and Start again forget it', () => {
+        paid(); toBasic();
+        assert.match(el('#payCheckWhich').textContent.replace(/\s+/g, ' '), /That’s the CEA rate, and this page has you as a CES/);
+        press('[data-do="rate"]');
+        assert.equal(ask(), 'hours rate:19000');
+        assert.ok(paid().includes(19), 'the engine is asked at the payslip’s rate');
+        assert.match(el('#payCheckBody').textContent, /At the CEA rate, yours should say this/);
+        press('[data-do="undo"]');
+        assert.equal(ask(), ''); assert.ok(paid().every(at => at === 0), 'and at the page’s own again');
+        if (el('[data-do="restart"]')) press('[data-do="restart"]');
+        toBasic(); press('[data-do="rate"]'); assert.equal(ask(), 'hours rate:19000'); press('[data-do="restart"]');
+        assert.equal(ask(), '');
+    });
+    test('the page is given that grade: there is nothing left to ask', () => {
+        paid(); toBasic(); press('[data-do="rate"]');
+        paid({ rates: { rate: 19, grade: 'CEA', from: '', others: [{ grade: 'CES', rate: 20 }] } });
+        assert.equal(ask(), '');
+    });
+    test('a double tap is one answer: the second half falls on the question the first one drew', async () => {
+        const { isSameGesture } = await import('../overlay-tap.js');
+        openPage(); isSameGesture({ detail: 1, timeStamp: 1000, clientX: 5, clientY: 5 });
+        press(DIFF);
+        assert.equal(isSameGesture({ detail: 2, timeStamp: 1100, clientX: 5, clientY: 5 }), true);
+        assert.equal(isSameGesture({ detail: 1, timeStamp: 2000, clientX: 5, clientY: 5 }), false, 'the next press is an answer');
     });
 });
 
@@ -335,7 +468,7 @@ describe('the box and the cards it opens', () => {
     });
     test('every card it opens is one on the page, with the focus on a thing that is there', async () => {
         const src = readFileSync(new URL('../paycalc-check-card.js', import.meta.url), 'utf8'), calls = [...src.matchAll(/openCard\('(\w+)', '(\w+)', '(\w+)'(?:, \{ focusId: '(\w+)' \})?\)/g)];
-        assert.equal(calls.length, 4);
+        assert.equal(calls.length, 5);
         for (const [all, card_, body, toggle, focus] of calls) {
             for (const id of [card_, body, toggle]) assert.ok(doc.getElementById(id), id);
             assert.ok(focus && doc.getElementById(focus.replace(/Trigger$/, '')), `${all}: the focus stays behind, and the next Tab jumps back`);

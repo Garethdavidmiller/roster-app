@@ -536,10 +536,8 @@ payslip the take-home line names — never when typed into empty boxes, nor over
 **The take-home asks for the latest figures, because they change on every payslip (owner, 7 Nov 2026).** `#netYtdNudge` under the
 take-home £ says *"For a closer tax figure, copy the Year to Date figures from your ⟨date⟩ payslip. Add them"* wherever copying
 them would change the estimate on screen. The rule is `ytdUpdateFrom` (paycalc-ytd-source.js), **whose doc comment lists when it
-stays quiet, and why**; `renderYtdLine` writes it on every `calculate()` run, and `wireYtdLine`'s button opens the card at
-`#ytdPay`. Its code reading is `readTaxCode`, cross-checked against `computeTax` over every code in `paycalc-periods.test.mjs`. It
-is also quiet beside a confirmed payslip on the developer's device, which is no estimate. The card's hint asks for the tax code
-to be checked against the same payslip, because with the wrong code the figures make the estimate worse.
+stays quiet, and why**; `wireYtdLine`'s button opens the card at `#ytdPay`. Its code reading is `readTaxCode`, cross-checked against `computeTax` over every code in `paycalc-periods.test.mjs`. The card's
+hint asks for the tax code to be checked against the same payslip: with a wrong code the figures make the estimate worse.
 
 **"This tax year so far":** `#ytdYearSoFar` (a standalone `.pc-side` child) sums the year's ENTERED payslips —
 `computeYearSoFar(ty, opts)` in **`paycalc-year-summary.js`** (its header says what it re-runs and why) re-runs the same engine
@@ -554,27 +552,25 @@ corrupt periods surface a "may be too low" warning.
 `paycalc-breakdown.js`): cumulative tax a neutral chip, a lump ADDED the money-added chip (`.prov-chip--add`). EMPTY on a
 normal payslip. The back-pay and premium *banners* are the opt-in OFFER; a chip is the receipt once a figure is IN.
 
-**"Check Your Payslip"** (owner, 26 Dec 2026): a folded card between the payslip's dates and the hours, where the app says what each line of the
-payslip should be and the member answers Same or Different. The rules are `paycalc-check.js`'s header, the words
-`paycalc-check-html.js`, the taps and writes `paycalc-check-card.js`.
-- **It appears from the payslip's CUT-OFF**, not its payday (`payslipMayBeInHand`, the Year to Date picker's rule too).
-- **Near the top, folded: it is used one day a month and wanted at once that day** (owner). From midday on payday, when the page moves on,
-  until a week after it, the next payslip's page shows the card for the last one (`payslipToCheck`), and opening it goes there; once its
-  take-home is kept, with nothing to ask about, it is gone.
+**"Check Your Payslip"** (owner, 26 Dec 2026): a folded card between the payslip's dates and the hours: the app says what each line should be, the member answers Same or Different. The rules are `paycalc-check.js`'s header.
+- **It appears from the payslip's CUT-OFF**, not its payday (`payslipMayBeInHand`, as the Year to Date picker).
+- **Near the top, folded: used one day a month, wanted at once** (owner). From midday on payday, for a week, the next
+  payslip's page shows the card for the last one (`payslipToCheck`) and opens it there; once kept, with nothing to ask about, it is gone.
 - **January's premium is asked for first**, and a lump the estimate leaves out is offered by its green note's own tick.
 - **Two payslips, two sets of names** (owner, 27 Dec 2026): once the bank differs, it asks whether theirs has an Hours column, and uses that
-  one's names and places (`paycalc-check-names.js`); not kept, as anybody can download either. With none, an hours line asks for its £ and
-  works the hours back.
+  one's names and places (`paycalc-check-names.js`); not kept: anybody can download either. With none, an hours line asks for its £ and
+  works the hours back. **A line at another grade's rate** is asked about as that, not hours (`paycalc-check-rate.js`).
+- **A loan's amount names its plan** (`paycalc-check-loan.js`): a wrong or forgotten one is likelier their slip than payroll's (owner).
 - **The bank, then the totals, then one half**: the same bank ends it; else the total before tax says which half is walked. With no Year to Date figures
-  in use that total is asked first (`taxIsRough`). An answer stands only for the figure it was given for.
-- **A match lists what it counted and asks what is missing**: a shift on neither agrees with itself.
-- **Which is right is the member's to say.** The payslip's hours change the Hours card; or the member's own are kept, it is priced on the
-  payslip's, and the end writes a note with no £, saved as hours (`askAbout`). A £ line with no box (Basic Pay, London Allowance, one with no
-  name here) moves "Any other payslip adjustment". Which line that is for is NOT saved, so after a reload the check asks first, or one
-  difference would be taken twice.
-- **Overtime, RDW and Sunday are a line a week on it**, dated its Saturday, so the calendar's days are listed that way where they add up.
-- **What the pay half found is always in the ending**: hours kept against the payslip end on "Ask Resources or your manager about…" with the note, even
-  where the tax differs too. The good news is "matches", never "right".
+  in use that total is asked first (`taxIsRough`).
+- **A match lists what it counted and asks what is missing.**
+- **Which is right is the member's to say**, their own side checked first: most often it is an old tax code or a rest day entered wrongly (owner).
+  The payslip's hours change the Hours card; or the member's own are kept, and the end writes a note with no £, saved as hours (`askAbout`). A £ line with no box (Basic Pay, London Allowance, one with no
+  name here) moves "Any other payslip adjustment". Which line that is for is NOT saved, so after a reload the check asks first.
+- **It remembers** (`paycalc-check-owed.js`): a payslip comes on the Wednesday, too late to change the Friday's money, so what it was short
+  of is asked about on the NEXT, naming that payslip and the day worked (owner). It stays on its own payslip.
+- **Overtime, RDW and Sunday are a line a week on it**, dated its Saturday, so the calendar's days are listed that way.
+- **What the pay half found is always in the ending**: hours kept against the payslip end on the note, even where the tax differs too. The good news is "matches", never "right".
 - **The tax code goes before the Year to Date advice deliberately** (with a wrong code those figures make the next estimate WORSE: £23.20
   out without them, £207.60 with them), and a code the engine does not recognise is never quoted as applied.
 - **"Same" is kept as a match** (`matched`), never as theirs; the five `actual*` fields hold what they typed. The room, asked
