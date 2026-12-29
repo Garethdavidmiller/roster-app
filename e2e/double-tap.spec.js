@@ -6,6 +6,7 @@ import { test, expect } from './fixtures.js';
 import { seedCalendarMember, seedMemberSession, seedSession, clearNoticeFlags, isTouchProject, chooseType } from './helpers.js';
 import { drawerAsDialog, openMenu, openAdminOnDecember } from './admin-helpers.js';
 import { ONE_GESTURE_MS } from '../overlay-tap.js';
+import { openInvented, openCheck, savedHours, YTD_18_DEC } from './paycalc-helpers.js';
 
 /** Two taps on the middle of a control, as fast as a hand makes them: a finger's on a phone, a mouse's double click on a
  *  computer (which the browser counts as one: two clicks sent one by one are not). A finger's are timed as the page hears
@@ -124,6 +125,18 @@ doubleTapTest('two quick taps on ▶ are two months, and a key works at once in 
     await expect(page.locator('#travelSheet')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('#travelSheet')).toBeHidden();
+});
+
+// Somebody who taps twice had the next question answered for them, by the second tap (the payslip check's second hundred run-throughs, 28 Dec 2026).
+doubleTapTest('a double tap on an answer in the payslip check is one answer: the question it brings up is still to be asked', async ({ page }) => {
+    await openInvented(page, { name: 'C. Checkexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', seed: { p59: savedHours({ satH: 0, otH: 2, rdwH: 0 }), ...YTD_18_DEC } });
+    await openCheck(page);
+    const line = (/** @type {string} */ k) => page.locator(`#payCheck .pck-line--total[data-line="${k}"]`);
+    await doubleTap(page, line('bank').locator('[data-say="diff"]'));
+    await doubleTap(page, page.locator('#payCheck [data-do="hours"]'));
+    await expect(line('bank')).toContainText('different on yours');
+    await expect(line('total').locator('[data-say]'), 'the pay before tax was answered by the second tap').toHaveCount(2);
+    await expect(line('total')).not.toContainText('on yours');
 });
 
 test('a tap already on its way when a notice arrives neither closes it nor presses it; half a second later both work', async ({ page }) => {

@@ -170,7 +170,7 @@ describe('what the payslip check is handed', () => {
         const show = (/** @type {number} */ num) => { /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = `<option value="${num}" selected>x</option>`; };
         show(60);
         assert.equal(calculate(), true);
-        assert.deepEqual([check.inHand, check.due, check.last], [false, false, { num: 59, day: '18 Dec', ask: [] }]);
+        assert.deepEqual([check.inHand, check.due, check.last], [false, false, { num: 59, day: '18 Dec', ask: [], owed: [] }]);
         show(59); calculate();
         assert.deepEqual([check.inHand, check.due, check.last], [true, true, null], 'on its own page it is the one to check');
         show(58); calculate();
@@ -203,7 +203,7 @@ describe('what the payslip check is handed', () => {
             assert.equal(check.last, null, 'sent to a payslip this page cannot price');
             delete joined.roleHistory;
             assert.equal(calculate(), true);
-            assert.deepEqual(check.last, { num: 59, day: '18 Dec', ask: [] }, 'premise: a payslip with rates is offered');
+            assert.deepEqual(check.last, { num: 59, day: '18 Dec', ask: [], owed: [] }, 'premise: a payslip with rates is offered');
         } finally { takeOut(); who.signOut(); }
     });
     test('the January payslip asks for the premium it has no figure for, until the member records what it paid — £0 included', () => {
@@ -286,6 +286,15 @@ describe('2027/28 prices on its own figures, and says where one is last year\'s'
         return summary();
     };
 
+    test('the payslip check is told Your Settings’ loan and what ANY plan would take from this pay, whichever is chosen, left out, or stopped', () => {
+        priced('1257L', 'plan1', TY26); const own = check.figuresOn({}).money.sl, takes = (/** @type {string} */ plan, pg = false, slip = {}) => check.loan.takes(slip, {}, 0, { plan, pg });
+        assert.deepEqual(check.loan.on, { plan: 'plan1', pg: false }); assert.ok(own > 0); assert.equal(takes('plan1'), own);
+        assert.ok(takes('plan5') > own && takes('plan2') < own && takes('plan1', true) > own, 'each its own amount'); assert.equal(takes('none'), 0);
+        assert.ok(takes('plan1', false, { ot: 600 }) > own, 'on the hours the payslip shows');
+        const skip = /** @type {HTMLInputElement} */ (doc.getElementById('slSkipCheck')); skip.checked = true; calculate();
+        assert.equal(check.figuresOn({}).money.sl, 0, 'premise: left out of this payslip'); assert.equal(takes('plan1'), own); skip.checked = false;
+        priced('1257L', 'none', TY26); assert.equal(check.figuresOn({}).money.sl, 0); assert.equal(takes('plan1'), own, 'the same whichever this page has');
+    });
     test('1257L, no loan: £435.00 tax, £174.02 NI, £2,533.26 home, and nothing to explain', () => {
         const s = priced('1257L', 'none');
         assert.match(s, /Income Tax−£435\.00/);

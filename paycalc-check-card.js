@@ -13,26 +13,34 @@
  *  - UNDO PUTS BACK the page's boxes and every answer, disputes included; what a change saved stays saved, as anything typed does. It is
  *    offered only while every box still holds what the check put there (`WRITES`): it is never the way a later edit is lost.
  *  - A box is never focused for a finger: the keyboard would cover the sentence that says what to type.
+ *  - WHAT IS SAID OF AN EARLIER PAYSLIP'S HOURS stays with THIS one (paycalc-check-owed.js rule 3), but for “It wasn’t short after all”, which puts that payslip right.
  */
 
 import { parseAmountOrNull } from './number-utils.js';
 import { readTaxCode, shownPennies as pennies } from './paycalc-calc.js';
-import { fmt, minutesFieldText, HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
+import { fmt, minutesFieldText, plural, HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 import { fmtHrsMins, plainTaxCode, shownTaxCode } from './paycalc-breakdown.js';
 import { hoursTextToHM, notKeptLine, TOO_MANY_HOURS } from './paycalc-inputs.js';
 import { setDisclosure } from './paycalc-disclosures.js';
 import { openCard, initCardCollapse, scrollMotion } from './card-collapse.js';
 import { speakAfterMount } from './status-text.js';
 import { checkView, newCheck, checkFrom, dropStale, asShown, hoursFields, calendarWeeks, lineOf, minsOn, askText, readAsk, matchText, readMatch, ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
-import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, unreadHtml, noteText, minsOf, moveBy, EXTRA_LINE } from './paycalc-check-html.js';
+import { lateBy, allOf, shareOut } from './paycalc-check-owed.js';
+import { agrees } from './paycalc-check-parts.js';
+import { gradeAt } from './paycalc-check-rate.js';
+import { loanKey, loanOf, loanSaid, loanWhich } from './paycalc-check-loan.js';
+import { noteOpened } from './overlay-tap.js';
+import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, unreadHtml, noteText, minsOf, moveBy, peerDaysIn, EXTRA_LINE } from './paycalc-check-html.js';
 
 /** @typedef {import('./paycalc-check.js').CheckFigures} CheckFigures */
 /**
  * What a pass hands the check.
- * @typedef {{ key: string, inHand: boolean, day: string, due: boolean, last: { num: number, day: string, ask: string[] }|null, payslip: string, figuresOn: (slip: Record<string, number>) => CheckFigures,
+ * @typedef {{ key: string, inHand: boolean, day: string, due: boolean, last: { num: number, day: string, ask: string[], owed: import('./paycalc-check-owed.js').Owed[] }|null, payslip: string, next: string, figuresOn: (slip: Record<string, number>, late?: Record<string, number>, rate?: number) => CheckFigures, rates: import('./paycalc-check-rate.js').Rates|null, loan: { on: import('./paycalc-check-loan.js').Loan, stopped: string, takes: (slip: Record<string, number>, late: Record<string, number>, rate: number, loan: import('./paycalc-check-loan.js').Loan) => number },
+ *   owed: import('./paycalc-check-owed.js').Owed[]|null, since: ReturnType<typeof import('./paycalc-check-owed.js').putRight>, daysOf: (num: number) => Parameters<typeof calendarWeeks>[0]|null,
  *   hasBh: boolean, hasBox: boolean, premium: import('./paycalc-check.js').CheckPremium, hasBp: boolean, rough: boolean, code: string, recognised: boolean, ytd: { copy: string, from: string, next: boolean },
  *   lumps: { k: 'hpp'|'bp', amount: number }[], days: Parameters<typeof calendarWeeks>[0]|null }} CheckPass
- *   key — the payslip's own; day — its payday, "18 Dec"; due — it is the one to check now; last — another is, and this page only names it, with what is kept of it to ask about; figuresOn — the payslip priced on this page's hours with these minutes in place of its own (`hpp`: with no premium);
+ *   key — the payslip's own; next — the payday a mistake on it is put right on, "15 January", or ''; day — its payday, "18 Dec"; due — it is the one to check now; last — another is, and this page only names it, with what is kept of it to ask about; figuresOn — the payslip priced on this page's hours with these minutes in place of its own (`hpp`: with no premium), an earlier payslip's on top (`late`), and at another rate (`rate`, 0 for the page's own); rates — paycalc-check-rate.js;
+ *   owed — what earlier payslips are still owed, null where one could not be read; since — what later ones put right of this one's; daysOf — an earlier payslip's `days`;
  *   days — the calendar's days, null unless its recorded changes are in hand
  */
 
@@ -57,7 +65,7 @@ function tick(id, on = true) {
 }
 
 /** Every box of the page a change here can write. */
-const WRITES = [...HM_PAIRS.flatMap(p => [p.hId, p.mId]), 'taxCode', 'pensionAmt', 'otherAdj', 'priorHppActualInput', 'slSkipCheck', 'hppBannerTick', 'bpBannerTick'];
+const WRITES = [...HM_PAIRS.flatMap(p => [p.hId, p.mId]), 'taxCode', 'pensionAmt', 'otherAdj', 'priorHppActualInput', 'slSkipCheck', 'studentLoan', 'pgLoanCheck', 'hppBannerTick', 'bpBannerTick'];
 /** What one holds, however it is spelt: a payslip left and come back to has no hours as nothing, not "0", and its money to the penny. @param {string} id */
 function holds(id) {
   const el = boxOf(id), text = el.value.toUpperCase().replace(/\s+/g, '');
@@ -69,17 +77,19 @@ const held = () => WRITES.map(id => /** @type {const} */ ([id, holds(id)]));
 const OPEN = {
   settings: () => openCard('settingsCard', 'settingsBody', 'settingsToggle', { focusId: 'gradeSelectTrigger' }),
   loan:     () => openCard('settingsCard', 'settingsBody', 'settingsToggle', { focusId: 'studentLoanTrigger' }),
+  loanstop: () => openCard('settingsCard', 'settingsBody', 'settingsToggle', { focusId: 'slPaidOffFromTrigger' }),
   ytd:      () => openCard('payslipCard', 'payslipCardBody', 'payslipCardToggle', { focusId: 'ytdPay' }),
   bp:       () => openCard('backPayCard', 'backPayBody', 'backPayCardToggle', { focusId: 'bpAwardScope' }),
   calendar: () => byId('rosterViewLink')?.click(),   // the payslip's own dates
 };
 
 /**
- * @param {{ setOther: (v: number) => void, goTo: (num: number) => void }} deps
- *   setOther — "Any other payslip adjustment" with its ± sign, saved as typing it would be; goTo — put another payslip on the page
+ * @param {{ setOther: (v: number) => void, goTo: (num: number) => void, agree: (num: number, cat: string) => (() => void)|null }} deps
+ *   setOther — "Any other payslip adjustment" with its ± sign, saved as typing it would be; goTo — put another payslip on the page; agree — an earlier payslip was right:
+ *   its hours for that line become what it printed (paycalc-check-saved.js), and the page is worked out again
  * @returns {{ paint: (pass: CheckPass) => void, forget: () => void }}
  */
-export function createPayslipCheck({ setOther, goTo }) {
+export function createPayslipCheck({ setOther, goTo, agree }) {
   const root = byId('payCheck'), body = byId('payCheckBody'), spoken = byId('payCheckSay'), chip = byId('payCheckChip'), hint = byId('payCheckHint');
   if (!root || !body || !chip || !hint) return { paint() {}, forget() {} };
   /** Each payslip's check, by its key. @type {Map<string, import('./paycalc-check.js').Check>} */
@@ -93,14 +103,13 @@ export function createPayslipCheck({ setOther, goTo }) {
 
   /** The amounts typed off the payslip, from their hidden boxes. @returns {Record<string, number|null>} */
   const kept = () => Object.fromEntries(Object.entries(KEPT_FIELD).map(([k, f]) => [k, parseAmountOrNull(boxOf(`${f}Input`)?.value)]));
-  /** …and what was said to be the same. */
   const matched = () => readMatch(boxOf(`${MATCH_FIELD}Input`).value);
   /** Put one of the check's own fields in its box, which saves it. Nothing to change writes nothing. @param {string} field @param {string} text */
   const put = (field, text) => { if (boxOf(`${field}Input`).value !== text) type(`${field}Input`, text); };
   /** Keep what is to be asked about, or forget it. */
-  const keepAsk = () => put(ASK_FIELD, askText(check.slip, kind));
-  /** Keep one question's answer as what it was (paycalc-check.js rule 4), or forget it. @param {string} k
-   *  @param {{ same?: number, typed?: number }} [as] same — this page's figure, said to be near enough; typed — the payslip's own */
+  const keepAsk = () => put(ASK_FIELD, askNow());
+  const askNow = () => askText(check.slip, kind, check.late, check.rate);
+  /** Keep one question's answer as what it was (paycalc-check.js rule 4), or forget it. @param {string} k @param {{ same?: number, typed?: number }} [as] same — this page's figure, said to be near enough; typed — the payslip's own */
   const keep = (k, { same, typed } = {}) => {
     if (!(k in KEPT_FIELD)) return;
     const { [k]: _, ...others } = matched();
@@ -112,29 +121,41 @@ export function createPayslipCheck({ setOther, goTo }) {
   /** The line the box on screen is about. */
   const asked = () => check.missing || (check.extra === 'else' && !last?.view.now ? 'else' : last?.view.now ?? '');
   const rowNow = () => last?.view.rows.find(r => r.line.k === last?.view.now);
-  /** The member's own minutes for a line, whatever the payslip was said to show. @param {string} k */
-  const ownMins = k => (last ? minsOn(last.facts.mine, k) : 0);
+  /** The member's own minutes for a line, whatever the payslip was said to show, and whatever of an earlier payslip's it has. @param {string} k */
+  const ownMins = k => (last ? minsOn(last.facts.own, k) : 0);
+  /** An earlier payslip's minutes of a line that this one has. @param {string} k */
+  const lateMins = k => lateBy(check.late)[k] ?? 0;
+  /** This payslip on the hours it is said to show. */
+  const priced = (slip = check.slip, late = lateBy(check.late)) => /** @type {CheckPass} */ (pass).figuresOn(slip, late, check.rate);
+  /** What is owed of one line. @param {string} k */
+  const owedOf = k => (pass?.owed ?? []).filter(o => o.cat === k);
+  /** The question in hand is an earlier payslip's missing premium. */
+  const latePremium = () => !pass?.premium && owedOf('hpp').length > 0;
   /** Money in "Any other payslip adjustment" that no line is known to be. */
   const spare = () => last?.view.rows.find(r => r.line.k === 'other')?.money ?? 0;
 
   function view() {
-    const p = /** @type {CheckPass} */ (pass), { premium } = p, was = askText(check.slip, kind), { note } = check;
-    dropStale(check, { mine: p.figuresOn({}), net: p.figuresOn(check.slip).money.net, premiumKnown: premium?.actual != null,
-      byHand: Object.entries(check.wrote).some(([id, v]) => holds(id) !== v) });
+    const p = /** @type {CheckPass} */ (pass), { premium } = p, was = askNow(), { note } = check;
+    if (!gradeAt(check.rate, p.rates)) check.rate = 0;   // the page is paid it now
+    dropStale(check, { priced, owed: p.owed, premiumKnown: premium?.actual != null, byHand: Object.entries(check.wrote).some(([id, v]) => holds(id) !== v) });
     if (note && !check.note && spoken) spoken.textContent = '';   // what was said of it goes too: a screen reader can still reach it
     // The box follows with no save of its own: a pass only draws, and the next save takes it.
-    if (askText(check.slip, kind) !== was) boxOf(`${ASK_FIELD}Input`).value = askText(check.slip, kind);
-    const v = checkView({ figures: p.figuresOn(check.slip), check, kept: { ...kept(), hpp: premium?.actual ?? null }, matched: matched(), hasBh: p.hasBh, hasBox: p.hasBox, premium, hasBp: p.hasBp, rough: p.rough, kind });
-    const mine = p.figuresOn('hpp' in check.slip ? { hpp: 0 } : {});   // none on the payslip is said on its own, never inside the hours' £
+    if (askNow() !== was) boxOf(`${ASK_FIELD}Input`).value = askNow();
+    const late = lateBy(check.late), waiting = (p.owed ?? []).filter(o => !(o.id in check.late) && o.cat !== 'hpp');
+    const v = checkView({ figures: priced(), all: waiting.length ? priced(check.slip, lateBy({ ...check.late, ...allOf(waiting, true) })) : undefined, owed: p.owed,
+      settled: Object.keys(p.since).filter(k => (k === 'hpp' ? k in check.slip : p.since[k].mins === minsOn(p.figuresOn({}, late), k) - check.slip[k])), check, kept: { ...kept(), hpp: premium?.actual ?? null }, matched: matched(), hasBh: p.hasBh, hasBox: p.hasBox, premium, hasBp: p.hasBp, rough: p.rough, kind });
+    const none = /** @type {Record<string, number>} */ ('hpp' in check.slip ? { hpp: 0 } : {}), mine = p.figuresOn(none, late);   // none on the payslip is said on its own, never inside the hours' £
+    const own = p.figuresOn(none), { look } = v.owed;
     /** @type {import('./paycalc-check-html.js').CheckFacts} */
-    const facts = { payslip: p.payslip, kind, mine: asShown(mine, check.moved), code: { shown: plainTaxCode(p.code) ? shownTaxCode(p.code) : '', recognised: p.recognised }, ytd: p.ytd,
-      lumps: p.lumps.filter(l => !(l.k in check.slip)), premium, inScheme: !boxOf('pensionAmt').disabled, loanOff: boxOf('slSkipCheck').checked, weeks: cat => p.days && calendarWeeks(p.days, cat) };
+    const facts = { payslip: p.payslip, next: p.next, kind, mine: asShown(mine, check.moved), own: asShown(own, check.moved), since: p.since, late,
+      looked: look && look.cat !== 'hpp' ? pennies(p.figuresOn({}, { [look.cat]: look.mins }).money[look.cat] - own.money[look.cat]) : 0, owedWeeks: o => { const days = p.daysOf(o.num); return days && calendarWeeks(days, o.cat); }, code: { shown: plainTaxCode(p.code) ? shownTaxCode(p.code) : '', recognised: p.recognised }, ytd: p.ytd,
+      lumps: p.lumps.filter(l => !(l.k in check.slip)), premium, inScheme: !boxOf('pensionAmt').disabled, loanOff: boxOf('slSkipCheck').checked, loan: { ...p.loan, takes: l => p.loan.takes(check.slip, late, check.rate, l) }, weeks: cat => p.days && calendarWeeks(p.days, cat), rates: p.rates, rate: check.rate };
     return { view: v, facts };
   }
 
   /** An hours line's £ for one hour, off the payslip's own pricing of ten. @param {string} k */
   function anHour(k) {
-    const { money, hours } = /** @type {CheckPass} */ (pass).figuresOn({ ...check.slip, [k]: 600 });
+    const { money, hours } = priced({ ...check.slip, [k]: 600 });
     return hours[k] > 0 ? money[k] / hours[k] : 0;
   }
 
@@ -149,6 +170,8 @@ export function createPayslipCheck({ setOther, goTo }) {
     return each ? v / each : null;
   }
 
+  const typedMoney = () => parseAmountOrNull(draft.trim().replace(/^[-−]\s*/, ''));
+
   /** What can be done with the text in the box; once it is left, why it cannot be read. */
   function drawWhich() {
     const at = byId('payCheckWhich'), k = asked(), v = typedNow();
@@ -156,7 +179,7 @@ export function createPayslipCheck({ setOther, goTo }) {
     const code = draft.toUpperCase().replace(/\s+/g, ''), hours = !!lineOf(k)?.hours;
     // A slipped decimal point ("1683" for 16.83) reads as a number nobody works in four weeks: said at once.
     const unread = k !== 'tax' && draft.trim() !== '' && (v === null ? left : hours && v >= TOO_MANY_HOURS);
-    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing)) : check.missing ? missingWhich(k, v) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain' });
+    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing)) : check.missing ? missingWhich(k, v) : k === 'sl' ? loanWhich(v, rowNow()?.money ?? 0, last.facts.loan, left) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k) + lateMins(k), late: lateMins(k), owing: owedOf(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain', rates: check.rate ? null : pass?.rates, paid: hours && kind !== 'plain' ? null : typedMoney(), peer: last.facts.own.peer });
     if (unread) boxOf('payCheckIn').setAttribute('aria-invalid', 'true'); else boxOf('payCheckIn').removeAttribute('aria-invalid');
     // Against what was last drawn: the browser writes the element's own markup back differently, and every read would redraw.
     if (html !== drawnWhich) at.innerHTML = drawnWhich = html;
@@ -181,45 +204,61 @@ export function createPayslipCheck({ setOther, goTo }) {
   const bringIn = () => body.querySelector('.pck-line--now, .pck-list ~ .pck-tile, .pck-tile')?.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
   /** @type {ReturnType<typeof setTimeout>|undefined} */ let typed;
 
+  /** Put the focus on `el`, which may be words. @param {HTMLElement|null|undefined} el */
+  function comeTo(el) {
+    if (el && !el.matches('a, button, input, [tabindex]')) el.tabIndex = -1;
+    el?.focus({ preventScroll: true });
+  }
+  /** The way back to where the focus is, for a redraw nobody asked for: the calendar's days come a moment after the words they go in. @returns {(() => void)|null} */
+  function placeKept() {
+    const at = document.activeElement;
+    if (!at || !body?.contains(at)) return null;
+    const { id, outerHTML: was } = at, words = at.matches('.pck-line--now') ? '.pck-line--now' : '.pck-tile';
+    return () => comeTo(id ? byId(id) : [...body.querySelectorAll('button')].find(b => b.outerHTML === was) ?? body.querySelector(words));
+  }
+
   /** Draw the check, moving the focus to the first of `focus` it now has. @param {string[]} [focus] */
   function draw(focus) {
     if (!pass || !root || !body) return;
     root.hidden = !pass.inHand && !pass.last;
     if (!pass.inHand) {
-      if (pass.last) drawHead(pass.last.day, headOfLast(pass.last.ask));
+      if (pass.last) drawHead(pass.last.day, headOfLast(pass.last));
       if (byId('payCheckFold')?.classList.contains('open')) fold.setOpen(false);
       body.innerHTML = drawn = '';
       last = null;
       return;
     }
     last = view();
-    drawHead(pass.day, headOf(last.view, check, pass.due));
+    drawHead(pass.day, headOf(last.view, check, pass.due, pass.since));
     const html = checkHtml(last.view, last.facts, check);
     if (html !== drawn) {
-      const typing = document.activeElement?.id === 'payCheckIn';
+      const back = focus ? null : placeKept();
       body.innerHTML = drawn = html; drawnWhich = '';
       const box = /** @type {HTMLInputElement|null} */ (byId('payCheckIn'));
-      if (box) { box.value = draft; if (typing && !focus) box.focus({ preventScroll: true }); }
+      if (box) box.value = draft;
+      back?.();
     }
     drawWhich();
     if (!focus) return;
     const finger = matchMedia('(pointer: coarse)').matches;
-    /** @type {HTMLElement|undefined} */ (focus.map(s => /** @type {HTMLElement|null} */ (body.querySelector(s))).find(el => el && !(finger && el.matches('input'))) ?? undefined)?.focus({ preventScroll: true });
+    // Not a box under a finger: its keyboard would cover the question. The line itself, then, or the focus falls to the top of the page and a phone's screen reader with it.
+    const to = focus.map(s => /** @type {HTMLElement|null} */ (body.querySelector(s))).find(el => el && !(finger && el.matches('input'))) ?? /** @type {HTMLElement|null} */ (body.querySelector('.pck-line--now, .pck-tile'));
+    comeTo(to);
     bringIn();
   }
 
   /** Where the focus goes once an answer is in: the next question's first answer, the box to type in, or the end's words. */
-  const NEXT = ['.pck-line--now [data-say]', '.pck-tile[tabindex]', '.pck-list ~ .pck-tile button', '.pck-link'];
+  const NEXT = ['.pck-line--now :is([data-say], [data-do="there"])', '.pck-tile[tabindex]', '.pck-list ~ .pck-tile button', '.pck-link'];
   const HELP = ['#payCheckIn', '.pck-line--now [data-say="diff"]', '.pck-line--now > button.pck-row', '.pck-list ~ .pck-tile'], CODE = ['#payCheckIn', '.pck-help button', '.pck-line--now [data-say="diff"]'];
   /** Forget what was half done on the line in hand. A deduction this page has no name for is an answer, so it stands. */
   const settle = () => { draft = ''; check.open = null; check.missing = null; if (check.extra !== 'else' || last?.view.half !== 'ded') check.extra = null; };
   /** An answer to the line in hand, given for the figure it shows NOW: after a write, the new one. @param {string} k @param {'same'|'diff'} said @param {number} [typed] what they typed off the payslip */
   const answer = (k, said, typed) => {
-    const m = view().view, fig = k === 'bank' ? m.net : k === 'total' ? m.total : m.rows.find(r => r.line.k === k)?.money ?? asShown(/** @type {CheckPass} */ (pass).figuresOn(check.slip), check.moved).money[k];
+    const m = view().view, fig = k === 'bank' ? m.net : k === 'total' ? m.total : m.rows.find(r => r.line.k === k)?.money ?? asShown(priced(), check.moved).money[k];
     check.said[k] = { said, fig };
     if (said === 'same') { delete check.skip[k]; keep(k, typed === undefined ? { same: Math.abs(fig) } : { typed }); } else keep(k);
   };
-  const bankNow = () => /** @type {CheckPass} */ (pass).figuresOn(check.slip).money.net;
+  const bankNow = () => priced().money.net;
   /**
    * One change that may be the difference: made, and the bank asked again with what was done.
    * @param {{ told: string, write: () => void, undo: () => void, ask?: string|null,
@@ -227,8 +266,8 @@ export function createPayslipCheck({ setOther, goTo }) {
    *   ask — the question over the bank's; null: it has not been asked yet, or needs no asking again. entry — for the end's words: a thing changed twice is one change, and one put back to how it began is none
    */
   function change({ told, write, undo, ask = ' Is this the same on yours now?', entry }) {
-    const { said, skip, slip, moved, carried, apart, changes, wrote, codeOk, at: before } = check, keeps = KEEPS.map(f => boxOf(`${f}Input`).value), boxes = Object.fromEntries(held()), net = bankNow(), line = last?.view.now ?? null;
-    const was = structuredClone({ said, skip, slip, moved, carried, apart, changes, wrote, codeOk, at: before });
+    const { said, skip, slip, late, rate, look, refused, moved, carried, apart, changes, wrote, codeOk, at: before } = check, keeps = KEEPS.map(f => boxOf(`${f}Input`).value), boxes = Object.fromEntries(held()), net = bankNow(), line = last?.view.now ?? null;
+    const was = structuredClone({ said, skip, slip, late, rate, look, refused, moved, carried, apart, changes, wrote, codeOk, at: before });
     write(); keepAsk();
     check.wrote = { ...was.wrote, ...Object.fromEntries(held().filter(([id, v]) => v !== boxes[id])) };
     if (entry) {
@@ -237,11 +276,11 @@ export function createPayslipCheck({ setOther, goTo }) {
     } else check.changes = was.changes;   // the take-home moving is this change, not the page's
     settle();
     const at = bankNow(), note = `${told}.${ask === null ? '' : Math.abs(at - net) < 0.005 ? ' It makes no difference to this payslip.' : ask}`;
-    Object.assign(check, { note, at, first: ask === null, undo: () => { undo(); KEEPS.forEach((f, i) => put(f, keeps[i])); Object.assign(check, was, { open: line }); type(`${ASK_FIELD}Input`, askText(check.slip, kind)); } });
+    Object.assign(check, { note, at, first: ask === null, undo: () => { undo(); KEEPS.forEach((f, i) => put(f, keeps[i])); Object.assign(check, was, { open: line }); type(`${ASK_FIELD}Input`, askNow()); } });
     draw(ask === null ? ['.pck-tile[tabindex]', ...NEXT] : NEXT); say(note);   // a note to send, just written, before the question under it
   }
 
-  /** @type {Record<string, (typed: number|null) => void>} */
+  /** @type {Record<string, (typed: number|null, b?: HTMLElement) => void>} */
   const ACTS = {
     restart() { for (const f of KEEPS) put(f, ''); check = newCheck(); checks.set(/** @type {CheckPass} */ (pass).key, check); draft = ''; keepAsk(); draw(NEXT); },
     hours() { theirKind('hours'); },
@@ -250,33 +289,68 @@ export function createPayslipCheck({ setOther, goTo }) {
     next() { const k = asked(); check.skip[k] = true; settle(); draw(NEXT); },
     none() { draft = '0'; boxOf('payCheckIn').value = '0'; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('[data-do="mine"]'))?.focus({ preventScroll: true }); },
     theirs(v) {
-      const k = asked(), mins = minsOf(v) ?? 0, { hId, mId } = hoursFields(k), was = [boxOf(hId).value, boxOf(mId).value], mine = ownMins(k);
+      const k = asked(), shown = minsOf(v) ?? 0, mine = ownMins(k), late = stillLate(k, shown), mins = Math.max(0, shown - late), { hId, mId } = hoursFields(k), was = [boxOf(hId).value, boxOf(mId).value];
       const now = mins ? fmtHrsMins(mins / 60) : 'none', name = HOURS_LABELS[k];
       change({ told: `${name} is now ${now}, not ${mine ? fmtHrsMins(mine / 60) : 'none'}`, entry: { name, from: mine, to: mins, now: () => `It’s now ${now}.`, cat: k, mins },
-        write() { delete check.slip[k]; setHours(k, mins); answer(k, 'same'); },
+        write() { delete check.slip[k]; if (!late) noneOf(k); setHours(k, mins); answer(k, 'same'); },
         undo() { boxOf(mId).value = was[1]; type(hId, was[0]); } });
     },
     mine(v) {
       const k = asked(), mins = minsOf(v) ?? 0;
       change({ told: `With ${mins ? fmtHrsMins(mins / 60) : 'no'} ${mins ? 'of ' : ''}${HOURS_LABELS[k]}, yours should say this`, ask: ' Does it?', undo() {},
-        write() { check.slip[k] = mins; answer(k, 'diff'); check.skip[k] = true; } });
+        write() { if (!stillLate(k, mins)) noneOf(k); check.slip[k] = mins; answer(k, 'diff'); check.skip[k] = true; } });
     },
+    /** The rate is theirs, and the payslip paid another: the rest is worked out at that. */
+    rate(_, b) {
+      const at = Number(b?.dataset.at);
+      change({ told: `At the ${gradeAt(at, pass?.rates ?? null)?.grade} rate, yours should say this`, ask: ' Does it?', undo() {}, write() { check.rate = at; } });
+    },
+    /** Peer Training is Basic Pay, and has a count of its own on the page. */
+    peer(v) {
+      const own = last?.facts.own.peer ?? 0, days = peerDaysIn(moveBy(rowNow()?.money ?? 0, v ?? 0), pass?.rates ?? null, own), to = own + days, press = (/** @type {string} */ id) => { for (let i = 0; i < days; i++) byId(id)?.click(); };
+      change({ told: `Peer Training is now ${plural(to, 'day')}`, entry: { name: 'Peer Training', from: own, to, now: () => `It’s now ${plural(to, 'day')}.` }, write: () => press('peerPlus'), undo: () => press('peerMinus') });
+    },
+    /** Which figure is theirs settles it: an earlier payslip's hours are on this one, or none of them are, and the rest of it matches. */
+    'owed-all'() { owedAt(true); },
+    'owed-none'() { owedAt(false); },
+    neither() { const pick = last?.view.owed.pick; check.look = true; check.refused = pick ? [pick.all, pick.none] : []; draw(NEXT); },
+    there() { looked(true); },
+    notthere() { looked(false); },
+    /** Some of an earlier payslip's hours are on this one's line, or none. */
+    some(v) {
+      const k = asked(), found = (minsOf(v) ?? 0) - ownMins(k), due = owedOf(k).reduce((n, o) => n + o.mins, 0), much = fmtHrsMins(Math.abs(found) / 60);
+      change({ told: `${found === due ? `All ${much}` : found ? `Only ${much}` : 'None'} of the ${due < 0 ? 'extra' : 'missing'} ${HOURS_LABELS[k]} is counted now`, undo() {},
+        write() { delete check.slip[k]; Object.assign(check.late, shareOut(owedOf(k), found)); answer(k, 'same'); } });
+    },
+    /** That payslip was right, so its page's hours were not: they are put right there. A premium is a figure to copy, so that is done on its own page. */
+    wasnt() {
+      const o = last?.view.owed.look ?? last?.view.owed.undecided[0];
+      if (!o || o.cat === 'hpp') { if (o) goTo(o.num); return; }
+      /** @type {(() => void)|null} */ let back = null;
+      const time = (/** @type {number} */ mins) => (mins > 0 ? fmtHrsMins(mins / 60) : 'none');
+      const behind = agrees(last?.facts.owedWeeks(o) ?? [], o.own / 60) ? '. Your calendar still has the old hours, so put them right with Change a Shift' : '';
+      change({ told: `${HOURS_LABELS[o.cat]} on your ${o.payslip} payslip is now ${time(o.shown)}, not ${time(o.own)}${behind}`, ask: null, write() { back = agree(o.num, o.cat); }, undo() { back?.(); } });
+      if (!back) { Object.assign(check, { note: notKeptLine(), undo: null }); draw(); }
+    },
+    unseen() { const at = last?.view.owed.owing.find(o => o.unseen)?.unseen; if (at) goTo(at.num); },
     more() { settle(); check.missing = ''; draw(['.pck-tile[tabindex]']); },
     back() { const again = !!check.missing; settle(); if (again) check.missing = ''; draw(['.pck-tile[tabindex]']); },
     /** Hours neither has: they go on this page, and the payslip is still short of them. */
     'add-missing'(v) {
       const k = asked(), own = ownMins(k), to = own + (minsOf(v) ?? 0), { hId, mId } = hoursFields(k), was = [boxOf(hId).value, boxOf(mId).value];
       change({ told: `${HOURS_LABELS[k]} is now ${fmtHrsMins(to / 60)} on this page`, ask: null,
-        write() { check.slip[k] ??= own; check.skip[k] = true; setHours(k, to); }, undo() { boxOf(mId).value = was[1]; type(hId, was[0]); } });
+        write() { check.slip[k] ??= own + lateMins(k); check.skip[k] = true; setHours(k, to); }, undo() { boxOf(mId).value = was[1]; type(hId, was[0]); } });
     },
     /** The premium this payslip paid, kept where its own card keeps it, and counted. */
     premium(v) {
+      if (latePremium()) { putPremium(v ?? 0, `Your Holiday Pay Premium is ${fmt(v ?? 0)}`); return; }
       const id = 'priorHppActualInput', from = boxOf(id).value, ticked = boxOf('hppBannerTick').checked, to = fmt(v ?? 0), first = last?.view.step === 'hpp';
       change({ told: `Your Holiday Pay Premium is ${to}`, ask: first ? null : undefined, entry: first ? undefined : { name: 'Your Holiday Pay Premium', from, to: (v ?? 0).toFixed(2), now: () => `It’s ${to}.` },
         write() { leave(id, (v ?? 0).toFixed(2)); tick('hppBannerTick'); delete check.said.hpp; }, undo() { tick('hppBannerTick', ticked); leave(id, from); } });
       if (/** @type {CheckPass} */ (pass).premium?.actual == null) { Object.assign(check, { note: notKeptLine(), undo: null }); draw(); }
     },
     nohpp() {
+      if (latePremium()) { putPremium(0, 'Your payslip has no Holiday Pay Premium'); return; }
       const id = 'priorHppActualInput', from = boxOf(id).value;   // a figure on record would say it was there
       change({ told: 'Your payslip has no Holiday Pay Premium', ask: last?.view.step === 'hpp' ? null : undefined, undo() { if (from) leave(id, from); },
         write() { if (from) leave(id, ''); check.slip.hpp = 0; check.skip.hpp = true; } });
@@ -313,6 +387,8 @@ export function createPayslipCheck({ setOther, goTo }) {
       change({ told: `The tax code is now ${code}`, entry: { name: 'The tax code', from: was, to: code, now: () => `It’s now ${code}.` },
         write() { type('taxCode', code); check.codeOk = code; }, undo: () => type('taxCode', was) });
     },
+    plan(_, b) { putLoan(b?.dataset.at ?? ''); },
+    myloan() { answer('sl', 'diff'); check.skip.sl = true; settle(); draw(NEXT); },
     noloan() { loan(false, 'The student loan is left out of this payslip'); setDisclosure('hoursShowMore', 'hoursExtra', true); },
     withloan() { loan(true, 'The student loan is back in this payslip'); },
     'add-hpp'() { addLump('hpp'); },
@@ -327,6 +403,34 @@ export function createPayslipCheck({ setOther, goTo }) {
       navigator.clipboard.writeText(noteText(last.view, last.facts, check)).then(() => told('✓ Copied'), () => told('✗ Couldn’t copy'));
     },
   };
+  /** The late minutes of a line that still stand once the payslip is said to show `shown` for it: none, where even this payslip's own are not all there. @param {string} k @param {number} shown */
+  function stillLate(k, shown) { const late = lateMins(k); return late && (shown - ownMins(k)) / late > 1 ? late : 0; }
+  /** None of a line's late hours are here after all. @param {string} k */
+  function noneOf(k) { Object.assign(check.late, allOf(owedOf(k).filter(o => o.id in check.late), false)); }
+  /** @param {boolean} here all of what is owed is on this payslip, or none */
+  function owedAt(here) {
+    const owed = last?.view.owed, pick = owed?.pick;
+    if (!owed || !pick) return;
+    Object.assign(check.late, allOf(owed.undecided, here)); Object.assign(check, { note: '', undo: null });
+    keepAsk(); answer(pick.k, 'same'); settle(); draw(NEXT);
+    say((body?.querySelector('.pck-tile h3')?.textContent ?? '').replace(/^✓ /, ''));
+  }
+  /** The line looked for is on this payslip, or is not. @param {boolean} here */
+  function looked(here) {
+    const o = last?.view.owed.look, at = last?.view.rough ? 'total' : 'bank';
+    if (!o) return;
+    change({ told: here ? `The ${fmtHrsMins(Math.abs(o.mins) / 60)} from ${o.payslip} is counted now` : `The ${fmtHrsMins(Math.abs(o.mins) / 60)} from ${o.payslip} isn’t counted`, ask: null, undo() {},
+      write() {
+        Object.assign(check.late, allOf([o], here));
+        // The figure it makes was one of the two they turned down: asked again, it would be the same question.
+        const { net, total } = priced().money, fig = at === 'bank' ? net : total;
+        if (check.refused.some(x => Math.abs(x - fig) < 0.005)) answer(at, 'diff');
+      } });
+  }
+  /** An earlier payslip's premium, found on this one at last, or not. @param {number} v @param {string} told */
+  function putPremium(v, told) {
+    change({ told, ask: last?.view.step === 'owed' ? null : undefined, undo() {}, write() { for (const o of owedOf('hpp')) check.late[o.id] = Math.round(v * 100); delete check.said.hpp; } });
+  }
   /** Which payslip theirs is, asked once: every answer stands, as each was given for a figure. @param {'hours'|'plain'} which */
   function theirKind(which) { kind = which; settle(); keepAsk(); draw(NEXT); }
   /** An Hours row, as typing it would be. @param {string} k @param {number} mins */
@@ -337,8 +441,14 @@ export function createPayslipCheck({ setOther, goTo }) {
   function carry(v) { check.carried = pennies(v); setOther(check.carried); }
   /** Take the student loan on this payslip, or leave it out. @param {boolean} taken @param {string} told */
   function loan(taken, told) {
-    change({ told, entry: { name: 'The student loan', from: !taken, to: taken, now: () => (taken ? 'It was taken after all.' : 'It wasn’t taken this time.') },
+    change({ told, entry: { name: 'The student loan', from: !taken, to: taken, now: () => (taken ? 'It was taken after all.' : 'It wasn’t taken this time. If it has stopped for good, say so in Your Settings.') },
       write: () => tick('slSkipCheck', !taken), undo: () => tick('slSkipCheck', taken) });
+  }
+  /** The plan the payslip took, in Your Settings: both boxes, and one save. @param {string} to */
+  function putLoan(to) {
+    const was = loanKey(/** @type {CheckPass} */ (pass).loan.on), name = loanSaid(loanOf(to));
+    const set = (/** @type {string} */ key) => { const { plan, pg } = loanOf(key); boxOf('pgLoanCheck').checked = pg; leave('studentLoan', plan); };
+    change({ told: `Your student loan is now ${name}`, entry: { name: 'Your student loan', from: was, to, now: () => `It’s now ${name}.` }, write() { set(to); answer('sl', 'same'); }, undo: () => set(was) });
   }
   /** Add a lump to the estimate, as its green note's tick does. @param {'hpp'|'bp'} k */
   function addLump(k) { change({ told: lumpAdded(k), write: () => tick(`${k}BannerTick`), undo: () => tick(`${k}BannerTick`, false) }); }
@@ -365,6 +475,7 @@ export function createPayslipCheck({ setOther, goTo }) {
     clearTimeout(typed);
     const b = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('button'));
     if (!b || !pass) return;
+    noteOpened();   // the next question now stands where this one did: a double tap is one answer (overlay-tap.js)
     const { say: said, k = '', open, again, extra, missing, do: act = '' } = b.dataset;
     if (said) {
       answer(k, said === 'same' ? 'same' : 'diff');
@@ -385,7 +496,7 @@ export function createPayslipCheck({ setOther, goTo }) {
       draft = ''; check.missing = missing;
       draw(HELP);
     } else if (act in OPEN) OPEN[act]();
-    else ACTS[act]?.(typedNow());
+    else ACTS[act]?.(typedNow(), b);
   });
   return {
     /** Start this payslip's check afresh: its entries were cleared. */
@@ -393,7 +504,7 @@ export function createPayslipCheck({ setOther, goTo }) {
     paint(p) {
       if (p.key !== pass?.key) {
         const held = readAsk(boxOf(`${ASK_FIELD}Input`)?.value);
-        check = checks.get(p.key) ?? checkFrom(held.slip); checks.set(p.key, check); draft = '';
+        check = checks.get(p.key) ?? checkFrom(held.slip, held.late, held.rate); checks.set(p.key, check); draft = '';
         kind ||= held.kind;
       }
       pass = p;

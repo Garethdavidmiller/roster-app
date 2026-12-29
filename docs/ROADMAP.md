@@ -359,12 +359,11 @@ BRASS sets the figure once, and every period agrees with the payslip.
 
 **Why:** colleagues find the company's payslip confusing: it is not written for somebody new to it. **The check itself is built** (v31.24,
 owner, 26 Dec 2026): the Pay Calculator says what each line of the payslip should be, and the member answers Same or Different down to
-the line that differs (`paycalc-check.js`), in the words of whichever of the two payslips is theirs. Five fixes followed before January's
-payslip (owner, 27 Dec 2026), then this order:
+the line that differs (`paycalc-check.js`), in the words of whichever of the two payslips is theirs. **It remembers too** (owner, 28 Dec
+2026; `paycalc-check-owed.js`): what one payslip was short of is asked about on the next. What is left, in this order:
 
 | Phase | What it adds | Waits for |
 |---|---|---|
-| **1 — it remembers** | what is to be asked about, and what matched, is kept with its payslip already; the NEXT payslip's check asks whether it was put right. Without it, January's missing hours paid in February look like a mistake in February's | nothing. **Ready by 6 Feb 2027**, the cut-off of the payslip that would pay them. Not "a month of use": nothing counts use |
 | **2 — it reads itself** | the member opens their payslip PDF in the app, which answers the lines it can read and asks only about the rest. A new line is read by its own name. Lines that don't add up to its own total are refused, never guessed. Colleagues can get theirs as a PDF on their phone | the owner's yes to what it means for privacy (read on the phone, nothing sent, nothing kept but the figures it keeps now), then a trial on both kinds of payslip |
 | **3 — the missing lines** | a CES payslip's, and a Postgraduate Loan's: "a line that isn't here" until seen, never a guessed name. Phase 2 answers most. Annual leave has none: it is inside `Basic Pay` (owner) | the NAME of a line, which a CES colleague can say. Seen so far: `.claude/rules/paycalc.md` → Payslip line names |
 | **4 — "What's this line?"** | an example payslip in the Pay Calculator Guide: tap a line to read what it is, why it is there and which box it goes in. Nothing is added to the Pay page | phase 3's names |

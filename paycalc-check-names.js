@@ -35,7 +35,7 @@ export const isWeekly = (k, kind) => kind === 'hours' && ['ot', 'rdw', 'sun'].in
 
 /** What each line is, in one sentence. The hours lines say what counts, as the Hours card's rows do. @type {Record<string, string>} */
 const WHAT = {
-  basic: 'Your contracted hours, annual leave included. Your rostered Saturdays are a second Basic Pay line, at a higher rate, so leave that one out here.',
+  basic: 'Your contracted hours, annual leave included, and any Peer Training. Your rostered Saturdays are a second Basic Pay line, at a higher rate, so leave that one out here.',
   sat: 'Your rostered Saturdays, at time and a quarter. It’s the Basic Pay line with the higher rate.',
   bh: 'A bank holiday you were rostered to work, at time and a quarter.',
   bhOt: 'Extra hours on a bank holiday, or a rest day you worked on one.',
@@ -54,7 +54,7 @@ const WHAT = {
 };
 /** The same, where the payslip with no Hours column prints it its own way. @type {Record<string, string>} */
 const WHAT_PLAIN = {
-  basic: 'Your contracted hours, annual leave included, on two lines: add Basic Pay and Ord Basic Pay @ 1.0 together. Basic Pay is often a minus, so take it off.',
+  basic: 'Your contracted hours, annual leave included, and any Peer Training, on two lines: add Basic Pay and Ord Basic Pay @ 1.0 together. Basic Pay is often a minus, so take it off.',
   sat: 'Your rostered Saturdays, at time and a quarter.',
   london: 'Paid every payslip. After an absence there can be two more lines: London Allowance (Abs. payment), a minus, and SSP, the legal minimum for days you were unwell. The three together make this figure.',
   bp: 'The lump sum for a pay rise that was backdated. Add together every line that ends in “(Back Pay)”.',

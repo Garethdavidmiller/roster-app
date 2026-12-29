@@ -206,7 +206,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
 .pck-line:is([data-line="bank"], [data-line="hpp"], [data-line="bp"]) .pck-amt { color: var(--success-text); }
 .pck-chip { display: inline-block; margin: 2px 0 0; padding: 0 7px; border-radius: 7px; background: color-mix(in oklab, var(--k) 11%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--ink); font-weight: 600; line-height: 1.5; }
 .pck-line--now .pck-chip { background: white; }   /* a chip on a tinted row is white (§3.5) */
-.pck-foot { display: flex; flex-wrap: wrap; gap: 26px 18px; margin: 12px 0 0; font-size: var(--type-label); }   /* 26px: two links one above the other, each with its own 13px of tap */
+.pck-foot { display: flex; flex-wrap: wrap; gap: 28px 18px; margin: 14px 0 0; font-size: var(--type-label); }   /* 28px: two links one above the other, each with its own 14px of tap */
 .pck-lead { margin: 0 0 8px; font-size: var(--type-label); line-height: 1.4; }
 :is(.pck-list, .pck-tile) + .pck-lead { margin-top: 8px; }
 .pck-list { margin: 0; padding: 0; list-style: none; }
@@ -227,6 +227,7 @@ button.pck-row { cursor: pointer; }
 .pck-line--now { margin: 0 -10px; padding: 6px 10px 12px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--k) var(--fill), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) var(--edge), white); }
 .pck-what { margin: 0 0 10px; font-size: var(--type-label); line-height: 1.4; }
 .pck-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pck-row:has(.pck-sub .pck-chip) + .pck-seg { margin-top: 6px; }   /* a chip has an edge of its own to keep clear of */
 .pck-seg button { position: relative; min-height: 40px; padding: 4px 8px; border: 0; border-radius: var(--radius-button); background: white; box-shadow: var(--white-edge); color: var(--primary-blue); font: 600 var(--type-button) var(--font-sans); cursor: pointer; }
 .pck-seg button::before { content: ''; position: absolute; inset: -2px -4px; }
 .pck-seg button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--primary-blue); font-weight: 700; }
@@ -249,17 +250,19 @@ button.pck-row { cursor: pointer; }
 :is(.pck-list, .pck-lead) + .pck-tile { margin-top: 12px; }
 .pck-tile h3 { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
 .pay-check .pck-tile > p:last-child { margin: 0; }
-.pay-check .pck-tile > button + p { margin-top: 14px; }
+.pay-check .pck-tile > :is(button, .pck-chips) + p { margin-top: 14px; }
+.pay-check .pck-tile > :is(.pck-pair, button) + .pck-hint:last-child { margin-top: 10px; }
 .pck-tile:is(.pck-tile--ok, [data-line]) { --k: var(--green); --fill: 9%; --edge: 34%; }
 .pck-tile--ok h3 { color: var(--success-text); }
 /* What a match counted: each kind of work in its own colour, white on the green tile. Bigger than a row's own chip: read, not glanced at. */
 .pck-had { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.pay-check .pck-had + p.pck-hint { margin: -4px 0 12px; }
 .pck-had .pck-chip { margin: 0; padding: 2px 9px; background: white; font-size: var(--type-label); }
 .pck-tile--ask { --k: var(--orange); --fill: 9%; --edge: 34%; }
 /* A missing line's button is white on its tile, so its edge and its words carry the hue. */
 .pay-check .pck-chips .btn-small:not([data-line="else"]) { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
 .pck-chips { display: flex; flex-wrap: wrap; gap: 12px 8px; }
-.pay-check .pck-chips + p.pck-hint { margin-top: 12px; }
+.pay-check .pck-chips + .field-eyebrow, .pay-check .pck-acts + p { margin-top: 14px; }
 .pck-tile h3 + .field-eyebrow { margin-top: 8px; }
 .pck-weeks, .pay-check p.pck-note { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-label); }
 .pck-weeks b { display: block; margin-bottom: 2px; color: var(--text-mid); font-weight: 600; }
@@ -267,5 +270,5 @@ button.pck-row { cursor: pointer; }
 .pck-weeks > span > :nth-child(2) { flex: 1 0 0; min-width: min-content; }   /* the hours take a line of their own before a day prints over them */
 .pck-weeks > span > :last-child { margin-left: auto; }
 .pck-link { position: relative; padding: 0; border: 0; background: none; color: var(--primary-blue); font: 600 var(--type-label) var(--font-sans); text-decoration: underline; text-underline-offset: 2px; text-align: left; cursor: pointer; }
-.pck-link::before { content: ''; position: absolute; inset: -13px -8px; }
+.pck-link::before { content: ''; position: absolute; inset: -14px -8px; }
 .pay-check :is(button, .pck-tile):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
