@@ -18,7 +18,7 @@ import { localName } from './lib/source-scan.mjs';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const { registerServiceWorker, reloadWhileHidden, reloadWhenNotBusy, lazyImport, hasPendingUpdate, loadStartEpoch, _resetForTest } = await import('../sw-register.js');
-const { APP_VERSION } = await import('../roster-data.js');
+const { APP_VERSION } = await import('../app-version.js');
 const { trackBackgroundWrite, backgroundWritesInFlight } = await import('../claim-retry.js');
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';

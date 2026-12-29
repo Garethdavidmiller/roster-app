@@ -162,7 +162,7 @@ export function entryControlHtml(key, s, date) {
 
 
 /**
- * Re-draw ONE row's entry control, leaving the rest of the review alone: `renderReviewTable` replaces the list
+ * Re-draw ONE row's entry control, leaving the rest of the review alone: a full draw (roster-review-table.js) replaces the list
  * outright, so the scroll position clamps and one tap throws the reader back to the top of a long review.
  * @param {Element} rowEl the `.roster-change-row` @param {string} key @param {CellState} st its cell state
  */

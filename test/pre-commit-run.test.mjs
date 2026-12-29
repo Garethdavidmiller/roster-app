@@ -104,7 +104,7 @@ describe('the pre-commit hook, committing', { skip }, () => {
     });
 
     test('a version past the documents\' 0.10 checkpoint is refused, and each document behind it named', () => {
-        for (const f of ['roster-data.js', 'service-worker.js']) change(f, /const APP_VERSION = '\d+\.\d+'/, "const APP_VERSION = '98.11'");
+        for (const f of ['app-version.js', 'service-worker.js']) change(f, /const APP_VERSION = '\d+\.\d+'/, "const APP_VERSION = '98.11'");
         const r = commit();
         assert.ok(!r.recorded);
         assert.match(r.out, /reached the v98\.10 0\.10 milestone/);

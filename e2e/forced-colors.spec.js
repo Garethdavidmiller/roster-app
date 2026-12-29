@@ -33,7 +33,7 @@
  * squares, and the no-install lane is a property of this repo worth not spending.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, seedMemberSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview, isTouchProject, pastDoubleTap } from './helpers.js';
+import { pressInDayPanel, seedSession, seedMemberSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview, isTouchProject, pastDoubleTap } from './helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CONFIG } from '../roster-data.js';
 import { openInvented, savedPayslips, walkCheck } from './paycalc-helpers.js';
@@ -715,7 +715,7 @@ test.describe('Windows High Contrast — the Calendar', () => {
         await seedMemberSession(page, 'G. Miller');
         await page.goto('/');
         await page.locator('.calendar-day:not(.other-month)[data-detail-iso="2026-11-20"]').click();
-        await page.locator('#dayDetailPeriodBtn').click();
+        await pressInDayPanel(page, 'Period');
         await expect(page.locator('#periodSheet')).toHaveClass(/\bopen\b/);
         await expectRings(page, [['a tab', page.locator('.pn-tab[aria-pressed="true"]'), page.locator('.pn-tab[aria-pressed="false"]').first()]]);
 

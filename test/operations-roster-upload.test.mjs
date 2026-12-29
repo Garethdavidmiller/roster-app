@@ -53,7 +53,8 @@ function _denied() {
     return e;
 }
 
-const { fetchOverridesForWeek, shiftDisplay, savedShiftDisplay, PARSE_ABORT_MS, PARSE_EXPECTED_MS, parseFailureLine,
+const { shiftDisplay, savedShiftDisplay } = await import('../roster-review-table.js');
+const { fetchOverridesForWeek, PARSE_ABORT_MS, PARSE_EXPECTED_MS, parseFailureLine,
         statusFailureLine } = await import('../operations-roster-upload.js');
 const { saveRosterWrites } = await import('../roster-import-save.js');
 const { shiftValueToOverrideType, isZeroLengthRange } = await import('../roster-cell-rules.js');

@@ -616,6 +616,7 @@ for (const { file, id, width } of [
         const ended = () => page.evaluate(() => /** @type {any} */ (window).__ended);
         // THE JUMP IS REAL, SO A SLOW RUNNER CAN FINISH IT BEFORE THE CLOCK CALL LANDS (iPhone Safari, #2273, 23 Dec 2026): that
         // run has not made the case, so the case is made again from the top. Five goes, then the premise fails as itself.
+        let caught = false;
         for (let go = 0; go < 5; go++) {
             await page.evaluate(() => {
                 /** @type {any} */ (window).__ended = false;
@@ -626,12 +627,15 @@ for (const { file, id, width } of [
             await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 5_000);
             await chip.click();
             await page.clock.runFor(1600);   // the old 1.5 s timer would fire here, with the jump still moving
-            if (!await ended()) break;
+            // READ ONCE, AND KEPT: asked again a moment later the jump had ended, and a case already made failed as not made
+            // (iPhone Safari, 29 Dec 2026).
+            caught = !await ended();
+            if (caught) break;
             await page.clock.resume();
             await page.evaluate(() => window.scrollTo(0, 0));
             await settleFrames(page);
         }
-        expect(await ended(), 'premise: the jump was still moving at 1.6 s of page time').toBe(false);
+        expect(caught, 'premise: the jump was still moving at 1.6 s of page time').toBe(true);
         await page.clock.resume();
         await expect.poll(ended, { message: 'the jump never ended', timeout: 10_000 }).toBe(true);
         const geo = await page.evaluate((sec) => ({

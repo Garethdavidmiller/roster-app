@@ -33,7 +33,6 @@ mock.module('../roster-data.js', {
         // The REAL bhsForYear (paycalc-periods.js) over these dates: Boxing Day dropped.
         getBankHolidays: /** @param {number} y */ y => _bhDatesForYear[y] || [],
         teamMembers:     _teamMembersData,
-        APP_VERSION:     '13.00',
         CONFIG:          { ADMIN_NAMES: [], LINKS_DESIGNERS: [], MAX_YEAR: 2027, MIN_YEAR: 2025 },
         avatarInitials:  () => '??',
         avatarHue:       () => 0,

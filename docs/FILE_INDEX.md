@@ -77,7 +77,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | Push: subscribe, unsubscribe, VAPID key | `notif.js` |
 | The drawer's initials badge | `nav-panel-markup.js` (`avatarInitials`, `avatarHue`: `roster-data.js`) |
 | Operations: wiring | `operations-app.js` + `operations.html` |
-| Account status and reset requests | `operations-accounts.js` |
+| Account status and reset requests | `operations-accounts.js` · `operations-email-form.js` |
 | Staff Login Accounts | `operations-account-setup.js` |
 | Uploading a Huddle / a Circular or Newsletter | `huddle.js` / `operations-doc-uploads.js`, both over `doc-upload.js` |
 | The Error Log | capture `error-reporter.js` · rules `client-errors.js` · card `operations-errors.js` · the master admin's notification `functions/error-log-notify.js`, `functions/error-log-notice.js` |
@@ -85,7 +85,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | Document links: stop every old copy working | `operations-doc-links.js` · `functions/documents.js` (`rotateDocumentLinks`) · `functions/doc-link-rotation.js` |
 | The Annual Leave sheet card | `operations-al-sheet.js` (check) · `operations-al-save.js` (Save) · `al-leave-file.js` (the file) · `al-leave-compare.js` · `al-leave-plan.js` · `al-leave-log.js` · `al-leave-save.js` · `al-leave-words.js` · the file is made by `scripts/make-leave-file.mjs` · decisions: `docs/DECISIONS.md` → The annual leave uploader |
 | Booked leave when somebody moves to a new line | `operations-line-move.js` · `al-line-move.js` · `al-line-move-save.js` · `al-line-move-words.js` |
-| The weekly roster upload: card and review | `operations-roster-upload.js` · `roster-review-states.js` · `roster-import-save.js` |
+| The weekly roster upload: card and review | `operations-roster-upload.js` · `roster-review-table.js` · `roster-review-states.js` · `roster-import-save.js` |
 | Reading the roster PDF | `functions/index.js` (`parseRosterPDF`) · `functions/roster-grid-read.js` (its own cells) · `functions/roster-prompt.js` (the AI) · `functions/roster-parse-helpers.js` |
 | The Links Selector | `links-selector-app.js` + `links-selector.html` · rules `links-selector-core.js` · drawing `links-selector-render.js` · who may open it: `PAGE_POLICIES.selector` in `auth-policy.js` |
 | New CEA Link | `newlink-app.js` + `newlink.html` · settings `newlink-config.js` · the designs `newlink-proposals.js` |
@@ -314,6 +314,7 @@ roster-app/
 ├── admin-boot.js ← bootstrap for admin.html
 ├── operations-app.js ← coordinator for operations.html
 ├── operations-accounts.js ← the Account status and reset-request cards
+├── operations-email-form.js ← the small form that sets a colleague's work email
 ├── operations-account-row.js ← ONE Account status row, and the ledger behind it
 ├── operations-reports.js ← what the reporting cards share; not a re-export barrel
 ├── operations-errors.js ← the Error Log card
@@ -371,6 +372,7 @@ roster-app/
 ├── roster-cell-rules.js ← what a parsed roster cell MEANS as an override
 ├── roster-entry-control.js ← answering an unreadable roster cell in place
 ├── roster-review-states.js ← each review cell's state and tick, and what a Save writes
+├── roster-review-table.js ← the review on the page: drawn, pressed, and what Save says
 ├── roster-review-rows.js ← one review row's markup
 ├── operations-roster-upload.js ← the Weekly Roster card's coordinator
 ├── operations-code.js ← what "Give a code" asks, every sentence about its answer, and the pop-up that shows the code.
@@ -447,7 +449,8 @@ roster-app/
 ├── paycalc-migrations.js ← the pay storage keys, migrations, saved-period decoder (a corrupt period is surfaced, never dropped)
 ├── paycalc-roster-suggestions.js ← the roster pre-fill engine
 ├── paycalc-roster-rows.js ← the "From your calendar" rows and days, drawn
-├── roster-data.js ← `APP_VERSION`, `CONFIG`, base shifts and dates; every page imports it
+├── app-version.js ← the release number, alone: `npm run bump next` writes it here and in service-worker.js
+├── roster-data.js ← `CONFIG`, base shifts and dates; every page imports it
 ├── html-utils.js ← `escapeHtml`
 ├── number-utils.js ← reading a typed number
 ├── email-utils.js ← what a work email may be
@@ -1259,6 +1262,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `al-line-move.js` — `lineMovesToCheck` · `withoutMove` · `lineMoveFor`
 - `al-swapped-days.js` — `swapDecisionDates` · `restDayLeaveDates` · `replacedTypeForSwap` · `replacedTypeOnWrite` · `ABSENT` · `absenceHiddenDates` · `rangeWriteDates`
 - `analytics-client.js` — `refuseCachedRead` · `buildAnalyticsClient`
+- `app-version.js` — `APP_VERSION`
 - `auth-identity.js` — `normaliseSurname` · `nameToEmail` · `surnamePassword` · `credentialCandidatesFor` · `isPasswordMigrated` · `PW_FORCE_ASK` · `MIN_PASSWORD_LENGTH` · `validateNewPassword` · `newPasswordProblemField` · `PASSWORD_UNCONFIRMED` · `passwordChangeFailure` · `isCredentialRejection` · `sessionPredatesReset` · `resetAtFromRestDoc` · `isRestThrottled` · `isRestCredentialRejection`
 - `auth-policy.js` — `DECISIONS` · `PAGE_POLICIES` · `requirePageAuth` · `rolesFor` · `isNormalCeaContract` · `canOpenNewlink` · `canOpenSelector` · `navGatesFor` · `requirePage`
 - `auth-state-core.js` — `AUTH_STATUSES` · `INITIAL_STATE` · `reduceAuthState`
@@ -1394,11 +1398,12 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `operations-code.js` — `codeQuestion` · `codeFailure` · `codeGiven` · `showCode`
 - `operations-doc-links.js` — `ROTATE_LINKS_URL` · `docLinksRequestInFlight` · `requestLinkRotation` · `describePreview` · `describeResult` · `checkFailure` · `runFailure` · `initDocLinksCard`
 - `operations-doc-uploads.js` — `initDocumentUploadCards`
+- `operations-email-form.js` — `focusWasHere` · `formState` · `unsavedIn` · `createEmailForm`
 - `operations-errors.js` — `initErrorLog` · `errorChipText` · `resolvedLine`
 - `operations-line-move.js` — `lineMoveBusy` · `lineMoveUnsaved` · `initLineMoveCard`
 - `operations-reports.js` — `keepPlace` · `PRIVACY_FOOTER` · `PAGE_META` · `OPEN_META` · `metaFor` · `reportHeading` · `STAFF_PAGE_IDS` · `popularityRows` · `cardLoadError` · `retryIfFailed` · `monthToggle` · `monthLabel` · `relativeTime`
 - `operations-reset.js` — `LOST_PHONE` · `resetQuestion` · `isMarkup` · `endpointSentence` · `isSignInRefusal` · `answeredLine` · `resetFailure` · `resetOutcome`
-- `operations-roster-upload.js` — `rosterUploadWork` · `MAX_ROSTER_PDF_MB` · `PARSE_ABORT_MS` · `PARSE_EXPECTED_MS` · `parseFailureLine` · `statusFailureLine` · `shiftDisplay` · `savedShiftDisplay` · `fetchOverridesForWeek` · `initRosterUpload`
+- `operations-roster-upload.js` — `rosterUploadWork` · `MAX_ROSTER_PDF_MB` · `PARSE_ABORT_MS` · `PARSE_EXPECTED_MS` · `parseFailureLine` · `statusFailureLine` · `fetchOverridesForWeek` · `initRosterUpload`
 - `operations-speed.js` — `initPageSpeedCard`
 - `operations-status-chips.js` — `DOC_CHIP_IDS` · `ACCOUNTS_CHIP_ID` · `circularWeekStart` · `docChip` · `accountsChip` · `initStatusChips`
 - `operations-tips.js` — `NEWSLETTER_CARD` · `CARD_TIPS`
@@ -1504,12 +1509,13 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-alignment.js` — `memberOnReview` · `defaultWeekEnding` · `detectShiftedRow` · `ALIGNMENT_BLOCK_THRESHOLD` · `assessRosterAlignment` · `geometryCopy` · `driftCopy` · `stopCopy`
 - `roster-cell-rules.js` — `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `isTimeRange` · `findTimeRange` · `normRest` · `cellOf` · `normaliseCellValue` · `shiftValueToOverrideType` · `isZeroLengthRange`
 - `roster-cycle-data.js` — `weeklyRoster` · `cea2027Roster` · `bilingualRoster` · `fixedRoster` · `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS` · `cesRoster` · `dispatcherRoster`
-- `roster-data.js` — `APP_VERSION` · `CONFIG` · `teamMembers` · `isWorkedShift` · `gradeForRole` · `projectAnnualLeaveOverage` · `weeklyRoster` · `cea2027Roster` · `bilingualRoster` · `fixedRoster` · `cesRoster` · `dispatcherRoster` · `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS` · `DAY_NAMES` · `MONTH_ABB` · `MONTH_NAMES` · `TEAM_GRADES` · `hasTeamGradeLine` · `SWIPE_THRESHOLD` · `SWIPE_VELOCITY` · `linkableDate` · `computeEaster` · `getBankHolidays` · `isBankHoliday` · `isChristmasDay` · `isEasterSunday` · `getPaydaysAndCutoffs` · `paydayForCutoff` · `isPayday` · `isCutoffDate` · `getSpecialDayBadges` · `validateRosterPatterns` · `SHIFT_TIME_REGEX` · `isChristmasRD` · `isEarlyShift` · `isNightShift` · `getShiftKind` · `SHIFT_KIND_LABELS` · `getShiftClass` · `shiftBadgeParts` · `getShiftBadge` · `ROSTER_TYPES` · `resolveMemberRoster` · `getWeekNumberForDate` · `getRosterForMember` · `getBaseShift` · `getPatternShift` · `avatarInitials` · `avatarHue` · `getMembersForGrade` · `signInMembers` · `isOtherStaff`
+- `roster-data.js` — `CONFIG` · `teamMembers` · `isWorkedShift` · `gradeForRole` · `projectAnnualLeaveOverage` · `weeklyRoster` · `cea2027Roster` · `bilingualRoster` · `fixedRoster` · `cesRoster` · `dispatcherRoster` · `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS` · `DAY_NAMES` · `MONTH_ABB` · `MONTH_NAMES` · `TEAM_GRADES` · `hasTeamGradeLine` · `SWIPE_THRESHOLD` · `SWIPE_VELOCITY` · `linkableDate` · `computeEaster` · `getBankHolidays` · `isBankHoliday` · `isChristmasDay` · `isEasterSunday` · `getPaydaysAndCutoffs` · `paydayForCutoff` · `isPayday` · `isCutoffDate` · `getSpecialDayBadges` · `validateRosterPatterns` · `SHIFT_TIME_REGEX` · `isChristmasRD` · `isEarlyShift` · `isNightShift` · `getShiftKind` · `SHIFT_KIND_LABELS` · `getShiftClass` · `shiftBadgeParts` · `getShiftBadge` · `ROSTER_TYPES` · `resolveMemberRoster` · `getWeekNumberForDate` · `getRosterForMember` · `getBaseShift` · `getPatternShift` · `avatarInitials` · `avatarHue` · `getMembersForGrade` · `signInMembers` · `isOtherStaff`
 - `roster-entry-control.js` — `unreadableTag` · `unreadNote` · `entryControlHtml` · `redrawEntry` · `toggleEntry` · `paintUnreadableRow` · `entryClick` · `commitEntry` · `entryLeftAsRest`
 - `roster-import-save.js` — `IMPORT_CHANGED_CODE` · `UNSENT_SAVES_DETAIL` · `importReplacedType` · `refuseIfUploadedSince` · `saveRosterWrites` · `refusalLine`
 - `roster-member-data.js` — `teamMembers`
 - `roster-review-rows.js` — `reviewRow` · `guardedRowHtml`
 - `roster-review-states.js` — `CHRISTMAS_DECIDES` · `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `alignmentOf` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `heldByHand` · `restClearsUpload` · `guardedWrites` · `restOverRest` · `answerIsBase` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `carryReviewAnswers` · `pressTick` · `skipRow` · `answerSwap` · `pickReading` · `toggleEntryOpen` · `pickConflict` · `reviewAnswered` · `unsavedWork`
+- `roster-review-table.js` — `shiftDisplay` · `savedShiftDisplay` · `placedByTable` · `createReviewTable`
 - `roster-roles.js` — `dayNumber` · `daysInclusive` · `roleOn` · `rolesInRange`
 - `select-sheet.js` — `readGroups` · `countChoices` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none

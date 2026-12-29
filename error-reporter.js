@@ -28,7 +28,7 @@
  * slow-save diagnostics are not errors and keep their own ceiling of three.
  */
 
-import { APP_VERSION } from './roster-data.js';
+import { APP_VERSION } from './app-version.js';
 import { logClientError, auth } from './firebase-client.js';
 import { lsGet } from './ls.js';
 import { AUTH_KEY } from './session.js';

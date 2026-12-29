@@ -8,7 +8,7 @@
 import { test, expect, withInventedMember, withRosterRows, withManagers } from './fixtures.js';
 import { CONFIG, teamMembers, getPatternShift, getBaseShift, getWeekNumberForDate, isWorkedShift, shiftBadgeParts, paydayForCutoff, SHIFT_TIME_REGEX } from '../roster-data.js';
 import { inventedAtWorkOn, inventedRow } from '../test-fixtures/invented-members.mjs';
-import { collectFatalErrors, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText } from './helpers.js';
+import { pressInDayPanel, collectFatalErrors, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (the staff PIN was retired, 23 Nov 2026), so a spec
@@ -812,7 +812,7 @@ async function changeThisDay(page, iso) {
     await cellOn(page, iso).click();
     await expect(page.locator('#dayDetailEditBtn')).toHaveAccessibleName('Change this day');
     expect(await page.locator('#dayDetailActions > :not([hidden])').last().getAttribute('id'), 'always the last row, so it is always in one place').toBe('dayDetailEditBtn');
-    await page.locator('#dayDetailEditBtn').click();
+    await pressInDayPanel(page, 'Edit');
     await page.waitForURL(/\/admin\.html\?/);
     const row = page.locator('.day-row.asked');
     await expect(row).toHaveAttribute('data-date', iso);
@@ -923,7 +923,7 @@ for (const who of /** @type {const} */ (['member', 'manager'])) {
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         await page.locator('.calendar-day:not(.other-month)[data-detail-shift-value="SICK"]').click();
-        await page.locator('#dayDetailAbsenceBtn').click();
+        await pressInDayPanel(page, 'Absence');
         await page.waitForURL(/\/admin\.html\?absenceYear=2026#sickBookedBox$/);
         await page.waitForSelector('.day-row', { timeout: 10000 });
 
@@ -1066,7 +1066,7 @@ test('calendar: the day panel\'s "Leave dates" — one Back returns to the Calen
     await expect(alDay, 'premise: the seeded leave day is drawn').toBeVisible();
     await alDay.click();
     await expect(page.locator('#dayDetailLeaveBtn')).toBeVisible();
-    await page.locator('#dayDetailLeaveBtn').click();
+    await pressInDayPanel(page, 'Leave');
     await oneBackReturnsToCalendar(page, /\/admin\.html\?alYear=2026#alBookedBox$/);
     expect(errors).toHaveLength(0);
 });
@@ -1082,7 +1082,7 @@ test('calendar: the day panel\'s Pay estimate — one Back returns to the Calend
     await expect(payDay, 'premise: the month has a payday').toBeVisible();
     await payDay.click();
     await expect(page.locator('#dayDetailPayBtn')).toBeVisible();
-    await page.locator('#dayDetailPayBtn').click();
+    await pressInDayPanel(page, 'Pay');
     await oneBackReturnsToCalendar(page, /\/paycalc\.html\?payday=\d{4}-\d{2}-\d{2}$/);
     expect(errors).toHaveLength(0);
 });

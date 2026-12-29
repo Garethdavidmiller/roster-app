@@ -29,7 +29,8 @@ mock.module('../doc-dates.js', { namedExports: { docDateLabel: (/** @type {strin
 
 const { injectNavPanel } = await import('../nav-panel-markup.js');
 const { NAV_PAGES, NAV_INFORMATION, NAV_GUIDES } = await import('../nav-destinations.js');
-const { APP_VERSION, avatarInitials, avatarHue } = await import('../roster-data.js');
+const { APP_VERSION } = await import('../app-version.js');
+const { avatarInitials, avatarHue } = await import('../roster-data.js');
 const { GLOSSARY_TITLE } = await import('../glossary.js');
 
 /** @type {(() => void)|null} */ let restoreDom = null;

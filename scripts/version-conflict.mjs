@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * version-conflict.mjs — PURE: a merge's conflict blocks in roster-data.js or service-worker.js, resolved where
+ * version-conflict.mjs — PURE: a merge's conflict blocks in app-version.js or service-worker.js, resolved where
  * nothing but the version, or lines `npm run generate:copies` writes, is in dispute. Used by bump-version.mjs.
  *
  * WHY (4 Dec 2026). Two sessions release in parallel, so merging main into a branch conflicts on APP_VERSION

@@ -5,7 +5,7 @@
  *
  * Does NOT own: which state a cell is in, what is ticked, or why a GUARDED row recorded nothing (`computeCellStates`,
  *   `guardCopy`, roster-review-states.js), the entry control (roster-entry-control.js), the badges
- *   (operations-roster-upload.js, handed in), or any click (operations-roster-upload.js wires them).
+ *   (roster-review-table.js, handed in), or any click (roster-review-table.js wires them).
  * Read first: `.claude/rules/roster-import.md` — the import's whole contract.
  * Tests: operations-roster-upload.test.mjs (`reviewRow`).
  *
@@ -21,7 +21,7 @@ import { CHRISTMAS_NOTE, guardCopy, guardedWriteValue, restClearsUpload, heldByH
 
 /**
  * What a row is drawn from. `key` is `member|date`; `s` that cell's state; `dayName` / `dateStr` how the day is named
- * ("Mon", "2 Nov"); the two displays draw a value's badge (operations-roster-upload.js).
+ * ("Mon", "2 Nov"); the two displays draw a value's badge (roster-review-table.js).
  * @typedef {{ key: string, s: import('./roster-review-states.js').CellState, date: string, dayName: string, dateStr: string,
  *           shiftDisplay: (shift: string, date?: string|null) => string,
  *           savedShiftDisplay: (s: { savedValue: string|null, savedType?: string|null }, date?: string|null) =>

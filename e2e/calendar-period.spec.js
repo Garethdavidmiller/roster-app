@@ -6,7 +6,7 @@
  * Invented members only, and one clock: Tuesday 24 November 2026, four days after a payday whose cut-off was the 14th.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, clippedText, isTouchProject, jumpToMonth, panelAtRest, scaleText, seedCalendarMember, seedMemberSession, tooWide, waitForReadsToLand } from './helpers.js';
+import { pressInDayPanel, collectFatalErrors, clippedText, isTouchProject, jumpToMonth, panelAtRest, scaleText, seedCalendarMember, seedMemberSession, tooWide, waitForReadsToLand } from './helpers.js';
 
 const NAME = 'Q. Example';
 const DAY = { payday: '2026-11-20', cutoff: '2026-11-14', plain: '2026-11-19' };
@@ -39,7 +39,7 @@ async function toFebruary(page) {
 /** Tap a day, then its way in. @param {import('@playwright/test').Page} page @param {string} [iso] */
 async function openPeriod(page, iso = DAY.payday) {
     await cell(page, iso).click();
-    await page.locator('#dayDetailPeriodBtn').click();
+    await pressInDayPanel(page, 'Period');
     await expect(page.locator('#periodSheet')).toHaveClass(/\bopen\b/);
     await panelAtRest(page.locator('#periodSheetContent'));
 }
@@ -329,7 +329,7 @@ test('period in numbers: its file is fetched as the panel offers it, and late, n
     await page.locator('#dayDetailClose').click();
     await cell(page, DAY.payday).click();
     await expect.poll(() => asked, 'fetched before the tap').toBe(1);
-    await page.locator('#dayDetailPeriodBtn').click();
+    await pressInDayPanel(page, 'Period');
     await expect(page.locator('#dayDetailLightbox')).not.toHaveClass(/\bvisible\b/);
     await cell(page, DAY.plain).click();
     await expect(page.locator('#dayDetailLightbox')).toHaveClass(/\bopen\b/);
@@ -365,7 +365,7 @@ test('period in numbers: when its file cannot be fetched, the tap is answered', 
     await calendar(page);
     await page.route('**/calendar-period-sheet.js', r => r.abort());
     await cell(page, DAY.payday).click();
-    await page.locator('#dayDetailPeriodBtn').click();
+    await pressInDayPanel(page, 'Period');
     await expect(page.locator('.lb-overlay.open .dialog-title')).toHaveText('Couldn’t open that');
 });
 

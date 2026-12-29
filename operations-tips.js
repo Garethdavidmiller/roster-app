@@ -65,7 +65,7 @@ export const CARD_TIPS = {
                 { icon: '1️⃣', html: 'Choose the <strong>roster type</strong> (CEA / Bilingual, CES, or Dispatchers) and the <strong>week ending date</strong> — always a Saturday, and a date that is not one is moved forward to the next Saturday for you.' },
                 { icon: '2️⃣', html: 'Choose the PDF roster file and select <strong>Read roster</strong> — the app reads the shifts. It usually takes a few seconds, sometimes half a minute: keep this screen open while the spinner turns.' },
                 // The review has a per-day ✓ tick, on by default, and Skip all / Restore per person; no per-day Save
-                // or Skip on a changed day (operations-roster-upload.js).
+                // or Skip on a changed day (roster-review-table.js).
                 { icon: '3️⃣', html: 'Review each person’s days.<ul><li>A day the new roster changes has a <strong>✓</strong> tick and will be saved; select the tick to leave that day as it is.</li><li><strong>Skip all</strong> leaves a whole person as they are, and <strong>Restore</strong> brings them back.</li></ul>' },
                 { icon: '4️⃣', html: 'Select <strong>Save</strong>, under the list, to write the ticked days to the roster. The button says how many changes it will save.' },
             ]},

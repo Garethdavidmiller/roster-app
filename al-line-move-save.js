@@ -27,7 +27,7 @@ import { planUndo } from './al-leave-log.js';
 import { adminStore, clearBefore, mayHaveLanded, refuseCached } from './al-leave-save.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { NO_SERVER_CODES } from './claim-retry.js';
-import { APP_VERSION } from './roster-data.js';
+import { APP_VERSION } from './app-version.js';
 
 /** @typedef {import('./al-line-move.js').LineMove} LineMove */
 /** @typedef {import('./al-leave-plan.js').PlannedWrite} PlannedWrite */

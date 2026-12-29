@@ -12,7 +12,7 @@
  *
  * ── WHAT COUNTS AS HELD ──────────────────────────────────────────────────────────────────────────
  *
- * Every branch on the remote except this one and main: the number in its `roster-data.js`. A merged
+ * Every branch on the remote except this one and main: the number in its `app-version.js`. A merged
  * branch that was never deleted holds a number at or below main's, which no bump can want anyway,
  * so it costs nothing to count. An abandoned branch above main holds its number until it is deleted
  * — a gap in the version space, which is the rule working (CLAUDE.md), never a reason to reuse it.

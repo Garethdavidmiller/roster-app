@@ -9,7 +9,7 @@
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
 import { test, expect, withRosterRows, forcePasswordSet } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { lastFrameDrawn, openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference, stubPerfReads, stubUsageReads } from './helpers.js';
+import { pressInDayPanel, lastFrameDrawn, openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference, stubPerfReads, stubUsageReads } from './helpers.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { openAbout } from './calendar-helpers.js';
 import { STATES } from './satin-states.js';
@@ -222,7 +222,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await seedMemberSession(page, 'G. Miller');
         await page.goto('/');
         await page.locator('.calendar-day:not(.other-month)[data-detail-iso="2026-11-20"]').click();
-        await page.locator('#dayDetailPeriodBtn').click();
+        await pressInDayPanel(page, 'Period');
         await expect(page.locator('#periodSheet')).toHaveClass(/\bopen\b/);
         for (const tab of [0, 1, 2]) {
             await page.locator('.pn-tab').nth(tab).click();
@@ -352,7 +352,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await expect(page.locator('#dayDetailLightbox')).toHaveClass(/\bopen\b/);
         let v = await scan(page, { exclude: ['.other-month'] });
         expect(v.length, `day panel — ${report(v)}`).toBe(0);
-        await page.locator('#dayDetailTeamBtn').click();
+        await pressInDayPanel(page, 'Team');
         await expect(page.locator('#tvOnWith')).toBeVisible();
         v = await scan(page);
         expect(v.length, `On with card — ${report(v)}`).toBe(0);

@@ -1,12 +1,6 @@
 // @ts-check
 // roster-data.js — roster configuration, team members, shift patterns and the date and shift helpers every page
 // imports.
-//
-// No ?v= query strings: freshness is Cache-Control: no-cache (firebase.json), and the service worker's cache name
-// embeds APP_VERSION.
-
-/** Single source of truth for the app version. `npm run bump next` writes it, never by hand. */
-export const APP_VERSION = '31.75';
 
 // ── CONFIGURATION ──
 

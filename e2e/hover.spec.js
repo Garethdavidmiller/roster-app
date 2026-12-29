@@ -9,7 +9,7 @@
  * A CHOSEN control is never repainted: a pressed pill, tile or tab keeps the look its choice gave it.
  */
 import { test, expect } from './fixtures.js';
-import { mountNotices, seedCalendarMember, seedMember, seedMemberSession, seedSession, isTouchProject } from './helpers.js';
+import { pressInDayPanel, mountNotices, seedCalendarMember, seedMember, seedMemberSession, seedSession, isTouchProject } from './helpers.js';
 import { openReturning } from './paycalc-helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { hoverFaults, still } from './hover-faults.js';
@@ -139,7 +139,7 @@ test.describe('the Calendar', () => {
         await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { authUser: true, huddleError: true }); });
         await page.goto('/');
         await page.locator('.calendar-day[data-detail-iso="2026-12-21"][data-detail-worked-times]').click();
-        await page.locator('#dayDetailTeamBtn').click();
+        await pressInDayPanel(page, 'Team');
         await expect(page.locator('#tvOnWith')).toBeVisible();
         await expectHovers(page, ['#tvPrevWeek', '#tvNextWeek', '#teamHelpBtn', '#tvOnWithHide'], ['.grade-tab.active']);
         await page.evaluate(() => { location.hash = '#huddle'; });

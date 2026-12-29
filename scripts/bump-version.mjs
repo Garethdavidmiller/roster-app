@@ -11,7 +11,7 @@
  * it exists to prevent.
  *
  * The 2 locations are:
- *   1. roster-data.js        — APP_VERSION export (authoritative source; drives every runtime read)
+ *   1. app-version.js        — APP_VERSION export (authoritative source; drives every runtime read)
  *   2. service-worker.js     — APP_VERSION const (names the SW cache; the actual freshness lever)
  *
  * EVERYTHING IS CHECKED BEFORE ANYTHING IS WRITTEN, so the two files can never be left disagreeing. A version is
@@ -24,7 +24,7 @@
  * checkout) it says so and goes on: CI's version job refuses a number another open pull request holds.
  * The same goes for ONE branch that could not be read (a timeout, an object the remote would not
  * send): it is named in the warning, never counted as a branch that holds no version. Only git's own
- * "that path is not in this commit" answer means a branch has no `roster-data.js`.
+ * "that path is not in this commit" answer means a branch holds none.
  *
  * AND IT LEAVES .git/config AS IT FOUND IT. The read is a `--filter=blob:none` fetch, and on a FULL
  * clone git records that by marking `origin` a promisor remote (`remote.origin.promisor`,
@@ -64,8 +64,8 @@ if (!requested || process.argv.length > 3 || (!WANTS_NEXT && !/^\d+\.\d{2}$/.tes
 
 
 const LOCATIONS = [
-    // 1. roster-data.js — the APP_VERSION export every runtime read uses.
-    { file: 'roster-data.js', pattern: /export const APP_VERSION = '(\d+\.\d+)'/, line: (/** @type {string} */ v) => `export const APP_VERSION = '${v}'` },
+    // 1. app-version.js — the APP_VERSION export every runtime read uses.
+    { file: 'app-version.js', pattern: /export const APP_VERSION = '(\d+\.\d+)'/, line: (/** @type {string} */ v) => `export const APP_VERSION = '${v}'` },
     // 2. service-worker.js — the APP_VERSION const that names the SW cache.
     { file: 'service-worker.js', pattern: /const APP_VERSION = '(\d+\.\d+)'/, line: (/** @type {string} */ v) => `const APP_VERSION = '${v}'` },
 ];
@@ -85,7 +85,7 @@ if (first.current !== second.current) {
     // A merge resolution that set one of them by hand. Which one is right is the question the
     // reader must answer; this script will not guess, and a half-bump is worse than none.
     refuse(`${first.file} reads ${first.current} but ${second.file} reads ${second.current}. Set both to\n`
-        + '  the version on main (git show origin/main:roster-data.js | grep APP_VERSION), then re-run.');
+        + '  the version on main (git show origin/main:app-version.js | grep APP_VERSION), then re-run.');
 }
 const current = first.current;
 if (!/^\d+\.\d{2}$/.test(current)) {
@@ -95,6 +95,11 @@ if (!WANTS_NEXT && hundredths(requested) <= hundredths(current)) {
     refuse(`${requested} is not above the current ${current}. The version names the service-worker`
         + ' cache, so it only ever goes up.');
 }
+
+// Where a branch keeps its version. One cut before the version had a file of its own holds it in roster-data.js, and that
+// number is taken all the same.
+// @removeAfter 2027-02-26 the old home, roster-data.js: here, in e2e.yml's version job, and in both their tests
+const HOMES = ['app-version.js', 'roster-data.js'];
 
 /**
  * The .git/config keys a filtered fetch writes on a full clone, which the read must put back. The
@@ -113,7 +118,7 @@ const isNoSuchPath = (stderr) => /does not exist in '|exists on disk, but not in
 /**
  * Every remote branch's version, read from a commit-and-tree-only fetch into a scratch ref space
  * that is removed again; null when the branches cannot be read. `unreadable` names each branch whose
- * `roster-data.js` could not be read (as distinct from one that has none).
+ * version could not be read (as distinct from one that has none).
  * @returns {{ branches: Array<{ name: string, version: string|null }>, here: string|null, unreadable: string[] }|null}
  */
 function remoteBranches() {
@@ -133,11 +138,13 @@ function remoteBranches() {
         /** @type {string[]} */ const unreadable = [];
         const branches = refs.map(ref => {
             const name = ref.slice(SPACE.length);
-            let version = null;
-            try {
-                version = /APP_VERSION = '(\d+\.\d+)'/.exec(git(['show', `${ref}:roster-data.js`], 30000))?.[1] ?? null;
-            } catch (e) {
-                if (!isNoSuchPath(String(/** @type {{ stderr?: unknown }} */ (e).stderr ?? ''))) unreadable.push(name);
+            /** @type {string|null} */ let version = null;
+            for (const file of HOMES) {
+                try {
+                    version ??= /APP_VERSION = '(\d+\.\d+)'/.exec(git(['show', `${ref}:${file}`], 30000))?.[1] ?? null;
+                } catch (e) {
+                    if (!isNoSuchPath(String(/** @type {{ stderr?: unknown }} */ (e).stderr ?? ''))) { unreadable.push(name); break; }
+                }
             }
             return { name, version };
         });
@@ -182,7 +189,7 @@ if (!remote) {
     if (remote.unreadable.length) {
         console.log(`⚠ ${remote.unreadable.length} branch(es) could not be read, so this number was NOT checked against them:\n`
             + `    ${remote.unreadable.join('\n    ')}\n`
-            + '  Check each by hand (git show origin/<branch>:roster-data.js). CI\'s version job still refuses a\n'
+            + '  Check each by hand (git show origin/<branch>:app-version.js). CI\'s version job still refuses a\n'
             + '  number another open pull request holds.');
     }
 }
@@ -202,6 +209,6 @@ if (read.some(loc => loc.merged.conflicted)) {
         }
         else console.log('  Generated lines were in dispute: run npm run generate:copies.');
     }
-    console.log('  Check git diff, then git add roster-data.js service-worker.js and finish the merge.');
+    console.log('  Check git diff, then git add app-version.js service-worker.js and finish the merge.');
 }
 console.log(`\nDone. Run tests to verify: npm test`);

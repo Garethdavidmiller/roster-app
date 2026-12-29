@@ -44,7 +44,7 @@ import { getLoggedMember } from './paycalc-settings.js';
 /** The signed-in member's NAME, or ''. */
 const memberName = () => getLoggedMember()?.name || '';
 
-import { APP_VERSION } from './roster-data.js';
+import { APP_VERSION } from './app-version.js';
 import { confirmDialog, openCardNamedByHash } from './overlay.js';
 import {
     selectBackupKeys, buildBackup, validateBackup, rekeyEntries, backupFilename, restoredLine, restoreChanges, replaceQuestion, receiptLine, FILE_STEM,

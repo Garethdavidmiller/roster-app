@@ -30,7 +30,7 @@ const { PROMOTED, STEADY_CES, STEADY_CEA } = await import('./lib/roster-rows.mjs
 mock.module('../roster-data.js', {
     namedExports: {
         ..._realRosterData,   // the shipped module; only what is listed below is replaced
-        teamMembers, APP_VERSION: '13.00',
+        teamMembers,
         getBankHolidays: () => [],   // No bank holidays (paycalc-periods.js reads them here since bhsForYear moved there, Nov 2026).
         CONFIG: { ADMIN_NAMES: [], LINKS_DESIGNERS: [], MAX_YEAR: 2027, MIN_YEAR: 2025 },
     },

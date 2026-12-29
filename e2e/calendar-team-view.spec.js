@@ -6,7 +6,7 @@
 import { test, expect, withInventedMember, withRosterRows } from './fixtures.js';
 import { CONFIG, teamMembers, getBaseShift, getPatternShift, SHIFT_TIME_REGEX } from '../roster-data.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
-import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText, waitForPageAtRest } from './helpers.js';
+import { pressInDayPanel, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText, waitForPageAtRest } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026), so a
@@ -932,7 +932,7 @@ test('team view: Hide puts the plain week back, and another week drops the card'
     await seedOnWithDay(page);
     await page.goto('/');
     await page.locator('.calendar-day[data-detail-iso="2026-09-16"]').click();
-    await page.locator('#dayDetailTeamBtn').click();
+    await pressInDayPanel(page, 'Team');
     const card = page.locator('#tvOnWith');
     await expect(card).toBeVisible();
     await page.locator('#tvOnWithHide').click();
@@ -943,7 +943,7 @@ test('team view: Hide puts the plain week back, and another week drops the card'
     // Opened again, then the week moved: the card belongs to its date and does not follow.
     await page.locator('#teamViewBtn').click();
     await page.locator('.calendar-day[data-detail-iso="2026-09-16"]').click();
-    await page.locator('#dayDetailTeamBtn').click();
+    await pressInDayPanel(page, 'Team');
     await expect(card).toBeVisible();
     await page.locator('#tvNextWeek').click();
     await expect(card).toHaveCount(0);
@@ -967,7 +967,7 @@ test('team view: a rest day offers no "Who’s on with me", and a colleague’s 
     await page.locator('#teamMemberSelect').selectOption({ label: colleague.name });
     await page.locator('.calendar-day[data-detail-iso="2026-09-16"]').click();
     await expect(page.locator('#dayDetailTeamBtn')).toHaveAccessibleName(`Who’s on with ${colleague.name}`);
-    await page.locator('#dayDetailTeamBtn').click();
+    await pressInDayPanel(page, 'Team');
     await expect(page.getByRole('region', { name: `On with ${colleague.name} Wednesday 16 September` })).toBeVisible();
     await expect(page.locator('#tvOnWith .tv-onwith-name', { hasText: 'G. Miller' }), 'G. Miller (14:00–22:30) shares 14:00–15:00').toHaveCount(1);
 });
@@ -1001,7 +1001,7 @@ test('team view: a colleague on Training over the same hours is on with you, nev
     ]);
     await page.goto('/');
     await page.locator(`.calendar-day[data-detail-iso="${iso}"]`).click();
-    await page.locator('#dayDetailTeamBtn').click();
+    await pressInDayPanel(page, 'Team');
     const card = page.locator('#tvOnWith');
     await expect(card).toBeVisible();
     const row = card.locator('.tv-onwith-row', { has: page.locator('.tv-onwith-name', { hasText: trainee.name }) });
@@ -1022,7 +1022,7 @@ test('team view: the member\'s own Training day on the base shift\'s hours offer
     await expect(day, 'the cell\'s own times did not reach the panel').toHaveAttribute('data-detail-worked-times', base);
     await day.click();
     await expect(page.locator('#dayDetailTeamBtn'), 'a Training day on the base shift\'s hours offered no button').toBeVisible();
-    await page.locator('#dayDetailTeamBtn').click();
+    await pressInDayPanel(page, 'Team');
     await expect(page.locator('#tvOnWith .tv-onwith-mine')).toContainText('Training');
     await expect(page.locator('#tvOnWith')).not.toContainText('has no shift with times');
 });
@@ -1074,7 +1074,7 @@ test('team view: the "On with" card is by role and keeps every colleague to one 
     }, ces.name);
     await page.goto('/');
     await page.locator('.calendar-day[data-detail-iso="2026-09-16"]').click();
-    await page.locator('#dayDetailTeamBtn').click();
+    await pressInDayPanel(page, 'Team');
     const card = page.locator('#tvOnWith');
     await expect(card).toBeVisible();
     await expect(card.getByRole('heading', { level: 3 }), 'not by role, the member\'s own first').toHaveText(['CEA', 'CES', 'Dispatcher']);
@@ -1131,7 +1131,7 @@ test('team view: a role with a colleague at unknown hours says "No confirmed ove
     }, { unknown: unknown.name, rest: rest.map(m => m.name) });
     await page.goto('/');
     await page.locator('.calendar-day[data-detail-iso="2026-09-16"]').click();
-    await page.locator('#dayDetailTeamBtn').click();
+    await pressInDayPanel(page, 'Team');
     const card = page.locator('#tvOnWith');
     await expect(card).toBeVisible();
     const group = (/** @type {string} */ role) => card.locator('.tv-onwith-group', { has: page.getByRole('heading', { level: 3, name: role, exact: true }) });
@@ -1237,7 +1237,7 @@ test('team view: the On-with card whose own month could not be read offers its o
 
     await fail(true);
     await day.click();
-    await page.locator('#dayDetailTeamBtn').click();
+    await pressInDayPanel(page, 'Team');
     const card = page.locator('#tvOnWith');
     await expect(card.getByRole('alert')).toContainText('⚠ Couldn’t check who is on');
     await expect(page.locator('.team-table .tv-cell').first(), 'premise: the week itself was read, so the grid is drawn').toBeVisible();
@@ -1364,7 +1364,7 @@ test('team view: "Who’s on with me" for a later day this week opens the grid o
     await page.goto('/');
     await page.clock.runFor(1000);
     await page.locator('.calendar-day[data-detail-iso="2026-10-16"]').click();
-    await page.locator('#dayDetailTeamBtn').click();
+    await pressInDayPanel(page, 'Team');
     await page.clock.runFor(1000);
     await expect(page.locator('#tvOnWithTitle')).toBeVisible();
     const seen = await page.locator('.team-table-wrap').evaluate(w => { const r = w.getBoundingClientRect(), n = /** @type {Element} */ (w.querySelector('th.tv-name-col')).getBoundingClientRect(), f = w.querySelectorAll('th.tv-day-header')[5].getBoundingClientRect(); return f.left >= n.right - 1 && f.right <= r.right + 1; });

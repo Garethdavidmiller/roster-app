@@ -979,6 +979,18 @@ export async function waitForOverlayAtRest(inside) {
 }
 
 /**
+ * Press one of the Calendar day panel's buttons once the panel has stopped moving. On a phone it slides up, and a press
+ * that starts on a button and ends where the button was is no press at all: nothing opens, and nothing says why (GitHub,
+ * 29 Dec 2026).
+ * @param {import('@playwright/test').Page} page @param {'Pay'|'Period'|'Leave'|'Absence'|'Team'|'Edit'} which
+ */
+export async function pressInDayPanel(page, which) {
+    await page.locator('#dayDetailLightbox.open').waitFor();
+    await waitForOverlayAtRest(page.locator('#dayDetailContent'));
+    await page.locator(`#dayDetail${which}Btn`).click();
+}
+
+/**
  * Wait until nothing on the PAGE is still moving — every finite animation and transition has finished — so a layout
  * measured next is the one at rest. The page-wide `waitForOverlayAtRest`, for a measure after a click or a restyle that
  * a fixed sleep used to guess the length of (test audit, 21 Dec 2026). An endless animation (a loading shimmer) is left

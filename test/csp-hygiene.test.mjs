@@ -40,7 +40,7 @@ test('the Google sign-in helper hosts stay out of the policy', () => {
     assert.match(csp, /frame-src 'none';/, 'the app opens no frame, that iframe included (owner, 27 Dec 2026)');
 });
 
-// THE OWNER DECLINED ADMITTING `blob:` HERE (operations-roster-upload.js → "The original roster"): it would have let one button
+// THE OWNER DECLINED ADMITTING `blob:` HERE (roster-review-table.js → "The original roster"): it would have let one button
 // open the roster PDF in a tab, by loosening every page for good. The button downloads the file instead. Ask Gareth first.
 test('no page may embed a plugin document, a blob: PDF included (the owner declined it)', () => {
     assert.deepEqual(cspValue().match(/(?<![-\w])object-src [^;]*/g), ["object-src 'none'"]);

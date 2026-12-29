@@ -3,29 +3,21 @@
  * operations-roster-upload.js — the Weekly Roster card on the Operations page: the COORDINATOR of the import.
  *
  * Owns: the upload form, the call to `parseRosterPDF` and what a failed read says, the safety read of what is already
- * saved (`fetchOverridesForWeek`, fail closed), drawing the review and wiring its controls, the Save's receipt and
- * refusals, the badges a review value wears, and whether leaving the page would lose work (`rosterUploadWork`).
- * Does NOT own: a cell's state, what a control does to it, or what Save writes (roster-review-states.js); a row's
- * markup (roster-review-rows.js); the entry control (roster-entry-control.js); the guards (roster-cell-rules.js); the
- * day-drift verdict (roster-alignment.js); the checked Save itself (roster-import-save.js).
+ * saved (`fetchOverridesForWeek`, fail closed), the Save's receipt and refusals, and whether leaving the page would lose
+ * work (`rosterUploadWork`).
+ * Does NOT own: the review on the page, drawn and answered (roster-review-table.js); a cell's state, or what Save writes
+ * (roster-review-states.js); the guards (roster-cell-rules.js); the checked Save itself (roster-import-save.js).
  *
  * READ FIRST: `.claude/rules/roster-import.md`, the contract for this whole pipeline. Every rule in it is there
  * because a week was written onto the wrong days, or nearly was.
  */
 
-import { getShiftBadge } from './roster-data.js';
-import { DAY_NAMES, formatDayMonth, formatISO, isSunday, parseISODate } from './date-format.js';
-import { escapeHtml } from './html-utils.js';
+import { formatISO, parseISODate } from './date-format.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
-import { parseOtherValue } from './override-utils.js';
 import { overrideFromSnapshot } from './override-compare.js';
-import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore } from './clock-input.js';
-import { paintUnreadableRow, commitEntry, redrawEntry, toggleEntry, entryClick, entryLeftAsRest } from './roster-entry-control.js';
-import { isZeroLengthRange, isTimeRange, cellOf } from './roster-cell-rules.js';
-import { computeCellStates, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded, stripUnknown, collectRosterWrites, reviewOutcome,
-    outcomeHtml, carryReviewAnswers, personSummary, alignmentOf, pressTick, skipRow, answerSwap, pickReading, toggleEntryOpen,
-    pickConflict, unsavedWork, reviewAnswered } from './roster-review-states.js';
-import { reviewRow } from './roster-review-rows.js';
+import { isZeroLengthRange } from './roster-cell-rules.js';
+import { computeCellStates, collectRosterWrites, carryReviewAnswers, unsavedWork, reviewAnswered } from './roster-review-states.js';
+import { createReviewTable, placedByTable } from './roster-review-table.js';
 import { formatDisplay } from './admin-period-dates.js';
 import { offerReload } from './status-text.js';
 import { nameChosenFile } from './file-drop.js';
@@ -33,47 +25,10 @@ import { isSignInRefusal } from './operations-reset.js';
 import { confirmDialog } from './overlay.js';
 import { goToAnswer, scrollMotion } from './card-collapse.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE, signedOutLine } from './claim-retry.js';
-import { driftCopy, stopCopy, geometryCopy, defaultWeekEnding, memberOnReview } from './roster-alignment.js';
+import { defaultWeekEnding } from './roster-alignment.js';
 import { saveRosterWrites, refuseIfUploadedSince, IMPORT_CHANGED_CODE, refusalLine } from './roster-import-save.js';
 
 /** @typedef {import('./roster-review-states.js').CellState} CellState */
-
-/**
- * How a review row names its day: "Mon" and "2 Nov".
- * @param {string} date ISO @returns {{ dayName: string, dateStr: string }}
- */
-function dayLabel(date) {
-    const d = parseISODate(date);
-    return { dayName: DAY_NAMES[d.getDay()], dateStr: formatDayMonth(d) };
-}
-
-/**
- * A DIFF or REMOVE_IMPORT row's tick, and its skipped dimming.
- * @param {Element} rowEl the `.roster-change-row` @param {boolean} on ticked
- */
-function paintTick(rowEl, on) {
-    const tick = rowEl.querySelector('.roster-tick');
-    if (tick) {
-        tick.classList.toggle('off', !on);
-        tick.setAttribute('aria-pressed', String(on));
-        tick.textContent = on ? '✓' : '';
-    }
-    rowEl.classList.toggle('is-skipped', !on);
-}
-
-/**
- * A CONFLICT row: the pressed button, and the value that will NOT be written dimmed.
- * @param {Element} rowEl the `.roster-change-row` @param {boolean} usesPDF "Use new roster" is the answer
- */
-function paintConflict(rowEl, usesPDF) {
-    rowEl.querySelectorAll('.roster-choice-btn[data-pick]').forEach(b => {
-        const on = (/** @type {HTMLElement} */ (b).dataset.pick === 'pdf') === usesPDF;
-        b.classList.toggle('is-chosen', on);
-        b.setAttribute('aria-pressed', String(on));
-    });
-    rowEl.querySelector('.roster-cv-manual')?.classList.toggle('cv-dim', usesPDF);
-    rowEl.querySelector('.roster-cv-pdf')?.classList.toggle('cv-dim', !usesPDF);
-}
 
 /** What `rosterUploadWork` asks; set by `initRosterUpload`. @type {() => import('./unsaved-work.js').WorkState|null} */
 let _workAtRisk = () => null;
@@ -147,57 +102,6 @@ export function statusFailureLine(status) {
 }
 
 /**
- * Badge HTML (and the time, for worked shifts) for one shift value in the review. A worked shift on a Sunday renders
- * as RDW: Sundays are uncontracted, so it is overtime.
- * @param {string} shiftStr
- * @param {string|null} date       ISO date — detects a Sunday worked shift
- * @returns {string} HTML
- */
-export function shiftDisplay(shiftStr, date = null) {
-    if (isUnknownEncoded(shiftStr)) {
-        // WHOSE WORDS. The server upper-cases a cell it cannot read before quoting it (`normaliseShift`), so a value
-        // with a lower-case letter is a sentence the import wrote; quoted, it would read as text printed on the
-        // roster.
-        const said = stripUnknown(shiftStr);
-        const words = /[a-z]/.test(said) ? escapeHtml(said) : `Read as “${escapeHtml(said)}”, which isn’t a shift the app knows`;
-        return `<span class="review-shift-unreadable">⚠ ${words}</span>`;
-    }
-    if (isRdwEncoded(shiftStr)) {
-        const time = stripRdw(shiftStr);
-        return `${getShiftBadge('RDW')}<span class="review-shift-time">${escapeHtml(time)}</span>`;
-    }
-    // Other-family values show the RDW marker and any times: TRG against TRG RDW decides between "nothing to pay" and
-    // the 8h RDW default.
-    const _o = parseOtherValue(shiftStr);
-    if (_o && (_o.rdw || _o.time)) {
-        const detail = [_o.rdw ? 'RDW' : '', _o.time ?? ''].filter(Boolean).join(' ');
-        return `${getShiftBadge(shiftStr)}<span class="review-shift-time">${escapeHtml(detail)}</span>`;
-    }
-    const isTime = isTimeRange(shiftStr);
-    const sundayWorked = isTime && date !== null && isSunday(date);
-    const badge = getShiftBadge(sundayWorked ? 'RDW' : shiftStr);
-    return isTime
-        ? `${badge}<span class="review-shift-time">${escapeHtml(shiftStr)}</span>`
-        : badge;
-}
-
-/**
- * A stored MANUAL override value. A stored rdw's value is the bare time (the RDW-ness is in `type`), so it is
- * re-encoded, or a CONFLICT shows a saved RDW as a normal shift. DATED like every other value on the row, so a Sunday
- * time reads as RDW.
- * @param {{savedValue: string|null, savedType?: string|null}} s
- * @param {string|null} [date] ISO date of the row
- * @returns {string} HTML
- */
-export function savedShiftDisplay(s, date = null) {
-    const v = s.savedValue;
-    if (s.savedType === 'rdw' && v && isTimeRange(v)) {
-        return shiftDisplay(`${RDW_PREFIX}${v}`, date);
-    }
-    return shiftDisplay(/** @type {string} */ (v), date);
-}
-
-/**
  * Every override document for the roster week's dates.
  *
  * FAIL CLOSED: a failed read must NOT resolve to "no existing overrides", or the review marks rows safe while BLIND
@@ -227,10 +131,6 @@ const doneLine = (applied, dups, refused) => `Done — ${applied} change${applie
     + (dups ? ` ${dups} earlier entr${dups === 1 ? 'y' : 'ies'} for the same day${dups === 1 ? '' : 's'} also removed.` : '')
     + (refused ? ` ${refused} with a start time equal to its finish ${refused === 1 ? 'was' : 'were'} not written.` : '');
 
-/** Did the PDF's own table place every day (functions/index.js, `gridRead`)? Then a second read would say the same.
- *  @param {{ crossCheck?: string }|null} parsed */
-const placedByTable = (parsed) => parsed?.crossCheck === 'not-applicable';
-
 /**
  * Wire up the Roster Upload card in operations.html.
  * @param {object}   opts
@@ -240,8 +140,6 @@ const placedByTable = (parsed) => parsed?.crossCheck === 'not-applicable';
  */
 export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
-    const esc = escapeHtml;
-
     const card           = document.getElementById('rosterUploadCard');
     const rosterTypeEl   = /** @type {HTMLSelectElement|null} */ (document.getElementById('rosterType'));
     const weekEndingEl   = /** @type {HTMLInputElement|null} */ (document.getElementById('rosterWeekEnding'));
@@ -250,9 +148,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     const parseBtn       = /** @type {HTMLButtonElement|null} */ (document.getElementById('rosterParseBtn'));
     const parseFeedback  = /** @type {HTMLElement} */ (document.getElementById('rosterParseFeedback'));
     const reviewSection  = /** @type {HTMLElement} */ (document.getElementById('rosterReviewSection'));
-    const outcomeEl      = /** @type {HTMLElement} */ (document.getElementById('rosterOutcome'));
     const reviewLabel    = /** @type {HTMLElement} */ (document.getElementById('rosterReviewLabel'));
-    let   changeList     = /** @type {HTMLElement} */ (document.getElementById('rosterChangeList'));
     const applyBtn       = /** @type {HTMLButtonElement} */ (document.getElementById('rosterApplyBtn'));
     const cancelBtn      = /** @type {HTMLButtonElement} */ (document.getElementById('rosterCancelBtn'));
     const applyFeedback  = /** @type {HTMLElement} */ (document.getElementById('rosterApplyFeedback'));
@@ -270,14 +166,21 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     // refreshOutcome, which would hand Save back mid-save, and a roster import mints new ids, so a second press
     // writes a second copy of every row (slow-save.js's rule 2).
     let _saving = false;
-    let _saveRefused = false;   // an earlier write is unconfirmed: the gate refuses this review's Save until a reload
     let _readWeek = '';   // the week ending a read in flight was SENT with
     const lockForSave = (/** @type {boolean} */ on) => {
-        _saving = on; changeList.inert = on; cancelBtn.disabled = on; fileInput.disabled = on;
+        _saving = on; review.setInert(on); cancelBtn.disabled = on; fileInput.disabled = on;
         parseBtn.disabled = on || !fileInput.files?.length;
     };
-    // The drawn review's own refresh, for a failed Save, which is outside it. Replaced by every draw.
-    let refreshShownOutcome = () => {};
+    const review = createReviewTable({ changeList: /** @type {HTMLElement} */ (document.getElementById('rosterChangeList')),
+        outcomeEl: /** @type {HTMLElement} */ (document.getElementById('rosterOutcome')), applyBtn, cancelBtn, isSaving: () => _saving });
+    /** The review drawn from the read held now, under its own week, with nothing left of the last Save's words. */
+    const showReview = () => {
+        review.draw(_parsedResult, /** @type {Map<string, CellState>} */ (_cellStates), _parsedFile);
+        reviewLabel.textContent = `Week ending ${formatDisplay(_parsedResult.weekEnding)}`;   // the app's one date format
+        reviewSection.classList.add('visible');
+        applyFeedback.textContent = '';
+        applyFeedback.className   = 'huddle-feedback';
+    };
     /** The review off the screen, nothing of it kept, and nothing above it still pointing at it. */
     const closeReview = () => {
         reviewSection.classList.remove('visible');
@@ -457,7 +360,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
             _cellStates = computeCellStates(_parsedResult, existingOverrides);
             const here = waitedHere();
-            renderReviewTable(_parsedResult, _cellStates);
+            showReview();
             // A screen reader is told, and the review scrolls into view — or it is only said.
             if (here) { reviewLabel.tabIndex = -1; reviewLabel.focus(); } else parseFeedback.textContent = READ_DONE_LINE;
 
@@ -555,17 +458,14 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             // answers, Skip all included (`carryReviewAnswers`; roster-import.md says why).
             if (_applyErr?.code === IMPORT_CHANGED_CODE) {
                 try {
-                    const skipped = [...changeList.querySelectorAll('.roster-person-section.section-skipped')]
-                        .map(sec => /** @type {HTMLElement} */ (sec).dataset.member ?? '');
+                    const skipped = review.skipped();
                     const before = computeCellStates(_parsedResult, [..._shown.values()]);
                     const fresh = await fetchOverridesForWeek(_parsedResult.dates);
                     _shown = new Map(fresh.map((/** @type {{ id: string }} */ o) => [o.id, o]));
                     _cellStates = carryReviewAnswers(/** @type {Map<string, CellState>} */ (_cellStates), before, computeCellStates(_parsedResult, fresh), skipped).states;   // a Save runs only from a drawn review
                     lockForSave(false);   // before the redraw, which re-arms Save only when nothing is sending
-                    renderReviewTable(_parsedResult, _cellStates);
-                    for (const member of skipped) {   // pressed again, so a row that changed under it is skipped too
-                        /** @type {HTMLElement|null} */ (changeList.querySelector(`.roster-skip-all-btn[data-member="${CSS.escape(member)}"]`))?.click();
-                    }
+                    showReview();
+                    skipped.forEach(review.skipAll);   // pressed again, so a row that changed under it is skipped too
                     applyFeedback.textContent = refusalLine(_applyErr.days, { savedEarlier: _applyErr.savedEarlier, redrawn: true, left: collectRosterWrites(_cellStates).length });
                 } catch {
                     closeReview();
@@ -593,9 +493,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 applyFeedback.textContent = UNCONFIRMED_LINE;
                 applyFeedback.className   = 'huddle-feedback huddle-feedback--err';
                 offerReload(applyFeedback);
-                _saveRefused = true;
                 lockForSave(false);
-                refreshShownOutcome();
+                review.refuseSave();
                 return;
             }
             // ONLY OUR OWN WORDS ARE SHOWN: the wait for this device's unsent saves (`unsent`) words its reason for
@@ -607,7 +506,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             applyFeedback.className   = 'huddle-feedback huddle-feedback--err';
             // The review stays, so its button gets its count back.
             lockForSave(false);
-            refreshShownOutcome();
+            review.refresh();
         } finally {
             lockForSave(false);
             goToAnswer(applyFeedback);   // every outcome is said there, and the review above it has closed or been redrawn
@@ -630,332 +529,4 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             reader.readAsDataURL(file);
         });
     }
-
-    /**
-     * Draw the review: a card for each person with a row to show — a change, a question, or a day the app declined to
-     * record.
-     * @param {any} parsedResult
-     * @param {Map<string, CellState>} cellStates  `computeCellStates`'s, which carries the read's verdict
-     */
-    function renderReviewTable(parsedResult, cellStates) {
-        const { dates, parsed, weekEnding } = parsedResult;
-        /**
-         * A guarded row's inner HTML, through the SAME `reviewRow` as the first draw, so a redraw cannot lose what
-         * the first one showed.
-         * @param {string} key @param {CellState} s
-         */
-        const guardedInner = (key, s) => {
-            const { date } = cellOf(key);
-            return reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, savedShiftDisplay }).html;
-        };
-
-        // What "Save changes" will actually do, on the button and in the summary above the list, taken from the
-        // Save's own writes (`reviewOutcome`, `outcomeHtml`).
-        function refreshOutcome() {
-            if (_saving) return;   // never re-arm Save while one is sending (lockForSave)
-            const o = reviewOutcome(cellStates, entryLeftAsRest);
-            // A refused read has no outcome to summarise: "Save 41 changes" would make a safety gate read as a
-            // suggestion.
-            if (o.blocked) {
-                // REMOVED, not relabelled: "Read the roster again" on a disabled control looks like the way forward,
-                // above the button that actually does it.
-                applyBtn.hidden = true;
-                applyBtn.disabled = true;
-                cancelBtn?.classList.add('roster-cancel-btn--primary');
-                if (cancelBtn) cancelBtn.textContent = placedByTable(parsedResult) ? 'Upload a different file' : 'Read the roster again';
-                outcomeEl.hidden = true;
-                outcomeEl.innerHTML = '';
-                return;
-            }
-            applyBtn.hidden = false;
-            cancelBtn?.classList.remove('roster-cancel-btn--primary');
-            if (cancelBtn) cancelBtn.textContent = 'Upload a different file';
-            const writes = o.updates + o.clears;
-            applyBtn.disabled    = writes === 0 || _saveRefused;
-            applyBtn.textContent = _saveRefused ? 'Save changes'
-                : writes === 0 ? 'Nothing to save' : `Save ${writes} change${writes !== 1 ? 's' : ''}`;
-            const html = outcomeHtml(o);
-            outcomeEl.hidden = !html;
-            outcomeEl.innerHTML = html;
-        }
-        refreshShownOutcome = refreshOutcome;
-        _saveRefused = false;
-
-        changeList.innerHTML = '';
-
-        // ── The original roster ──
-        // Two silent traps. (1) The button is DELEGATED: its own listener would not survive the clone at the foot of
-        // this function (`cloneNode` copies no listeners). (2) It DOWNLOADS: a `blob:` document inherits this page's
-        // `object-src 'none'`, which blocks Chrome's PDF embed, so a tab opened on it paints blank. Admitting `blob:`
-        // to `object-src` was declined (owner decision): a permanent relaxation on every page for one button.
-        const pdfFile = _parsedFile;
-        if (pdfFile) {
-            // In parts, so Satin can draw it as a file's row (owner decision). The 📄 is not read aloud.
-            changeList.insertAdjacentHTML('beforeend', `<button type="button" class="roster-download-pdf">`
-                + `<span class="rdp-icon" aria-hidden="true">📄</span> <span class="rdp-name">Download the original roster</span> `
-                + `<span class="rdp-file">${esc(pdfFile.name)}</span></button>`);
-        }
-
-        // ── What the admin must check by eye ── one amber line each, above the list. The server sends a field only once
-        // its deployed copy knows it, so one it did not send says nothing.
-        /** @param {string} html */
-        const warn = (html) => {
-            const note = document.createElement('div');
-            note.className = 'roster-crosscheck-note note-box note-box--amber';
-            note.setAttribute('role', 'status');
-            note.innerHTML = `<span aria-hidden="true">⚠</span> ${html}`;
-            changeList.appendChild(note);
-        };
-        // THE SHEET'S OWN WEEK COULD NOT BE READ (functions/roster-week-heading.js; owner, 25 Dec 2026). Every date below
-        // comes from the week chosen on the form, and a whole week out looks right on every row.
-        if (parsedResult.sheetWeek === 'unread') warn(`The week printed on this roster couldn’t be read. Check the PDF is for the week ending ${formatDisplay(weekEnding)}.`);
-        // The server's column cross-check FAILS OPEN when the AI omits columnScan, and the reduced confidence must not be
-        // invisible. 'not-applicable': the grid placed every day, so there is nothing to double-check.
-        // NEVER NAME THE MECHANISM: the column check is not independent (the same model, PDF and call; it agrees with the
-        // row read precisely when the row read is wrong). Say what the ADMIN must do.
-        if (parsedResult.crossCheck && parsedResult.crossCheck !== 'complete' && parsedResult.crossCheck !== 'not-applicable') {
-            warn(parsedResult.crossCheck === 'unavailable'
-                ? 'These days couldn’t be double-checked automatically — compare each one with the PDF before saving, or read the roster again.'
-                : 'Some days couldn’t be double-checked automatically, and the app can’t say which — compare every day below with the PDF before saving.');
-        }
-        // ── Missing-member note ──
-        // Every member of this roster type the server found no row for: a dropped row is invisible in the list below.
-        // Advisory; it could be a genuine absence.
-        if (Array.isArray(parsedResult.missingMembers) && parsedResult.missingMembers.length) {
-            const names = parsedResult.missingMembers.map(/** @param {string} n */ n => esc(n)).join(', ');
-            warn(`<strong>Not found in this read:</strong> ${names}. If they should be on this roster, check the PDF — the read may have skipped a row — or read the roster again.`);
-        }
-        // ── A member the read listed more than once ──
-        // The server keeps ONE row per name, the first that is not empty (a Dispatch sheet prints an empty
-        // placeholder row above the real one), and names each member it skipped a row for.
-        for (const name of Array.isArray(parsedResult.duplicateMembers) ? parsedResult.duplicateMembers : []) {
-            warn(`${esc(name)} appeared more than once in the read; the first row that was not empty was used. Check it against the PDF.`);
-        }
-        // ── THE CIRCUIT BREAKER ──
-        // Several same-direction drifts are a parser failure (roster-alignment.js). The verdict is the one the states
-        // were decided with (`alignmentOf`), never a second assessment.
-        const alignment = alignmentOf(cellStates);
-        const fromGrid = placedByTable(parsedResult);
-        if (alignment.blocked) {
-            const stop = document.createElement('div');
-            stop.className = 'roster-alignment-stop';
-            stop.setAttribute('role', 'alert');
-            // NAME THEM, BUT CAP THE LIST: four lines of names bury the sentence that matters.
-            const shown = alignment.suspects.slice(0, 4).map(/** @param {string} n */ n => esc(n)).join(', ');
-            const more  = alignment.suspects.length - 4;
-            const who   = more > 0 ? `${shown} and ${more} more` : shown;
-            // Words live beside the verdict (roster-alignment.js): a geometry refusal has no direction.
-            stop.innerHTML = stopCopy(alignment, who, fromGrid);
-            changeList.appendChild(stop);
-        }
-
-        // ── DID THE SECOND WITNESS RUN? ──
-        // The one thing no row can say for itself: that some rows, or all, were never asked about. Silence means it
-        // ran on everyone (roster-alignment.js).
-        const geoNote = geometryCopy(parsedResult?.geometry);
-        if (geoNote) {
-            const g = document.createElement('div');
-            g.className = 'roster-crosscheck-note note-box note-box--amber';
-            g.setAttribute('role', 'status');
-            g.innerHTML = geoNote;
-            changeList.appendChild(g);
-        }
-
-        // ── Per-person sections ──
-        let sectionsShown = 0;
-
-        for (const entry of parsed) {
-            if (!memberOnReview(entry.memberName)) continue;
-
-            const { changedDates, pendingCount, canWrite } = personSummary(entry.memberName, dates, cellStates);
-            if (changedDates.length === 0) continue;
-
-            const section = document.createElement('div');
-            section.className = 'roster-person-section' + (alignment.blocked ? ' roster-blocked' : '');
-            section.dataset.member = entry.memberName;
-
-            // No count and no Skip all where every row is a notice: a "0" badge reads as an alert.
-            section.innerHTML = `
-                <div class="roster-person-header">
-                    <span class="roster-person-name">${esc(entry.memberName)}</span>
-                    ${pendingCount ? `<span class="roster-change-badge">${pendingCount}</span>` : ''}
-                    ${canWrite ? `<button type="button" class="roster-skip-all-btn" data-member="${esc(entry.memberName)}" aria-pressed="false" aria-label="Skip all for ${esc(entry.memberName)}">Skip all</button>` : ''}
-                </div>`;
-
-            // Day-drift: the one check that does NOT come from the model (roster-alignment.js). Its rows start
-            // unticked, which computeCellStates decides.
-            const drift = alignment.byMember.get(entry.memberName) || null;
-            if (drift && !alignment.blocked) {
-                section.classList.add('roster-person-suspect');
-                const warn = document.createElement('div');
-                warn.className = 'roster-shift-warning';
-                warn.setAttribute('role', 'alert');
-                warn.innerHTML = driftCopy(drift, esc(entry.memberName), fromGrid);
-                section.appendChild(warn);
-            }
-
-            for (const date of changedDates) {
-                const key = `${entry.memberName}|${date}`;
-                const s   = /** @type {CellState} */ (cellStates.get(key));   // `changedDates` holds only days with a state
-
-                const row = document.createElement('div');
-                const drawn = reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, savedShiftDisplay });
-                row.className   = drawn.className;
-                row.dataset.key = key;
-                // Every control in a row says only what it does ("Save this change"): the row says whose day it is.
-                row.setAttribute('role', 'group');
-                row.setAttribute('aria-label', `${entry.memberName}, ${dayLabel(date).dayName} ${dayLabel(date).dateStr}`);
-                row.innerHTML   = drawn.html;
-                section.appendChild(row);
-            }
-            // A refused read's controls do nothing, so they SAY so: disabled, and off the Tab order.
-            if (alignment.blocked) section.querySelectorAll('button').forEach(b => { b.disabled = true; });
-
-            changeList.appendChild(section);
-            sectionsShown++;
-        }
-
-        // ── Event delegation ──
-        // The list is replaced by its clone, so listeners do not accumulate over re-renders.
-        const newList = /** @type {HTMLElement} */ (changeList.cloneNode(true));
-        /** @type {Node} */ (changeList.parentNode).replaceChild(newList, changeList);
-        changeList = newList;
-
-        changeList.addEventListener('click', /** @param {MouseEvent} e */ e => {
-            const target = /** @type {Element} */ (e.target);
-            if (target.closest('.roster-download-pdf')) {
-                const file = _parsedFile;   // the file this review was READ from, not whatever is picked now
-                if (!file) return;
-                const url = URL.createObjectURL(file);
-                const a = Object.assign(document.createElement('a'), { href: url, download: file.name });
-                document.body.appendChild(a); a.click(); a.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 60_000);  // immediate revoke cancels it on Android
-                return;
-            }
-            // WHAT A CONTROL DOES TO ITS ROW is roster-review-states.js's, where Node tests it; this only paints. A
-            // tick (DIFF + REMOVE_IMPORT) changes nothing on a refused read (`pressTick`).
-            const tickBtn = /** @type {HTMLElement|null} */ (target.closest('.roster-tick'));
-            if (tickBtn) {
-                const s = cellStates.get(tickBtn.dataset.key ?? '');
-                const on = s ? pressTick(s) : null;
-                if (on === null) return;
-                paintTick(/** @type {Element} */ (tickBtn.closest('.roster-change-row')), on);
-                refreshOutcome();
-                return;
-            }
-
-            // A refused read's conflict choices and Skip all are as inert as its ticks. Placed here so a control
-            // added later inherits it.
-            if (target.closest('.roster-blocked')) return;
-
-            // Skip all / Restore for a person.
-            const skipAllBtn = /** @type {HTMLElement|null} */ (target.closest('.roster-skip-all-btn'));
-            if (skipAllBtn) {
-                const memberName = skipAllBtn.dataset.member ?? '';
-                const sec = changeList.querySelector(`.roster-person-section[data-member="${CSS.escape(memberName)}"]`);
-                if (!sec) return;
-                const nowSkipped = !sec.classList.contains('section-skipped');
-                sec.classList.toggle('section-skipped', nowSkipped);
-                skipAllBtn.textContent = nowSkipped ? 'Restore' : 'Skip all';
-                skipAllBtn.setAttribute('aria-label', `${skipAllBtn.textContent}${nowSkipped ? '' : ' for'} ${memberName}`);
-                skipAllBtn.setAttribute('aria-pressed', String(nowSkipped));
-                sec.querySelectorAll('.roster-change-row').forEach(/** @param {Element} rowEl */ rowEl => {
-                    const rowHtml = /** @type {HTMLElement} */ (rowEl);
-                    const key = rowHtml.dataset.key ?? '';
-                    const s = cellStates.get(key);
-                    if (!s) return;
-                    // Keeps a skipped row's controls out of the tab order.
-                    rowHtml.inert = nowSkipped;
-                    const repaint = skipRow(s, nowSkipped);
-                    if (repaint === 'tick') paintTick(rowEl, s.chosen !== false);
-                    else if (repaint === 'conflict') paintConflict(rowEl, false);
-                    else if (repaint === 'guarded') rowHtml.innerHTML = guardedInner(key, s);
-                    else if (repaint === 'unreadable') paintUnreadableRow(rowEl, s);
-                });
-                refreshOutcome();
-                return;
-            }
-
-            // ── The in-place entry for an unreadable cell ──
-            // Any control INSIDE the editor. `entryClick` owns what each does to the draft; this redraws the control
-            // only, never the list (`redrawEntry`'s header says why).
-            const entryHit = /** @type {HTMLElement|null} */ (
-                target.closest('.roster-entry-pill, .roster-entry-flavour, .roster-entry-rdw-cb, .roster-entry-swap-btn'));
-            if (entryHit) {
-                const s = cellStates.get(entryHit.dataset.key ?? '');
-                if (!s || !entryClick(entryHit, s)) return;
-                const pillRow = /** @type {HTMLElement} */ (entryHit.closest('.roster-change-row'));
-                redrawEntry(pillRow, entryHit.dataset.key ?? '', s);
-                paintUnreadableRow(pillRow, s);
-                refreshOutcome();
-                return;
-            }
-
-            // The row's answer buttons: the rest-day question (`data-swap`), an unreadable row's readings, Skip and
-            // entry (`data-opt`), and a CONFLICT's Keep saved / Use new roster (`data-pick`).
-            const choiceBtn = /** @type {HTMLElement|null} */ (target.closest('.roster-choice-btn'));
-            if (choiceBtn) {
-                const key = choiceBtn.dataset.key ?? '';
-                const s = cellStates.get(key);
-                if (!s) return;
-                const rowEl = /** @type {HTMLElement} */ (choiceBtn.closest('.roster-change-row'));
-                if (choiceBtn.dataset.swap !== undefined) {
-                    // Redrawn whole, focus back on the pressed button.
-                    if (!answerSwap(s, choiceBtn.dataset.swap === 'yes')) return;
-                    rowEl.innerHTML = guardedInner(key, s);
-                    /** @type {HTMLElement|null} */ (rowEl.querySelector(`[data-swap="${choiceBtn.dataset.swap}"]`))?.focus();
-                } else if (choiceBtn.dataset.opt === 'enter') {
-                    // In place, never a re-render (`redrawEntry`).
-                    toggleEntry(rowEl, choiceBtn, key, s, toggleEntryOpen(s));
-                    return;
-                } else if (choiceBtn.dataset.opt !== undefined) {
-                    pickReading(s, choiceBtn.dataset.opt);
-                    paintUnreadableRow(rowEl, s);
-                } else {
-                    paintConflict(rowEl, pickConflict(s, choiceBtn.dataset.pick));
-                }
-                refreshOutcome();
-            }
-        });
-
-        // A time box changes the draft on every keystroke, not on blur: an admin who types a time and presses Save
-        // without leaving the field would otherwise save nothing, with the value on screen. `shape` is the keystroke
-        // rule while typing and the settled one when the box is LEFT: "240" may be the start of "2400", and only
-        // leaving it says it is 02:40 (clock-input.js).
-        const entryTime = (/** @type {Event} */ e, /** @type {(el: HTMLInputElement) => string} */ shape) => {
-            const el = /** @type {HTMLInputElement} */ (e.target);
-            if (!el.classList?.contains('roster-entry-time')) return;
-            const s = cellStates.get(el.dataset.key ?? '');
-            if (!s) return;
-            const shaped = shape(el);   // a phone keypad has no colon: "0730" → "07:30" as typed
-            if (e.type === 'focusout' && shaped === el.value) return;
-            el.value = shaped;
-            s.draft = { ...s.draft, [el.dataset.part === 'to' ? 'to' : 'from']: el.value };
-            commitEntry(s);
-            // PATCH THE ROW, do not re-render it: a full render would destroy the input being typed into, and leaving
-            // the row alone would leave it reading "couldn't read" over a counted entry.
-            paintUnreadableRow(el.closest('.roster-change-row'), s);
-            refreshOutcome();
-        };
-        // What the box held before each change (clock-input.js rule 7).
-        changeList.addEventListener('beforeinput', /** @param {any} e */ e => {
-            if (e.target?.classList?.contains('roster-entry-time')) noteClockBoxBefore(e.target);
-        });
-        changeList.addEventListener('input', /** @param {InputEvent} e */ e => entryTime(e, /** @param {HTMLInputElement} el */ el => shapeClockBoxInPlace(el, e)));
-        changeList.addEventListener('focusout', /** @param {FocusEvent} e */ e => entryTime(e, /** @param {HTMLInputElement} el */ el => readClockBox(el).shown));
-
-        if (sectionsShown === 0) {
-            // APPENDED, not assigned: the notes above and the PDF download still apply when nothing changed.
-            changeList.insertAdjacentHTML('beforeend', `<div class="roster-no-changes"><span aria-hidden="true">✓</span> The roster matches what’s already saved — no changes needed.</div>`);
-        }
-        refreshOutcome();
-
-        reviewLabel.textContent = `Week ending ${formatDisplay(weekEnding)}`;   // the app's one date format
-
-        reviewSection.classList.add('visible');
-        applyFeedback.textContent = '';
-        applyFeedback.className   = 'huddle-feedback';
-    }
-
 }
-

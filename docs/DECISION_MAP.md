@@ -22,7 +22,7 @@ row to the code. “Its header” is the comment at the top of the owner's file,
 | Which morning does the pay reminder go? | `functions/pay-cycle.js` → `isPayCutoffDay` | `functions/documents.js` (to whom: pay-reminder.js, beside it); settings-tips.js tells staff the day | `payday-cutoff-parity` | its header |
 | Which days are bank holidays? | `roster-data.js` → `getBankHolidays`, `isBankHoliday` | `calendar-renderer.js`, `paycalc-periods.js` | `roster-data` | `MAINTENANCE_CALENDAR.md` |
 | What is an Other day, and what does it pay? | `other-day.js` → `OTHER_FLAVOURS`, `resolveOtherPay` | `shift-words.js`, `admin-week-editor.js`, `paycalc-roster-suggestions.js` | `override-utils`, `paycalc-roster-suggestions` | `OTHER_DAYS.md` Phase B |
-| What time did somebody type? | `clock-input.js` → `readClockBox` | `admin-time-inputs.js`, `operations-roster-upload.js` | `clock-input` | its header |
+| What time did somebody type? | `clock-input.js` → `readClockBox` | `admin-time-inputs.js`, `roster-review-table.js` | `clock-input` | its header |
 
 ## What the Calendar may show
 

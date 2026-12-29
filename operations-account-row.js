@@ -5,8 +5,8 @@
  *
  * Owns: the row's elements and words (`buildAccountRow`), every row button's label and accessible name (`say*`), and
  * the per-member ledger (`createRowLedger`).
- * Does NOT own: the list, the grade filter, the email form or any write (operations-accounts.js); what a one-time code
- * or a Reset asks and says (operations-code.js, operations-reset.js).
+ * Does NOT own: the list, the grade filter or any write about it (operations-accounts.js); the email form and its save
+ * (operations-email-form.js); what a one-time code or a Reset asks and says (operations-code.js, operations-reset.js).
  *
  * ── A PERSON IS ONE ROW, AND OPENS TO WHAT CAN BE DONE ABOUT THEM (owner, 26 Dec 2026) ──
  * Closed, it says who they are and how their account stands; the buttons are inside, because the admin comes for one
