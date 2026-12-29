@@ -5,7 +5,7 @@
  * What more than one admin-*.spec.js file needs is in admin-helpers.js; the tests that span pages, and
  * the shared drawer, dialogs and sheets, are in pages.spec.js.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withRosterRows } from './fixtures.js';
 import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText, pastDoubleTap, waitForOverlayAtRest, clippedText, panelAtRest } from './helpers.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
 import { deskAdmin, unfoldBulkBar } from './admin-helpers.js';
@@ -26,6 +26,21 @@ function textContrast(el) {
     const [hi, lo] = [lum(rgb(cs.color)), lum(rgb(cs.backgroundColor))].sort((x, y) => y - x);
     return (hi + 0.05) / (lo + 0.05);
 }
+
+// A NAME IS FOUND BY LOOKING WHERE IT SHOULD BE (owner, 29 Dec 2026): the list ran in the roster's order, newest starters last.
+test('admin: the names to record for run A to Z in each grade', async ({ page }) => {
+    await withRosterRows(page, ['Z. Example', 'A. Aexample'].map(name => ({ name, currentWeek: 1, rosterType: 'main', role: 'CEA' })));
+    await seedSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    // Counts and the invented names only: a failure prints what it compares, and the rest are colleagues.
+    const grades = await page.locator('#fieldMember optgroup').evaluateAll(gs => gs.map(g => {
+        const names = [...g.querySelectorAll('option')].map(o => o.value);
+        return { grade: /** @type {HTMLOptGroupElement} */ (g).label, outOfOrder: names.filter((n, i) => i > 0 && names[i - 1].localeCompare(n) > 0).length };
+    }));
+    expect(grades.length, 'premise: several grades').toBeGreaterThan(1);
+    expect(grades.filter(g => g.outOfOrder)).toEqual([]);
+});
 
 test('a tips panel with more below the fold says so, and stops saying it at the bottom', async ({ page }) => {
     // The fade is a MASK on a scroll container: it appears in no screenshot the suite takes (no

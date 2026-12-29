@@ -960,13 +960,18 @@ test('getMembersForGrade(Management) returns every CONFIG.MANAGER_NAMES manager 
 
 // A NAME IS FOUND BY LOOKING WHERE IT SHOULD BE (UX audit, 29 Dec 2026): the lists ran in the table's order, newest last.
 test('every grade\'s names run A to Z, and the table itself is left in its own order', () => {
-    const table = teamMembers.map(m => m.name);
-    for (const g of CONFIG.GRADE_ORDER) {
-        const names = getMembersForGrade(g).map(m => m.name);
-        assert.ok(names.every((n, i) => i === 0 || names[i - 1].localeCompare(n) < 0), `${g} is out of order`);
-    }
-    assert.ok(getMembersForGrade('CEA').length > 1, 'premise');
-    assert.deepEqual(teamMembers.map(m => m.name), table, 'a sort of the table would move every saved index to somebody else');
+    // Two invented Other Staff, last first: that grade has too few to show an order.
+    const extra = ['Z. Example', 'B. Example'].map(name => /** @type {any} */ ({ name, currentWeek: 1, rosterType: 'main', role: 'Other Staff', hidden: true, otherStaff: true }));
+    teamMembers.push(...extra);
+    try {
+        const table = teamMembers.map(m => m.name);
+        for (const g of CONFIG.GRADE_ORDER) {
+            const names = getMembersForGrade(g).map(m => m.name);
+            assert.ok(names.length > 1, `premise: ${g} has an order to be in`);
+            assert.ok(names.every((n, i) => i === 0 || names[i - 1].localeCompare(n) < 0), `${g} is out of order`);
+        }
+        assert.ok(teamMembers.every((m, i) => m.name === table[i]), 'a sort of the table would move every saved index to somebody else');
+    } finally { teamMembers.splice(-extra.length); }
 });
 
 // THE "OTHER STAFF" GRADE (owner, 23 Nov 2026): a login with no roster, picked by its own flag as managers are by
