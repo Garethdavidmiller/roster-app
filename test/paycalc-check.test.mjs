@@ -10,7 +10,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeGross, pricePayslip, getThresholds } from '../paycalc-calc.js';
-import { LINES, checkFigures, checkView, answerFor, newCheck, checkFrom, dropStale, asShown, calendarWeeks, hoursAsSlip, askText, readAsk, matchText, readMatch } from '../paycalc-check.js';
+import { LINES, checkFigures, checkView, answerFor, newCheck, checkFrom, dropStale, asShown, calendarWeeks, hoursAsSlip, askText, readAsk, matchText, readMatch, movedOut } from '../paycalc-check.js';
 import { toAsk } from '../paycalc-check-owed.js';
 import { basicUnsure, checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, noteText, moveBy, minsOf, peerDaysIn } from '../paycalc-check-html.js';
 import { paidAt, rateNote } from '../paycalc-check-rate.js';
@@ -197,9 +197,31 @@ describe('the page changed by hand', () => {
         const shown = asShown(f, check.moved).money;
         assert.deepEqual([Math.round((f.money.basic - shown.basic) * 100), shown.other, shown.total], [10000, 0, f.money.total]);
         drop(check, { mine: f, net: 1 });
-        assert.deepEqual(check.moved, { basic: -100 }, 'still carried');
+        assert.deepEqual([check.moved, check.asleep], [{ basic: -100 }, null], 'still carried');
         drop(check, { mine: figures(), net: 1 });
         assert.deepEqual(check.moved, {});
+    });
+    // An independent read of v31.77 (29 Dec 2026): the ± pressed twice, or a digit deleted and typed back, left the box as "Use £…" had and the line forgotten, so the tick came back.
+    test('…and is ASLEEP then, never dropped: counted nowhere while the box holds something else, and the payslip’s again once it holds what it held', () => {
+        const check = Object.assign(newCheck(), { moved: { basic: -246.36, london: 13.9 }, carried: -232.46 });
+        const boxes = [100, 232.46, 0, -232.45, -232.47];   // another amount, the sign turned, emptied, and a penny either side
+        for (const other of boxes) {
+            drop(check, { mine: figures({ other }), net: 1 });
+            assert.deepEqual([check.moved, check.asleep], [{}, { moved: { basic: -246.36, london: 13.9 }, carried: -232.46 }], `the box holding ${other}`);
+            assert.deepEqual(movedOut(check.moved), [], 'nothing is asked about a line the page no longer shows as the payslip’s');
+        }
+        drop(check, { mine: figures({ other: -232.46 }), net: 1 });
+        assert.deepEqual([check.moved, check.carried, check.asleep], [{ basic: -246.36, london: 13.9 }, -232.46, null], 'put back: taken again, both lines');
+        assert.deepEqual(movedOut(check.moved).map(o => o.k), ['basic', 'london']);
+        // What the box held then is the test, not what it was last seen to hold: a line taken since has its own.
+        Object.assign(check, { asleep: { moved: { basic: -50 }, carried: -50 }, moved: {}, carried: 20 });
+        drop(check, { mine: figures({ other: 20 }), net: 1 });
+        assert.deepEqual([check.moved, check.asleep?.carried], [{}, -50], 'the box holds what it was given since, not what the sleeping line had');
+        drop(check, { mine: figures({ other: -50 }), net: 1 });
+        assert.deepEqual([check.moved, check.carried, check.asleep], [{ basic: -50 }, -50, null]);
+    });
+    test('a new check has no line asleep, and one read back from what is kept has none either: the first look at the box says', () => {
+        assert.deepEqual([newCheck().asleep, checkFrom({}, {}, 0, { basic: -246.36 }, -246.36).asleep], [null, null]);
     });
     test('words about a take-home that has moved on go with their undo', () => {
         const check = newCheck();

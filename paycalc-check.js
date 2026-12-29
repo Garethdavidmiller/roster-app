@@ -148,7 +148,8 @@ export function checkFigures({ parts, inputs, priced, peerDays, other }) {
  *    `rate`: £ an hour the payslip paid, where the member says theirs is another (paycalc-check-rate.js); 0, this page's.
  *  - `moved`: £ the payslip pays differently on a line with no box of its own, carried in "Any other payslip adjustment",
  *    which holds `carried` while it is so. KEPT WITH THE PAYSLIP (`askText`): a line still more than pence out is one to ask about
- *    (`movedOut`), and forgotten on a reload, or at Start again, it went back to a tick. Money in that box that no line is known to be
+ *    (`movedOut`), and forgotten on a reload, or at Start again, it went back to a tick. `asleep`: those two WHILE THE BOX HOLDS SOMETHING ELSE: counted nowhere,
+ *    and kept all the same, so the box put back is the line taken again (`dropStale`). Money in that box that no line is known to be
  *    (put there by hand) is asked about before more is moved, or the same difference is taken twice; `apart`: the lines it was said not to be for.
  *  - `open`: the line opened by hand. `extra`: a line the payslip has and the estimate does not. `codeOk`: the tax code the
  *    member says is right. `missing`: '' while they pick what neither has (rule 8), then its category.
@@ -157,12 +158,12 @@ export function checkFigures({ parts, inputs, priced, peerDays, other }) {
  *    else since was changed by hand. `first`: that question has not been asked yet, so it is asked in full.
  *  - `late`: what this payslip has of an earlier one's (paycalc-check-owed.js rule 3). `look`: neither of the two figures was theirs, so each line is looked for; `refused`: those two.
  * @typedef {{ late: Record<string, number>, rate: number, look: boolean, refused: number[], said: Record<string, { said: 'same'|'diff', fig: number }>, skip: Record<string, boolean>, slip: Record<string, number>,
- *   moved: Record<string, number>, carried: number, apart: Record<string, boolean>, open: string|null, extra: string|null, missing: string|null, codeOk: string,
+ *   moved: Record<string, number>, carried: number, asleep: { moved: Record<string, number>, carried: number }|null, apart: Record<string, boolean>, open: string|null, extra: string|null, missing: string|null, codeOk: string,
  *   changes: { name: string, from: string|number|boolean, now: string, cat?: string, mins?: number }[], wrote: Record<string, string|number|boolean>, note: string, first: boolean, at: number, undo: ((() => boolean) & { stands: () => boolean })|null }} Check
  *   `undo` — says whether it put everything back; `stands`: it still can (another payslip it would rewrite is as the change left it)
  */
 /** @returns {Check} */
-export const newCheck = () => ({ late: {}, rate: 0, look: false, refused: [], said: {}, skip: {}, slip: {}, moved: {}, carried: 0, apart: {}, open: null, extra: null, missing: null, codeOk: '',
+export const newCheck = () => ({ late: {}, rate: 0, look: false, refused: [], said: {}, skip: {}, slip: {}, moved: {}, carried: 0, asleep: null, apart: {}, open: null, extra: null, missing: null, codeOk: '',
   changes: [], wrote: {}, note: '', first: false, at: 0, undo: null });
 /** A payslip's check as it was left, from what is kept: the lines to be asked about are asked no more. @param {Record<string, number>} slip @param {Record<string, number>} [late] @param {number} [rate]
  *  @param {Record<string, number>} [moved] @param {number} [carried] @returns {Check} */
@@ -188,9 +189,11 @@ export function answerFor(k, fig, check, kept, matched = {}) {
 export const minsOn = (f, cat) => Math.round((f.hours[cat] ?? 0) * 60);
 
 /**
- * Drop what no longer holds because the member changed the page by hand: a dispute the page now agrees with, money the
- * adjustment box no longer carries, and words about a take-home that has moved on: a change put back by hand was not
- * "the difference", and saying so sent the member to alter their calendar. A BOX CHANGED SINCE, at the same take-home (1190L to 1190T), is
+ * Drop what no longer holds because the member changed the page by hand: a dispute the page now agrees with, and words about a
+ * take-home that has moved on: a change put back by hand was not "the difference", and saying so sent the member to alter their calendar.
+ * MONEY THE ADJUSTMENT BOX NO LONGER CARRIES IS PUT TO SLEEP, NEVER DROPPED (`asleep`): the line shows this page's own figure and is asked afresh while the box
+ * holds something else, and is the payslip's again once it holds what it held. Dropped, a ± pressed twice, or a digit deleted and typed back, left the box exactly as
+ * "Use £…" had with nothing to ask about, and the tick came back over the same difference (paycalc-check-saved.js judges a saved payslip by the same rule). A BOX CHANGED SINCE, at the same take-home (1190L to 1190T), is
  * by hand too: Undo would take what they typed away. It goes WITH NOTHING SAID LEFT TO DROP as well: a box in `wrote` that outlived its note made the next
  * change look changed by hand, and its note and Undo went as they were written (a tax code changed in Your Settings, and nothing on screen said so).
  * A TAKE-HOME STILL WAITING FOR THE CALENDAR is not one that has moved on: a payslip come back to is priced once without its gold hours, a moment before they land.
@@ -202,7 +205,9 @@ export function dropStale(check, { priced, owed = null, premiumKnown = false, by
   dropLate(check.late, owed);
   const late = lateBy(check.late), mine = priced({}, late), { net } = priced(check.slip, late).money;
   for (const [cat, mins] of Object.entries(check.slip)) if (cat === 'hpp' ? premiumKnown : minsOn(mine, cat) === mins) delete check.slip[cat];
-  if (Math.abs(mine.money.other - check.carried) >= 0.005) check.moved = {};
+  const holds = (/** @type {number} */ carried) => Math.abs(mine.money.other - carried) < 0.005;
+  if (check.asleep && holds(check.asleep.carried)) Object.assign(check, check.asleep, { asleep: null });
+  else if (Object.keys(check.moved).length && !holds(check.carried)) Object.assign(check, { asleep: { moved: check.moved, carried: check.carried }, moved: {} });
   if (byHand || ((check.note || check.changes.length) && !settling && Math.abs(net - check.at) >= 0.005)) Object.assign(check, { note: '', undo: null, changes: [], wrote: {} });
 }
 

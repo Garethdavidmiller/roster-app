@@ -125,6 +125,16 @@ describe('an earlier payslip was short: this one is asked whether it was put rig
         assert.equal(el(now(DIFF)).dataset.k, 'total', 'never the bank’s figure they have just said is not theirs');
         walkTo('rdw'); assert.equal(el('.pck-line--now .pck-amt').textContent, '£160.00');
     });
+    // An independent read of v31.77 (29 Dec 2026): the guard behind this could be taken out and no test failed. A line taken as the payslip's is out as well, so the rest does not match.
+    test('hours still missing and a line taken as the payslip’s (“Use £…”): both are asked about, and “The rest of it matches” is not said', () => {
+        press('[data-do="owed-none"]');
+        assert.match(ending(), /^Ask Resources or your manager about Rest Day WorkingThe 8h missing from your 18 December payslip isn’t on this one either\. The rest of it matches\.Hello\./, 'CONTROL: with nothing else out, it is said');
+        press('[data-do="restart"]');
+        press('[data-do="neither"]'); press('[data-do="notthere"]'); hoursKind();
+        walkTo('basic'); press(now(DIFF)); type('2590.32'); press('[data-do="move"]'); press(now(SAME));
+        assert.match(ending(), /^Ask Resources or your manager about Basic Pay and Rest Day WorkingBasic Pay is £246\.36 less on your payslip than this page works out\. If you know why, you don’t need to ask about it\.The 8h of Rest Day Working missing from your 18 December payslip isn’t on this one either\.Hello\./);
+        assert.doesNotMatch(ending(), /The rest of|matches/);
+    });
     test('neither, then not there: the bank’s other figure was turned down too', () => {
         press('[data-do="neither"]'); press('[data-do="notthere"]'); hoursKind();
         assert.equal(el(now(DIFF)).dataset.k, 'total'); assert.match(kept(), /2026-12-18\/rdw:0/);
@@ -421,11 +431,61 @@ describe('a line taken as the payslip’s (“Use £…”) is asked about, and 
     test('the adjustment box changed by hand since: the line is no longer known to be in it, so it is not asked about, and the check opens again', () => {
         takeBasic(); toBank(); press(now(SAME));
         other = -100; live();
-        assert.deepEqual([head()[0], kept()], ['todo', '']);
+        assert.equal(head()[0], 'todo');
         assert.equal(el('.pck-tile'), null, 'no ending: the bank no longer matches');
-        // …and the same from the saved words alone, which a save made before the box changed still holds.
-        /** @type {any} */ (doc.getElementById('askAboutInput')).value = 'hours basic:-24636 other:-24636'; reopen();
-        assert.deepEqual([head()[0], kept()], ['todo', '']);
+        walkTo('basic');
+        assert.deepEqual([el('.pck-line--now').dataset.line, el('.pck-line--now .pck-amt').textContent], ['basic', '£2,836.68'], 'this page’s own figure again, and asked afresh');
+        // …and the same from the saved words alone.
+        reopen();
+        assert.equal(head()[0], 'todo');
+    });
+    // An independent read of v31.77 (29 Dec 2026), repeated in a browser: the ± pressed twice, or one digit deleted and typed back, and the card went from
+    // "Ask Resources or your manager about Basic Pay" to "✓ It matches" with the box holding exactly what "Use £…" had left. The line had been forgotten the moment the box differed.
+    test('…ASLEEP then, never forgotten: what is kept still names the line, and the box put back is the line taken again — the tick came back over the same difference', () => {
+        takeBasic(); toBank(); press(now(SAME));
+        for (const touched of [246.36, -246.3, 0, -100]) {   // the sign turned, a digit deleted, emptied, another amount
+            other = touched; live();
+            assert.notEqual(head()[0], 'ask', `premise: with ${touched} in the box the line is not counted`);
+            assert.equal(kept(), 'hours basic:-24636 other:-24636', `kept with ${touched} in the box: the page's next save takes whatever this box holds`);
+            other = -246.36; live();
+            assert.match(ending(), ASKS, `put back after ${touched}`);
+            assert.deepEqual([head(), kept()], [['ask', 'Ask Resources or your manager about Basic Pay'], 'hours basic:-24636 other:-24636']);
+            assert.doesNotMatch(el('#payCheckBody').textContent + el('#payCheckHint').textContent, /✓|matches/);
+        }
+    });
+    test('…through the page being opened again, and through Start again, while the box holds something else', () => {
+        takeBasic(); toBank(); press(now(SAME));
+        other = 246.36; live(); reopen();
+        assert.deepEqual([head()[0], kept()], ['todo', 'hours basic:-24636 other:-24636'], 'premise: read back from what is kept, with the sign still turned');
+        other = -246.36; live();
+        assert.match(ending(), ASKS);
+        other = 0; live();
+        whole = [];
+        press('[data-do="restart"]');
+        assert.deepEqual([kept(), whole], ['hours basic:-24636 other:-24636', []], 'Start again keeps a line asleep as it keeps one awake, and vouches for nothing on the page');
+        other = -246.36; live();
+        assert.deepEqual(head(), ['ask', 'Ask Resources or your manager about Basic Pay']);
+        assert.equal(el('.pck-tile--ok'), null);
+    });
+    test('…until the box is given a new use: a line taken since has the box to itself, and Undo of that taking puts the sleeping line back', () => {
+        takeBasic();
+        other = -100; live();                                           // by hand: Basic Pay's £246.36 is no longer in it
+        walkTo('london'); press(now(DIFF)); type('300');
+        assert.match(el('.pck-help').textContent, /This page already takes £100\.00 off in “Any other payslip adjustment”\. Is that for this line\?/, 'premise: all of the box is money no line is known to be');
+        press('[data-do="apart"]'); press('[data-do="move"]');
+        assert.deepEqual([other, kept()], [-86.1, 'hours london:1390 other:-8610'], 'London Allowance alone: woken beside it, Basic Pay would be counted in the same sum');
+        press('[data-do="undo"]');
+        assert.deepEqual([other, kept()], [-100, 'hours basic:-24636 other:-24636'], 'undone: the box as it was by hand, and the line still kept');
+        other = -246.36; live();
+        assert.deepEqual(head(), ['ask', 'Ask Resources or your manager about Basic Pay']);
+    });
+    test('…and left to stand, that taking has let the first line go for good: the box holding the old figure again is not it taken again', () => {
+        takeBasic();
+        other = -100; live();
+        walkTo('london'); press(now(DIFF)); type('300'); press('[data-do="apart"]'); press('[data-do="move"]');
+        other = -246.36; live();
+        assert.equal(kept(), 'hours london:1390 other:-8610', 'London Allowance, asleep in its turn');
+        assert.doesNotMatch(el('#payCheckHint').textContent + el('#payCheckBody').textContent, /about Basic Pay|Basic Pay is £/);
     });
     test('Undo puts the box back and forgets the line, saving the check’s own field alone', () => {
         takeBasic(); narrow = []; whole = [];
@@ -462,6 +522,43 @@ describe('a line taken as the payslip’s (“Use £…”) is asked about, and 
         assert.deepEqual([narrow, whole], [[['askAbout']], []], 'kept with the payslip’s saved entries alone: “Yes” vouches for nothing else on the page');
         toBank(); press(now(SAME));
         assert.match(ending(), ASKS);
+    });
+    // The same read: "Yes" tapped by mistake had no way back. Start again keeps a line taken, and answering the line again took the money out of the box.
+    test('“Yes” has an Undo, where every other is: the money is the box’s own again, and the question can be answered the other way', async () => {
+        openPage(); other = -246.36; live();
+        walkTo('basic'); press(now(DIFF)); type('2590.32'); press('[data-do="claim"]');
+        assert.equal(el('.pck-lead').textContent, 'Basic Pay is now £2,590.32. Undo', 'said over the questions, with the way back');
+        assert.equal(await heard(), 'Basic Pay is now £2,590.32.');
+        assert.equal(el('.pck-line--now').dataset.line, 'sat', 'premise: the box covered all of it, so the next line is asked');
+        press(now(SAME));                                              // an answer given since
+        narrow = []; whole = [];
+        press('[data-do="undo"]');
+        assert.deepEqual([other, kept(), narrow, whole], [-246.36, '', [['askAbout']], []], 'the box is untouched, and only the check’s own field is saved');
+        assert.deepEqual([head()[0], await heard()], ['todo', 'Undone']);
+        assert.deepEqual([el('.pck-line--now').dataset.line, el('.pck-line--now .pck-amt').textContent], ['basic', '£2,836.68'], 'back on the line, at this page’s own figure');
+        assert.equal(el('[data-line="sat"]').className, 'pck-line pck-line--same', 'an answer given since stands: nothing it was given for has moved');
+        assert.equal(el('[data-do="undo"]'), null, 'undone once');
+        type('2590.32');
+        assert.match(el('.pck-help').textContent, /Is that for this line\?/, 'asked again');
+        press('[data-do="apart"]');
+        assert.match(el('[data-do="move"]').textContent, /Use £2,590\.32Takes £246\.36 off/);
+    });
+    test('…and after a “Yes” that covered only part of it, on the line still in hand; a line that slept before it sleeps again', () => {
+        takeBasic();
+        other = -100; live();                                           // Basic Pay's money is no longer in the box: asleep
+        walkTo('london'); press(now(DIFF)); type('300'); press('[data-do="claim"]');
+        assert.deepEqual([kept(), el('.pck-lead').textContent], ['hours london:-10000 other:-10000', 'London Allowance is now £186.10. Undo']);
+        assert.equal(el('.pck-line--now').dataset.line, 'london', 'premise: the rest is still to be taken, on the same line');
+        press('[data-do="undo"]');
+        assert.deepEqual([other, kept()], [-100, 'hours basic:-24636 other:-24636'], 'the line asleep before “Yes” is kept again');
+        assert.deepEqual([el('.pck-line--now').dataset.line, el('.pck-line--now .pck-amt').textContent], ['london', '£286.10']);
+    });
+    test('…which goes, with its note, once the take-home moves by hand: Undo would put back a line the box no longer holds', () => {
+        openPage(); other = -246.36; live();
+        walkTo('basic'); press(now(DIFF)); type('2590.32'); press('[data-do="claim"]');
+        assert.notEqual(el('[data-do="undo"]'), null, 'premise');
+        other = -200; live();
+        assert.deepEqual([el('[data-do="undo"]'), el('.pck-lead')?.textContent.includes('is now') ?? false], [null, false]);
     });
     test('“Yes” to money that covers only part of it: kept, and the rest is offered on the same line', () => {
         openPage(); other = -246.36; live();
