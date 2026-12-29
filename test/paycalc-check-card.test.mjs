@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
 import { createPayslipCheck } from '../paycalc-check-card.js';
+import { readTaxCode } from '../paycalc-calc.js';
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const HOURS = { basic: 132, sat: 8, bh: 0, bhOt: 0, box: 0, ot: 6.5, rdw: 8, sun: 0 };
@@ -24,9 +25,13 @@ const RDW = { date: new Date(2026, 11, 3, 12), type: 'rdw', mins: 480, guessed: 
 /** @type {ReturnType<typeof createPayslipCheck>} */ let card;
 /** @type {number[]} */ let went;
 /** What "Any other payslip adjustment" holds. */ let other = 0;
+/** Each save of the check's own fields ALONE (the page's `persistSetting`), as the card asked for it: the fields, in order. Recorded, or a test could not tell it from the page's whole-form save. @type {string[][]} */ let narrow;
+/** The whole-form saves: an `input` on one of the check's hidden boxes is the page's `autosave`. @type {string[]} */ let whole;
+const OWN_BOXES = ['actualNetInput', 'actualGrossInput', 'actualPensionInput', 'actualTaxInput', 'actualNiInput', 'askAboutInput', 'matchedInput'];
+/** The last pass, as it was asked for: a save prices the page again, and paints it with the same. @type {Record<string, any>} */ let last = {};
 /** @param {Record<string, any>} [o] */
-const pass = (o = {}) => card.paint(/** @type {any} */ ({ key: '2026-12-18', inHand: true, day: '18 Dec', due: true, last: null, payslip: '18 December', next: '15 January', hasBh: false, hasBox: false, premium: null, hasBp: false, rough: false, code: '1257L', recognised: true,
-    ytd: { copy: '', from: '', next: false }, lumps: [], days: null, owed: [], since: {}, daysOf: () => null, figuresOn: () => ({ money: MONEY, hours: HOURS }), ...o }));
+const pass = (o = {}) => { last = o; card.paint(/** @type {any} */ ({ key: '2026-12-18', inHand: true, day: '18 Dec', due: true, last: null, payslip: '18 December', next: '15 January', hasBh: false, hasBox: false, premium: null, hasBp: false, rough: false, code: '1257L', recognised: true,
+    ytd: { copy: '', from: '', next: false }, lumps: [], days: null, owed: [], since: {}, daysOf: () => null, figuresOn: () => ({ money: MONEY, hours: HOURS }), ...o })); };
 const el = (/** @type {string} */ sel) => /** @type {any} */ (doc.querySelector(`#payCheck ${sel}`));
 const press = (/** @type {string} */ sel) => { const b = el(sel); assert.ok(b, `${sel} is on the page`); b.dispatchEvent(new win.Event('click', { bubbles: true })); };
 const type = (/** @type {string} */ text) => { const box = el('#payCheckIn'); box.value = text; box.dispatchEvent(new win.Event('input', { bubbles: true })); return box; };
@@ -37,8 +42,10 @@ beforeEach(() => {
     Object.assign(win.HTMLElement.prototype, { scrollIntoView() {}, getClientRects: () => [{}], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });   // linkedom lays nothing out
     /** @type {any} */ (globalThis).window = win;
     went = [];
-    other = 0;
-    card = createPayslipCheck({ setOther: v => { other = v; live(); }, goTo: num => { went.push(num); pass(); }, agree: () => null });
+    other = 0; last = {};
+    narrow = []; whole = [];
+    for (const id of OWN_BOXES) /** @type {any} */ (doc.getElementById(id)).addEventListener('input', () => { whole.push(id); });
+    card = createPayslipCheck({ setOther: v => { other = v; live(); }, goTo: num => { went.push(num); pass(); }, agree: () => null, keepOnly: fields => { narrow.push(fields); pass(last); } });
 });
 afterEach(() => { delete (/** @type {any} */ (globalThis)).window; restore(); });
 
@@ -74,7 +81,7 @@ const owes = (o = {}) => ({ id: '2026-12-18/rdw', num: 59, payslip: '18 December
 
 /** The 15 January page, 8h of rest days and 2h of overtime of its own, £10 an hour, half of it reaching the bank, and what `slip` and `late` say on top. */
 describe('an earlier payslip was short: this one is asked whether it was put right', () => {
-    /** @type {any[]} */ let owed; /** @type {any} */ let more; let agreed = /** @type {any[]} */ ([]), stuck = false;
+    /** @type {any[]} */ let owed; /** @type {any} */ let more; let agreed = /** @type {any[]} */ ([]), stuck = false, changedSince = false, refuses = false;
     const jan = () => pass({ key: '2027-01-15', day: '15 Jan', payslip: '15 January', owed, ...more, figuresOn: (/** @type {Record<string, number>} */ slip, late = {}) => {
         const own = (/** @type {string} */ k) => +(/** @type {any} */ (doc.getElementById(`${k}H`)).value || 0) + +(/** @type {any} */ (doc.getElementById(`${k}M`)).value || 0) / 60;
         const at = (/** @type {string} */ k) => (k in slip ? slip[k] / 60 : own(k) + (/** @type {any} */ (late)[k] ?? 0) / 60);
@@ -83,11 +90,21 @@ describe('an earlier payslip was short: this one is asked whether it was put rig
     } });
     const kept = () => /** @type {any} */ (doc.getElementById('askAboutInput')).value;
     beforeEach(() => {
-        owed = [owes()]; more = {}; agreed = []; stuck = false;
-        card = createPayslipCheck({ setOther: v => { other = v; jan(); }, goTo: num => { went.push(num); }, agree: (num, cat) => { agreed.push([num, cat]); if (stuck) return null; owed = []; jan(); return () => { owed = [owes()]; jan(); }; } });
+        owed = [owes()]; more = {}; agreed = []; stuck = false; changedSince = false; refuses = false;
+        card = createPayslipCheck({ setOther: v => { other = v; jan(); }, goTo: num => { went.push(num); }, keepOnly: fields => { narrow.push(fields); jan(); },
+            // The way back as paycalc-check-saved.js gives it: asked to `look`, it only says whether it still would; `changedSince`, that payslip was written again and it will not;
+            // `refuses`, that payslip is as it was left and the device will not write it back.
+            agree: (num, cat) => { agreed.push([num, cat]); if (stuck) return null; owed = []; jan(); return (look = false) => { if (changedSince || (refuses && !look)) return false; if (!look) { owed = [owes()]; jan(); } return true; }; } });
         for (const [id, v] of [['rdwH', '8'], ['otH', '2'], ['taxCode', '1257L']]) /** @type {any} */ (doc.getElementById(id)).value = v;
         doc.addEventListener('input', e => { if (!/** @type {any} */ (e.target).closest('#payCheck')) jan(); });
         jan();
+    });
+    test('the answer’s heading is said, and taken back when they start again: a screen reader can still reach the line it was said in', async () => {
+        const heard = async () => { await new Promise(r => setTimeout(r, 5)); return el('#payCheckSay').textContent; };
+        press('[data-do="owed-all"]');
+        assert.equal(await heard(), 'It’s been put right', 'premise: said, without its tick');
+        press('[data-do="restart"]');
+        assert.deepEqual([!!el('[data-do="owed-all"]'), await heard()], [true, ''], 'asked again, with nothing left saying it was put right');
     });
     test('the two figures are this payslip’s with the hours and without; each answers the whole check, and is kept as what it was', () => {
         assert.deepEqual(['owed-all', 'owed-none'].map(a => el(`[data-do="${a}"]`).firstChild.textContent), ['£1,590.00', '£1,550.00']);
@@ -122,6 +139,53 @@ describe('an earlier payslip was short: this one is asked whether it was put rig
         stuck = true; press('[data-do="wasnt"]');
         assert.ok(el('[data-do="owed-all"]')); assert.equal(el('[data-do="undo"]'), null, 'nothing changed, so nothing to undo'); assert.doesNotMatch(el('#payCheckBody').textContent, /is now none/);
     });
+    // THE AUDIT, 29 DEC 2026: the screen said "Not saved" while a screen reader was left with the last thing spoken, "Rest Day Working on your 18 December payslip is now
+    // none, not 8h." Told the opposite of what happened, about hours somebody is owed.
+    test('…ALOUD too: what is heard is that it was not saved, never that the change was made', async () => {
+        stuck = true; press('[data-do="wasnt"]');
+        await new Promise(r => setTimeout(r, 5));
+        assert.match(el('#payCheckBody').textContent, /⚠ Not saved — this device didn’t keep it\. Try again\./, 'premise: the screen says so');
+        assert.equal(el('#payCheckSay').textContent, 'Not saved — this device didn’t keep it. Try again.', 'without its mark');
+    });
+    // THE AUDIT, 29 DEC 2026: Undo said "Undone" while 18 December stayed as the payslip printed it, because something had been saved there since.
+    test('THAT PAYSLIP CHANGED SINCE: Undo would leave it as it is, so it is no longer offered, and its words go with it', () => {
+        press('[data-do="wasnt"]');
+        assert.ok(el('[data-do="undo"]'), 'premise: offered while it can still be put back');
+        changedSince = true; jan();
+        assert.equal(el('[data-do="undo"]'), null);
+        assert.doesNotMatch(el('#payCheckBody').textContent, /is now none, not 8h/);
+    });
+    test('THE DEVICE WOULD NOT WRITE IT BACK: Undo says so, on screen and aloud, never “Undone”, and stays for another try', async () => {
+        press('[data-do="wasnt"]');
+        refuses = true; press('[data-do="undo"]'); await new Promise(r => setTimeout(r, 5));
+        assert.match(el('#payCheckBody').textContent, /⚠ Not saved — this device didn’t keep it\. Try again\./);
+        assert.equal(el('#payCheckSay').textContent, 'Not saved — this device didn’t keep it. Try again.');
+        assert.equal(el('[data-do="owed-all"]'), null, 'and the question is not asked again over a payslip that was not put back');
+        refuses = false; press('[data-do="undo"]'); await new Promise(r => setTimeout(r, 5));
+        assert.ok(el('[data-do="owed-all"]'), 'the second try puts it back');
+        assert.equal(el('#payCheckSay').textContent, 'Undone');
+    });
+    test('…and pressed before a pass has seen that payslip change, it goes as it would have gone: nothing is put back, and nothing says it was', async () => {
+        press('[data-do="wasnt"]');
+        changedSince = true;   // no pass yet: the button is still on the screen
+        press('[data-do="undo"]'); await new Promise(r => setTimeout(r, 5));
+        assert.equal(el('[data-do="undo"]'), null);
+        assert.equal(el('#payCheckSay').textContent, '');
+        assert.doesNotMatch(el('#payCheckBody').textContent, /Undone|Not saved|is now none/);
+        assert.equal(el('[data-do="owed-all"]'), null);
+    });
+    // THE AUDIT, 29 DEC 2026: with the late hours typed into this page's own as well, they were counted twice, and no test noticed.
+    test('“Payslip: …” on a line that has an earlier payslip’s hours: the page takes what is left once those are counted, or all of it where they cannot be there', () => {
+        const rdw = () => /** @type {any} */ (doc.getElementById('rdwH')).value;
+        press('[data-do="neither"]'); press('[data-do="there"]'); hoursKind(); walkTo('rdw'); press(now(DIFF));
+        type('18'); press('[data-do="theirs"]');
+        assert.match(el('#payCheckBody').textContent, /Rest Day Working is now 10h, not 8h\./, '18h less the 8h from 18 December: this payslip’s own');
+        assert.deepEqual([rdw(), kept()], ['10', 'hours 2026-12-18/rdw:480'], 'and the late ones are still counted');
+        press('[data-do="undo"]');
+        assert.deepEqual([rdw(), kept()], ['8', 'hours 2026-12-18/rdw:480']);
+        type('5'); press('[data-do="theirs"]');
+        assert.deepEqual([rdw(), kept()], ['5', 'hours 2026-12-18/rdw:0'], 'fewer than this payslip’s own: none of the late ones can be on it, so they are still to ask about');
+    });
     test('a line that has some of them: what is typed is shared between this payslip’s own and the late ones', () => {
         press('[data-do="neither"]'); press('[data-do="there"]'); hoursKind(); walkTo('rdw'); press(now(DIFF)); type('11');
         press('[data-do="some"]');
@@ -142,6 +206,70 @@ describe('an earlier payslip was short: this one is asked whether it was put rig
         press('[data-do="neither"]'); press('[data-do="there"]'); hoursKind(); walkTo('rdw'); press(now(DIFF)); type('6');
         press('[data-do="mine"]');
         assert.equal(kept(), 'hours rdw:360 2026-12-18/rdw:0');
+    });
+    // THE AUDIT, 29 DEC 2026 — the four below. Each was reproduced on the real page first; each sentence here was wrong, or missing, before.
+    test('ONE LINE SHORT ON ONE PAYSLIP AND OVER ON ANOTHER, and all of it is here: each is kept as its own, and nothing is left to ask about', () => {
+        // 20 November 8h short, 18 December 4h over: 4h more than this payslip's own 8h puts both right. Shared out oldest first, the 4h went to November alone and December's
+        // stayed "not there": the card said "All 4h … is counted now" and the end still said to ask.
+        owed = [owes({ id: '2026-11-20/rdw', num: 58, payslip: '20 November' }), owes({ mins: -240, own: 480, shown: 720 })]; jan();
+        press('[data-do="neither"]'); press('[data-do="notthere"]'); press('[data-do="notthere"]'); hoursKind(); walkTo('rdw'); press(now(DIFF)); type('12');
+        assert.match(el('#payCheckWhich').textContent, /Is the extra 4h from your earlier payslips\? They were short of 4h\./);
+        press('[data-do="some"]');
+        assert.equal(kept(), 'hours 2026-11-20/rdw:480 2026-12-18/rdw:-240');
+        assert.match(el('#payCheckBody').textContent, /All 4h of the missing Rest Day Working is counted now/);
+        // …and a part of them is still shared out, oldest first: 2h of November's 8h, and none of December's.
+        press('[data-do="undo"]'); type('10'); press('[data-do="some"]');
+        assert.equal(kept(), 'hours 2026-11-20/rdw:120 2026-12-18/rdw:0');
+    });
+    test('A LINE PRINTED ONCE A WEEK, ADDED UP A MINUTE OUT, is read as this page’s hours: three weeks of 7.67 come to 23.01 for 23h, and “Which is right?” was asked of a payslip that was', () => {
+        owed = []; onPage('rdwH', '23'); press(DIFF); hoursKind(); press(DIFF); walkTo('rdw'); press(now(DIFF));
+        const said = () => el('#payCheckWhich').textContent.replace(/\s+/g, ' ');
+        type('23.01');
+        assert.match(said(), /^That’s only a minute out, which is rounding: each week’s line is rounded on its own\. If the money is only pence out, that’s rounding too\./);
+        assert.deepEqual([...el('#payCheckWhich').querySelectorAll('button')].map(b => b.dataset.do), ['count', 'settings'], 'count it as the same; nothing offers to change the hours');
+        type('22.99'); assert.match(said(), /^That’s only a minute out/, 'a minute under too');
+        type('23'); assert.match(said(), /^That’s the same as this page\./, 'the very same is still said to be');
+        type('23.02'); assert.match(said(), /^That’s only a minute out/, 'two hundredths of an hour is a minute too: six lines can be that far out');
+        type('23.03'); assert.match(said(), /^Which is right\?.*Payslip: 23h 2m.*Mine: 23h/, 'two minutes is more than rounding makes, and is asked about');
+        type('23.01'); press('[data-do="count"]');
+        assert.equal(kept(), '', 'nothing to ask about is kept, and the page’s hours are as they were');
+        assert.equal(/** @type {any} */ (doc.getElementById('rdwH')).value, '23');
+    });
+    test('…with an earlier payslip’s hours on the line it is the two together that a minute is read as, and never on a line the payslip prints once', () => {
+        press('[data-do="neither"]'); press('[data-do="there"]'); hoursKind(); walkTo('rdw'); press(now(DIFF));
+        const said = () => el('#payCheckWhich').textContent.replace(/\s+/g, ' ');
+        type('16.01'); assert.match(said(), /^That’s only a minute out/, '8h of its own and 8h from 18 December');
+        type('8.01'); assert.match(said(), /^That’s this payslip’s own hours, so the 8h from an earlier payslip isn’t in them\./, 'a minute from its own alone is its own');
+        type('15.97'); assert.match(said(), /^That has only 7h 58m of the 8h from an earlier payslip\./, 'two minutes short is not rounding');
+        // Saturdays are one line however many there were: its hundredths are the shift's own minutes.
+        owed = []; onPage('satH', '8'); jan(); press('[data-do="restart"]'); press(DIFF); hoursKind(); press(DIFF); walkTo('sat'); press(now(DIFF));
+        type('8.01'); assert.match(said(), /^Which is right\?.*Payslip: 8h 1m.*Mine: 8h/);
+    });
+    test('HOURS TAKEN BACK: a minus typed on that line is read — all of them, or some — and one this check cannot place is said not to read, once the box is left', async () => {
+        // 18 December paid 4h too many; this payslip takes them back, and the line is asked with them counted: 8h of its own less 4h.
+        owed = [owes({ mins: -240, own: 240, shown: 480 })]; onPage('rdwH', '0'); jan();
+        press('[data-do="neither"]'); press('[data-do="there"]'); hoursKind(); walkTo('rdw');
+        assert.match(el('.pck-line--now').textContent, /-4\.00 hours/, 'premise: the line stands below nothing');
+        press(now(DIFF));
+        const said = () => el('#payCheckWhich').textContent.replace(/\s+/g, ' ');
+        for (const minus of ['-2', '−2', '- 2']) { type(minus); assert.match(said(), /^That has only 2h of the 4h from an earlier payslip\./, minus); }
+        type('-4'); assert.match(said(), /^That’s the same as this page\./);
+        type('-6'); assert.equal(said(), '', 'more than was extra: nothing to offer while it is typed, and nothing is guessed');
+        el('#payCheckIn').dispatchEvent(new win.Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 5));
+        assert.match(said(), /⚠ Type the hours as your payslip prints them/, '…and once the box is left it is said not to read');
+        type('-2'); press('[data-do="some"]');
+        assert.equal(kept(), 'hours 2026-12-18/rdw:-120');
+        assert.match(el('#payCheckBody').textContent, /Only 2h of the extra Rest Day Working is counted now/);
+    });
+    test('…and hours ADDED to such a line are kept below nothing, read back, and said as hours worked: never “You worked none, and your payslip shows none”', () => {
+        owed = [owes({ mins: -240, own: 240, shown: 480 })]; onPage('rdwH', '0'); jan();
+        press('[data-do="owed-all"]');                                   // the figure with the 4h taken back is theirs
+        press('[data-do="more"]'); press('[data-missing="rdw"]'); type('2.25'); press('[data-do="add-missing"]');
+        assert.equal(kept(), 'rdw:-240 2026-12-18/rdw:-240', 'what the payslip shows on the line: the 4h taken back, and none of the 2h 15m');
+        assert.match(ending(), /^Ask Resources or your manager about Rest Day WorkingYou worked 2h 15m, and your payslip shows none\. That’s about £11\.25 less in your bank\./);
+        // The page shut and opened again: the words kept are all there is to go on.
+        card = createPayslipCheck({ setOther: () => {}, goTo: () => {}, agree: () => null, keepOnly: () => {} }); jan();
+        assert.match(ending(), /^Ask Resources or your manager about Rest Day WorkingYou worked 2h 15m, and your payslip shows none\. That’s about £11\.25 less in your bank\./);
     });
     test('January’s premium, missing there: asked for by its £ before anything else, and what is typed is kept as late', () => {
         owed = [owes(), owes({ id: '2027-01-15/hpp', num: 60, payslip: '15 January', cat: 'hpp', mins: 1, own: 0 })]; jan();
@@ -164,8 +292,32 @@ describe('an earlier payslip was short: this one is asked whether it was put rig
     });
     test('its answers survive the page being opened again', () => {
         press('[data-do="owed-none"]');
-        card = createPayslipCheck({ setOther: () => {}, goTo: () => {}, agree: () => null }); jan();
+        card = createPayslipCheck({ setOther: () => {}, goTo: () => {}, agree: () => null, keepOnly: () => {} }); jan();
         assert.match(ending(), /^Ask Resources or your manager about Rest Day Working/);
+    });
+});
+
+// THE AUDIT, 29 DEC 2026: "put right since" was asked of the card by no test, so the one condition that tells ALL of a shortfall from PART of it could be made always
+// true and nothing failed: a payslip still 5h short said "It’s been put right".
+describe('a payslip looked at again after a later one: put right in whole, or only in part', () => {
+    const hint = () => el('#payCheckHint').textContent;
+    beforeEach(() => { /** @type {any} */ (doc.getElementById('askAboutInput')).value = 'hours rdw:0'; });   // kept by an earlier visit: this payslip printed none of its 8h
+    test('ALL of it is on a later payslip: the check has ended, and says where it went', () => {
+        pass({ since: { rdw: { mins: 480, payslips: ['15 January'] } } });
+        assert.equal(hint(), '✓ Put right on your 15 January payslip');
+        assert.match(ending(), /^✓ It’s been put right ?The missing 8h of Rest Day Working is on your 15 January payslip\./);
+        assert.equal(el('[data-do="copy"]'), null, 'nothing is left to ask anybody about');
+    });
+    test('ONLY PART of it is: it is still to be asked about, with what has come said beside it', () => {
+        pass({ since: { rdw: { mins: 180, payslips: ['15 January'] } } });
+        assert.equal(hint(), 'Ask Resources or your manager about Rest Day Working');
+        assert.match(ending(), /^Ask Resources or your manager about Rest Day Working.*3h of the missing Rest Day Working is on your 15 January payslip\./);
+        assert.ok(el('[data-do="copy"]'), 'the note to copy is still offered');
+    });
+    test('CONTROL: nothing has come since, and nothing is said to have', () => {
+        pass();
+        assert.equal(hint(), 'Ask Resources or your manager about Rest Day Working');
+        assert.doesNotMatch(ending(), /It’s been put right|of the missing/);
     });
 });
 
@@ -192,8 +344,18 @@ describe('a pass lands while somebody is using the check', () => {
         assert.equal(el('.pck-line--now').dataset.line, 'bank');
         pass();
         assert.equal(el('.pck-line--now').dataset.line, 'rdw');
-        card.forget(); pass();
+        // THE AUDIT, 29 DEC 2026: a Clear forgot the check of the payslip LAST DRAWN, which is another one where the payslip cleared has no rates and draws no check.
+        card.forget('2026-11-20'); pass();
+        assert.equal(el('.pck-line--now').dataset.line, 'rdw', 'another payslip cleared: this one’s answers are its own');
+        card.forget('2026-12-18'); pass();
         assert.equal(el('.pck-line--now').dataset.line, 'bank', 'cleared, it starts again');
+    });
+    // THE AUDIT, 29 DEC 2026: two payslips at the same figures and the same question draw the same words, so nothing was drawn again, and the box kept what was typed for the other.
+    test('what is half typed is that payslip’s own: another one’s box never opens holding it', () => {
+        pass({ key: '2026-11-20' }); toRdw();   // November, at its rest days, nothing typed
+        pass(); toRdw(); type('8.');             // December, half a figure
+        pass({ key: '2026-11-20' });
+        assert.deepEqual([el('.pck-line--now').dataset.line, el('#payCheckIn').value], ['rdw', '']);
     });
     test('not in hand, not shown — unless the last payslip is still to be checked: then it is named, nothing is priced for it, and opening goes there', () => {
         const root = /** @type {any} */ (doc.getElementById('payCheck')), next = { key: '2027-01-15', inHand: false, day: '15 Jan', due: false, figuresOn: () => { throw new Error('priced'); } };
@@ -288,7 +450,10 @@ describe('a payslip paid at another grade’s rate, and one with Peer Training i
     const ask = () => /** @type {any} */ (doc.getElementById('askAboutInput')).value;
     /** The page's own figures, everything by the hour at `at`. */
     const paid = (o = {}) => { /** @type {number[]} */ const asked = []; pass({ rates: RATES, figuresOn: (/** @type {any} */ _s, /** @type {any} */ _l, at = 0) => { asked.push(at); const k = at ? at / 20 : 1; return { money: { ...MONEY, basic: MONEY.basic * k, net: MONEY.net * k, total: MONEY.total * k }, hours: HOURS }; }, ...o }); return asked; };
-    const toBasic = () => { press(DIFF); hoursKind(); press(DIFF); if (el('[data-open="basic"]')) press('[data-open="basic"]'); if (el(now(DIFF))) press(now(DIFF)); type(String(MONEY.basic * 0.95)); };
+    /** To Basic Pay with the other grade's figure typed; `sat`, the Saturday line is said to be the same first, as the card asks ("start there"). */
+    const toBasic = (sat = true) => { press(DIFF); hoursKind(); press(DIFF); if (sat) { press('[data-open="sat"]'); press(now(SAME)); }
+        if (el('[data-open="basic"]')) press('[data-open="basic"]'); if (el(now(DIFF))) press(now(DIFF)); type(String(MONEY.basic * 0.95)); };
+    const which = () => el('#payCheckWhich').textContent.replace(/\s+/g, ' ');
     test('the payslip’s rate is kept, the rest is worked out at it, and the bank is asked again; Undo and Start again forget it', () => {
         paid(); toBasic();
         assert.match(el('#payCheckWhich').textContent.replace(/\s+/g, ' '), /That’s the CEA rate, and this page has you as a CES/);
@@ -301,6 +466,18 @@ describe('a payslip paid at another grade’s rate, and one with Peer Training i
         if (el('[data-do="restart"]')) press('[data-do="restart"]');
         toBasic(); press('[data-do="rate"]'); assert.equal(ask(), 'hours rate:19000'); press('[data-do="restart"]');
         assert.equal(ask(), '');
+    });
+    test('BASIC PAY SAYS NOTHING OF THE RATE while the Saturday line is not yet the same: a Saturday paid as an ordinary day moves it by what the other rate would. The same figure, once it is, asks', () => {
+        paid(); toBasic(false);
+        assert.doesNotMatch(which(), /rate/);
+        assert.equal(el('[data-do="rate"]'), null, 'nothing to press that would price the whole payslip at another grade');
+        assert.match(which(), /Use £2,694\.85.*My hours are right/, 'the figure, and the grade as one of two equal answers');
+        assert.match(el('.pck-line--now').textContent, /Rostered Saturday hours come out of Basic Pay\. If that line is different too, start there/, 'and where to look first is over them');
+        press('.pck-chips [data-open="sat"]'); press(now(SAME));   // the chip under those words; said to be the same, Basic Pay is in hand again
+        assert.equal(el('.pck-line--now').dataset.line, 'basic');
+        type(String(MONEY.basic * 0.95));
+        assert.match(which(), /That’s the CEA rate, and this page has you as a CES/);
+        assert.ok(el('[data-do="rate"]'));
     });
     test('the page is given that grade: there is nothing left to ask', () => {
         paid(); toBasic(); press('[data-do="rate"]');
@@ -387,6 +564,249 @@ describe('an answer is kept as what it was', () => {
     });
 });
 
+// THE AUDIT, 29 DEC 2026 (the taps and what they write). Each of these was a fault a member could meet: an "ask Resources" record wiped by an ordinary tap, the
+// calendar's gold hours saved as their own by a tap that only looked again, an Undo that said "Undone" over something it had not put back.
+describe('what a tap writes: the check’s own fields alone, unless it vouches for the page', () => {
+    const box = (/** @type {string} */ field) => /** @type {any} */ (doc.getElementById(`${field}Input`));
+    const kept = (/** @type {string} */ field) => box(field).value;
+    /** The saves since the last look, as [whole-form saves, saves of the check's fields alone], and both lists emptied. */
+    const saves = () => { const was = [[...whole], narrow.map(f => [...f])]; whole.length = 0; narrow.length = 0; return was; };
+    /** The folded card's own line: what the check stands at. */
+    const stands = () => el('#payCheckHint').textContent;
+    const ASKS = 'Ask Resources or your manager about Rest Day Working';
+
+    test('LOOKING SAVES NOTHING: Different, the kind of payslip, a line opened, Different on it and a figure typed write no field at all', () => {
+        openPage(); press(DIFF); hoursKind(); press(DIFF); walkTo('rdw'); press(now(DIFF)); type('5');
+        assert.deepEqual(saves(), [[], []], 'a first Different that saved would keep the calendar’s gold figures (paycalc.md invariant 11)');
+    });
+    test('“Same” and “Mine” vouch for the page, and save with it', () => {
+        openPage(); press(SAME);
+        assert.deepEqual(saves(), [['matchedInput'], []]);
+        press('[data-do="restart"]'); saves();
+        walkTo('rdw'); press(now(DIFF)); type('5'); press('[data-do="mine"]');
+        assert.equal(kept('askAbout'), 'hours rdw:300');
+        assert.deepEqual(saves(), [['askAboutInput'], []]);
+    });
+    test('A TAP THAT ONLY TAKES AN ANSWER BACK keeps the check’s own fields and nothing else: asking a total again, Start again, and an Undo', () => {
+        openPage(); press(DIFF); hoursKind(); press(SAME);
+        assert.equal(kept('matched'), 'total:3100.00', 'premise: the pay before tax matched, and that is kept');
+        saves(); press('[data-again="total"]');
+        assert.equal(kept('matched'), '', 'the match is forgotten…');
+        assert.deepEqual(saves(), [[], [['matched']]], '…by a save of that field alone: a whole-form save here kept gold hours nobody had typed');
+        press(SAME); saves();
+        press('[data-do="restart"]');
+        assert.equal(kept('matched'), '');
+        assert.deepEqual(saves(), [[], [['matched', 'askAbout']]], 'Start again: what it emptied, and the question kept even where the box held it already');
+        walkTo('rdw'); press(now(DIFF)); type('5'); press('[data-do="mine"]'); saves();
+        press('[data-do="undo"]');
+        assert.equal(kept('askAbout'), '');
+        assert.deepEqual(saves(), [[], [['askAbout']]], 'Undo of “Mine”: the question goes, and the page is not saved for it');
+    });
+    test('…and “Different” over a figure kept by an earlier visit forgets it the same way', () => {
+        box('actualPension').value = '151.80';
+        openPage(); press(DIFF); hoursKind(); press(DIFF); press('[data-open="pension"]');
+        assert.match(el('.pck-line--now').textContent, /different on yours/, 'premise: the figure kept answers for it');
+        saves(); press(now(DIFF));
+        assert.equal(kept('actualPension'), '');
+        assert.deepEqual(saves(), [[], [['actualPension']]]);
+    });
+    test('NOTHING TO CHANGE WRITES NOTHING: a second Start again, with nothing left to forget, still keeps the question and only that', () => {
+        openPage(); press(DIFF); press('[data-do="restart"]');
+        assert.deepEqual(saves(), [[], [['askAbout']]]);
+    });
+    test('THE SAVED WORDS STAND over what this card remembers: the ask box filled again from storage is read again, and the next tap does not write the old words back', () => {
+        openPage(); walkTo('rdw'); press(now(DIFF)); type('5'); press('[data-do="mine"]');
+        assert.equal(stands(), ASKS, 'premise');
+        // Another tab pressed Start again, or the payslip was cleared and filled again: the page fills its boxes from storage and paints. The key has not changed.
+        box('askAbout').value = ''; live(); saves();
+        assert.doesNotMatch(stands(), /Ask Resources/, 'the card follows what is saved');
+        press(DIFF); hoursKind(); press(DIFF);
+        assert.equal(kept('askAbout'), '', 'and a tap does not put the withdrawn question back');
+        // …and the other way: storage holds a question this card has never heard of.
+        box('askAbout').value = 'hours ot:30'; live();
+        assert.equal(stands(), 'Ask Resources or your manager about Overtime');
+        press(DIFF);   // it is said over the first question, which is asked still
+        assert.equal(kept('askAbout'), 'hours ot:30', 'and a tap leaves it be');
+        assert.deepEqual(saves(), [[], []]);
+    });
+    test('…while the card’s OWN write is never taken for somebody else’s: a change writes the page before the box, and the pass in between must not undo it', () => {
+        openPage(); walkTo('rdw'); press(now(DIFF)); type('5'); press('[data-do="mine"]');
+        live(); live();
+        assert.equal(kept('askAbout'), 'hours rdw:300');
+        assert.equal(stands(), ASKS);
+        // A pass that drops the question (the page put right by hand) empties the box with no save of its own, and that is the card's doing too.
+        onPage('rdwH', '5'); saves();
+        assert.equal(kept('askAbout'), '');
+        onPage('rdwH', '8');
+        assert.doesNotMatch(stands(), /Ask Resources/, 'it does not come back by itself');
+    });
+    test('A PAYSLIP IS FORGOTTEN BY NAME: clearing another one (a payslip with no rates draws no check) leaves this one’s answers alone', () => {
+        openPage(); walkTo('rdw'); press(now(DIFF)); type('5'); press('[data-do="mine"]');
+        // The page's boxes are emptied by a clear; here they are left holding the question, so only the card's own memory is being asked.
+        card.forget('2026-11-20'); live();
+        assert.equal(stands(), ASKS);
+        assert.match(el('#payCheckBody').textContent, /With 5h of Rest Day Working, yours should say this/, 'and its place in the check, which no box holds');
+        card.forget('2026-12-18'); live();
+        assert.equal(stands(), ASKS, 'named, its answers go and the box is read afresh');
+        assert.doesNotMatch(el('#payCheckBody').textContent, /With 5h of Rest Day Working, yours should say this/);
+    });
+    test('A HELD ENTER IS ONE PRESS: each repeat would answer the question that had just come under the focus, and “Same” is kept', () => {
+        openPage();
+        const key = (/** @type {Record<string, any>} */ o, /** @type {any} */ on = el(SAME)) => { const e = Object.assign(new win.Event('keydown', { bubbles: true, cancelable: true }), o); on.dispatchEvent(e); return e.defaultPrevented; };
+        assert.equal(key({ key: 'Enter', repeat: true }), true);
+        assert.equal(key({ key: 'Enter', repeat: false }), false, 'the first press is the member’s');
+        assert.equal(key({ key: ' ', repeat: true }), false, 'a held Space presses once by itself, as it is let go');
+        assert.equal(key({ key: 'Enter', repeat: true }, el('#payCheckBody')), false, 'and only on a button');
+    });
+});
+
+describe('a line said to differ: carried on past, kept against the payslip, or taken from it', () => {
+    test('carried on past, then said to be the same after all, it is carried on past no longer: said to differ again, it comes back in hand', () => {
+        openPage(); press(DIFF); hoursKind(); press(DIFF); press(now(SAME)); press(now(SAME));   // Basic Pay and the Saturdays are the same
+        assert.equal(el('.pck-line--now').dataset.line, 'london', 'premise');
+        press(now(DIFF)); press('[data-open="london"]');   // different, and carried on past
+        assert.equal(el('.pck-line--now').dataset.line, 'ot', 'premise: the next line is asked');
+        press('[data-open="london"]'); press(now(SAME));    // the same after all
+        press('[data-open="london"]'); press(now(DIFF));    // …no: different
+        press('[data-open="ot"]'); press(now(SAME));
+        assert.equal(el('.pck-line--now').dataset.line, 'london', 'a line still said to differ is the one in hand');
+    });
+    test('“Mine” keeps the line against the payslip and is not asked again; “Payslip: …” later takes the payslip’s, and there is nothing left to ask about', () => {
+        const ask = () => /** @type {any} */ (doc.getElementById('askAboutInput')).value;
+        openPage(); toRdw(); type('5'); press('[data-do="mine"]');   // every line before it the same
+        assert.equal(ask(), 'hours rdw:300', 'premise');
+        press(DIFF); if (el(now(DIFF))?.dataset.k === 'total') press(DIFF);
+        assert.equal(el('.pck-line--now').dataset.line, 'pension', 'the line after it: Rest Day Working is settled as theirs');
+        press('[data-open="rdw"]'); press(now(DIFF)); type('6'); press('[data-do="theirs"]');
+        assert.deepEqual([/** @type {any} */ (doc.getElementById('rdwH')).value, ask()], ['6', ''], 'the 5h kept against it has gone with the page’s 8h');
+    });
+});
+
+// THE AUDIT, 29 DEC 2026: each Undo below could be made to do nothing, or half, and every test stayed green. A member presses Undo to get their own figure back.
+describe('Undo puts back exactly what its change wrote, and only that', () => {
+    const box = (/** @type {string} */ id) => /** @type {any} */ (doc.getElementById(id));
+    const val = (/** @type {string} */ id) => box(id).value;
+    const undo = () => press('[data-do="undo"]');
+
+    test('hours taken from the payslip, and hours missing from both: the hours AND the minutes go back', () => {
+        openPage(); onPage('rdwM', '30'); walkTo('rdw'); press(now(DIFF)); type('5.25'); press('[data-do="theirs"]');
+        assert.deepEqual([val('rdwH'), val('rdwM')], ['5', '15'], 'premise: the page took 5h 15m');
+        undo();
+        assert.deepEqual([val('rdwH'), val('rdwM')], ['8', '30']);
+        assert.deepEqual([el('.pck-line--now').dataset.line, el('#payCheckIn').value], ['rdw', ''], 'and the line that was changed is in hand again, its box empty');
+        press('[data-do="restart"]'); onPage('otM', '45'); press(SAME);
+        press('[data-do="more"]'); press('[data-missing="ot"]'); type('1.5'); press('[data-do="add-missing"]');
+        assert.deepEqual([val('otH'), val('otM')], ['4', '15'], 'premise: 2h 45m and 1h 30m more');
+        undo();
+        assert.deepEqual([val('otH'), val('otM')], ['2', '45']);
+    });
+    test('money in “Any other payslip adjustment”: put back to what the box held, which another line’s money can share — never to nothing', () => {
+        openPage(); walkTo('none'); press('[data-extra="else"]'); type('20'); press('[data-do="add"]');
+        walkTo('london'); press(now(DIFF)); type('300'); press('[data-do="apart"]'); press('[data-do="move"]');
+        assert.equal(other, 33.9, 'premise: London’s £13.90 on top of the £20');
+        undo();
+        assert.equal(other, 20, 'the move alone goes back');
+        walkTo('other'); press(now(DIFF)); type('25'); press('[data-do="plus"]');
+        assert.equal(other, 25, 'premise: the extra line is now £25');
+        undo();
+        assert.equal(other, 20);
+    });
+    test('the pension, in the page’s own box', () => {
+        openPage(); box('pensionAmt').value = '151.86'; walkTo('pension'); press(now(DIFF)); type('140'); press('[data-do="pension"]');
+        assert.equal(val('pensionAmt'), '140.00', 'premise');
+        undo();
+        assert.equal(val('pensionAmt'), '151.86');
+    });
+    test('the student loan: the plan AND its Postgraduate tick, written together and put back together; and “not taken this time”', () => {
+        const takes = (/** @type {any} */ _s, /** @type {any} */ _l, /** @type {any} */ _r, /** @type {{ plan: string, pg: boolean }} */ l) => (/** @type {Record<string, number>} */ ({ plan1: 86, plan2: 64 })[l.plan] ?? 0) + (l.pg ? 40 : 0);
+        const toLoan = (/** @type {Record<string, any>} */ o = {}) => { pass({ loan: { on: { plan: 'none', pg: false }, stopped: '', takes }, ...o }); press(DIFF); hoursKind(); press(SAME); for (let i = 0; i < 4 && !el('[data-extra="sl"]'); i++) press(now(SAME)); press('[data-extra="sl"]'); };
+        /** @type {string[]} */ const left = [];
+        toLoan(); box('studentLoan').addEventListener('change', () => left.push(`${val('studentLoan')}${box('pgLoanCheck').checked ? '+pg' : ''}`));
+        type('126'); press('[data-do="plan"]');   // Plan 1 and a Postgraduate Loan: 86 and 40
+        assert.deepEqual([val('studentLoan'), box('pgLoanCheck').checked], ['plan1', true], 'premise: both are in Your Settings');
+        undo();
+        assert.deepEqual([val('studentLoan'), box('pgLoanCheck').checked], ['none', false]);
+        assert.deepEqual(left, ['plan1+pg', 'none'], 'one save each way, the tick already set when it is made');
+    });
+    test('…the loan left out of this payslip is ticked out, and put back', () => {
+        const takes = (/** @type {any} */ _s, /** @type {any} */ _l, /** @type {any} */ _r, /** @type {{ plan: string, pg: boolean }} */ l) => (l.plan === 'plan1' ? 86 : 0);
+        pass({ loan: { on: { plan: 'plan1', pg: false }, stopped: '', takes }, figuresOn: () => ({ money: { ...MONEY, sl: 86, net: MONEY.net - 86 }, hours: HOURS }) });
+        press(DIFF); hoursKind(); press(SAME);
+        for (let i = 0; i < 6 && el('.pck-line--now')?.dataset.line !== 'sl'; i++) press(now(SAME));
+        press(now(DIFF)); type('0');
+        press('[data-do="noloan"]');
+        assert.equal(box('slSkipCheck').checked, true, 'premise');
+        undo();
+        assert.equal(box('slSkipCheck').checked, false);
+    });
+    test('a lump added to the estimate is its green note’s tick, and Undo unticks it', () => {
+        pass({ lumps: [{ k: 'hpp', amount: 240 }] });
+        press('[data-do="add-hpp"]');
+        assert.equal(box('hppBannerTick').checked, true, 'premise');
+        undo();
+        assert.equal(box('hppBannerTick').checked, false);
+    });
+    test('the premium a January payslip paid: kept where its own card keeps it AND counted, and Undo takes back both, to how each was', () => {
+        /** @type {string[]} */ const left = [];
+        box('priorHppActualInput').addEventListener('change', () => left.push(val('priorHppActualInput')));
+        const january = () => pass({ premium: { estimate: 0, actual: val('priorHppActualInput') === '' ? null : Number(val('priorHppActualInput')) } });
+        doc.addEventListener('change', january);
+        january(); type('240'); press('[data-do="premium"]');
+        assert.deepEqual([val('priorHppActualInput'), box('hppBannerTick').checked, left], ['240.00', true, ['240.00']], 'kept, and ticked into the estimate: kept alone, it is not counted');
+        undo();
+        assert.deepEqual([val('priorHppActualInput'), box('hppBannerTick').checked, left], ['', false, ['240.00', '']]);
+    });
+    test('“It’s not there”, over a figure on record: the record says it WAS there, so the figure is taken off, and Undo puts it back', () => {
+        /** @type {string[]} */ const left = [];
+        box('priorHppActualInput').value = '180.00';
+        box('priorHppActualInput').addEventListener('change', () => left.push(val('priorHppActualInput')));
+        pass({ premium: { estimate: 200, actual: 180 }, figuresOn: () => ({ money: { ...MONEY, hpp: 180, total: MONEY.total + 180, net: MONEY.net + 90 }, hours: HOURS }) });
+        press(DIFF); hoursKind(); press(DIFF); press('[data-open="hpp"]'); press(now(DIFF));
+        press('[data-do="nohpp"]');
+        assert.deepEqual([val('priorHppActualInput'), left], ['', ['']]);
+        undo();
+        assert.deepEqual([val('priorHppActualInput'), left], ['180.00', ['', '180.00']]);
+    });
+    test('Peer Training: the days are pressed on, as a tap on the page’s own + would, and pressed off again', () => {
+        /** @type {string[]} */ const pressed = [];
+        for (const id of ['peerPlus', 'peerMinus']) box(id).addEventListener('click', () => pressed.push(id));
+        /** @type {any} */ const RATES = { rate: 20, grade: 'CES', from: '', others: [] };
+        pass({ rates: RATES }); press(DIFF); hoursKind(); press(DIFF); press('[data-open="sat"]'); press(now(SAME)); press(now(DIFF));
+        type(String(MONEY.basic + 80));   // two days of it: two hours a day, at £20
+        assert.match(el('#payCheckWhich').textContent, /Did you do 2 days of Peer Training\?/, 'premise');
+        press('[data-do="peer"]');
+        assert.deepEqual(pressed, ['peerPlus', 'peerPlus']);
+        undo();
+        assert.deepEqual(pressed, ['peerPlus', 'peerPlus', 'peerMinus', 'peerMinus']);
+    });
+    test('A HAND EDIT BEFORE A LATER CHANGE is not that change’s: its words and its Undo are there. The edit was read as made since, and both went as they were written', () => {
+        openPage(); pass({ ...last, lumps: [{ k: 'hpp', amount: 240 }] });
+        press('[data-do="add-hpp"]');                           // 1: a change with nothing to name at the end
+        press(DIFF);                                            // 2: the bank said to differ, which takes its words down
+        box('hppBannerTick').checked = false; pass(last);       // 3: the tick it made, taken off by hand
+        hoursKind(); press(SAME); press(now(DIFF)); press('[data-do="codeno"]'); type('1100L'); press('[data-do="code"]');   // 4: the tax code, put right by the check
+        assert.equal(val('taxCode'), '1100L', 'premise');
+        assert.match(el('#payCheckBody').textContent, /The tax code is now 1100L\./);
+        assert.ok(el('[data-do="undo"]'));
+        undo();
+        assert.deepEqual([val('taxCode'), box('hppBannerTick').checked], ['1257L', false], 'and it puts the code back, and leaves what was done by hand');
+    });
+    test('a change is said aloud; once a hand edit takes its words down, they are not left where a screen reader can still reach them', async () => {
+        openPage(); walkTo('rdw'); press(now(DIFF)); type('5'); press('[data-do="theirs"]');
+        await new Promise(r => setTimeout(r, 5));
+        assert.match(el('#payCheckSay').textContent, /^Rest Day Working is now 5h, not 8h\. Is this the same on yours now\?$/, 'premise: heard');
+        onPage('rdwH', '6');
+        assert.deepEqual([el('#payCheckSay').textContent, el('[data-do="undo"]')], ['', null]);
+    });
+    test('…and a total answered takes the words and their Undo down: the answer is about the figure as it now is', () => {
+        openPage(); walkTo('rdw'); press(now(DIFF)); type('5'); press('[data-do="theirs"]');
+        assert.ok(el('[data-do="undo"]'), 'premise');
+        press(DIFF);
+        assert.equal(el('[data-do="undo"]'), null);
+        assert.doesNotMatch(el('#payCheckBody').textContent, /Rest Day Working is now 5h/);
+    });
+});
+
 describe('Undo is offered only while the page still holds what the check wrote', () => {
     const code = () => /** @type {any} */ (doc.getElementById('taxCode')).value;
     /** The code on the page found wrong by the check, and put right by it. */
@@ -438,16 +858,45 @@ describe('a payslip with no Hours column', () => {
         toMoney(); type('80.02');
         assert.match(el('#payCheckWhich').textContent, /comes to the same hours as this page.*Count it as the same/s);
     });
-    test('it is asked once: the next payslip looked at knows, until it is started again or its entries are cleared', () => {
+    // THE AUDIT, 29 DEC 2026: "-12.50" on an hours line, money taken OFF, was read as £12.50 of pay and offered as 1h 15m to change the page to.
+    test('a minus before an hours line’s £ is never read as pay: nothing is offered while it is typed, and it is said not to read once the box is left', async () => {
+        toMoney(); type('-12.50');
+        assert.equal(el('#payCheckWhich').textContent, '');
+        el('#payCheckIn').dispatchEvent(new win.Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 5));
+        assert.match(el('#payCheckWhich').textContent, /⚠ Type the amount/);
+        assert.equal(el('[data-do="theirs"]'), null);
+        type('12.50');
+        assert.match(el('#payCheckWhich').textContent.replace(/\s+/g, ' '), /Payslip: 1h 15m.*Mine: 8h/, 'without it, it is the £ the line paid');
+    });
+    // THE AUDIT, 29 DEC 2026: "Not there? … If yours has one, choose Same." stood under a line with no Same to choose: one they had just said IS on theirs.
+    test('the hint about “Other” stands only beside a Same to choose: never under a line this page has none of', () => {
+        openPage(); press(DIFF); press('[data-do="plain"]'); press(now(DIFF));   // the pay before tax differs: each pay line in turn
+        for (let i = 0; i < 12 && el(now(SAME)); i++) press(now(SAME));
+        assert.match(el('.pck-tile').textContent, /Yours has a line that isn’t here/, 'premise: every line the same, so one is missing from this page');
+        press('[data-extra="sun"]');
+        assert.deepEqual([el('.pck-line--now').dataset.line, el(now(SAME)), !!el('#payCheckIn')], ['sun', null, true], 'premise: no Same on a line this page has none of');
+        assert.doesNotMatch(el('.pck-line--now').textContent, /choose Same|Not there\?/);
+        assert.equal(el('#payCheckIn').getAttribute('aria-describedby'), null, 'and the box is not described by a hint that is not there');
+    });
+    test('…and where this page has the line, the hint and the Same it speaks of are both there', () => {
+        toMoney();
+        assert.match(el('.pck-line--now').textContent, /Not there\? A full payslip adds some lines together as “Other”\. If yours has one, choose Same\./);
+        assert.ok(el(now(SAME)));
+    });
+    test('it is asked once: the next payslip looked at knows, Start again keeps it, it is changed where it was the wrong answer, and a payslip whose entries are cleared asks again', () => {
         openPage(); press(DIFF);
         assert.ok(el('[data-do="plain"]') && el('[data-do="hours"]'), 'premise: asked');
         press('[data-do="plain"]');
         pass({ key: '2026-11-20' }); press(DIFF);
         assert.equal(el('.pck-line--now').dataset.line, 'total');
         assert.match(el('#payCheckBody').textContent, /NET PAY/);
+        // Start again begins the ANSWERS again. Which payslip theirs is has not changed, and is not asked a second time.
+        press('[data-do="restart"]'); press(DIFF);
+        assert.equal(el('.pck-line--now').dataset.line, 'total');
+        assert.match(el('#payCheckBody').textContent, /NET PAY/);
         press('[data-do="hours"]');
         assert.match(el('#payCheckBody').textContent, /Pay And Allowance Totals/, 'and changed where it was the wrong answer');
-        card.forget(); pass({ key: '2026-11-20' }); press(DIFF);
+        card.forget('2026-11-20'); pass({ key: '2026-11-20' }); press(DIFF);
         assert.ok(el('[data-do="plain"]') && el('[data-do="hours"]'), 'cleared, it asks again: on a shared device the next person’s may be the other');
     });
 });
@@ -466,9 +915,275 @@ describe('the box and the cards it opens', () => {
         type('8.25');
         assert.ok(el('[data-do="theirs"]') && !el('#payCheckIn').hasAttribute('aria-invalid'));
     });
+    // WHICH BOX, AND WHY (WCAG 3.3.1). The words under the box were once only words: a screen reader said "invalid entry" and nothing of what to type, and
+    // a keyboard was never told they had appeared. A browser cannot say what was heard; e2e/screen-reader.spec.js listens to the same line on the real page.
+    /** Leave the box, as a finger or Tab does. */
+    const leave = () => el('#payCheckIn').dispatchEvent(new win.Event('change', { bubbles: true }));
+    /** What a screen reader has been told, once anything set speaking has been written (status-text.js → speakAfterMount). */
+    const heard = async () => { await new Promise(r => setTimeout(r, 5)); return el('#payCheckSay').textContent; };
+    const about = () => el('#payCheckIn').getAttribute('aria-describedby');
+    const UNREAD = 'Type the hours as your payslip prints them, for example 8.25';
+    /** Each time the question in hand is brought into view, from now on. */
+    const brought = () => { /** @type {string[]} */ const seen = []; win.HTMLElement.prototype.scrollIntoView = function scrollIntoView() { if (this.ownerDocument === doc) seen.push(this.className); }; return seen; };   // this page's: an earlier test's timer can still be running
+    const soon = () => new Promise(r => setTimeout(r, 330));
+    // THE AUDIT, 29 DEC 2026: the keyboard goes down and the question comes back into view, 300 ms on. It came back from under somebody who had gone to another box of the page.
+    test('the box left, the question it covered comes back into view a moment later', async () => {
+        pass(); toRdw(); type('5');
+        const seen = brought(); leave();
+        assert.deepEqual(seen, [], 'not at once: a tap on an answer leaves the box first');
+        await soon();
+        assert.equal(seen.length, 1);
+    });
+    test('…never under a finger: an answer pressed in that moment stops it', async () => {
+        pass(); toRdw(); type('5'); leave();
+        press('[data-do="theirs"]');
+        const seen = brought(); await soon();
+        assert.deepEqual(seen, []);
+    });
+    test('…nor once they have gone to another box or button of the page: it would be scrolled out from under them', async () => {
+        pass(); toRdw(); type('5');
+        const seen = brought(); leave(); /** @type {any} */ (doc.getElementById('otH')).focus();
+        await soon();
+        assert.deepEqual(seen, [], 'the focus is in another box');
+        // Safari gives a pressed button no focus to say so: the press itself does.
+        el('#payCheckIn').focus(); leave(); /** @type {any} */ (doc.getElementById('otH')).dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
+        await soon();
+        assert.deepEqual(seen, [], 'a control of the page was pressed');
+        el('#payCheckIn').dispatchEvent(new win.Event('pointerdown', { bubbles: true })); leave();
+        await soon();
+        assert.equal(seen.length, 1, 'back in the card, it comes into view again');
+    });
+    test('the focus goes to the box to type in — but never to a box under a finger, where its keyboard would cover the question', () => {
+        pass(); toRdw();
+        assert.equal(doc.activeElement?.id, 'payCheckIn');
+        /** @type {any} */ (globalThis).matchMedia = () => ({ matches: true });   // (pointer: coarse)
+        press('[data-do="restart"]'); toRdw();
+        assert.equal(doc.activeElement, el(now(DIFF)), 'the answer just given, on the line itself');
+    });
+    test('a redraw nobody asked for gives the focus back to where it was', () => {
+        pass(); toRdw();
+        el(now(SAME)).focus();
+        pass({ days: [RDW] });   // the calendar's days arrive, and the line is drawn again with its weeks
+        assert.ok(el('.pck-weeks'), 'premise: drawn again');
+        assert.equal(doc.activeElement, el(now(SAME)));
+    });
+    test('why a figure cannot be read is the box’s own description, before its hint, and is said aloud once: never by a pass that only draws it again', async () => {
+        pass(); toRdw(); type('8..25');
+        assert.deepEqual([about(), await heard()], ['payCheckInHint', ''], 'nothing while it is typed');
+        leave();
+        assert.equal(about(), 'payCheckWhy payCheckInHint');
+        assert.equal(doc.querySelectorAll('#payCheckWhy').length, 1);
+        assert.equal(el('#payCheckWhich #payCheckWhy').textContent, `⚠ ${UNREAD}`);
+        assert.equal(await heard(), UNREAD, 'without its mark');
+        el('#payCheckSay').textContent = 'the last thing said';   // anything said again would take its place
+        pass({ figuresOn: () => ({ money: { ...MONEY, basic: 2900 }, hours: HOURS }) });   // the page worked out again, and the card is drawn again
+        assert.deepEqual([about(), el('#payCheckIn').getAttribute('aria-invalid'), el('#payCheckIn').value], ['payCheckWhy payCheckInHint', 'true', '8..25'], 'the new box says it too');
+        assert.equal(await heard(), 'the last thing said');
+        type('8.25');
+        assert.deepEqual([about(), el('#payCheckIn').hasAttribute('aria-invalid'), el('#payCheckWhy')], ['payCheckInHint', false, null]);
+    });
+    test('put right, the words are taken back, heard or not yet; and when the text they were about goes, or the box does', async () => {
+        openPage(); toRdw(); type('abc'); leave();
+        assert.equal(await heard(), UNREAD, 'premise');
+        type('8.25');
+        assert.equal(await heard(), '', 'a screen reader can still reach the line: it no longer says the box is wrong');
+        type('abc'); leave(); type('8.25');
+        assert.equal(await heard(), '', 'put right before it was heard: never said');
+        type('abc'); leave(); press('[data-do="none"]');
+        assert.match(await heard(), /^Which is right\? It’s most often a slip in your calendar or on this page/, '“It’s not there” was the answer: the warning has gone, and what is said is the question its two answers are for');
+        type('abc'); leave();
+        assert.equal(await heard(), UNREAD, 'premise: said again, once it is there again');
+        press(now(SAME));
+        assert.deepEqual([el('#payCheckIn'), await heard()], [null, ''], 'the line was the same after all: the box has gone');
+    });
+    // THE AUDIT, 29 DEC 2026: hours on neither the payslip nor the page were to be typed "as your payslip prints them, for example 8.25", under a hint that gave 8 and 7:30.
+    test('hours that are missing altogether are asked for as the hint asks, not as a payslip prints them', async () => {
+        openPage(); press(SAME); press('[data-do="more"]'); press('[data-missing="rdw"]');
+        assert.match(el('#payCheckInHint').textContent, /For example 8, or 7:30/, 'premise: the hint');
+        type('abc'); leave();
+        assert.equal(el('#payCheckWhy').textContent, '⚠ Type the missing hours, for example 8, or 7:30');
+        assert.equal(await heard(), 'Type the missing hours, for example 8, or 7:30');
+    });
+    // THE AUDIT, 29 DEC 2026: two answers put the focus on a button BELOW the words they had just brought, and nothing said those words.
+    test('“It’s not there” puts the focus on an answer, so the question over the two answers is said', async () => {
+        openPage(); toRdw(); press('[data-do="none"]');
+        assert.equal(doc.activeElement?.dataset.do, 'mine', 'premise: the focus is past the question');
+        assert.equal(await heard(), 'Which is right? It’s most often a slip in your calendar or on this page, so check the days you worked first. If they’re right, choose Mine.');
+    });
+    test('“Yes, 1257L” puts the focus on the next button, so what the answer means is said', async () => {
+        pass({ ytd: { copy: '', from: '', next: true } }); press(DIFF); hoursKind(); press(SAME); press(now(DIFF));
+        assert.match(el('.pck-help').textContent, /Is it 1257L\? It can be printed “1257L\s\/\s0”\./, 'premise: asked, and as the payslip prints it');
+        press('[data-do="codeyes"]');
+        assert.equal(doc.activeElement?.dataset.do, 'ytd', 'premise: the focus is past the words');
+        assert.equal(await heard(), 'The code is right, so it’s only how payroll worked your tax out, over your whole year so far. Copy this payslip’s Year to Date figures, and your next estimate will be closer.');
+    });
+    // THE AUDIT, 29 DEC 2026 (found by e2e/paycalc-ytd.spec.js): what is said is a copy of the screen's words, kept in a line a screen reader can still reach. The payslip
+    // the Year to Date figures came from was changed in its own card, the answer on screen became another, and the old one was still there to be read under it.
+    test('…and what was said off the screen is taken back once the screen has other words there; drawn again unchanged, it stays', async () => {
+        const from = { copy: '', from: '25 Sep', next: false };
+        pass({ ytd: from }); press(DIFF); hoursKind(); press(SAME); press(now(DIFF)); press('[data-do="codeyes"]');
+        const said = 'The code is right. This estimate counts your Year to Date figures as copied from your 25 Sep payslip, so check they came from that one.';
+        assert.equal(await heard(), said, 'premise: said');
+        pass({ ytd: from });                                               // a pass that changes nothing on screen: a save, a tick elsewhere on the page
+        assert.equal(await heard(), said, 'still what the screen says, so still there');
+        pass({ ytd: { copy: '', from: '', next: true } });                 // another payslip chosen for the figures, in their own card
+        assert.match(el('.pck-help').textContent, /^The code is right, so it’s only how payroll worked your tax out/, 'premise: the screen has another answer');
+        assert.equal(await heard(), '', 'the old answer has gone from the line as well');
+    });
+    test('…an ending’s heading too: said as it is reached, gone once they start again, and said again when it is reached again', async () => {
+        openPage(); press(SAME);
+        const head = el('.pck-tile h3').textContent.replace(/^✓ /, '');
+        assert.deepEqual([head.length > 10, await heard()], [true, head], 'premise: the ending’s heading is said');
+        press('[data-do="restart"]');
+        assert.deepEqual([el('.pck-tile h3'), await heard()], [null, ''], 'the ending has gone, and so has what was said of it');
+        press(SAME); assert.equal(await heard(), head);
+    });
+    test('…but only its own words: what was said after them is not taken back with them', async () => {
+        openPage(); walkTo('rdw'); press(now(DIFF)); type('5'); press('[data-do="mine"]');
+        for (let i = 0; i < 14 && el(now(SAME)); i++) press(now(SAME));
+        assert.deepEqual([!!el('[data-do="copy"]'), await heard()], [true, el('.pck-tile h3').textContent], 'premise: the ending that offers the note, its heading said');
+        press('[data-do="copy"]');                                         // nothing to copy with here, and it says so
+        assert.equal(await heard(), 'Couldn’t copy', 'premise');
+        press('[data-do="restart"]');
+        assert.deepEqual([el('.pck-tile h3'), await heard()], [null, 'Couldn’t copy'], 'the heading has gone from the screen; the last thing said was not the heading');
+    });
+    test('…and under the box: the question said goes once what is typed brings another answer there, and not before', async () => {
+        openPage(); toRdw(); press('[data-do="none"]');
+        const asked = await heard();
+        assert.match(asked, /^Which is right\?/, 'premise: said');
+        type('5');
+        assert.deepEqual([/Which is right\?/.test(el('#payCheckWhich').textContent), await heard()], [true, asked], 'other hours, the same question: still what the screen says');
+        type('8');
+        assert.deepEqual([/Which is right\?/.test(el('#payCheckWhich').textContent), await heard()], [false, ''], 'the page’s own hours: the question has gone, from the line too');
+    });
+    test('…and with no payslip in hand the card is emptied, and what was said of it goes with it', async () => {
+        openPage(); press(SAME);
+        assert.ok((await heard()).length > 10, 'premise: the ending’s heading is said');
+        pass({ inHand: false });
+        assert.deepEqual([el('#payCheckBody').textContent, await heard()], ['', '']);
+    });
+    // THE AUDIT, 29 DEC 2026: the owner's order, tax code before Year to Date advice, held on the Tax line and not at the end. Fold the line shut on "Is it 1257L?",
+    // answer the next, and the end said to copy the Year to Date figures. With a code that is out, those make the next estimate worse.
+    test('the Tax line folded shut on its question: the end sends them back to it, and never to the Year to Date figures first', async () => {
+        pass({ ytd: { copy: '', from: '', next: true } }); press(DIFF); hoursKind(); press(SAME); press(now(DIFF));
+        assert.ok(el('[data-do="codeyes"]'), 'premise: the code is asked about');
+        press('button.pck-row[data-open="tax"]');                          // folded shut, unanswered
+        press(now(SAME));                                                   // National Insurance
+        assert.match(ending(), /The difference is the tax\. It’s most often the Tax Code, so check that first\./);
+        assert.deepEqual([el('[data-do="ytd"]'), /Year to Date/.test(ending())], [null, false], 'nothing about the figures until the code is answered');
+        press('[data-do="tocode"]');
+        assert.deepEqual([el('.pck-line--now').dataset.line, doc.activeElement?.dataset.do], ['tax', 'codeyes'], 'the Tax line, open at its question, the focus on its first answer');
+        assert.equal(await heard(), 'Check the Tax Code first. It’s in the middle of your payslip, under Tax Details. Is it 1257L? It can be printed “1257L / 0”.');
+        press('[data-do="codeyes"]'); press('[data-do="next"]');
+        assert.match(ending(), /The difference is the tax\. Copy this payslip’s Year to Date figures, and your next estimate will be closer\./, 'answered, the figures are the next step');
+        assert.ok(el('[data-do="ytd"]') && !el('[data-do="tocode"]'));
+    });
+    test('…and a code this page does not recognise is sent there too', () => {
+        pass({ code: 'OT', recognised: false, ytd: { copy: '', from: '', next: true } }); press(DIFF); hoursKind(); press(SAME); press(now(DIFF));
+        press('button.pck-row[data-open="tax"]'); press(now(SAME));
+        assert.match(ending(), /It’s most often the Tax Code, so check that first\./); assert.equal(el('[data-do="ytd"]'), null);
+        press('[data-do="tocode"]');
+        assert.match(el('.pck-line--now').textContent, /isn’t one the calculator recognises/);
+    });
+    test('an answer’s own words are said after it, not the box’s', async () => {
+        openPage(); toRdw(); type('abc'); leave(); type('5'); press('[data-do="theirs"]');
+        assert.match(await heard(), /^Rest Day Working is now 5h, not 8h\./);
+    });
+    test('…and only its own words: what anything else has said since is not taken back with them', async () => {
+        // No button that speaks stands beside a box today: every answer draws the card, which takes the words back, and then speaks. Were one to (Copy does
+        // not redraw), its words must outlive the box being put right. So one is stood there.
+        openPage(); toRdw(); type('abc'); leave();
+        el('#payCheckWhich').insertAdjacentHTML('beforebegin', '<button type="button" data-do="copy">Copy</button>');
+        press('[data-do="copy"]'); type('8.25');
+        assert.equal(await heard(), 'Couldn’t copy', 'nothing to copy with here: said last, and still said');
+    });
+    test('a tax code is not called unknown while it is typed: “1257” is four fifths of one. Left unknown, it is said of the box in the page’s plain words', async () => {
+        openPage(); press(DIFF); hoursKind(); press(SAME); press(now(DIFF)); press('[data-do="codeno"]');
+        assert.equal(el('#payCheckWhich').innerHTML, '', 'an empty box offers nothing: it would read as the standard code');
+        for (const half of ['1', '12', '125', '1257']) { type(half); assert.equal(el('#payCheckWhich').innerHTML, '', `“${half}” is on its way to a code`); }
+        leave();
+        assert.equal(el('#payCheckWhy').textContent, 'That isn’t a tax code this page knows. Most look like 1257L.');
+        assert.deepEqual([el('#payCheckWhy').className, el('#payCheckIn').hasAttribute('aria-invalid'), about()], ['', false, 'payCheckWhy'], 'not the red of a typing slip: the page may be the one that does not know it');
+        assert.equal(await heard(), 'That isn’t a tax code this page knows. Most look like 1257L.');
+        type('1190L');
+        assert.ok(el('[data-do="code"]')); assert.deepEqual([el('#payCheckWhy'), about(), await heard()], [null, null, '']);
+    });
+    /** The page as it hands its code to the check: read by the one reader, so "1257L/0" in Your Settings is 1257L (paycalc-calc.js → computeTax's `code`). @param {string} code what Your Settings hold */
+    const pageWithCode = code => {
+        const box = /** @type {any} */ (doc.getElementById('taxCode')), read = () => pass({ code: readTaxCode(box.value).code });
+        box.value = code; doc.addEventListener('input', e => { if (!/** @type {any} */ (e.target).closest('#payCheck')) read(); }); read();
+        press(DIFF); hoursKind(); press(SAME); press(now(DIFF)); press('[data-do="codeno"]');
+        return box;
+    };
+    test('a tax code typed as the payslip prints it, “1257L / 0”, is this page’s own 1257L: said so, nothing offers to change it, and counted as the same the check goes on', () => {
+        const box = pageWithCode('1257L');
+        for (const [typed, words] of [['1257L / 0', 'That’s the same Tax Code as this page: the “/ 0” after it changes nothing.'], ['1257l', 'That’s the same Tax Code as this page.'], [' 1257L/0 ', 'That’s the same Tax Code as this page: the “/ 0” after it changes nothing.']]) {
+            type(typed);
+            assert.deepEqual([el('#payCheckWhich p').textContent, el('#payCheckWhich button').textContent, el('#payCheckWhich button').dataset.do, el('[data-do="code"]')], [words, 'Count it as the same', 'codeyes', null], typed);
+        }
+        press('[data-do="codeyes"]');
+        assert.match(el('.pck-line--now').textContent, /The code is right/);
+        assert.deepEqual([box.value, el('[data-do="codeyes"]'), el('#payCheckIn'), /The tax code is now/.test(el('#payCheckBody').textContent)], ['1257L', null, null, false], 'nothing was changed, and nothing says it was');
+    });
+    test('another code typed with the “/ 0” is saved without it, and is not asked about again as a code this page does not have', () => {
+        const box = pageWithCode('1190L');
+        type('1257L / 0');
+        assert.deepEqual([el('[data-do="code"]').textContent, el('[data-do="codeyes"]')], ['Use 1257LChanges the Tax Code in Your Settings', null]);
+        press('[data-do="code"]');
+        assert.equal(box.value, '1257L', 'Your Settings hold the code, not the payslip’s print of it');
+        assert.match(el('#payCheckBody').textContent, /The tax code is now 1257L\./);
+        assert.deepEqual([el('[data-do="codeyes"]'), el('[data-do="codeno"]'), /The code is right/.test(el('.pck-line--now').textContent)], [null, null, true], 'the code just typed is the code: “Is it 1257L?” is not asked again');
+        press('[data-do="undo"]');
+        assert.equal(box.value, '1190L');
+    });
+    test('a bare “/0” is no code, whatever the standard one is; and a week 1 code typed another way round is still the page’s own', () => {
+        const box = pageWithCode('1257L M1');
+        for (const none of ['/0', ' / 0 ']) { type(none); assert.equal(el('#payCheckWhich').innerHTML, '', `“${none}” offers nothing`); }
+        leave();
+        assert.equal(el('#payCheckWhy').textContent, 'That isn’t a tax code this page knows. Most look like 1257L.');
+        for (const same of ['1257L M1', '1257l/m1', '1257L-M1']) { type(same); assert.equal(el('#payCheckWhich p').textContent, 'That’s the same Tax Code as this page.', same); }
+        type('1257L');
+        assert.equal(el('[data-do="code"]').textContent, 'Use 1257LChanges the Tax Code in Your Settings', 'without its week 1 marker it is another code');
+        assert.equal(box.value, '1257L M1');
+    });
+    test('an amount no student loan plan takes is said of its box too, once it is left', async () => {
+        const takes = (/** @type {any} */ _s, /** @type {any} */ _l, /** @type {any} */ _r, /** @type {{ plan: string, pg: boolean }} */ l) => (/** @type {Record<string, number>} */ ({ plan1: 86, plan2: 64 })[l.plan] ?? 0) + (l.pg ? 40 : 0);
+        pass({ loan: { on: { plan: 'none', pg: false }, stopped: '', takes } }); press(DIFF); hoursKind(); press(SAME);
+        for (let i = 0; i < 4 && !el('[data-extra="sl"]'); i++) press(now(SAME));   // tax, then National Insurance
+        press('[data-extra="sl"]');
+        type('99');
+        assert.deepEqual([el('#payCheckWhich').innerHTML, about()], ['', 'payCheckInHint'], 'half an amount is no plan’s');
+        leave();
+        assert.equal(el('#payCheckWhy').textContent, 'No plan takes that from the pay on this page, so check the amount.');
+        assert.deepEqual([about(), el('#payCheckIn').hasAttribute('aria-invalid'), el('#payCheckWhy').className], ['payCheckWhy payCheckInHint', false, '']);
+        assert.equal(await heard(), 'No plan takes that from the pay on this page, so check the amount.');
+        type('86');
+        assert.match(el('#payCheckWhich').textContent, /That’s what Plan.1 takes/); assert.deepEqual([about(), await heard()], ['payCheckInHint', '']);
+    });
+    test('the folded card’s tick is drawn, not read out, as every other card’s is; a line with no mark is plain words', () => {
+        const hint = () => el('#payCheckHint');
+        openPage();
+        assert.deepEqual([hint().textContent, hint().children.length], ['Got this payslip? See if it matches', 0]);
+        press(SAME);
+        assert.equal(hint().textContent, '✓ It matches', 'what is drawn is unchanged');
+        assert.deepEqual([hint().children.length, hint().firstElementChild.getAttribute('aria-hidden'), hint().firstElementChild.textContent], [1, 'true', '✓']);
+        press('[data-do="restart"]');
+        assert.deepEqual([hint().textContent, hint().children.length], ['Got this payslip? See if it matches', 0]);
+    });
+    // THE AUDIT, 29 DEC 2026: "change it there" named nothing, and the button opened Your Settings at Grade.
+    test('a pension line on a payslip, and Your Settings say not in the scheme: the tick is named by its own words, and the button opens Your Settings on it', () => {
+        const label = /** @type {any} */ (doc.querySelector('label[for="pensionOptOutCheck"], label:has(#pensionOptOutCheck)'));
+        assert.match(label.textContent.replace(/\s+/g, ' '), /I’m not in the pension scheme/, 'premise: the page’s own words for the tick');
+        /** @type {any} */ (doc.getElementById('pensionAmt')).disabled = true;   // how the page shows it (paycalc-pension.js): the card reads the box
+        pass(); press(DIFF); hoursKind(); press(now(DIFF));
+        for (let i = 0; i < 12 && el('.pck-line--now') && el('.pck-line--now').dataset.line !== 'pension'; i++) press(now(SAME));
+        press(now(DIFF));
+        assert.match(el('.pck-line--now').textContent, /Your Settings say you’re not in the pension scheme\. If your payslip has this line, untick “I’m not in the pension scheme” there\./);
+        assert.deepEqual([el('.pck-line--now [data-do="optout"]')?.textContent, el('.pck-line--now [data-do="settings"]')], ['Open Your Settings', null], 'its own way in, to the tick (a browser presses it: e2e/paycalc-check.spec.js)');
+    });
     test('every card it opens is one on the page, with the focus on a thing that is there', async () => {
         const src = readFileSync(new URL('../paycalc-check-card.js', import.meta.url), 'utf8'), calls = [...src.matchAll(/openCard\('(\w+)', '(\w+)', '(\w+)'(?:, \{ focusId: '(\w+)' \})?\)/g)];
-        assert.equal(calls.length, 5);
+        assert.equal(calls.length, 6);
         for (const [all, card_, body, toggle, focus] of calls) {
             for (const id of [card_, body, toggle]) assert.ok(doc.getElementById(id), id);
             assert.ok(focus && doc.getElementById(focus.replace(/Trigger$/, '')), `${all}: the focus stays behind, and the next Tab jumps back`);

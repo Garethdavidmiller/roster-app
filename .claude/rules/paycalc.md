@@ -202,11 +202,11 @@ figures used by the regression tests live in the gitignored `test-fixtures/paysl
 (`gross` = the payslip's **"Taxable Pay"** line). When the calculator gains a new pay item, find its
 exact payslip line name first and quote it.
 
-**There are TWO payslips, and staff can download either** (owner, 27 Dec 2026): **H** has an Hours column (hours, rate and amount, with a line
-a week for overtime, RDW and Sundays); **P** has none (the money alone, one line a kind). Where they differ both are below, and one name on its
-own is on both. `paycalc-check-names.js` holds them for the check, which asks which is theirs; anywhere else says both. P also prints: back pay as
+**There are TWO payslips, and staff can download either** (owner, 27 Dec 2026): **H** has an Hours column (hours, rate and amount; a line
+a week for overtime, RDW and Sundays); **P** has just `Cash`, one line a kind. Where they differ both are below; a lone name is on
+both. `paycalc-check-names.js` holds them for the check, which asks which is theirs; anywhere else says both. P also prints: back pay as
 each line's own name + `(Back Pay)`; an absence as `Absence Offset` and `Absence Payment`, which cancel, and `London Allowance (Abs. payment)` with
-`SSP`; and, past fifteen lines, the rest added up as `Other`. A tax code prints as `1257L / 0`: the 0 means NOT week 1.
+`SSP`; and, past fifteen lines, the rest added up as `Other`. A tax code prints as `1257L / 0`, on H under `Tax Details`: the 0 means NOT week 1.
 
 | In-app item | Exact payslip line name | Rate |
 |-------------|-------------------------|------|

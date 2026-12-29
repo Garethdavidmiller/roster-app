@@ -210,9 +210,12 @@ export const STATES = {
     'pay-check-plain-ask': check('D plain DSSSS D none mine S'),
     'pay-check-basic': check('DDD =2400'),
     'pay-check-peer': check('DDD =2689.33'),
-    'pay-check-rate': check('DDD =2621.29', {}, YTD_18_DEC, CES),
+    // Basic Pay at another grade's rate: with a rostered Saturday on the page it first says where to start (the audit, 29 Dec 2026), and asks about the rate once that line is the same.
+    'pay-check-basic-sat': check('DDD =2621.29', {}, YTD_18_DEC, CES),
+    'pay-check-rate': async p => { await STATES['pay-check-basic-sat'](p); await p.locator('#payCheck .pck-chips [data-open="sat"]').click(); await walkCheck(p, 'S =2621.29'); },
     'pay-check-rate-hours': check('DDSSS D =6.5', {}, YTD_18_DEC, CES),
-    'pay-check-rate-ask': check('DDD =2621.29 rate S', {}, YTD_18_DEC, CES),
+    'pay-check-rate-ask': async p => { await STATES['pay-check-rate'](p); await walkCheck(p, 'rate S'); },
+    'pay-check-minute': check('DDSSS D =6.52'),   // Overtime, a line printed once a week, added up a minute out: rounding, said so
     'pay-check-claim': check('DDD =2596.85', { otherAdj: -50 }),
     'pay-check-ask': check('DDSSSS D none mine S'),
     'pay-check-end': check('DDSSSSSS', { otH: 0, otM: 0 }),
@@ -236,6 +239,16 @@ export const STATES = {
     'pay-check-loan-none': check('DSSS +sl'),
     'pay-check-loan-none-typed': check('DSSS +sl =173'),
     'pay-check-loan-no-plan': async p => { await check('DSSSD =99', {}, { ...YTD_18_DEC, sl: 'plan1' })(p); await p.locator('#payCheckIn').blur(); },   // said once the box is left
+    // The two other things said of a box once it is left: a slip of the finger, in the app's own red, and a tax code this page does not know, in plain words.
+    'pay-check-unread': async p => { await check('DDSSSS D =8..25')(p); await p.locator('#payCheckIn').blur(); },
+    'pay-check-code-unknown': async p => { await check('DS D codeno =1257')(p); await p.locator('#payCheckIn').blur(); },
+    // The audit, 29 Dec 2026: the code as a payslip prints it, the same code typed that way, the end with the code still to check, a missing-hours slip, the pension tick named.
+    'pay-check-code-ask': check('DS D'),
+    'pay-check-code-same': check('DS D codeno =1257L/0'),
+    'pay-check-end-code': async p => { await check('DS D')(p); await p.locator('#payCheck button.pck-row[data-open="tax"]').click(); await walkCheck(p, 'S'); },
+    'pay-check-missing-unread': async p => { await check('S more !rdw =abc')(p); await p.locator('#payCheckIn').blur(); },
+    'pay-check-pension-out': async p => { await check('')(p); await p.evaluate(() => { const t = /** @type {HTMLInputElement} */ (document.getElementById('pensionOptOutCheck')); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); });
+        await walkCheck(p, 'DD'); for (let i = 0; i < 12 && await p.locator('#payCheck [data-extra="pension"]').count() === 0; i++) await walkCheck(p, 'S'); await walkCheck(p, '+pension'); },
     'pay-check-loan-stopped': check('DSSS +sl', {}, { ...YTD_18_DEC, sl: 'plan1', sl_paid_off: '58' }),
     'pay-check-loan-mine': check('DSSSD =173 myloan', {}, { ...YTD_18_DEC, sl: 'plan1' }),
     'pay-check-loan-too': check('SDD codeyes next S', {}, {}),

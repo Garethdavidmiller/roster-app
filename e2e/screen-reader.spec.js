@@ -104,14 +104,26 @@ test('a screen reader hears the payslip check: each question by its line and fig
     await expect(check.getByRole('button', { name: /^Credited to Bank .*different on yours$/ })).toBeVisible();
     for (let i = 0; i < 8 && await page.locator('#payCheck .pck-line--now[data-line="ot"]').count() === 0; i++) await walkCheck(page, 'S');
     await walkCheck(page, 'D');
-    await page.locator('#payCheckIn').pressSequentially('8.25');
+    const box = page.locator('#payCheckIn'), unread = 'Type the hours as your payslip prints them, for example 8.25';
+    await box.pressSequentially('8.25');
     await pastSpeech();
     expect(await said(), 'nothing is spoken while a figure is typed').toEqual([]);
+    // A SLIP OF THE FINGER IS SAID ONCE, AS THE BOX IS LEFT. The words appear under a box the focus has gone from: seen, and until now never heard.
+    await box.pressSequentially('.');
+    await pastSpeech();
+    expect(await said(), 'not while it is typed').toEqual([]);
+    await box.press('Tab');
+    await expect.poll(said).toEqual([unread]);
+    await expect(box, 'and whoever comes back to the box hears why, before its hint and without its mark').toHaveAccessibleDescription(new RegExp(`^${unread.replace('.', '\\.')}( |$)`));
+    await page.evaluate(() => { /** @type {HTMLElement} */ (document.getElementById('sunM')).dispatchEvent(new Event('input', { bubbles: true })); });   // the page worked out again
+    await pastSpeech();
+    expect(await said(), 'a pass that only draws it again says nothing more').toEqual([unread]);
+    await box.fill('8.25');
     await walkCheck(page, 'theirs');
-    await expect.poll(said).toEqual(['Overtime is now 8h 15m, not 6h. Is this the same on yours now?']);
+    await expect.poll(said).toEqual([unread, 'Overtime is now 8h 15m, not 6h. Is this the same on yours now?']);
     await page.locator('#rdwH').fill('4');
     await pastSpeech();
-    expect((await said()).length, 'a recalculation elsewhere is not announced').toBe(1);
+    expect((await said()).length, 'a recalculation elsewhere is not announced').toBe(2);
 });
 
 // Everything the page SAYS of its own accord, as a screen reader hears it: a line written into a live region, or a region's

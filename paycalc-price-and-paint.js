@@ -46,7 +46,7 @@ import { backPayBannerCopy, hppBannerCopy, paintBanner, paintComing } from './pa
 import { lumpsComing, comingRowsHtml, ytdNudgeLump } from './paycalc-lumps-coming.js';
 import { unreadNote } from './paycalc-unread.js';
 import { checkFigures, hoursAsSlip } from './paycalc-check.js';
-import { lastToCheck, nextToAsk, otherPayslips, payslipName } from './paycalc-check-saved.js';
+import { checkKey, lastToCheck, nextToAsk, otherPayslips, payslipName } from './paycalc-check-saved.js';
 import { updateYtdNote } from './paycalc-ytd-card.js';
 import { ytdPayoff } from './paycalc-ytd-payoff.js';
 
@@ -83,7 +83,7 @@ function _checkFacts({ p, ty, ytdCopy, ytdFrom, usingCumulative, code, recognise
   if (premium?.actual && !premiumIn) lumps.push({ k: 'hpp', amount: premium.actual });
   if (backPayHere && !backPayIn) lumps.push({ k: 'bp', amount: backPay });
   const inHand = payslipCanBeChecked(p);
-  return { key: formatISO(p.payday), inHand, day: fdShort(p.payday), due: p.num === payslipToCheck()?.num, last: lastToCheck(p), payslip: payslipName(p), next: nextToAsk(p),
+  return { key: checkKey(p), inHand, day: fdShort(p.payday), due: p.num === payslipToCheck()?.num, last: lastToCheck(p), payslip: payslipName(p), next: nextToAsk(p),
     ...(inHand ? otherPayslips(p) : { owed: [], since: {} }),
     hasBh: hasBankHoliday(p), hasBox: hasBoxingDay(p), premium, hasBp: awardMayLandOn(p), rough: taxIsRough({ p, ty, taxCode: code, inUse: usingCumulative }), code, recognised, lumps,
     ytd: { copy: ytdCopy ? fdShort(ytdCopy.payday) : '', from: usingCumulative ? ytdFrom : '', next: ytdHelpsNextPayslip(p, ty, code) } };
@@ -257,7 +257,7 @@ function _paintEstimate({ p, ty, thresholds, rate, parts, peer, otherAdj, bp, hp
  * The pass, closed over what only the coordinator holds.
  * @param {{ adjNegative: () => boolean, ytdRead: () => boolean,
  *   becomeUnread: (part: import('./paycalc-unread.js').UnreadPart) => void,
- *   paintCheck: (pass: Omit<import('./paycalc-check-card.js').CheckPass, 'days'|'daysOf'>, p: import('./paycalc-periods.js').Period) => void }} deps
+ *   paintCheck: (pass: Omit<import('./paycalc-check-card.js').CheckPass, 'days'|'daysOf'|'settling'>, p: import('./paycalc-periods.js').Period) => void }} deps
  *   `adjNegative` the ± button's sign for "Any other payslip adjustment"; `ytdRead` whether the Year to Date figures
  *   on screen were read; `becomeUnread` the page's answer to a read refused while pricing — it calls this pass again,
  *   which then shows no figure; `paintCheck` draws "Check Your Payslip" (paycalc-check-card.js) from the figures

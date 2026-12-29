@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { computeGross, pricePayslip, getThresholds } from '../paycalc-calc.js';
 import { LINES, checkFigures, checkView, answerFor, newCheck, checkFrom, dropStale, asShown, calendarWeeks, hoursAsSlip, askText, readAsk, matchText, readMatch } from '../paycalc-check.js';
 import { toAsk } from '../paycalc-check-owed.js';
-import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, noteText, moveBy, minsOf, peerDaysIn } from '../paycalc-check-html.js';
+import { basicUnsure, checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, noteText, moveBy, minsOf, peerDaysIn } from '../paycalc-check-html.js';
 import { paidAt, rateNote } from '../paycalc-check-rate.js';
 import { loansTaking, loanWhich, loanHtml, loanAsk, loanKey, loanOf } from '../paycalc-check-loan.js';
 import { appStylesheetFiles } from '../scripts/app-pages.mjs';
@@ -43,7 +43,7 @@ function sayOn(days, check, f, ...said) {
     }
     return view(f, check, NOTHING, days);
 }
-/** `dropStale` against this page's own figures, at a take-home. @param {import('../paycalc-check.js').Check} check @param {{ mine: CheckFigures, net: number, premiumKnown?: boolean, byHand?: boolean }} now */
+/** `dropStale` against this page's own figures, at a take-home. @param {import('../paycalc-check.js').Check} check @param {{ mine: CheckFigures, net: number, premiumKnown?: boolean, byHand?: boolean, settling?: boolean }} now */
 const drop = (check, { mine, net, ...now }) => dropStale(check, { priced: () => ({ ...mine, money: { ...mine.money, net } }), ...now });
 const words = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 /** Your Settings' loan, and what any other would take from this pay, by the engine. @param {string} [on] @param {{ pay?: number, year?: string, stopped?: string }} [o] @returns {import('../paycalc-check-loan.js').LoanFacts} */
@@ -221,6 +221,19 @@ describe('the page changed by hand', () => {
         drop(check, { mine: figures(), net: 2700, byHand: true });
         assert.deepEqual([check.note, check.undo, check.changes, check.wrote], ['', null, [], {}]);
     });
+    test('…and with NOTHING SAID left to drop: a box left in `wrote` after its words had gone made the next change look changed by hand, and its note and Undo went as they were written', () => {
+        const check = Object.assign(newCheck(), { wrote: { taxCode: '1190L' } });
+        drop(check, { mine: figures(), net: 2700, byHand: true });
+        assert.deepEqual(check.wrote, {});
+    });
+    test('a take-home still waiting for the calendar has not moved on: a payslip come back to is priced once without its gold hours, and the words and their Undo stay', () => {
+        const undo = Object.assign(() => true, { stands: () => true }), said = { note: 'Overtime is now 8h.', at: 2700, undo, changes: [{ name: 'Overtime', from: 390, now: 'It’s now 8h.' }] };
+        const check = Object.assign(newCheck(), said);
+        drop(check, { mine: figures(), net: 2640, settling: true });
+        assert.deepEqual([check.note, check.undo, check.changes.length], [said.note, undo, 1]);
+        drop(check, { mine: figures(), net: 2640 });
+        assert.deepEqual([check.note, check.undo, check.changes], ['', null, []], 'read, and still not that take-home: they go');
+    });
 });
 
 describe('calendarWeeks — one entry for each line the payslip prints', () => {
@@ -261,7 +274,9 @@ describe('what the check says', () => {
     });
     test('the tax: the code first, then how payroll works it out, each naming the payslip its figures come from', () => {
         const at = (o = {}, more = {}) => words(walk(['diff', 'same', 'diff'], o, more));
-        assert.match(at(), /Check the Tax Code first\. .*Is it 1257L \? Yes, 1257L No, different/);
+        assert.match(at(), /Check the Tax Code first\. .*Is it 1257L \? It can be printed “1257L \/ 0”\. Yes, 1257L No, different/, 'as the payslip prints it, or “No, different” is the natural answer to a code that is the same');
+        assert.doesNotMatch(at({ code: { shown: '1257L M1', recognised: true } }), /It can be printed/, 'nobody has seen how a week 1 code is printed');
+        assert.match(at({ code: { shown: 'BR', recognised: true } }), /Is it BR \? It can be printed “BR \/ 0”\./);
         assert.doesNotMatch(at({ ytd: { copy: '20 Nov', from: '', next: true } }), /Year to Date/, 'never before the code');
         const yes = { codeOk: '1257L' };
         assert.match(at({ ytd: { copy: '20 Nov', from: '', next: true } }, yes), /Copy the Year to Date figures from your 20 Nov payslip, and this estimate will too\. Open Year to Date Figures/);
@@ -306,6 +321,10 @@ describe('what the check says', () => {
         const html = loanWhich(v, both.takes(loanOf('plan1')), both, true);
         assert.match(words(html), /^That could be a Postgraduate Loan or Plan 2 : they take the same from this pay\. This page has Plan 1\. Which is right\? Postgraduate .* Plan 2 .* Plan 1 is right So ask about it$/);
         assert.deepEqual([...html.matchAll(/data-do="plan" data-at="([^"]+)"/g)].map(m => m[1]), ['none+pg', 'plan2']);
+        // £1 out counts, so a figure between two that are £2 apart finds both: "the same" was untrue of those.
+        const apart = { on: loanOf('none'), stopped: '', takes: (/** @type {{ plan: string, pg: boolean }} */ l) => (l.plan === 'plan2' ? 42 : 0) + (l.pg ? 40 : 0) };
+        assert.deepEqual(loansTaking(41, apart).map(l => apart.takes(l)), [40, 42], 'premise: £41 is £1 from each');
+        assert.match(words(loanWhich(41, 0, apart, true)), /^That could be a Postgraduate Loan or Plan 2 : they take nearly the same from this pay\. This page has no loan\./);
     });
     test('…one Your Settings say has stopped is sent there; and left different, the end says whom to ask, theirs or none', () => {
         assert.match(words(loanHtml('Student Loans', 0, false, loanFacts('plan1', { stopped: '20 Nov' }))), /^Your Settings say your student loan stopped from your 20 Nov payslip\. If yours still has one, change that there\. Open Your Settings/);
@@ -336,10 +355,36 @@ describe('what the check says', () => {
     });
     test('the pay right and a deduction out is good news, said so; every deduction the same, it asks what else is taken off', () => {
         assert.match(words(walk(['diff', 'same', 'diff'], {}, { skip: { tax: true } })), /NI - A/);
-        const check = Object.assign(newCheck(), { skip: { tax: true } }), f = figures();
-        const html = words(checkHtml(say(check, f, 'diff', 'same', 'diff', 'same'), facts({ ytd: { copy: '', from: '', next: true } }), check));
-        assert.match(html, /Your pay before tax matches The difference is the tax\. Copy this payslip’s Year to Date figures/);
+        const f = figures(), end = (/** @type {Record<string, any>} */ o = {}, /** @type {Record<string, any>} */ fx = {}) => { const check = Object.assign(newCheck(), { skip: { tax: true }, codeOk: '1257L' }, o);
+            return checkHtml(say(check, f, 'diff', 'same', 'diff', 'same'), facts({ ytd: { copy: '', from: '', next: true }, ...fx }), check); };
+        assert.match(words(end()), /Your pay before tax matches The difference is the tax\. Copy this payslip’s Year to Date figures, and your next estimate will be closer\. Open Year to Date Figures/);
+        // An earlier payslip's figures to copy: the button used to stand there bare, its reason left behind in the Tax line's help.
+        assert.match(words(end({}, { ytd: { copy: '20 November', from: '', next: true } })), /The difference is the tax\. Copy the Year to Date figures from your 20 November payslip, and this estimate will work your tax out as payroll does\. Open Year to Date Figures/);
+        assert.doesNotMatch(words(end({}, { ytd: { copy: '', from: '20 November', next: false } })), /Year to Date/, 'figures already in use, and nothing more to copy: no button with no reason');
         assert.match(words(walk(['diff', 'same', 'same', 'same'])), /Yours takes off something that isn’t here .* Student Loans Something else/);
+    });
+    // THE AUDIT, 29 DEC 2026. The Tax line folds shut, or is left for another, with "Is it 1257L?" unanswered, and the end then said to copy the Year to Date figures: the
+    // one order the owner said must always hold. With a code that is out, those figures make the next estimate worse.
+    test('the tax code comes before the Year to Date advice at the END too: unanswered, the end sends them back to it and says nothing of the figures', () => {
+        const f = figures(), end = (/** @type {Record<string, any>} */ o = {}, /** @type {Record<string, any>} */ fx = {}) => { const check = Object.assign(newCheck(), { skip: { tax: true } }, o);
+            return checkHtml(say(check, f, 'diff', 'same', 'diff', 'same'), facts({ ytd: { copy: '', from: '', next: true }, ...fx }), check); };
+        for (const html of [end(), end({ codeOk: 'no' }), end({ codeOk: '1190L' }), end({}, { ytd: { copy: '20 November', from: '', next: true } }), end({ codeOk: '1257L' }, { code: { shown: 'OT', recognised: false } })]) {
+            assert.match(words(html), /Your pay before tax matches The difference is the tax\. It’s most often the Tax Code, so check that first\. Check the Tax Code/);
+            assert.doesNotMatch(html, /Year to Date|data-do="ytd"/);
+            assert.match(html, /<button type="button" class="btn-action btn-secondary" data-do="tocode">Check the Tax Code<\/button>/);
+        }
+        assert.match(end({ codeOk: '1257L' }), /data-do="ytd"/, 'premise: answered, the figures are offered');
+    });
+    test('…more than one deduction out is “differences”; National Insurance alone says whom to ask, as any line still out does', () => {
+        const f = figures(), end = (/** @type {('same'|'diff')[]} */ said, /** @type {string[]} */ skip) => { const check = Object.assign(newCheck(), { skip: Object.fromEntries(skip.map(k => [k, true])), codeOk: '1257L' });
+            return words(checkHtml(say(check, f, 'diff', 'same', ...said), facts(), check)); };
+        assert.match(end(['diff', 'diff'], ['tax', 'ni']), /Your pay before tax matches The differences are the tax and the National Insurance\. Does yours take off a student loan too/);
+        // …and with the code unanswered, "it" would be either of the two: the tax is named.
+        const both = Object.assign(newCheck(), { skip: { tax: true, ni: true } });
+        assert.match(words(checkHtml(say(both, f, 'diff', 'same', 'diff', 'diff'), facts(), both)), /The differences are the tax and the National Insurance\. A difference in the tax is most often the Tax Code, so check that first\. Check the Tax Code/);
+        assert.doesNotMatch(end(['diff', 'diff'], ['tax', 'ni']), /difference is|If you don’t know why/);
+        assert.match(end(['same', 'diff'], ['ni']), /The difference is the National Insurance\. If you don’t know why, ask Resources or your manager\. Does yours take off/);
+        assert.doesNotMatch(end(['diff', 'same'], ['tax']), /If you don’t know why/, 'the tax has a next step of its own');
     });
     test('the folded card says how the check stands: to do only for the payslip to check now, then whether it matches, or what to ask about', () => {
         const f = figures(), at = (/** @type {('same'|'diff')[]} */ said, due = true) => headOf(say(newCheck(), f, ...said), newCheck(), due, {});
@@ -368,6 +413,10 @@ describe('what the check says', () => {
         const changes = [{ name: 'Overtime', now: 'It’s now 8h 15m.' }, { name: 'The tax code', now: 'It’s now 1190L.' }];
         assert.match(words(walk(['same'], {}, { changes: changes.slice(0, 1) })), /Your payslip matches Overtime was the difference\. It’s now 8h 15m\./);
         assert.match(words(walk(['same'], {}, { changes })), /The differences were Overtime and the tax code\./);
+        // Two of the names begin "Your": inside the list they are lowered too, as "The" is.
+        const yours = [{ name: 'Your Holiday Pay Premium', now: 'It’s £240.00.' }, { name: 'Your student loan', now: 'It’s now Plan 1.' }];
+        assert.match(words(walk(['same'], {}, { changes: yours })), /The differences were your Holiday Pay Premium and your student loan\./);
+        assert.match(words(walk(['same'], {}, { changes: yours.slice(0, 1) })), /Your Holiday Pay Premium was the difference\. It’s £240\.00\./, 'first in its sentence, it keeps its capital');
     });
     test('where the payslip was right, the calendar is behind: said, with the way to it — never where it agrees or cannot say', () => {
         const at = (/** @type {number|null} */ mins) => words(walk(['same'], { weeks: () => (mins === null ? null : mins ? [{ week: new Date(), days: [], mins }] : []) },
@@ -432,7 +481,7 @@ describe('which of the two payslips it is', () => {
 describe('a deduction that differs never hides what the pay half found', () => {
     const f = figures({ ot: 3 }), mine = figures({ ot: 5.5 });
     /** The bank different, the totals now the same, the tax different and carried on past. @param {Partial<import('../paycalc-check.js').Check>} [o] */
-    const ended = (o = {}) => { const check = Object.assign(newCheck(), o, { skip: { tax: true } }); return { check, v: say(check, f, 'diff', 'same', 'diff', 'same') }; };
+    const ended = (o = {}) => { const check = Object.assign(newCheck(), o, { skip: { tax: true }, codeOk: '1257L' }); return { check, v: say(check, f, 'diff', 'same', 'diff', 'same') }; };
     test('hours kept against the payslip: the manager is still to be asked, with the note, and the folded card says so', () => {
         const { check, v } = ended({ slip: { ot: 180 } }), html = words(checkHtml(v, facts({ mine, ytd: { copy: '', from: '', next: true }, weeks: () => null }), check));
         assert.match(html, /Ask Resources or your manager about Overtime You worked 5h 30m , and your payslip shows 3h \. That’s about £[\d.]+ less in your bank\. Hello\./);
@@ -470,7 +519,7 @@ describe('whichHtml — what the typed figure can do', () => {
     const f = figures(), row = (/** @type {string} */ k) => /** @type {any} */ ({ line: LINES.find(l => l.k === k), money: f.money[k], hours: f.hours[k] ?? null });
     const at = (/** @type {string} */ k, /** @type {number|null} */ v, text = '', readsCode = true, o = {}) => words(whichHtml(k, v, text, { row: row(k), readsCode, mine: Math.round((f.hours[k] ?? 0) * 60), spare: 0, ...o }));
     test('hours as the payslip prints them: which is right, as hours and minutes — their own side is looked at first, as the likelier, and the two answers stay equal', () => {
-        assert.equal(at('ot', 8.25), 'Which is right? It’s most often a slip in your calendar or on this page, so check the days you worked first. If they’re right, it’s the payslip. Payslip: 8h 15m Changes this page Mine: 6h 30m We’ll help you ask');
+        assert.equal(at('ot', 8.25), 'Which is right? It’s most often a slip in your calendar or on this page, so check the days you worked first. If they’re right, choose Mine. Payslip: 8h 15m Changes this page Mine: 6h 30m We’ll help you ask');
         assert.match(at('ot', 0), /Payslip: none .* Mine: 6h/);
         assert.match(at('ot', 6.5), /That’s the same as this page\. If the money is only pence out, that’s rounding\. If it’s more, it’s the rate: .* Count it as the same Open Your Settings/);
         assert.match(at('sun', 7.25), /the same/);
@@ -516,8 +565,17 @@ describe('whichHtml — what the typed figure can do', () => {
         assert.match(at('else', 35), /It’s extra pay Adds £35\.00 It’s a minus Takes £35\.00 off/);
         assert.equal(at('else', 0), '');
         assert.match(at('tax', null, '1190L'), /Use 1190L Changes the Tax Code in Your Settings/);
-        assert.equal(at('tax', null, '119', false), '', 'still typing');
-        assert.match(at('tax', null, '1190', false), /That isn’t a tax code this page knows/);
+        for (const half of ['1', '119', '1190', 'S125']) assert.equal(at('tax', null, half, false), '', `“${half}” is still being typed: nothing is said of it until the box is left`);
+        assert.equal(at('tax', null, '1190', false, { left: true }), 'That isn’t a tax code this page knows. Most look like 1257L.');
+        for (const reads of [true, false]) for (const left of [true, false]) assert.equal(at('tax', null, '', reads, { left }), '', 'an empty box is no code: it reads as the standard one, and “Use ” would change the Settings to nothing');
+        assert.equal(at('tax', null, 'L', true), '', 'nor is one letter');
+        assert.match(at('tax', null, '1190L', true, { left: true }), /^Use 1190L/, 'and a code that reads is offered, left or not');
+        // The page's own code typed back: a payslip prints "1257L / 0", and somebody asked "Is it 1257L?" answers No to that. Nothing would change, so nothing says it does.
+        assert.equal(at('tax', null, '1257L', true, { sameCode: true }), 'That’s the same Tax Code as this page. Count it as the same');
+        assert.equal(at('tax', null, '1257L', true, { sameCode: true, slash: true, left: true }), 'That’s the same Tax Code as this page: the “/ 0” after it changes nothing. Count it as the same');
+        assert.match(whichHtml('tax', null, '1257L', { row: undefined, readsCode: true, sameCode: true, mine: 0, spare: 0 }), /data-do="codeyes"/, 'the answer the question’s own Yes gives');
+        assert.doesNotMatch(at('tax', null, '1257L', true, { sameCode: true }), /Use |Changes the Tax Code/);
+        assert.match(at('tax', null, '1190L', true, { slash: true }), /^Use 1190L Changes/, 'another code typed with it is still another code');
     });
     test('minutes off the payslip’s two decimals are the shift’s own, for every minute of the hour', () => {
         for (let m = 0; m < 60; m++) assert.equal(minsOf(Number((7 + m / 60).toFixed(2))), 420 + m);
@@ -527,6 +585,88 @@ describe('whichHtml — what the typed figure can do', () => {
 // "NEVER RED" IS THE OWNER'S DECISION (26 Dec 2026; .claude/rules/paycalc.md → Design decisions). Ask Gareth before a difference
 // wears the error red: the payslip or this page may be the wrong one, so it is something to look at, not a fault. NOT covered,
 // because it is no difference: text the box cannot read as a figure keeps the app's own red fault (`unreadHtml`; owner, 27 Dec 2026).
+describe('a payslip that is right is not asked about; hours taken back are said as they are (the audit of 29 Dec 2026)', () => {
+    const f = figures(), row = (/** @type {string} */ k) => /** @type {any} */ ({ line: LINES.find(l => l.k === k), money: f.money[k], hours: f.hours[k] ?? null });
+    const at = (/** @type {string} */ k, /** @type {number|null} */ v, o = {}) => words(whichHtml(k, v, '', { row: row(k), readsCode: true, mine: Math.round((f.hours[k] ?? 0) * 60), spare: 0, ...o }));
+    /** 4h being taken back on a line with `own` hours of its own: what the page shows, and what is typed against it. */
+    const back = (/** @type {number} */ own) => /** @type {any} */ ({ line: LINES.find(l => l.k === 'rdw'), money: (own - 4) * 26.86, hours: own - 4 });
+    const typed = (/** @type {number} */ v, own = 0, o = {}) => words(whichHtml('rdw', v, '', { row: back(own), readsCode: true, mine: (own - 4) * 60, late: -240, spare: 0, ...o }));
+
+    test('BASIC PAY SAYS NOTHING OF THE RATE while a Saturday or bank-holiday line on this page is not yet the same: 6h 30m of Saturday paid as an ordinary day is the CES rate’s Basic Pay, to within its pence', () => {
+        /** @type {import('../paycalc-check-rate.js').Rates} */ const CEA = { rate: 21.486, grade: 'CEA', from: '', others: [{ grade: 'CES', rate: 22.6 }] };
+        // 14h of rostered Saturdays on the page, 126h of Basic Pay; the payslip paid one Saturday, 6h 30m, as an ordinary day: nothing to do with the rate.
+        const basic = /** @type {any} */ ({ line: LINES.find(l => l.k === 'basic'), money: 2707.24, hours: 126 }), theirs = 2846.89;
+        assert.ok(Math.abs((126 + 6.5) * 21.486 - theirs) < 0.01, 'the payslip’s Basic Pay is this page’s rate on 6h 30m more');
+        assert.equal(paidAt('basic', theirs, basic, CEA)?.grade, 'CES', '…and it is the other grade’s figure, within Basic Pay’s pence');
+        const said = (/** @type {boolean} */ unsure) => words(whichHtml('basic', theirs, '', { row: basic, readsCode: true, mine: 0, spare: 0, rates: CEA, paid: theirs, unsure }));
+        assert.match(said(false), /^That’s the CES rate , and this page has you as a CEA\. Which is right\?/, 'every such line the same, it is the rate');
+        assert.equal(said(true), 'Use £2,846.89 Adds £139.65 My hours are right So check your grade', 'not yet: the figure, and the grade as one of two equal answers');
+        assert.doesNotMatch(whichHtml('basic', theirs, '', { row: basic, readsCode: true, mine: 0, spare: 0, rates: CEA, paid: theirs, unsure: true }), /data-do="rate"/, 'nothing to press that prices the payslip at it');
+        // Which views those are: a line whose hours come out of Basic Pay is ON THE PAGE and not yet the same. One the page has none of is no reason, or nobody with only Basic Pay could ever be told.
+        const check = newCheck(), withSat = figures({ sat: 14 }), bh = figures({ sat: 0, bh: 8 });
+        assert.equal(basicUnsure(view(withSat, check)), true);
+        check.said.sat = { said: 'diff', fig: withSat.money.sat };
+        assert.equal(basicUnsure(view(withSat, check)), true, 'said to differ is not the same either');
+        check.said.sat = { said: 'same', fig: withSat.money.sat };
+        assert.equal(basicUnsure(view(withSat, check)), false);
+        assert.equal(basicUnsure(view(bh, newCheck(), NOTHING, { hasBh: true })), true, 'a bank holiday is one too');
+        assert.equal(basicUnsure(view(figures({ sat: 0 }), newCheck())), false, 'none on the page');
+    });
+    test('A LINE PRINTED ONCE A WEEK, ADDED UP: a minute out is each week’s rounding, said so, with the same two things to look at as hours that agree', () => {
+        assert.match(at('ot', 6.5, { near: true }), /^That’s only a minute out, which is rounding: each week’s line is rounded on its own\. If the money is only pence out, that’s rounding too\. If it’s more, it’s the rate: check your grade in Your Settings\. Count it as the same Open Your Settings$/);
+        /** @type {import('../paycalc-check-rate.js').Rates} */ const CES = { rate: 22.60, grade: 'CES', from: '', others: [{ grade: 'CEA', rate: 21.49 }] };
+        assert.match(at('ot', 6.5, { near: true, rates: CES }), /^That’s only a minute out, which is rounding: each week’s line is rounded on its own\. If the money is only pence out, that’s rounding too\. Count it as the same Is the money £[\d.]+\? That’s the CEA rate/);
+        assert.match(at('ot', 6.5), /^That’s the same as this page\. If the money is only pence out, that’s rounding\. /, 'the very same hours are still said to be');
+    });
+    test('HOURS TAKEN BACK: a minus typed on a line that counts some is all of them, some or none; more than that, nothing here can say, so nothing is offered', () => {
+        assert.equal(typed(-2), 'That has only 2h of the 4h from an earlier payslip. Count it like that');
+        assert.match(typed(-4), /^That’s the same as this page\./);
+        assert.equal(typed(0), 'That’s this payslip’s own hours, so the 4h from an earlier payslip isn’t in them. Leave it out');
+        assert.equal(typed(-6), '', 'more taken back than was extra');
+        assert.equal(typed(-1, 2), 'That has only 3h of the 4h from an earlier payslip. Count it like that', '2h of its own beside them: 1h below nothing is 3h taken back');
+        assert.equal(typed(-3, 2), '', '…and 3h below nothing is more than the 4h');
+        assert.match(typed(0.5, 2), /^That has only 1h 30m of the 4h from an earlier payslip\./, 'a figure above nothing that has some of it');
+        // What is not a minus to read: a line that counts none, or only hours paid late.
+        assert.equal(at('ot', -1), '');
+        assert.equal(at('ot', -1, { late: 180, mine: 570 }), '');
+        assert.deepEqual([-2, -2.25, -0.02, 0, 8.25, null].map(minsOf), [-120, -135, -1, 0, 495, null], 'minutes, signed');
+    });
+    test('…and above nothing where the page is below it, the hours taken back are not there: “Mine” is the member’s own hours, never “none” for an hour they worked', () => {
+        assert.match(typed(2), /Payslip: 2h Changes this page Mine: none We’ll help you ask$/, 'none of their own');
+        assert.match(typed(2, 1), /Payslip: 2h Changes this page Mine: 1h We’ll help you ask$/, '1h of their own, 4h taken back: the page shows 3h below nothing');
+        assert.match(typed(1, 6), /Payslip: 1h Changes this page Mine: 2h We’ll help you ask$/, 'above nothing, the figure is the line’s own, as it is drawn');
+    });
+    test('HOURS ADDED TO A LINE WHOSE HOURS WERE BEING TAKEN BACK are said as the hours worked and what the payslip shows of them: never “You worked none, and your payslip shows none”', () => {
+        // 4h taken back and nothing of its own; 2h 15m found missing and added. This page's line is 1h 45m below nothing, and the payslip showed the 4h taken back alone.
+        const check = Object.assign(newCheck(), { slip: { rdw: -240 }, late: { '2026-12-18/rdw': -240 } }), theirs = figures({ rdw: -4 });
+        const said = facts({ mine: figures({ rdw: -1.75 }), own: figures({ rdw: 2.25 }), late: { rdw: -240 }, weeks: () => [{ week: new Date(2027, 0, 9, 12), days: [new Date(2027, 0, 7, 12)], mins: 135 }] });
+        const v = sayOn({}, check, theirs, 'same'), html = words(checkHtml(v, said, check));
+        assert.match(html, /^Ask Resources or your manager about Rest Day Working You worked 2h 15m , and your payslip shows none \. That’s about £[\d.]+ less in your bank/);
+        assert.match(noteText(v, said, check), /it shows nothing for RDW 1\.25, and I worked 2h 15m of Rest Day Working \(Thu 7 Jan\)/, 'the day is the calendar’s, which has this payslip’s own hours');
+        assert.doesNotMatch(html, /Your calendar still has different hours/, 'and it agrees with them');
+    });
+    test('…and with an earlier payslip’s hours on the line too, the calendar is still asked about THIS payslip’s own: it was called different for ever, and the days were left out of the note', () => {
+        // 8h of its own and 4h paid late, counted; the payslip shows 13h.
+        const check = Object.assign(newCheck(), { slip: { rdw: 780 }, late: { '2026-11-20/rdw': 240 } }), theirs = figures({ rdw: 13 });
+        const said = (/** @type {number} */ mins) => facts({ mine: figures({ rdw: 12 }), own: figures({ rdw: 8 }), late: { rdw: 240 }, weeks: () => [{ week: new Date(2026, 11, 5, 12), days: [new Date(2026, 11, 3, 12)], mins }] });
+        const v = sayOn({}, check, theirs, 'same');
+        assert.match(words(checkHtml(v, said(480), check)), /You worked 12h , and your payslip shows 13h \./, 'the line’s figures as they are drawn');
+        assert.doesNotMatch(words(checkHtml(v, said(480), check)), /Your calendar still has different hours/);
+        assert.match(noteText(v, said(480), check), /I worked 12h of Rest Day Working \(Thu 3 Dec\)/);
+        assert.match(words(checkHtml(v, said(420), check)), /Your calendar still has different hours for Rest Day Working/, 'one that is behind is still said');
+    });
+    test('THREE LOAN PLANS within £1 of the amount, and none exact: each is named, and each has a button of its own', () => {
+        /** @type {import('../paycalc-check-loan.js').LoanFacts} */
+        const loan = { on: loanOf('none'), stopped: '', takes: l => (l.pg ? 0 : /** @type {Record<string, number>} */ ({ plan1: 51, plan2: 51, plan4: 52 })[l.plan] ?? 0) };
+        const html = loanWhich(51.5, 0, loan, true);
+        assert.match(words(html), /^That could be Plan 1, Plan 2 or Plan 4 : they take nearly the same from this pay\. This page has no loan\. Which is right\? Plan 1 Adds it to Your Settings Plan 2 Adds it to Your Settings Plan 4 Adds it to Your Settings I don’t have a loan So ask about it$/);
+        assert.deepEqual([...html.matchAll(/data-do="plan" data-at="(\w+)"/g)].map(m => m[1]), ['plan1', 'plan2', 'plan4']);
+        const two = loanWhich(51.5, 0, { ...loan, takes: l => (l.pg ? 0 : /** @type {Record<string, number>} */ ({ plan1: 51, plan4: 52 })[l.plan] ?? 0) }, true);
+        assert.match(words(two), /^That could be Plan 1 or Plan 4 : they take nearly the same/);
+        assert.equal([...two.matchAll(/data-do="plan"/g)].length, 2, 'two are still a pair');
+    });
+});
+
 describe('a difference is never red (the owner’s decision)', () => {
     /** Every rule a stylesheet has for the check, its comments gone. */
     const rules = appStylesheetFiles().flatMap(f => [...read(f).replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
@@ -615,6 +755,14 @@ describe('with no Year to Date figures in use, the pay before tax comes first', 
         assert.doesNotMatch(html('diff'), /Credited to Bank/, 'a question not asked yet is not listed as answered');
         assert.match(html('same', 'diff'), /^Pay And Allowance Totals .* Credited to Bank .* Your pay before tax matches, so it’s one of these\. It’s most often the tax code\. Tax/);
     });
+    // THE AUDIT, 29 DEC 2026. Asked before it is known which payslip they hold, the total has two names, and EACH ITS OWN PLACE: "Or Payments, bottom left" alone
+    // gave one place for both, and bottom left on the payslip with an Hours column is the Year to Date box, whose Taxable Pay is the whole year's.
+    test('the total asked before the kind of payslip is known: both names, each with where it is', () => {
+        const of = (/** @type {''|'hours'|'plain'} */ kind) => words(checkHtml(view(f, newCheck(), NOTHING, { ...rough, kind }), facts({ kind }), newCheck()));
+        assert.match(of(''), /Pay And Allowance Totals In the middle of the page\. Or Payments, bottom left £/);
+        assert.match(of('hours'), /Pay And Allowance Totals In the middle of the page £/);
+        assert.match(of('plain'), /Payments At the bottom, on the left £/);
+    });
     test('everyone else is asked the bank first, as before', () => {
         assert.match(words(checkHtml(view(f), facts(), newCheck())), /^Is this the same on yours\? Up to £2 out is normal rounding, so count it as the same\. Credited to Bank/);
         const v = view(f, newCheck(), { ...NOTHING, total: f.money.total });
@@ -661,7 +809,12 @@ describe('what is to be asked about is kept', () => {
             assert.equal(askText(slip, kind), text);
             if (text) assert.deepEqual(readAsk(text), { slip, kind, late: {}, rate: 0 });
         }
-        assert.deepEqual(readAsk('plain nonsense:4 ot:-3 ot:1.5 rdw: __proto__:1 sat:60'), { slip: { sat: 60 }, kind: 'plain', late: {}, rate: 0 });
+        assert.deepEqual(readAsk('plain nonsense:4 ot:1.5 rdw: __proto__:1 ot:--3 ot:- ot:-123456 sat:60'), { slip: { sat: 60 }, kind: 'plain', late: {}, rate: 0 });
+        // A LINE BELOW NOTHING is read back as it was kept: hours being taken back, with fewer of its own. Its minus unread, hours added to such a line were kept, then forgotten
+        // when the page was opened again, and the next payslip never asked about them.
+        const below = askText({ rdw: -240 }, 'hours', { '2026-12-18/rdw': -240 });
+        assert.equal(below, 'hours rdw:-240 2026-12-18/rdw:-240');
+        assert.deepEqual(readAsk(below), { slip: { rdw: -240 }, kind: 'hours', late: { '2026-12-18/rdw': -240 }, rate: 0 });
         for (const v of [null, undefined, 7, {}, '']) assert.deepEqual(readAsk(v), { slip: {}, kind: '', late: {}, rate: 0 });
     });
     test('no longer something to ask: the page’s own hours agree, or the premium is on record', () => {
@@ -734,11 +887,60 @@ describe('Peer Training is paid in Basic Pay, two hours a day', () => {
     const f = figures(), row = /** @type {any} */ ({ line: LINES.find(l => l.k === 'basic'), money: f.money.basic, hours: f.hours.basic }), CEA = { rate: 21.49, grade: 'CEA', from: '', others: [] };
     const more = (/** @type {number} */ by, o = {}) => words(whichHtml('basic', f.money.basic + by, '', { row, readsCode: true, mine: 0, spare: 0, rates: CEA, paid: f.money.basic + by, ...o }));
     test('whole days of it are asked about first, by how many this page has', () => {
-        assert.match(more(3 * 42.98), /Did you do 3 days of Peer Training\? It’s paid in Basic Pay, and this page has none\. Yes, add them If not: .*So check your grade$/);
+        assert.match(more(3 * 42.98), /Did you do 3 days of Peer Training\? That’s training a colleague: it’s paid in Basic Pay, and this page has none\. Yes, add them If not: .*So check your grade$/);
         assert.match(more(42.98, { peer: 2 }), /Did you do 1 more day of Peer Training\? .* this page has only 2\. Yes, add it/);
         assert.match(words(checkHtml(say(newCheck(), f, 'diff', 'diff'), facts(), newCheck())), /any Peer Training/, 'and the line says it is in there');
     });
     test('never for less, for part of a day, for more than the page can hold, or with no rate to work it out', () => {
         assert.deepEqual([peerDaysIn(-42.98, CEA, 0), peerDaysIn(21.49, CEA, 0), peerDaysIn(11 * 42.98, CEA, 0), peerDaysIn(42.98, CEA, 10), peerDaysIn(42.98, null, 0), peerDaysIn(10 * 42.98, CEA, 0)], [0, 0, 0, 0, 0, 10]);
+    });
+    // THE AUDIT, 29 DEC 2026: with the room made £5, nothing failed. A difference that is a day's pay and a few pounds is something else, and is never offered as a day.
+    test('a day’s worth to within pence is a day; a few pounds either side of one is not', () => {
+        assert.deepEqual([peerDaysIn(42.98 + 0.04, CEA, 0), peerDaysIn(42.98 - 0.04, CEA, 0), peerDaysIn(2 * 42.98 + 0.05, CEA, 0)], [1, 1, 2]);
+        assert.deepEqual([peerDaysIn(42.98 + 0.06, CEA, 0), peerDaysIn(42.98 + 3, CEA, 0), peerDaysIn(42.98 - 3, CEA, 0), peerDaysIn(2 * 42.98 - 4.9, CEA, 0)], [0, 0, 0, 0]);
+        assert.doesNotMatch(more(42.98 + 3), /Peer Training\?/, 'and the question is not put');
+    });
+});
+
+// THE AUDIT, 29 DEC 2026. Four rule lines about an earlier payslip's hours that only the card's tests reached, and never with a figure that could tell them apart: each
+// was broken on purpose and nothing failed.
+describe('an earlier payslip’s hours in the rules: which question comes next, and which line is still kept against the payslip', () => {
+    const f = figures();
+    /** One thing an earlier payslip was short of. @param {Record<string, any>} [o] @returns {any} */
+    const owe = (o = {}) => ({ id: '2026-11-20/rdw', num: 58, payslip: '20 November', cat: 'rdw', mins: 480, own: 480, shown: 0, kind: 'hours', unseen: null, ...o });
+    const saidAt = (/** @type {Record<string, ['same'|'diff', number]>} */ said) => { const c = newCheck(); for (const [k, [a, fig]] of Object.entries(said)) c.said[k] = { said: a, fig }; return c; };
+
+    test('ALL there was to ask about has been put right since: the check has ended with the bank unanswered. With one line still out, it has not', () => {
+        const all = view(f, Object.assign(newCheck(), { slip: { rdw: 0 } }), NOTHING, { settled: ['rdw'] });
+        assert.deepEqual([all.step, all.settled, all.disputes], ['done', ['rdw'], []]);
+        const part = view(f, Object.assign(newCheck(), { slip: { rdw: 0, ot: 120 } }), NOTHING, { settled: ['rdw'] });
+        assert.deepEqual([part.step, part.settled, part.disputes], ['bank', ['rdw'], ['ot']]);
+        assert.equal(view(f, Object.assign(newCheck(), { slip: { rdw: 0 } })).step, 'bank', 'CONTROL: not put right, it is asked as any payslip is');
+    });
+    test('an earlier payslip’s hours are asked about first, but never once the pay before tax has matched without them', () => {
+        const owed = [owe()];
+        assert.equal(view(f, newCheck(), NOTHING, { owed }).step, 'owed');
+        assert.equal(view(f, saidAt({ bank: ['diff', f.money.net] }), NOTHING, { owed }).step, 'owed', 'the bank differs and the total is not answered: they may be why');
+        const matched = view(f, saidAt({ bank: ['diff', f.money.net], total: ['same', f.money.total] }), NOTHING, { owed });
+        assert.deepEqual([matched.step, matched.half], ['lines', 'ded'], 'the pay before tax is the same with none of them on it: it is a deduction that differs');
+    });
+    test('“Your pay before tax matches” stands over the bank asked AGAIN only while something is still to be asked about', () => {
+        const kept = { ...NOTHING, total: f.money.total }, moved = () => saidAt({ bank: ['diff', f.money.net - 50] });   // said of another take-home: asked afresh
+        const plain = view(f, moved(), kept);
+        assert.deepEqual([plain.step, plain.halfway], ['bank', false], 'nothing kept against the payslip: the bank is simply asked');
+        const disputed = view(f, Object.assign(moved(), { slip: { rdw: 0 } }), kept);
+        assert.deepEqual([disputed.step, disputed.halfway], ['bank', true], 'hours kept against the payslip');
+        const owing = view(f, Object.assign(moved(), { late: { '2026-11-20/rdw': 180 } }), kept, { owed: [owe()] });
+        assert.deepEqual([owing.step, owing.halfway, owing.owed.owing[0].left], ['bank', true, 300], 'and what an earlier payslip is still short of');
+    });
+    test('a line kept against the payslip is let go when this page’s hours WITH the earlier payslip’s come to it, and kept when only its own do', () => {
+        const priced = (/** @type {Record<string, number>} */ slip, /** @type {Record<string, number>} */ late) => figures({ rdw: (slip.rdw ?? 480 + (late.rdw ?? 0)) / 60 });
+        const late = () => ({ '2026-11-20/rdw': 480 });
+        const agrees = Object.assign(newCheck(), { slip: { rdw: 960 }, late: late() });
+        dropStale(agrees, { priced, owed: [owe()] });
+        assert.deepEqual([agrees.slip, agrees.late], [{}, late()], '16h on the payslip is this payslip’s 8h and the earlier 8h: nothing to ask');
+        const differs = Object.assign(newCheck(), { slip: { rdw: 480 }, late: late() });
+        dropStale(differs, { priced, owed: [owe()] });
+        assert.deepEqual(differs.slip, { rdw: 480 }, '8h on the payslip is this payslip’s own alone: the earlier 8h is still out, and it is still asked about');
     });
 });

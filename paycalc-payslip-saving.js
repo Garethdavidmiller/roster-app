@@ -38,7 +38,7 @@ import { setDisclosure } from './paycalc-disclosures.js';
 
 /**
  * @param {{ adj: ReturnType<typeof import('./paycalc-hours-inputs.js').createAdjSign>, calculate: () => void, showPayslip: () => void,
- *   repaintSheets: () => void, touched: (cats: string[]) => void, forgetCheck: () => void }} deps
+ *   repaintSheets: () => void, touched: (cats: string[]) => void, forgetCheck: (num: number) => void }} deps
  *   adj — the adjustment's sign; calculate — the page's one pass; showPayslip — paint the payslip chosen, afresh; repaintSheets — the
  *   picker sheets' faces, which a set `value` does not repaint; touched — these hours rows are the member's now, so a
  *   late calendar answer leaves them; forgetCheck — the payslip check's answers go with a Clear
@@ -397,7 +397,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     payDel(snapKey(pNum));
     // BEFORE blanking: programmatic writes fire no 'input', so a fetch in flight would refill the cleared fields.
     touched(HM_PAIRS.map(({ cat }) => cat));
-    clearRosterSuggestedAll(); forgetCheck();
+    clearRosterSuggestedAll(); forgetCheck(pNum);
     writeFormData(emptyPeriodData()); takeDownSatWarn();
     _paintDefaultPension(periodByNum(pNum));   // writeFormData leaves a null pension blank
     adj.negative = false;

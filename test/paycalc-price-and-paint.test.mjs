@@ -157,6 +157,31 @@ describe('what the payslip check is handed', () => {
         assert.ok(slip.money.net < mine.money.net && slip.money.tax < mine.money.tax);
         assert.equal(net(), `£${mine.money.net.toLocaleString('en-GB', { minimumFractionDigits: 2 })}`, 'and asking moved nothing on the page');
     });
+    // THE AUDIT, 29 DEC 2026: the card's own tests price with a hand-written `figuresOn`, so the REAL pricing of an earlier payslip's hours was asked for by no
+    // test. Six breaks of those two lines stayed green, each one changing a £ a member is shown.
+    test('AN EARLIER PAYSLIP’S HOURS are priced on top of this payslip’s own, on a row this payslip may have none of; its premium in pounds; and another grade’s rate where the payslip paid that', () => {
+        type({ otH: '2', rdwH: '8' });
+        assert.equal(calculate(), true);
+        const mine = check.figuresOn({}), R = 21.486, pence = (/** @type {number} */ v) => Math.round(v * 100);
+        assert.deepEqual([check.hasBh, check.hasBox, mine.money.hpp], [false, false, 0], 'premise: a payslip with no bank holiday, Boxing Day or premium of its own');
+        // 8h of rest days from an earlier payslip, on top of this one's 8h…
+        const late = check.figuresOn({}, { rdw: 480 });
+        assert.equal(late.hours.rdw, 16);
+        assert.equal(pence(late.money.rdw - mine.money.rdw), pence(8 * R * 1.25));
+        // …while what the payslip is SAID to show for the line is the whole line: the late hours are in it, never on top of it too.
+        assert.equal(check.figuresOn({ rdw: 300 }, { rdw: 480 }).hours.rdw, 5);
+        // A bank holiday and a Boxing Day worked before, paid on a payslip that has neither: priced, never £0.
+        const days = check.figuresOn({}, { bh: 420, box: 60 });
+        assert.deepEqual([pence(days.money.bh), pence(days.money.box)], [pence(7 * R * 1.25), pence(R * 3)]);
+        // A premium is kept in pence and counted in pounds.
+        const premium = check.figuresOn({}, { hpp: 24000 });
+        assert.equal(premium.money.hpp, 240);
+        assert.equal(pence(premium.money.total - mine.money.total), 24000);
+        // The payslip paid another grade's rate: every hour is priced at that.
+        const other = check.figuresOn({}, {}, 22.6);
+        assert.equal(pence(other.money.rdw), pence(8 * 22.6 * 1.25));
+        assert.ok(other.money.basic > mine.money.basic);
+    });
     test('the payslip by its payday, its code as priced, and the Year to Date figures it counts from', () => {
         assert.equal(calculate(), true);
         assert.match(check.payslip, /^\d{1,2} [A-Z][a-z]+$/);

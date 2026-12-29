@@ -68,7 +68,7 @@ import { classifyPayKey } from './paycalc-inventory.js';
 
 import { wireYtdLine } from './paycalc-result-headline.js';
 import { createPayslipCheck } from './paycalc-check-card.js';
-import { agreeWithPayslip } from './paycalc-check-saved.js';
+import { agreeWithPayslip, checkKey } from './paycalc-check-saved.js';
 import { createPayslipSaving } from './paycalc-payslip-saving.js';
 import { ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { wireBannerTicks, premiumBoxWaiting } from './paycalc-money-banner.js';
@@ -261,7 +261,7 @@ export function init() {
     // ── THE PAYSLIP ON SCREEN, KEPT (paycalc-payslip-saving.js) ──
     const _saving = createPayslipSaving({ adj: _adj, calculate: () => calculate(), showPayslip: onPeriodChange,
       repaintSheets: () => { for (const repaint of Object.values(_sheets)) repaint(); },
-      touched: (cats) => { for (const cat of cats) _touchedSinceFetch.add(cat); }, forgetCheck: () => _check.forget() });
+      touched: (cats) => { for (const cat of cats) _touchedSinceFetch.add(cat); }, forgetCheck: (num) => { const p = periodByNum(num); if (p) _check.forget(checkKey(p)); } });
     const { autosave, persistSetting } = _saving;
     _payBusy = _saving.busy;
 
@@ -274,7 +274,8 @@ export function init() {
       _adj.paint();
       if (v) setDisclosure('hoursShowMore', 'hoursExtra', true);   // never money added in a closed fold
       autosave();
-    }, goTo: goToPayslip, agree: (num, cat) => { const back = agreeWithPayslip(num, cat); calculate(); return back && (() => { back(); calculate(); }); } });
+    }, goTo: goToPayslip, keepOnly: (fields) => persistSetting(fields)(),
+    agree: (num, cat) => { const back = agreeWithPayslip(num, cat); calculate(); return back && ((look = false) => { const done = back(look); if (!look) calculate(); return done; }); } });
     /** An earlier payslip's days, for what it is still owed: its recorded changes are read once the page's own are IN HAND. The first reads of a visit go out before the sign-in is back and are refused, and only the page's own is asked for again. @param {number} num */
     const _daysOf = (num) => {
       const p = periodByNum(num), member = getLoggedMember();
@@ -290,7 +291,7 @@ export function init() {
       becomeUnread: _saving.becomeUnread,
       // The calendar's days only once its recorded changes are in hand: the usual pattern alone would send somebody
       // looking for a line their payslip never had.
-      paintCheck: (pass, p) => _check.paint({ ...pass, daysOf: _daysOf, days: getOverridesFetchState(p) === 'loaded' ? getRosterSuggestion(p, getLoggedMember())?.days ?? [] : null }),
+      paintCheck: (pass, p) => _check.paint({ ...pass, daysOf: _daysOf, settling: getOverridesFetchState(p) === 'checking', days: getOverridesFetchState(p) === 'loaded' ? getRosterSuggestion(p, getLoggedMember())?.days ?? [] : null }),
     });
     // Each hours box's "needs a number" line on EVERY price, so a payslip loaded over an unreadable box takes it down;
     // the money boxes' after the pass, which repaints the premium card's. LAST, the calendar figures not saved (owner
