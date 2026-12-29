@@ -1229,6 +1229,7 @@ test('paycalc: after a change the note comes into view with the question under i
     const bothSeen = async (words, line) => {
         await expect(note).toHaveText(words);
         await expect(note, `${line}: the note, whole`).toBeInViewport({ ratio: 1 });
+        await expect.poll(async () => (await note.boundingBox())?.y ?? -1, `${line}: with air over it, and all of Undo’s press area`).toBeGreaterThanOrEqual(15);
         await expect(same, `${line}: the question’s answers, whole`).toBeInViewport({ ratio: 1 });
         await expect.poll(() => page.evaluate(() => /** @type {Element} */ (document.querySelector('#payCheck .pck-line--now [data-say="same"]')).getBoundingClientRect().bottom
             <= /** @type {Element} */ (document.getElementById('stickyTotal')).getBoundingClientRect().top), `${line}: and not under the take-home bar`).toBe(true);

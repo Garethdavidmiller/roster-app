@@ -39,6 +39,7 @@ const type = (/** @type {string} */ text) => { const box = el('#payCheckIn'); bo
 beforeEach(() => {
     const d = domFrom(BODY); doc = d.document; win = d.window; restore = installDom(d.document, d.window);
     /** @type {any} */ (globalThis).matchMedia = () => ({ matches: false });
+    /** @type {any} */ (globalThis).getComputedStyle = () => ({ scrollMarginTop: '' });
     Object.assign(win.HTMLElement.prototype, { scrollIntoView() {}, getClientRects: () => [{}], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });   // linkedom lays nothing out
     /** @type {any} */ (globalThis).window = win;
     went = [];
@@ -1162,6 +1163,28 @@ describe('the box and the cards it opens', () => {
         assert.deepEqual(seen, [], 'not at once: a tap on an answer leaves the box first');
         await soon();
         assert.equal(seen.length, 1);
+    });
+    // MEASURED ON SIX PHONES, 29 DEC 2026: after a change the question came to the screen's top edge, and the note over it was just out of sight above, on three of them.
+    // The note says what the page has just changed, and has the only Undo.
+    test('after a change, the note over the question comes into view WITH it where the two fit the screen; the question alone where they cannot', () => {
+        pass(); toRdw(); type('5');
+        /** As a browser lays them out: the note above the top of a 640px screen, the question's foot at `foot`. @param {number} foot */
+        const laid = foot => {
+            /** @type {any} */ (globalThis).getComputedStyle = () => ({ scrollMarginTop: '16px' }); win.innerHeight = 640;
+            win.HTMLElement.prototype.getBoundingClientRect = function rect() { return this.classList.contains('pck-lead') ? { top: -40, bottom: -4 } : { top: 60, bottom: foot }; };
+        };
+        laid(584);                                                      // 584 + 40 + 16 = 640: it fits, to the pixel
+        let seen = brought(); press('[data-do="theirs"]');
+        assert.deepEqual([el('.pck-lead [data-do="undo"]') !== null, seen], [true, ['pck-lead']], 'the note, which brings the question under it');
+        press('[data-do="undo"]'); type('5');
+        laid(585);                                                      // one pixel more than the screen holds
+        seen = brought(); press('[data-do="theirs"]');
+        assert.deepEqual([seen.length, seen.includes('pck-lead')], [1, false], 'the question alone, as before: never a question pushed under the bar for its note');
+        // A note already on the screen, with its air: nothing is moved for it.
+        press('[data-do="undo"]'); type('5'); laid(300);
+        win.HTMLElement.prototype.getBoundingClientRect = function rect() { return this.classList.contains('pck-lead') ? { top: 16, bottom: 52 } : { top: 112, bottom: 300 }; };
+        seen = brought(); press('[data-do="theirs"]');
+        assert.deepEqual([seen.length, seen.includes('pck-lead')], [1, false]);
     });
     test('…never under a finger: an answer pressed in that moment stops it', async () => {
         pass(); toRdw(); type('5'); leave();

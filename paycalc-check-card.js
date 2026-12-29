@@ -279,8 +279,9 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
    *  Undo. Brought in alone, the question stopped at the screen's top edge with the note just out of sight above it (three phones of six, measured 29 Dec 2026). */
   const bringIn = () => {
     const el = body.querySelector('.pck-line--now, .pck-list ~ .pck-tile, .pck-tile'), note = body.querySelector('[data-do="undo"]')?.closest('.pck-lead');
-    const top = note?.getBoundingClientRect().top ?? 0, air = top < 0 && note ? parseFloat(getComputedStyle(note).scrollMarginTop) || 0 : 0;
-    const both = !!el && top < 0 && el.getBoundingClientRect().bottom - top + air <= window.innerHeight - (byId('stickyTotal')?.offsetHeight ?? 0);
+    // The note with the air over it (its scroll margin, paycalc-fields.css): where that is above the screen, and the question's foot would still be clear of the bar.
+    const air = note ? parseFloat(getComputedStyle(note).scrollMarginTop) || 0 : 0, top = (note?.getBoundingClientRect().top ?? air) - air;
+    const both = !!el && top < 0 && el.getBoundingClientRect().bottom - top <= window.innerHeight - (byId('stickyTotal')?.offsetHeight ?? 0);
     (both ? note : el)?.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
   };
   /** @type {ReturnType<typeof setTimeout>|undefined} */ let typed;
