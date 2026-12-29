@@ -8,6 +8,7 @@ import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { quietFirebase } from './lib/fake-session.mjs';
 import { CARD_TIPS } from '../admin-tips.js';
+import { SIGNED_OUT_CODE, UNCONFIRMED_CODE } from '../claim-retry.js';
 
 quietFirebase(mock, { answers: { doc: (/** @type {any} */ _db, /** @type {string} */ c, /** @type {string} */ id) => `${c}/${id}`, serverTimestamp: () => 'server time' } });
 /** @type {(fill: (w: any) => void, how: any) => Promise<any>} */ let commit = async () => ({});
@@ -62,11 +63,20 @@ test('one day is said by what it shows again; several by how many, each in the l
 });
 
 test('a refusal is final; no signal, or an answer that never came, keeps the button', () => {
+    assert.match(undoFailure({ code: 'unavailable' }).line, /^⚠ You appear to be offline/, 'not “Couldn’t undo”');
     assert.deepEqual(undoFailure({ code: 'changed-elsewhere', line: 'Changed.' }), { line: '⚠ Changed.', again: false });
     for (const err of [{ code: 'unavailable' }, { code: 'deadline-exceeded' }]) {
         const { line, again } = undoFailure(err);
         assert.ok(again);
         assert.doesNotMatch(line, /nothing was undone/, 'the lost answer may have been yes');
+    }
+});
+
+test('an Undo nobody can confirm is never called a failure, and is not offered again', () => {
+    for (const code of [SIGNED_OUT_CODE, UNCONFIRMED_CODE]) {
+        const { line, again } = undoFailure({ code });
+        assert.doesNotMatch(line, /Couldn’t undo/, code);
+        assert.equal(again, false, `${code}: a second press would undo over what the first may have done`);
     }
 });
 
