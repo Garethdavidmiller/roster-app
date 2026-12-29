@@ -9,7 +9,7 @@
 
 import { fmt, listWords, HOURS_LABELS } from './paycalc-format.js';
 import { fmtHrsMins } from './paycalc-breakdown.js';
-import { nameOf, fullNameOf, PLACE } from './paycalc-check-names.js';
+import { nameOf, fullNameOf, placeSaid } from './paycalc-check-names.js';
 import { act, box, claimWords, daysOn, face, had, hads, lead, link, LUMP, nb, pair, row, said } from './paycalc-check-parts.js';
 
 /** @typedef {import('./paycalc-check.js').CheckView} CheckView */
@@ -55,7 +55,7 @@ function wasOut(items, owedWeeks) {
 export function owedHtml({ owed }, { kind, looked: money, premium, owedWeeks }, looked) {
   const { pick, look, undecided } = owed;
   if (pick) {
-    const at = PLACE[pick.k][kind], where = kind ? `It’s ${at[0].toLowerCase()}${at.slice(1)}` : at.replace(/^Or /, 'It could be called ').replace('NET PAY', nb('NET PAY'));
+    const where = placeSaid(pick.k, kind).replace('NET PAY', nb('NET PAY'));
     return `<div class="pck-tile" tabindex="-1"><h3 aria-level="4">${premium ? 'Was' : 'First, was'} this put right?</h3>${wasOut(undecided, owedWeeks)}<p>Which of these is ${strong(nameOf(pick.k, kind))} on this one? ${where}.</p>`
       + `${pair(act('owed-all', fmt(pick.all), undecided.length > 1 ? 'All put right' : 'Put right'), act('owed-none', fmt(pick.none), 'Not yet'))}<p class="pck-hint">${pick.k === 'bank' ? 'Up to £2' : 'A few pence'} out is normal rounding.</p></div>`;
   }
@@ -103,7 +103,8 @@ export function owingNotes({ owed: { owing } }, facts) {
   return once(owing.map(o => o.payslip)).map(payslip => {
     const lines = owing.filter(o => o.payslip === payslip).map(o => {
       if (o.cat === 'hpp') return `has no ${LUMP.hpp}`;
-      const kind = o.kind || facts.kind, part = o.left === o.own - o.shown ? '' : `, so ${fmtHrsMins(Math.abs(o.left) / 60)} is still ${o.left > 0 ? 'missing' : 'to be taken back'}`;
+      // Part of it has come: said, or "shows nothing … and I worked 8h, so 3h is still missing" does not add up for whoever reads the note.
+      const kind = o.kind || facts.kind, out = o.own - o.shown, part = o.left === out ? '' : `: ${fmtHrsMins(Math.abs(out - o.left) / 60)} has been ${out > 0 ? 'paid' : 'taken back'} since, so ${fmtHrsMins(Math.abs(o.left) / 60)} is still ${o.left > 0 ? 'missing' : 'to be taken back'}`;
       return claimWords({ line: kind ? fullNameOf(o.cat, kind) : HOURS_LABELS[o.cat], name: HOURS_LABELS[o.cat], theirs: o.shown, mine: o.own, plain: kind !== 'hours', weeks: facts.owedWeeks(o) ?? [] }) + part;
     });
     return `it doesn’t put my ${payslip} one right. That one ${lines.join('; it ')}`;

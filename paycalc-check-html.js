@@ -63,7 +63,8 @@ const PLAIN = { pension: 'Your pension', tax: 'Income Tax', ni: 'National Insura
 const weeksHtml = (weeks, title, decimals) => `<div class="pck-weeks"><b>${title}</b>${weeks.map(w =>
   `<span><strong>${printed(w.week)}</strong><span>${w.days.map(d => nb(formatWeekdayDate(d))).join(', ')}</span><span>${decimals ? dec(w.mins / 60) : said(w.mins)}</span></span>`).join('')}</div>`;
 
-/** That payslip has room for fifteen lines, and adds the rest together as "Other" (seen on a pay rise's payslip). */
+/** That payslip has room for fifteen lines, and adds the rest together as "Other" (seen on a pay rise's payslip). Only beside a Same to choose: a line they have just
+ *  said IS on theirs has none. */
 const IN_OTHER = 'Not there? A full payslip adds some lines together as “Other”. If yours has one, choose Same.';
 
 /** What January's payslip paid of the premium: kept where its own card keeps it. */
@@ -88,12 +89,12 @@ function helpHtml(row, facts, check, view) {
   if (line.hours) {
     const weeks = facts.weeks(k) ?? [];
     return (weeks.length && !agrees(weeks, ownHours(row, facts, check)) ? weeksHtml(weeks, 'Your calendar has these instead', facts.kind === 'hours') : '')
-      + (facts.kind === 'plain' ? box(`${nameOf(k, 'plain')} on your payslip (£)`, { none: row.money > 0 ? 'none' : '', hint: IN_OTHER }) : box('Hours on your payslip', { none: (row.hours ?? 0) > 0 ? 'none' : '', hint: isWeekly(k, facts.kind) ? 'More than one line? Add them together.' : '' }));
+      + (facts.kind === 'plain' ? box(`${nameOf(k, 'plain')} on your payslip (£)`, { none: row.money > 0 ? 'none' : '', hint: row.money > 0 ? IN_OTHER : '' }) : box('Hours on your payslip', { none: (row.hours ?? 0) > 0 ? 'none' : '', hint: isWeekly(k, facts.kind) ? 'More than one line? Add them together.' : '' }));
   }
   if (k === 'basic' || k === 'london') return (k === 'basic' ? reasonHtml(view, facts) : '') + box(`${line.name} on your payslip (£)`, { hint: facts.kind === 'plain' ? (k === 'london' ? IN_OTHER : 'Add the two lines together.') : k === 'london' ? 'There can be more than one line. Add them together.' : '' });
   if (k === 'other') return box('How much is it on yours? (£)');
   if (k === 'pension') return facts.inScheme ? box(`${line.name} on your payslip (£)`)
-    : `<p>Your Settings say you’re not in the pension scheme. If your payslip has this line, change it there.</p>${acts(settings, next)}`;
+    : `<p>Your Settings say you’re not in the pension scheme. If your payslip has this line, untick “I’m not in the pension scheme” there.</p>${acts(act('optout', 'Open Your Settings'), next)}`;
   if (k === 'bp') return `<p>Type what your payslip paid in the Pay Rise Back Pay card, and this estimate will use it.</p>${acts(act('bp', 'Open Pay Rise Back Pay'), next)}`;
   if (k === 'hpp') return premiumBox;
   if (k === 'ni') return `<p>This estimate works out letter A. If yours has another letter, that’s why.</p>${acts(next)}`;
@@ -109,7 +110,7 @@ function taxHtml({ kind, code, ytd }, check) {
   const where = codePlace(kind);
   if (!code.recognised) return `<p>The Tax Code in Your Settings${code.shown && `, <strong>${code.shown}</strong>,`} isn’t one the calculator recognises, so this estimate uses the standard allowance. ${where}</p>${box('Tax Code on your payslip', { code: true })}`;
   if (check.codeOk === 'no') return `<p>${where}</p>${box('Tax Code on your payslip', { code: true })}`;
-  if (check.codeOk !== code.shown) return `<p>Check the Tax Code first. ${where} Is it <strong>${code.shown}</strong>?</p>${acts(act('codeyes', `Yes, ${code.shown}`), act('codeno', 'No, different'))}`;
+  if (check.codeOk !== code.shown) return `<p>Check the Tax Code first. ${where} Is it <strong>${code.shown}</strong>?${/ /.test(code.shown) ? '' : ` It can be printed “${nb(`${code.shown} / 0`)}”.`}</p>${acts(act('codeyes', `Yes, ${code.shown}`), act('codeno', 'No, different'))}`;
   const open = act('ytd', 'Open Year to Date Figures');
   if (ytd.copy) return `<p>The code is right, so it’s how payroll works tax out: over your whole year so far. Copy the Year to Date figures from your <strong>${nb(ytd.copy)}</strong> payslip, and this estimate will too.</p>${acts(open, next)}`;
   if (ytd.from) return `<p>The code is right. This estimate counts your Year to Date figures as copied from your <strong>${nb(ytd.from)}</strong> payslip, so check they came from that one.</p>${acts(open, next)}`;
@@ -132,6 +133,15 @@ function lineHtml(r, facts, check, view) {
 
 /** A deduction inside a sentence. @type {Record<string, string>} */
 const TAKEN = { tax: 'the tax', ni: 'the National Insurance', sl: 'the student loan' };
+/** The tax left different at the end: THE CODE FIRST HERE TOO (owner). The Tax line can be folded shut, or left for another, with "Is it 1257L?" unanswered, and with a
+ *  code that is out the Year to Date figures make the next estimate worse. Once it is answered, what the figures are for is said beside their button.
+ *  @param {CheckFacts} facts @param {Check} check @param {boolean} alone the tax is the only deduction out: "it" can only be the tax
+ *  @returns {{ words: string, more: string }} */
+function taxEnd({ code, ytd: { copy, next: helpsNext } }, check, alone) {
+  if (!code.recognised || check.codeOk !== code.shown) return { words: ` ${alone ? 'It’s' : 'A difference in the tax is'} most often the Tax Code, so check that first.`, more: act('tocode', 'Check the Tax Code') };
+  const words = copy ? ` Copy the Year to Date figures from your <strong>${nb(copy)}</strong> payslip, and this estimate will work your tax out as payroll does.` : helpsNext ? ` ${NEXT_TIME}` : '';
+  return { words, more: words && act('ytd', 'Open Year to Date Figures') };
+}
 
 /** Nothing left to ask in this half. @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
 function endHtml(view, facts, check) {
@@ -140,14 +150,15 @@ function endHtml(view, facts, check) {
   if (view.half === 'pay') return `<div class="pck-tile" tabindex="-1"><h3 aria-level="4">Yours has a line that isn’t here</h3>`
     + (check.extra === 'else' ? box('How much is it? (£)') : `<p>Look for one that isn’t in the list above. ${facts.kind === 'plain' ? '“Absence Offset” and “Absence Payment” cancel each other out, so leave them.' : 'An absence or a correction can have a line of its own.'} Which is it?</p>${chips}<p class="pck-hint">Can’t find one? Select any line above to check it again. Only pence out is rounding: choose Same.</p>`) + '</div>';
   // The pay before tax matched, so whatever is left is in the deductions; what the pay half found is still said, first.
-  const { copy, next: helpsNext } = facts.ytd, out = view.rows.filter(r => r.answer === 'diff').map(r => r.line.k), taxOut = out.includes('tax');
+  const out = view.rows.filter(r => r.answer === 'diff').map(r => r.line.k), tax = out.includes('tax') ? taxEnd(facts, check, out.length === 1) : { words: '', more: '' };
   if (out.length || check.extra === 'else') {
     const found = foundWords(view, check), ask = toAskAbout(view).length > 0, first = !found && !ask;
     // With the tax out too, nothing here can tell that a loan is as well: whoever never chose one was told the tax was all of it.
     const loanToo = out.length > 0 && view.absent.some(l => l.k === 'sl') ? `<p>Does yours take off a student loan too? This page has none.</p><div class="pck-chips">${chip('sl', lineOf('sl')?.name ?? '')}</div>` : '';
-    const rest = out.length ? `The ${loanToo ? '' : 'only '}${first ? '' : 'other '}difference is ${listWords(out.map(k => TAKEN[k]))}.${out.includes('sl') ? ` ${loanAsk(facts.loan)}` : ''}${taxOut && helpsNext && !copy ? ` ${NEXT_TIME}` : ''}`
+    // National Insurance alone has no next step of its own, so whom to ask is said, as it is of any line still out.
+    const rest = out.length ? `The ${loanToo ? '' : 'only '}${first ? '' : 'other '}difference${out.length > 1 ? 's are' : ' is'} ${listWords(out.map(k => TAKEN[k]))}.${out.includes('sl') ? ` ${loanAsk(facts.loan)}` : ''}${tax.words}${out.join() === 'ni' ? ` If you don’t know why, ask ${WHO}.` : ''}`
       : `This estimate only takes off tax, National Insurance, your pension and student loans. Your payslip takes off something more, so your bank is that much less. If you don’t know what it’s for, ask ${WHO}.`;
-    const open = taxOut && (copy || helpsNext) ? act('ytd', 'Open Year to Date Figures') : '', more = open + loanToo, then = `<p>${rest}</p>${more}`;
+    const more = tax.more + loanToo, then = `<p>${rest}</p>${more}`;
     if (ask) return askHtml(view, facts, check, then);
     return first ? okHtml(PAY_MATCHES, rest, view, facts, more) : okHtml(PAY_MATCHES, found, view, facts, calendarBehind(view, facts, check) + then);
   }
@@ -179,7 +190,7 @@ export function noteText(view, facts, check) {
 /** What a line this page has no name for is called. */
 export const EXTRA_LINE = 'The extra line';
 /** What this check changed, said once it matches. @param {Check['changes']} changes */
-const changedWords = changes => (changes.length === 1 ? `${changes[0].name} was the difference. ${changes[0].now}` : changes.length ? `The differences were ${listWords(changes.map(c => c.name.replace(/^The /, 'the ')))}.` : '');
+const changedWords = changes => (changes.length === 1 ? `${changes[0].name} was the difference. ${changes[0].now}` : changes.length ? `The differences were ${listWords(changes.map(c => c.name.replace(/^(The|Your) /, w => w.toLowerCase())))}.` : '');
 /** That line, where there is one: money nobody here can account for. @param {Check} check */
 const extraLine = check => check.changes.find(c => c.name === EXTRA_LINE);
 const ASK_EXTRA = `If you don’t know what the extra line is for, ask ${WHO}.`;
@@ -348,8 +359,8 @@ export const moveBy = (now, v) => Math.round((v - now) * 100) / 100;
 /** Minutes typed as the payslip prints them ("8.25"), or null. @param {number|null} v decimal hours */
 export const minsOf = v => { const hm = v === null ? null : decimalToHM(v); return hm ? hm.h * 60 + hm.m : null; };
 
-/** What is said once a box is left holding something that does not read. @param {boolean} hours */
-export const unreadHtml = hours => why(hours ? 'Type the hours as your payslip prints them, for example 8.25' : 'Type the amount in pounds and pence, for example 1,234.56', true);
+/** What is said once a box is left holding something that does not read. @param {boolean} hours @param {boolean} [missing] hours on neither: no payslip prints them, and its hint gives 8 and 7:30 */
+export const unreadHtml = (hours, missing = false) => why(missing ? 'Type the missing hours, for example 8, or 7:30' : hours ? 'Type the hours as your payslip prints them, for example 8.25' : 'Type the amount in pounds and pence, for example 1,234.56', true);
 
 /** What can be done with a tax code. One that does not read is said once the box is left, as a figure is: "1257" is not one, and is four fifths of typing one.
  *  One that IS the page's own gets no "Use … Changes the Tax Code": nothing would change, and the payslip prints its code as "1257L / 0".
@@ -373,7 +384,7 @@ function hoursWhich(row, theirs, mine, late, plain, owing, rates) {
   if (theirs === mine) return sameHoursHtml(row.money, rates, settings);
   // More than this page by no more than an earlier payslip was short of: “It’s not there” was said of 8h when 5h of it came, and the note then said both.
   const from = due && part / due > 0 && part / due <= 1 ? `<p><strong>Is ${due > 0 ? `the extra ${said(part)}` : `that ${said(-part)} less`} from ${owing.length > 1 ? 'your earlier payslips' : `your ${nb(owing[0].payslip)} payslip`}?</strong> ${owing.length > 1 ? 'They' : 'It'} ${due > 0 ? `${owing.length > 1 ? 'were' : 'was'} short of` : 'paid you for an extra'} ${said(Math.abs(due))}.</p>${acts(act('some', 'Yes, count it', part === due ? 'All of it' : `${said(Math.abs(part))} of the ${said(Math.abs(due))}`))}` : '';
-  return `${from}<p><strong>${from ? 'If not, which is right?' : 'Which is right?'}</strong> It’s most often a slip in your calendar or on this page, so check the days you worked first. If they’re right, it’s the payslip.</p>${pair(act('theirs', `Payslip: ${said(theirs)}`, 'Changes this page'), act('mine', `Mine: ${said(mine)}`, 'We’ll help you ask'))}`;
+  return `${from}<p><strong>${from ? 'If not, which is right?' : 'Which is right?'}</strong> It’s most often a slip in your calendar or on this page, so check the days you worked first. If they’re right, choose Mine.</p>${pair(act('theirs', `Payslip: ${said(theirs)}`, 'Changes this page'), act('mine', `Mine: ${said(mine)}`, 'We’ll help you ask'))}`;
 }
 
 /**
@@ -408,7 +419,7 @@ export function whichHtml(k, v, text, { row, readsCode, sameCode, slash, left, m
 /** Basic Pay is more than the hours: days of Peer Training are in it, and a grade is what they are paid at. @param {string} use @param {number} days that would be the difference, or 0 @param {number} peer the days this page has */
 function basicWhich(use, days, peer) {
   const both = pair(use, act('settings', 'My hours are right', 'So check your grade'));
-  return days ? `<p><strong>Did you do ${days}${peer ? ' more' : ''} day${days > 1 ? 's' : ''} of Peer Training?</strong> It’s paid in Basic Pay, and this page has ${peer ? `only ${peer}` : 'none'}.</p>${acts(act('peer', `Yes, add ${days > 1 ? 'them' : 'it'}`))}<p><strong>If not:</strong></p>${both}` : both;
+  return days ? `<p><strong>Did you do ${days}${peer ? ' more' : ''} day${days > 1 ? 's' : ''} of Peer Training?</strong> That’s training a colleague: it’s paid in Basic Pay, and this page has ${peer ? `only ${peer}` : 'none'}.</p>${acts(act('peer', `Yes, add ${days > 1 ? 'them' : 'it'}`))}<p><strong>If not:</strong></p>${both}` : both;
 }
 /** The days of Peer Training that make Basic Pay `by` more, two hours each, or 0. @param {number} by @param {CheckFacts['rates']} rates @param {number} peer the days this page has, of the 10 it can hold */
 export function peerDaysIn(by, rates, peer) {

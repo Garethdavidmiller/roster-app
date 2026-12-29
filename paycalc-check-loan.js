@@ -47,7 +47,9 @@ export function loanWhich(v, money, loan, left) {
   const use = (/** @type {Loan} */ l, /** @type {string} */ words) => act('plan', words, money ? 'So change Your Settings' : 'Adds it to Your Settings', loanKey(l));
   if (!found.length) return left ? `${why('No plan takes that from the pay on this page, so check the amount.')}${acts(act('loan', 'Open Your Settings'), next)}` : '';
   const mine = act('myloan', money ? `${short(loan.on)} is right` : 'I don’t have a loan', 'So ask about it'), has = money ? named(loan.on) : 'no loan';
-  if (found.length > 1) return `<p><strong>That could be ${found.map(named).join(' or ')}</strong>: they take the same from this pay. This page has ${has}. Which is right?</p>${pair(use(found[0], short(found[0])), use(found[1], short(found[1])))}${acts(mine)}`;
+  // £1 out counts (loansTaking), so two that are £2 apart can both be found: "the same" was untrue of those.
+  const level = found.every(l => Math.abs(loan.takes(l) - loan.takes(found[0])) < 0.005);
+  if (found.length > 1) return `<p><strong>That could be ${found.map(named).join(' or ')}</strong>: they take ${level ? '' : 'nearly '}the same from this pay. This page has ${has}. Which is right?</p>${pair(use(found[0], short(found[0])), use(found[1], short(found[1])))}${acts(mine)}`;
   return `<p><strong>That’s what ${named(found[0])} takes</strong>, and this page has ${has}. Which is right?</p>${pair(use(found[0], money ? `${short(found[0])} is right` : `Use ${short(found[0])}`), mine)}`;
 }
 

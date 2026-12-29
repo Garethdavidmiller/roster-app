@@ -133,7 +133,7 @@ test('paycalc: neither figure — the line is looked for by its own £, and the 
     await walkCheck(page, 'S');
     await expect(check(page).locator('.pck-tile--ask')).toContainText('3h is still missing from your 18 December payslip.');
     await expect(check(page).locator('.pck-tile--ask')).toContainText('5h of the 8h of Rest Day Working missing from your 18 December payslip is on this one.');
-    await expect(page.locator('#payCheckNote')).toContainText('and I worked 8h of Rest Day Working (Thu 3 Dec), so 3h is still missing. Could you');
+    await expect(page.locator('#payCheckNote')).toContainText('and I worked 8h of Rest Day Working (Thu 3 Dec): 5h has been paid since, so 3h is still missing. Could you');
     expect(errors).toHaveLength(0);
 });
 
@@ -176,7 +176,7 @@ test('paycalc: “It’s not there”, and then 5h of it is — asked whether it
     await walkCheck(page, 'some S');
     expect((await stored(60)), 'the page’s own hours are as they were').toMatchObject({ rdwH: 0, askAbout: 'hours 2026-12-18/rdw:300' });
     expect(await net()).toBe(own);
-    await expect(page.locator('#payCheckNote')).toContainText('and I worked 8h of Rest Day Working (Thu 3 Dec), so 3h is still missing.');
+    await expect(page.locator('#payCheckNote')).toContainText('and I worked 8h of Rest Day Working (Thu 3 Dec): 5h has been paid since, so 3h is still missing.');
     await expect(page.locator('#payCheckNote')).not.toContainText('no Rest Day Working');
 });
 

@@ -76,6 +76,7 @@ const held = () => WRITES.map(id => /** @type {const} */ ([id, holds(id)]));
 /** The cards an answer can open, with the focus on what it is about: left behind, the next Tab jumps back here. @type {Record<string, () => void>} */
 const OPEN = {
   settings: () => openCard('settingsCard', 'settingsBody', 'settingsToggle', { focusId: 'gradeSelectTrigger' }),
+  optout:   () => openCard('settingsCard', 'settingsBody', 'settingsToggle', { focusId: 'pensionOptOutCheck' }),
   loan:     () => openCard('settingsCard', 'settingsBody', 'settingsToggle', { focusId: 'studentLoanTrigger' }),
   loanstop: () => openCard('settingsCard', 'settingsBody', 'settingsToggle', { focusId: 'slPaidOffFromTrigger' }),
   ytd:      () => openCard('payslipCard', 'payslipCardBody', 'payslipCardToggle', { focusId: 'ytdPay' }),
@@ -122,6 +123,10 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
   const say = (/** @type {string} */ words) => { if (!spoken) return; const mine = ++saying; sayingWords = words; spoken.textContent = ''; speakAfterMount(spoken, () => { if (mine === saying) spoken.textContent = words; }); };
   /** Take back what was said, heard or not yet, unless something has been said since. @param {string} words */
   const unsay = words => { if (spoken && sayingWords === words) { saying++; sayingWords = ''; spoken.textContent = ''; } };
+  /** The device did not keep a change: said in its place on screen, AND ALOUD. `change` has just said it was made, and a screen reader was left with that. */
+  const notKept = () => { Object.assign(check, { note: notKeptLine(), undo: null }); draw(); say(check.note.replace(/^⚠\s*/, '')); };
+  /** Words that have just appeared ABOVE where the focus was put: said, or only the button under them is heard. @param {string} sel */
+  const sayWords = sel => { const words = body?.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim(); if (words) say(words); };
   /** The line the box on screen is about. */
   const asked = () => check.missing || (check.extra === 'else' && !last?.view.now ? 'else' : last?.view.now ?? '');
   const rowNow = () => last?.view.rows.find(r => r.line.k === last?.view.now);
@@ -187,7 +192,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     const code = typedCode(), hours = !!lineOf(k)?.hours;
     // A slipped decimal point ("1683" for 16.83) reads as a number nobody works in four weeks: said at once.
     const unread = k !== 'tax' && draft.trim() !== '' && (v === null ? left : hours && v >= TOO_MANY_HOURS);
-    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing)) : check.missing ? missingWhich(k, v) : k === 'sl' ? loanWhich(v, rowNow()?.money ?? 0, last.facts.loan, left) : whichHtml(k, v, code ? shownTaxCode(code.code) : draft.toUpperCase().replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: !!code, sameCode: !!code && shownTaxCode(code.code) === last.facts.code.shown, slash: !!code?.slash, left, mine: ownMins(k) + lateMins(k), late: lateMins(k), owing: owedOf(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain', rates: check.rate ? null : pass?.rates, paid: hours && kind !== 'plain' ? null : typedMoney(), peer: last.facts.own.peer });
+    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing), !!check.missing) : check.missing ? missingWhich(k, v) : k === 'sl' ? loanWhich(v, rowNow()?.money ?? 0, last.facts.loan, left) : whichHtml(k, v, code ? shownTaxCode(code.code) : draft.toUpperCase().replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: !!code, sameCode: !!code && shownTaxCode(code.code) === last.facts.code.shown, slash: !!code?.slash, left, mine: ownMins(k) + lateMins(k), late: lateMins(k), owing: owedOf(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain', rates: check.rate ? null : pass?.rates, paid: hours && kind !== 'plain' ? null : typedMoney(), peer: last.facts.own.peer });
     if (unread) boxOf('payCheckIn').setAttribute('aria-invalid', 'true'); else boxOf('payCheckIn').removeAttribute('aria-invalid');
     // Against what was last drawn: the browser writes the element's own markup back differently, and every read would redraw.
     if (html !== drawnWhich) at.innerHTML = drawnWhich = html;
@@ -310,7 +315,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     plain() { theirKind('plain'); },
     undo() { const back = check.undo; settle(); back?.(); Object.assign(check, { undo: null, note: '' }); draw(NEXT); say('Undone'); },   // back on the line that was changed
     next() { const k = asked(); check.skip[k] = true; settle(); draw(NEXT); },
-    none() { draft = '0'; boxOf('payCheckIn').value = '0'; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('[data-do="mine"]'))?.focus({ preventScroll: true }); },
+    none() { draft = '0'; boxOf('payCheckIn').value = '0'; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('[data-do="mine"]'))?.focus({ preventScroll: true }); sayWords('#payCheckWhich > p'); },
     theirs(v) {
       const k = asked(), shown = minsOf(v) ?? 0, mine = ownMins(k), late = stillLate(k, shown), mins = Math.max(0, shown - late), { hId, mId } = hoursFields(k), was = [boxOf(hId).value, boxOf(mId).value];
       const now = mins ? fmtHrsMins(mins / 60) : 'none', name = HOURS_LABELS[k];
@@ -353,7 +358,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
       const time = (/** @type {number} */ mins) => (mins > 0 ? fmtHrsMins(mins / 60) : 'none');
       const behind = agrees(last?.facts.owedWeeks(o) ?? [], o.own / 60) ? '. Your calendar still has the old hours, so put them right with Change a Shift' : '';
       change({ told: `${HOURS_LABELS[o.cat]} on your ${o.payslip} payslip is now ${time(o.shown)}, not ${time(o.own)}${behind}`, ask: null, write() { back = agree(o.num, o.cat); }, undo() { back?.(); } });
-      if (!back) { Object.assign(check, { note: notKeptLine(), undo: null }); draw(); }
+      if (!back) notKept();
     },
     unseen() { const at = last?.view.owed.owing.find(o => o.unseen)?.unseen; if (at) goTo(at.num); },
     more() { settle(); check.missing = ''; draw(['.pck-tile[tabindex]']); },
@@ -370,7 +375,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
       const id = 'priorHppActualInput', from = boxOf(id).value, ticked = boxOf('hppBannerTick').checked, to = fmt(v ?? 0), first = last?.view.step === 'hpp';
       change({ told: `Your Holiday Pay Premium is ${to}`, ask: first ? null : undefined, entry: first ? undefined : { name: 'Your Holiday Pay Premium', from, to: (v ?? 0).toFixed(2), now: () => `It’s ${to}.` },
         write() { leave(id, (v ?? 0).toFixed(2)); tick('hppBannerTick'); delete check.said.hpp; }, undo() { tick('hppBannerTick', ticked); leave(id, from); } });
-      if (/** @type {CheckPass} */ (pass).premium?.actual == null) { Object.assign(check, { note: notKeptLine(), undo: null }); draw(); }
+      if (/** @type {CheckPass} */ (pass).premium?.actual == null) notKept();
     },
     nohpp() {
       if (latePremium()) { putPremium(0, 'Your payslip has no Holiday Pay Premium'); return; }
@@ -402,7 +407,9 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
       change({ told: `The pension is now ${fmt(v ?? 0)}`, entry: { name: 'The pension', from: was, to, now: () => `It’s now ${fmt(v ?? 0)}.` },
         write() { type('pensionAmt', to); answer('pension', 'same', v ?? 0); }, undo: () => type('pensionAmt', was) });
     },
-    codeyes() { check.codeOk = shownTaxCode(/** @type {CheckPass} */ (pass).code); draw(CODE); },
+    codeyes() { check.codeOk = shownTaxCode(/** @type {CheckPass} */ (pass).code); draw(CODE); sayWords('.pck-help > p'); },
+    /** The end's "Check the Tax Code": the Tax line opened at its question, the focus on its first answer, and the question said. */
+    tocode() { settle(); check.open = 'tax'; draw(CODE); sayWords('.pck-help > p'); },
     codeno() { check.codeOk = 'no'; draft = ''; draw(CODE); },
     code() {
       const typed = typedCode(); if (!typed) return;
