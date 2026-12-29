@@ -52,9 +52,8 @@ async function openSettings(page, { configured = false, payKeys = 0, noPush = fa
             if (!('PushManager' in window)) {
                 Object.defineProperty(window, 'PushManager', { value: function () {}, configurable: true });
             }
-            if (!('Notification' in window) || !window.Notification) {
-                Object.defineProperty(window, 'Notification', { value: { permission: 'default' }, configurable: true });
-            }
+            // …and NOT YET ASKED, always: a headless browser may start with notifications blocked, which is a different card.
+            Object.defineProperty(window, 'Notification', { value: { permission: 'default' }, configurable: true });
             if (!('serviceWorker' in navigator)) {
                 Object.defineProperty(navigator, 'serviceWorker', { value: { ready: new Promise(() => {}) }, configurable: true });
             }
