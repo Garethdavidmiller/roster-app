@@ -37,6 +37,8 @@ test('paycalc: the ? beside the page\'s name says how to get a figure, and its l
     await help.click();
     await expect(panel.getByRole('heading', { name: 'Pay Calculator', exact: true })).toBeVisible();
     await expect(panel.locator('.tips-lb-onward')).toHaveText([/Pay Calculator Guide›$/, /What these words mean›$/]);
+    const [head, row] = await panel.locator('.sp-ptile').evaluateAll(all => all.map(e => getComputedStyle(e).backgroundColor));
+    expect(row, 'the guide\'s row wears the page\'s colour, as the panel\'s own tile does').toBe(head);
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await expect(help, 'focus is back on the ?').toBeFocused();
