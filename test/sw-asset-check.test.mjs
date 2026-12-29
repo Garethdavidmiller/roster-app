@@ -2,7 +2,7 @@
 // Deployment-hygiene checks:
 //  1. Every root JS module is referenced in service-worker.js — catches the
 //     "added a new module but forgot to list it in the SW" mistake.
-//  2. APP_VERSION matches in its 2 runtime locations (roster-data.js, service-worker.js) — catches a
+//  2. APP_VERSION matches in its 2 runtime locations (app-version.js, service-worker.js) — catches a
 //     partial version bump, which would serve staff a stale cached asset.
 //  3. every version-stamped doc is current to the latest 0.10 milestone — makes the
 //     "update docs every 0.10 version" policy (CLAUDE.md) self-enforcing
@@ -318,17 +318,20 @@ test('every SW-listed asset actually exists on disk (no ghost entries)', () => {
 });
 
 test('APP_VERSION matches in the 2 runtime bump locations', () => {
-    // roster-data.js is the authoritative source (per CLAUDE.md); the SW const names the cache.
-    const rosterData = readFileSync(join(ROOT, 'roster-data.js'), 'utf8');
-    const match = rosterData.match(/export const APP_VERSION = '([\d.]+)'/);
-    assert.ok(match, "APP_VERSION declaration not found in roster-data.js");
-    const version = match[1];
+    // app-version.js is the authoritative source (per CLAUDE.md); the SW const names the cache.
+    const version = readFileSync(join(ROOT, 'app-version.js'), 'utf8').match(/export const APP_VERSION = '([\d.]+)'/)?.[1];
+    assert.ok(version, 'APP_VERSION declaration not found in app-version.js');
 
     // The DECLARATION, read whole-line: a substring check passed with the const one release behind and the
     // right number left in a comment beside it (mutation audit, 21 Dec 2026).
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
     const declared = [...sw.matchAll(/^const APP_VERSION\s*=\s*'([^']+)';/gm)].map(m => m[1]);
     assert.deepEqual(declared, [version], `service-worker.js must declare APP_VERSION once, as '${version}'`);
+
+    // ONE MODULE EXPORTS IT. A branch cut while it lived in roster-data.js, joined with main, can bring the old line back:
+    // bump would write one copy and whoever imports the other would report the wrong release.
+    const homes = SERVED_CODE.filter(f => /^export const APP_VERSION\b/m.test(readFileSync(join(ROOT, f), 'utf8')));
+    assert.deepEqual(homes, ['app-version.js'], 'the app version is exported once: delete the line from any other file');
 });
 
 // NO VERSION COMMENT STAMPS AND NO ?v= STRINGS (CLAUDE.md → Version bumping; hygiene audit, 20 Dec 2026).
@@ -382,7 +385,7 @@ test('no served file carries a version comment stamp or a ?v= cache-buster', () 
         && SERVED_CODE.length > 300, `premise: the served files were found (${SERVED_CODE.length})`);
 
     const found = SERVED_CODE.flatMap(f => versionMarks(readFileSync(join(ROOT, f), 'utf8')).map(m => `${f}:${m}`));
-    assert.deepEqual(found, [], 'the release number lives in APP_VERSION alone (roster-data.js and service-worker.js, '
+    assert.deepEqual(found, [], 'the release number lives in APP_VERSION alone (app-version.js and service-worker.js, '
         + 'written by `npm run bump`): no comment stamp, no ?v= — freshness is Cache-Control: no-cache plus the '
         + `version-named cache (CLAUDE.md → Version bumping):\n  ${found.join('\n  ')}`);
 });
@@ -397,7 +400,7 @@ test('APP_VERSION is NN.NN — the one shape the worker and CI order alike', () 
     for (const [v, ok] of [['25.64', true], ['26.00', true], ['25.7', false], ['25.640', false], ['25', false]]) {
         assert.equal(isReleaseVersion(v), ok, `the shape check is wrong about ${v}`);
     }
-    const version = readFileSync(join(ROOT, 'roster-data.js'), 'utf8').match(/export const APP_VERSION = '([^']+)'/)?.[1] ?? '';
+    const version = readFileSync(join(ROOT, 'app-version.js'), 'utf8').match(/export const APP_VERSION = '([^']+)'/)?.[1] ?? '';
     assert.ok(isReleaseVersion(version),
         `APP_VERSION '${version}' is not two decimals (NN.NN). The service worker orders versions by integer `
         + 'segment and CI by hundredths, and the two agree only on NN.NN — bump to the next NN.NN instead.');
@@ -420,8 +423,8 @@ test('the old address is recognised by one test, wherever it is asked', () => {
 // scripts/doc-stamps.mjs, which githooks/pre-commit reads too — so the hook and CI cannot check different
 // documents, or the same document by different lines (18 Dec 2026; pre-commit-parity held two copies equal).
 test('every versioned .md doc is current to the latest 0.10 milestone', () => {
-    const app = readFileSync(join(ROOT, 'roster-data.js'), 'utf8').match(/export const APP_VERSION = '([\d.]+)'/)?.[1];
-    assert.ok(app, 'APP_VERSION declaration not found in roster-data.js');
+    const app = readFileSync(join(ROOT, 'app-version.js'), 'utf8').match(/export const APP_VERSION = '([\d.]+)'/)?.[1];
+    assert.ok(app, 'APP_VERSION declaration not found in app-version.js');
     const { milestone, stale } = staleStamps(f => (existsSync(join(ROOT, f)) ? readFileSync(join(ROOT, f), 'utf8') : null), app);
     assert.deepEqual(stale, [],
         `These docs are behind the ${milestone} 0.10 checkpoint (APP_VERSION v${app}). `

@@ -204,9 +204,12 @@ jobs:
 
           # To a FILE first: piped into `grep -m1`, git could take SIGPIPE when grep stopped reading, and the
           # job ended there with nothing printed, about 1 run in 180.
-          git show origin/main:roster-data.js > "$RUNNER_TEMP/main-roster-data.js"
-          MAIN=$(grep -m1 -oE "APP_VERSION = .[0-9]+[.][0-9]+." "$RUNNER_TEMP/main-roster-data.js" | grep -oE "[0-9]+[.][0-9]+")
-          OURS=$(grep -m1 -oE "APP_VERSION = .[0-9]+[.][0-9]+." roster-data.js | grep -oE "[0-9]+[.][0-9]+")
+          # The second place, here and for the pull requests below, is a branch cut before the version had a
+          # file of its own (scripts/bump-version.mjs → HOMES, which says when it goes).
+          git show origin/main:app-version.js > "$RUNNER_TEMP/main-version.js" \
+            || git show origin/main:roster-data.js > "$RUNNER_TEMP/main-version.js"
+          MAIN=$(grep -m1 -oE "APP_VERSION = .[0-9]+[.][0-9]+." "$RUNNER_TEMP/main-version.js" | grep -oE "[0-9]+[.][0-9]+")
+          OURS=$(grep -m1 -oE "APP_VERSION = .[0-9]+[.][0-9]+." app-version.js | grep -oE "[0-9]+[.][0-9]+")
           echo "main is v$MAIN . this branch is v$OURS"
 
           # Which changed files need a version: not "is it in the root" but "can a STALE copy of it reach a
@@ -264,10 +267,14 @@ jobs:
           while read -r NUM SHA REF; do
             [ -n "$NUM" ] || continue
             [ "$REF" = "$HERE_REF" ] && continue
-            if ! gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/roster-data.js?ref=$SHA" > "$RUNNER_TEMP/pr-$NUM.js"; then
-              refuse "Pull request #$NUM's version could not be read, so v$OURS could not be checked against it. Re-run this job."
-            fi
-            THEIRS=$(grep -m1 -oE "APP_VERSION = .[0-9]+[.][0-9]+." "$RUNNER_TEMP/pr-$NUM.js" | grep -oE "[0-9]+[.][0-9]+" || true)
+            THEIRS=""
+            for FILE in app-version.js roster-data.js; do
+              gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/$FILE?ref=$SHA" > "$RUNNER_TEMP/pr-$NUM.js" || continue
+              THEIRS=$(grep -m1 -oE "APP_VERSION = .[0-9]+[.][0-9]+." "$RUNNER_TEMP/pr-$NUM.js" | grep -oE "[0-9]+[.][0-9]+" || true)
+              [ -z "$THEIRS" ] || break
+            done
+            # No number is no answer, never "no clash".
+            [ -n "$THEIRS" ] || refuse "Pull request #$NUM's version could not be read, so v$OURS could not be checked against it. Re-run this job."
             [ "$THEIRS" = "$OURS" ] || continue
             refuse "Pull request #$NUM already holds v$OURS. Run npm run bump next to take the next free number: two releases on one version ship the same service worker, and no device updates."
           done <<<"$OPEN"

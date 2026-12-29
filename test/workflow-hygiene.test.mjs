@@ -349,7 +349,7 @@ const { appendFileSync, writeFileSync } = require('node:fs');
 const a = process.argv.slice(2);
 appendFileSync(process.env.GH_LOG, a.join(' ') + '\\n');
 if (a[0] === 'api') {
-    const m = /^repos\\/[^/]+\\/[^/]+\\/contents\\/roster-data\\.js\\?ref=(\\w+)$/.exec(a[a.length - 1]);
+    const m = /^repos\\/[^/]+\\/[^/]+\\/contents\\/app-version\\.js\\?ref=(\\w+)$/.exec(a[a.length - 1]);
     const v = m && JSON.parse(process.env.STUB_VERSIONS)[m[1]];
     if (!v || !a.includes('Accept: application/vnd.github.raw')) { console.error('gh: HTTP 404'); process.exit(1); }
     process.stdout.write("export const APP_VERSION = '" + v + "';\\n");
@@ -358,7 +358,7 @@ if (a[0] === 'api') {
 }
 `, { mode: 0o755 });
                 writeFileSync(join(dir, 'report.sh'), script);
-                writeFileSync(join(dir, 'roster-data.js'), "export const APP_VERSION = '25.64';\n");
+                writeFileSync(join(dir, 'app-version.js'), "export const APP_VERSION = '25.64';\n");
                 writeFileSync(join(dir, 'calls'), '');
                 writeFileSync(join(dir, 'body'), '');
                 execFileSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', 'report.sh'], { cwd: dir, encoding: 'utf8', stdio: 'pipe',
@@ -410,7 +410,7 @@ if (a[0] === 'api') {
             const { body, calls } = notice({ TARGET: 'GitHub Pages mirror', SHA: RELEASE }, { [RELEASE]: '25.62' });
             assert.ok(body.includes(`| Commit | \`${RELEASE}\` |`), body);
             assert.ok(body.includes('| App version at this commit | `v25.62` |'), `the version of the checked-out tip was reported:\n${body}`);
-            assert.match(calls, new RegExp(`contents/roster-data\\.js\\?ref=${RELEASE}`));
+            assert.match(calls, new RegExp(`contents/app-version\\.js\\?ref=${RELEASE}`));
         });
 
         test('a run that chose nothing says so, and claims no commit or version', () => {
@@ -494,15 +494,15 @@ describe('e2e.yml runs once per change, and only on new work', () => {
     });
 
     test('the version job reads main\'s file from disk, never through a pipe that can close early', () => {
-        // 7 Nov 2026 review. `git show origin/main:roster-data.js | grep -m1` let grep exit at its
+        // 7 Nov 2026 review. `git show origin/main:app-version.js | grep -m1` let grep exit at its
         // first match while git was still writing a file larger than a pipe's buffer: SIGPIPE, exit
         // 141 under pipefail, and the job ended there with nothing printed — about 1 run in 180.
         const script = blockOf('version').split('\n').filter(l => !l.trim().startsWith('#')).join('\n');
         assert.doesNotMatch(script, /git show[^\n|]*\|/,
             'the version job pipes `git show` into a reader again; grep -m1 stops reading at its '
             + 'first match, and git can then die of SIGPIPE and take the job with it, silently');
-        assert.match(script, /git show origin\/main:roster-data\.js > "\$RUNNER_TEMP\/[\w.-]+"/,
-            'main\'s roster-data.js must be written to a file under $RUNNER_TEMP and read from there');
+        assert.match(script, /git show origin\/main:app-version\.js > "\$RUNNER_TEMP\/[\w.-]+"/,
+            'main\'s version file must be written to a file under $RUNNER_TEMP and read from there');
     });
 
     test('the version comparison RUNS: an equal or lower version is refused, a higher one passes', () => {
@@ -1857,7 +1857,7 @@ describe('the version guard exempts only what cannot go stale', () => {
         const script = stepScript(e2eSrc, 'A runtime change must claim a version main has not');
         const GIT_ENV = { GIT_AUTHOR_NAME: 'ci', GIT_AUTHOR_EMAIL: 'ci@example.invalid', GIT_COMMITTER_NAME: 'ci',
             GIT_COMMITTER_EMAIL: 'ci@example.invalid', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
-        const MAIN = { 'roster-data.js': "export const APP_VERSION = '25.64';\n", 'index.html': '<p>one</p>\n' };
+        const version = (/** @type {string} */ v, home = 'app-version.js') => ({ [home]: `export const APP_VERSION = '${v}';\n` });
 
         /**
          * Builds main, then a branch that writes `files` (with `bump` as its version), and — with
@@ -1865,7 +1865,7 @@ describe('the version guard exempts only what cannot go stale', () => {
          * `prs` are the OTHER open pull requests a stand-in `gh` answers with (none by default), and
          * `herePr` this run's own number — absent on a push run, which finds it in the list instead.
          * @param {Record<string, string>} files
-         * @param {{ bump?: string, alsoOnMain?: boolean, failLandedDiff?: boolean,
+         * @param {{ bump?: string, alsoOnMain?: boolean, failLandedDiff?: boolean, home?: string,   where main and the others keep the version
          *           prs?: Array<{ num: number, ref: string, version: string }>, herePr?: string, ghFails?: boolean, push?: boolean }} [o]
          */
         const verdict = (files, o = {}) => {
@@ -1884,12 +1884,12 @@ describe('the version guard exempts only what cannot go stale', () => {
                 execFileSync('git', ['init', '-q', '--bare', '-b', 'main', join(dir, 'origin.git')], { env, stdio: 'pipe' });
                 git('init', '-q', '-b', 'main');
                 git('remote', 'add', 'origin', join(dir, 'origin.git'));
-                write(MAIN);
+                write({ 'index.html': '<p>one</p>\n', ...version('25.64', o.home) });
                 git('add', '-A');
                 git('commit', '-qm', 'main');
                 git('push', '-q', 'origin', 'main');
                 git('checkout', '-qb', 'feature');
-                const mine = o.bump ? { ...files, 'roster-data.js': `export const APP_VERSION = '${o.bump}';\n` } : files;
+                const mine = { ...files, ...(o.bump || o.home ? version(o.bump ?? '25.64') : {}) };
                 write(mine);
                 git('add', '-A');
                 git('commit', '-qm', 'feature');
@@ -1918,7 +1918,7 @@ describe('the version guard exempts only what cannot go stale', () => {
                     + '[ -n "$FAKE_GH_FAIL" ] && { echo "simulated: no API" >&2; exit 1; }\n'
                     + 'case "$*" in\n'
                     + '  *"/pulls?"*) printf "%s" "$FAKE_OPEN" ;;\n'
-                    + '  *"/contents/roster-data.js?ref="*) last="${*: -1}"; sha="${last##*ref=}"; v=$(printf "%s\\n" "$FAKE_VERSIONS" | awk -v s="$sha" \'$1==s{print $2}\');'
+                    + '  *"/contents/$HOME_FILE?ref="*) last="${*: -1}"; sha="${last##*ref=}"; v=$(printf "%s\\n" "$FAKE_VERSIONS" | awk -v s="$sha" \'$1==s{print $2}\');'
                     + ' echo "export const APP_VERSION = \'$v\';" ;;\n'
                     + '  *) exit 1 ;;\nesac\n', { mode: 0o755 });
                 const prs = o.prs ?? [];
@@ -1928,7 +1928,7 @@ describe('the version guard exempts only what cannot go stale', () => {
                 try {
                     return { status: 0, out: execFileSync('bash', ['-e', join(dir, 'version.sh')],
                         { cwd: work, env: { ...env, PATH, RUNNER_TEMP: dir, REPO: 'o/r', HERE_REF: 'feature', HERE_PR: o.herePr ?? '', EVENT: o.push ? 'push' : 'pull_request',
-                            FAKE_OPEN, FAKE_VERSIONS, FAKE_GH_FAIL: o.ghFails ? '1' : '' }, encoding: 'utf8', stdio: 'pipe' }) };
+                            FAKE_OPEN, FAKE_VERSIONS, FAKE_GH_FAIL: o.ghFails ? '1' : '', HOME_FILE: o.home ?? 'app-version.js' }, encoding: 'utf8', stdio: 'pipe' }) };
                 } catch (/** @type {any} */ e) {
                     return { status: e.status, out: `${e.stdout ?? ''}${e.stderr ?? ''}` };
                 }
@@ -1987,10 +1987,27 @@ describe('the version guard exempts only what cannot go stale', () => {
             assert.match(noPr.out, /#21 already holds/);
         });
 
-        test('a list of pull requests that cannot be read is a failure, never "no clash"', () => {
-            const r = verdict({ 'index.html': '<p>two</p>\n' }, { bump: '25.65', ghFails: true });
+        test('a list of pull requests that cannot be read is a failure, never "no clash", and so is a version', () => {
+            const change = { 'index.html': '<p>two</p>\n' };
+            const r = verdict(change, { bump: '25.65', ghFails: true });
             assert.equal(r.status, 1, r.out);
             assert.match(r.out, /could not be listed/);
+            const silent = verdict(change, { bump: '25.65', prs: [{ num: 21, ref: 'other', version: '' }] });
+            assert.equal(silent.status, 1, silent.out);
+            assert.match(silent.out, /::error::Pull request #21's version could not be read/);
+        });
+
+        // Goes with HOMES' old home (scripts/bump-version.mjs, which has the date).
+        test('main and a pull request that still keep the version in roster-data.js are read there', () => {
+            const change = { 'index.html': '<p>two</p>\n' }, home = 'roster-data.js';
+            const below = verdict(change, { home });
+            assert.equal(below.status, 1, below.out);
+            assert.match(below.out, /\(v25\.64\) does not exceed main \(v25\.64\)/);
+            const clash = verdict(change, { home, bump: '25.65', prs: [{ num: 21, ref: 'other', version: '25.65' }] });
+            assert.equal(clash.status, 1, clash.out);
+            assert.match(clash.out, /#21 already holds v25\.65/);
+            const free = verdict(change, { home, bump: '25.65', prs: [{ num: 21, ref: 'other', version: '25.66' }] });
+            assert.equal(free.status, 0, free.out);
         });
 
         test('a served file whose name has a space in it is still checked, not waved through as landed', () => {
@@ -2349,9 +2366,9 @@ describe('the currency canary stands down for a deploy in flight', () => {
                 // An optional third stage ($4 at, $5 value): main can move TWICE inside one wait.
                 'pick() { if [ -n "${5:-}" ] && [ "$t" -ge "$4" ]; then echo "$5"; elif [ "$t" -ge "$2" ]; then echo "$3"; else echo "$1"; fi; }',
                 'case "$url" in',
-                '  *contents/roster-data.js*) ver "$(pick "$START_V" "$MAIN_AT" "$MAIN_V" "${MAIN2_AT:-}" "${MAIN2_V:-}")" ;;',
-                '  https://myb-roster.web.app/roster-data.js) ver "$(pick "$WEB_V0" "$WEB_AT" "$WEB_V1")" ;;',
-                '  https://garethdavidmiller.github.io/roster-app/roster-data.js) ver "$(pick "$PAGES_V0" "$PAGES_AT" "$PAGES_V1")" ;;',
+                '  *contents/app-version.js*) ver "$(pick "$START_V" "$MAIN_AT" "$MAIN_V" "${MAIN2_AT:-}" "${MAIN2_V:-}")" ;;',
+                '  https://myb-roster.web.app/app-version.js) ver "$(pick "$WEB_V0" "$WEB_AT" "$WEB_V1")" ;;',
+                '  https://garethdavidmiller.github.io/roster-app/app-version.js) ver "$(pick "$PAGES_V0" "$PAGES_AT" "$PAGES_V1")" ;;',
                 // One run of whichever workflow is asked about: by default a push here, and
                 // RUN_EVENT / RUN_REPO_ID make it somebody else's (10 Nov 2026 review).
                 '  */actions/workflows/*/runs*) printf \'{"workflow_runs":[{"status":"%s","event":"%s","head_repository":{"id":%s},"html_url":"https://example.invalid/run/1"}]}\\n\' "$RUN_STATUS" "${RUN_EVENT:-push}" "${RUN_REPO_ID:-1001}" ;;',
@@ -2363,7 +2380,7 @@ describe('the currency canary stands down for a deploy in flight', () => {
             /** @param {Record<string, string|number>} c */
             const run = (c) => {
                 writeFileSync(join(dir, 'clock'), '0');
-                writeFileSync(join(dir, 'roster-data.js'), `export const APP_VERSION = '${c.START_V}';\n`);
+                writeFileSync(join(dir, 'app-version.js'), `export const APP_VERSION = '${c.START_V}';\n`);
                 writeFileSync(join(dir, 'out'), '');
                 const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, SIMCLOCK: join(dir, 'clock'),
                     GITHUB_OUTPUT: join(dir, 'out'), GITHUB_TOKEN: 'stub', GITHUB_REPOSITORY: 'owner/repo', REPO_ID: '1001',
@@ -2448,7 +2465,7 @@ describe('the currency canary stands down for a deploy in flight', () => {
         assert.match(loop[1], /^\s*refresh_expected\s*$/m,
             'the poll must ask main for its version on every pass, or a merge during the window '
             + 'makes an origin that is AHEAD read as stale');
-        assert.match(code, /contents\/roster-data\.js\?ref=main/, 'and it must ask main, through the API');
+        assert.match(code, /contents\/app-version\.js\?ref=main/, 'and it must ask main, through the API');
         const out = 'echo "expected=$EXPECTED" >> "$GITHUB_OUTPUT"';
         assert.equal(code.split(out).length - 1, 1, 'the expected version is written to the step output once');
         assert.ok(code.indexOf(out) > code.indexOf(loop[0]) + loop[0].length,

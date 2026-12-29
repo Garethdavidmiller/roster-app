@@ -96,7 +96,7 @@ every pointer still lands.
 ## 2 · What depends on what
 
 ```
-                    roster-data.js  ── the roster, the config flags, APP_VERSION
+                    roster-data.js  ── the roster, the config flags
                           │
       ┌───────────────────┼───────────────────┬──────────────────┐
       │                   │                   │                  │

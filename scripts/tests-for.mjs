@@ -211,7 +211,7 @@ function changes(given, parse) {
     const before = new Set(git('ls-tree', '--name-only', '-z', base).split('\0'));   // the root alone, where what is served lives
     for (const f of files) {
         const diff = git('diff', base, '--', f);
-        if (!given.length && /^(?:roster-data|service-worker)\.js$/.test(f) && versionOnly(diff)) version.push(f);
+        if (!given.length && /^(?:app-version|service-worker)\.js$/.test(f) && versionOnly(diff)) version.push(f);
         else if (!given.length && before.has(f) && existsSync(ROOT + f) && /\.(?:css|js|html)$/.test(f) && commentsOnly(f, git('show', `${base}:${f}`), readFileSync(ROOT + f, 'utf8'), parse)) comments.push(f);
         else changed.set(f, diff ? diff.slice(diff.indexOf('\n@@')).replace(/^@@.*$/gm, '').replace(/^[-+ ]/gm, '') : existsSync(ROOT + f) ? readFileSync(ROOT + f, 'utf8') : '');
     }

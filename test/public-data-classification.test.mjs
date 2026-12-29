@@ -273,7 +273,6 @@ const CONFIG_KEYS_NAMING_PEOPLE = new Set([
  * sub-modules are read too, so an export added there and not re-exported is not missed.
  */
 const PUBLIC_DATA_EXPORTS = /** @type {const} */ ({
-    APP_VERSION:      'The release number, shown in About.',
     CONFIG:           'Classified key by key in PUBLIC_CONFIG_KEYS.',
     teamMembers:      'Classified field by field in PUBLIC_MEMBER_FIELDS.',
     weeklyRoster:     'A shift pattern. Public by the owner’s decision (AUTH_AND_SESSIONS.md → "Public by decision").',

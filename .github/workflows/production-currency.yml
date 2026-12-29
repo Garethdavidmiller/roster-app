@@ -24,7 +24,7 @@ name: Is production current?
 #
 # ── WHY IT COMPARES AGAINST `main` AND NOT AGAINST ITSELF ───────────────────────────────────────
 #
-# `roster-data.js` on `main` is the version that SHOULD be live. Fetching the same file from each
+# `app-version.js` on `main` is the version that SHOULD be live. Fetching the same file from each
 # served origin and comparing is the whole check — no API tokens, no Firebase credentials, no
 # deploy permissions. It reads what a member's browser would read.
 #
@@ -104,11 +104,11 @@ jobs:
           set -uo pipefail
 
           version_of() {   # $1 = a base URL; echoes the APP_VERSION it serves, or empty
-            curl -fsSL --max-time 30 "$1/roster-data.js" 2>/dev/null \
+            curl -fsSL --max-time 30 "$1/app-version.js" 2>/dev/null \
               | grep -oE "APP_VERSION = '[^']+'" | head -1 | grep -oE "[0-9]+\.[0-9]+" || true
           }
 
-          EXPECTED=$(grep -oE "APP_VERSION = '[^']+'" roster-data.js | head -1 | grep -oE "[0-9]+\.[0-9]+")
+          EXPECTED=$(grep -oE "APP_VERSION = '[^']+'" app-version.js | head -1 | grep -oE "[0-9]+\.[0-9]+")
           # The version this run STARTED with, kept when main moves: the Hosting stand-down below
           # needs it (6 Nov 2026 — the re-read's own false alarm, explained there). SEEN is every
           # version main held while this run waited, START included (7 Nov 2026 — explained there).
@@ -131,7 +131,7 @@ jobs:
             curl -fsSL --max-time 10 \
               -H "Authorization: Bearer $GITHUB_TOKEN" \
               -H "Accept: application/vnd.github.raw" \
-              "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/roster-data.js?ref=main" 2>/dev/null \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/app-version.js?ref=main" 2>/dev/null \
               | grep -oE "APP_VERSION = '[^']+'" | head -1 | grep -oE "[0-9]+\.[0-9]+" || true
           }
           refresh_expected() {
@@ -316,7 +316,7 @@ jobs:
           "| Disagreeing origins | \`${STALE}\` |" \
           "| Checked | ${RUN_URL} |" \
           "" \
-          "This was read from the served \`roster-data.js\` on each origin — the same file a" \
+          "This was read from the served \`app-version.js\` on each origin — the same file a" \
           "member's browser fetches — re-read every minute until the deploy window elapsed, and" \
           "checked against the Actions API for a Hosting deploy still running. It is not a deploy" \
           "in flight." \

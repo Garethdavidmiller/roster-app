@@ -6,7 +6,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
-import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText, waitForPageAtRest } from './helpers.js';
+import { pressInDayPanel, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText, waitForPageAtRest } from './helpers.js';
 
 // Calendar access
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -675,7 +675,7 @@ for (const [width, k, value] of /** @type {Array<[number, number, string]>} */ (
         }, value);
         await page.goto('/');
         await page.locator('.calendar-day[data-detail-iso="2026-09-16"]').click();
-        await page.locator('#dayDetailTeamBtn').click();
+        await pressInDayPanel(page, 'Team');
         await expect(page.locator('#tvOnWith .tv-onwith-name').first()).toBeVisible();
         if (k !== 1) await scaleText(page, k);
         const got = await page.locator('#tvOnWith').evaluate(card => {

@@ -31,15 +31,14 @@ let currentUser = null;
 mock.module('../firebase-client.js', { namedExports: { logClientError: (/** @type {any} */ rec) => { writes.push(rec); }, auth: { get currentUser() { return currentUser; } } } });
 mock.module('../ls.js', { namedExports: { lsGet: () => authBlob, lsSet: () => {} } });
 mock.module('../session.js', { namedExports: { AUTH_KEY: 'test_auth_key' } });
-const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
-mock.module('../roster-data.js', { namedExports: { ..._realRosterData, APP_VERSION: '99.99' } });
+mock.module('../app-version.js', { namedExports: { APP_VERSION: '99.99' } });
 
 /** @type {Record<string, (e: any) => void>} */
 const listeners = {};
 globalThis.window = /** @type {any} */ ({
     addEventListener: (/** @type {string} */ type, /** @type {any} */ fn) => { listeners[type] = fn; },
 });
-globalThis.location = /** @type {any} */ ({ hostname: 'myb-roster.web.app', pathname: '/roster-app/admin.html' });
+globalThis.location = /** @type {any} */ ({ hostname: 'myb-roster.web.app', pathname: '/roster-app/admin.html', search: '' });
 // Every browser has `navigator`; Node grew a global one only at 21. CI ran this lane on Node 20,
 // where the reporter's `navigator.userAgent` threw inside its own listener and every write vanished.
 if (typeof globalThis.navigator === 'undefined') {

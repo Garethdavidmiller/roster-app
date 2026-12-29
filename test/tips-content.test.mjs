@@ -710,8 +710,8 @@ describe('admin-tips.js and operations-tips.js — each line says what the scree
         assert.match(line, /for the admin to decide/, 'a manager reads this panel and never sees the review');
     });
     test('the Weekly Roster line names the button by the word it always carries', () => {
-        // Its label counts: "Save 5 changes" (operations-roster-upload.js).
-        assert.match(readFileSync('operations-roster-upload.js', 'utf8'), /`Save \$\{writes\} change/);
+        // Its label counts: "Save 5 changes" (roster-review-table.js).
+        assert.match(readFileSync('roster-review-table.js', 'utf8'), /`Save \$\{writes\} change/);
         const line = one(ops['weekly-roster'], /write the ticked days/);
         assert.match(line, /<strong>Save<\/strong>/);
         assert.doesNotMatch(line, /Save changes/);
