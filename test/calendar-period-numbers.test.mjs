@@ -86,6 +86,8 @@ describe('a payslip’s dates', () => {
         assert.equal(sum.untimed.Meeting, 1, 'a Meeting shows no roster time, so it adds none');
         assert.match(untimedLine(sum), /^Not in the hours: 2 Spare days and 1 Meeting day, which have/);
         assert.deepEqual([sum.kinds.rdw, sum.mins, sum.timedDays], [1, 480, 1], 'Rest Day Working with its times is in the hours');
+        const plain = sumDays(M, at(a), at(a), from({ [a]: rec(a, 'rdw', 'RDW') }));
+        assert.equal(untimedLine(plain), 'Not in the hours: 1 Rest Day Working day, which has no times on the calendar.');
         // A record nobody can read is shown as Unknown, so it is named like any other day the hours leave out.
         const odd = sumDays(M, at(a), at(a), from({ [a]: rec(a, 'shift', '07:00-1500') }));
         assert.deepEqual([odd.kinds.unknown, odd.mins], [1, 0]);
@@ -196,6 +198,7 @@ describe('the words', () => {
         assert.deepEqual(['past', 'now', 'future'].map(w => heroLabel(/** @type {any} */ (w))), ['Hours worked', 'Hours worked, and to come', 'Hours to come']);
         assert.equal(soFarLine(null), '');
         assert.equal(soFarLine(/** @type {any} */ ({ mins: 510, timedDays: 1 })), 'Up to yesterday: 8h 30m over 1 day');
+        assert.equal(soFarLine(/** @type {any} */ ({ mins: 960, timedDays: 2 })), 'Up to yesterday: 16h over 2 days');
     });
 
     it('name every kind of day the hours leave out', () => {

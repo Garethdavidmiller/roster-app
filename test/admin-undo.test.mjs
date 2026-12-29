@@ -9,10 +9,10 @@ import assert from 'node:assert/strict';
 import { quietFirebase } from './lib/fake-session.mjs';
 import { CARD_TIPS } from '../admin-tips.js';
 
-quietFirebase(mock);
-/** @type {() => Promise<any>} */ let commit = async () => ({});
+quietFirebase(mock, { answers: { doc: (/** @type {any} */ _db, /** @type {string} */ c, /** @type {string} */ id) => `${c}/${id}`, serverTimestamp: () => 'server time' } });
+/** @type {(fill: (w: any) => void, how: any) => Promise<any>} */ let commit = async () => ({});
 /** @type {() => string[]} */ let clears = () => [];
-mock.module('../admin-override-store.js', { namedExports: { commitChecked: () => commit(), landWrite: async (/** @type {any} */ _w, /** @type {any} */ _g, /** @type {() => void} */ draw) => { draw(); }, DELETE_REFUSED: 'changed-elsewhere' } });
+mock.module('../admin-override-store.js', { namedExports: { commitChecked: (/** @type {any} */ fill, /** @type {any} */ how) => commit(fill, how), landWrite: async (/** @type {any} */ _w, /** @type {any} */ _g, /** @type {() => void} */ draw) => { draw(); }, DELETE_REFUSED: 'changed-elsewhere' } });
 const { undoPlan, undoneWords, undoFailure, createUndo } = await import('../admin-undo.js');
 
 const rec = (/** @type {string} */ date, type = 'annual_leave', value = 'AL', /** @type {any} */ more = {}) =>
@@ -68,6 +68,38 @@ test('a refusal is final; no signal, or an answer that never came, keeps the but
         assert.ok(again);
         assert.doesNotMatch(line, /nothing was undone/, 'the lost answer may have been yes');
     }
+});
+
+// @guards undo-whole-record, undo-checks-the-day
+test('what an Undo writes: the added day goes, the old day comes back whole, and each is checked against what was saved', async (t) => {
+    let now = 0;
+    t.mock.method(performance, 'now', () => now);
+    const doc = /** @type {any} */ ({ activeElement: null, createElement: () => ({ setAttribute() {}, addEventListener(/** @type {string} */ _t, /** @type {any} */ fn) { this.press = fn; } }) });
+    /** @type {any[]} */ const foot = [], wrote = [];
+    /** @type {any} */ let how, sent = 0;
+    const was = rec('2027-01-12', 'annual_leave', 'AL', { replacedType: 'shift', leaveYear: 2026, changedBy: 'A. Example' });
+    const saved = [rec('2027-01-12', 'shift', '07:00-15:00'), rec('2027-01-13', 'sick', 'SICK')];
+    commit = async (fill, h) => {
+        how = h; sent++;
+        for (let i = 0; i < 2; i++) { wrote.length = 0; fill({ delete: (/** @type {string} */ at) => wrote.push([at]), set: (/** @type {string} */ at, /** @type {any} */ d) => wrote.push([at, d]) }); }   // the check fills it once, and a re-run again
+    };
+    /** @type {any[]} */ const drawn = [];
+    const undo = createUndo({ doc, members: [], getOverrides: () => [], by: () => 'G. Miller', send: (w) => w(), afterWrite() {}, syncWeek: (d) => { drawn.push(...d); return []; }, mayImport: () => false,
+        toast: (m, b = null) => { foot.push(b); } });
+    undo.offer(null, { written: saved, before: (/** @type {any} */ _m, /** @type {string} */ d) => (d === was.date ? was : undefined) }, '✓ Saved');
+    const b = foot.at(-1);
+    b.press();
+    assert.equal(sent, 0, 'the second half of a double tap on Save undid the save');
+    now += 2000;
+    b.press(); b.press();
+    await new Promise(r => setImmediate(r));
+    commit = async () => ({});
+    assert.equal(sent, 1, 'pressed twice, it is sent once');
+    assert.deepEqual(wrote.map(([at]) => at), ['overrides/m_2027-01-13', 'overrides/m_2027-01-12_G.%20Miller']);
+    const { memberName, date, type, value, replacedType, leaveYear, changedBy, source } = wrote[1][1];
+    assert.deepEqual([memberName, date, type, value, replacedType, leaveYear, changedBy, source], ['G. Miller', '2027-01-12', 'annual_leave', 'AL', 'shift', 2026, 'G. Miller', 'manual']);
+    assert.deepEqual(saved.map(d => how.shownFor(d.memberName, d.date)?.value), ['07:00-15:00', 'SICK'], 'not checked against what was saved, it writes over a change made since');
+    assert.equal(drawn.length, 2, 'filled twice, each day is drawn once');
 });
 
 // The week card's line is left unheard by a save, which the foot says (admin-feedback.js); a refused Undo is said ONLY there.

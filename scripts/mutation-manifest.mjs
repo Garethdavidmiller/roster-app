@@ -50,6 +50,28 @@ import { withGuardCommands } from './mutation-guards.mjs';
 
 /** @type {Omit<import('./mutation-sweep.mjs').Entry, 'test'>[]} */
 const ENTRIES = [
+    // ── WHAT AN UNDO WRITES, AND A FIGURE HELD FOR ITS PAYSLIP (test audit, 29 Dec 2026) ───────
+    {
+        id: 'undo-checks-the-day',
+        file: 'admin-undo.js',
+        find: "shownFor: (m, d) => own(on.get(`${m}|${d}`)?.now)",
+        replace: 'shownFor: () => null',
+        breaks: 'an Undo writes over a change somebody else made to that day since',
+    },
+    {
+        id: 'undo-whole-record',
+        file: 'admin-undo.js',
+        find: 'leaveYear: was.leaveYear ?? null };',
+        replace: 'leaveYear: null };',
+        breaks: 'leave put back by an Undo comes off the wrong year\'s allowance',
+    },
+    {
+        id: 'pay-held-figure-version',
+        file: 'paycalc-payslip-saving.js',
+        find: '_base = { raw: held.baseRaw };',
+        replace: '',
+        breaks: 'a pay figure the phone refused, brought back later, writes over another tab\'s newer one with no question',
+    },
     // ── WHO A PUSH REACHES (functions/) ────────────────────────────────────────────────────────
     {
         id: 'pay-reminder-own-account',
