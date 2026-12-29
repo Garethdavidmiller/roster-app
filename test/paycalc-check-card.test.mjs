@@ -99,6 +99,13 @@ describe('an earlier payslip was short: this one is asked whether it was put rig
         doc.addEventListener('input', e => { if (!/** @type {any} */ (e.target).closest('#payCheck')) jan(); });
         jan();
     });
+    test('the answer’s heading is said, and taken back when they start again: a screen reader can still reach the line it was said in', async () => {
+        const heard = async () => { await new Promise(r => setTimeout(r, 5)); return el('#payCheckSay').textContent; };
+        press('[data-do="owed-all"]');
+        assert.equal(await heard(), 'It’s been put right', 'premise: said, without its tick');
+        press('[data-do="restart"]');
+        assert.deepEqual([!!el('[data-do="owed-all"]'), await heard()], [true, ''], 'asked again, with nothing left saying it was put right');
+    });
     test('the two figures are this payslip’s with the hours and without; each answers the whole check, and is kept as what it was', () => {
         assert.deepEqual(['owed-all', 'owed-none'].map(a => el(`[data-do="${a}"]`).firstChild.textContent), ['£1,590.00', '£1,550.00']);
         press('[data-do="owed-all"]');
@@ -1009,6 +1016,51 @@ describe('the box and the cards it opens', () => {
         press('[data-do="codeyes"]');
         assert.equal(doc.activeElement?.dataset.do, 'ytd', 'premise: the focus is past the words');
         assert.equal(await heard(), 'The code is right, so it’s only how payroll worked your tax out, over your whole year so far. Copy this payslip’s Year to Date figures, and your next estimate will be closer.');
+    });
+    // THE AUDIT, 29 DEC 2026 (found by e2e/paycalc-ytd.spec.js): what is said is a copy of the screen's words, kept in a line a screen reader can still reach. The payslip
+    // the Year to Date figures came from was changed in its own card, the answer on screen became another, and the old one was still there to be read under it.
+    test('…and what was said off the screen is taken back once the screen has other words there; drawn again unchanged, it stays', async () => {
+        const from = { copy: '', from: '25 Sep', next: false };
+        pass({ ytd: from }); press(DIFF); hoursKind(); press(SAME); press(now(DIFF)); press('[data-do="codeyes"]');
+        const said = 'The code is right. This estimate counts your Year to Date figures as copied from your 25 Sep payslip, so check they came from that one.';
+        assert.equal(await heard(), said, 'premise: said');
+        pass({ ytd: from });                                               // a pass that changes nothing on screen: a save, a tick elsewhere on the page
+        assert.equal(await heard(), said, 'still what the screen says, so still there');
+        pass({ ytd: { copy: '', from: '', next: true } });                 // another payslip chosen for the figures, in their own card
+        assert.match(el('.pck-help').textContent, /^The code is right, so it’s only how payroll worked your tax out/, 'premise: the screen has another answer');
+        assert.equal(await heard(), '', 'the old answer has gone from the line as well');
+    });
+    test('…an ending’s heading too: said as it is reached, gone once they start again, and said again when it is reached again', async () => {
+        openPage(); press(SAME);
+        const head = el('.pck-tile h3').textContent.replace(/^✓ /, '');
+        assert.deepEqual([head.length > 10, await heard()], [true, head], 'premise: the ending’s heading is said');
+        press('[data-do="restart"]');
+        assert.deepEqual([el('.pck-tile h3'), await heard()], [null, ''], 'the ending has gone, and so has what was said of it');
+        press(SAME); assert.equal(await heard(), head);
+    });
+    test('…but only its own words: what was said after them is not taken back with them', async () => {
+        openPage(); walkTo('rdw'); press(now(DIFF)); type('5'); press('[data-do="mine"]');
+        for (let i = 0; i < 14 && el(now(SAME)); i++) press(now(SAME));
+        assert.deepEqual([!!el('[data-do="copy"]'), await heard()], [true, el('.pck-tile h3').textContent], 'premise: the ending that offers the note, its heading said');
+        press('[data-do="copy"]');                                         // nothing to copy with here, and it says so
+        assert.equal(await heard(), 'Couldn’t copy', 'premise');
+        press('[data-do="restart"]');
+        assert.deepEqual([el('.pck-tile h3'), await heard()], [null, 'Couldn’t copy'], 'the heading has gone from the screen; the last thing said was not the heading');
+    });
+    test('…and under the box: the question said goes once what is typed brings another answer there, and not before', async () => {
+        openPage(); toRdw(); press('[data-do="none"]');
+        const asked = await heard();
+        assert.match(asked, /^Which is right\?/, 'premise: said');
+        type('5');
+        assert.deepEqual([/Which is right\?/.test(el('#payCheckWhich').textContent), await heard()], [true, asked], 'other hours, the same question: still what the screen says');
+        type('8');
+        assert.deepEqual([/Which is right\?/.test(el('#payCheckWhich').textContent), await heard()], [false, ''], 'the page’s own hours: the question has gone, from the line too');
+    });
+    test('…and with no payslip in hand the card is emptied, and what was said of it goes with it', async () => {
+        openPage(); press(SAME);
+        assert.ok((await heard()).length > 10, 'premise: the ending’s heading is said');
+        pass({ inHand: false });
+        assert.deepEqual([el('#payCheckBody').textContent, await heard()], ['', '']);
     });
     // THE AUDIT, 29 DEC 2026: the owner's order, tax code before Year to Date advice, held on the Tax line and not at the end. Fold the line shut on "Is it 1257L?",
     // answer the next, and the end said to copy the Year to Date figures. With a code that is out, those make the next estimate worse.

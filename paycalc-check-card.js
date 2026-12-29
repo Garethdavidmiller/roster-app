@@ -143,10 +143,15 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
   const say = (/** @type {string} */ words) => { if (!spoken) return; const mine = ++saying; sayingWords = words; spoken.textContent = ''; speakAfterMount(spoken, () => { if (mine === saying) spoken.textContent = words; }); };
   /** Take back what was said, heard or not yet, unless something has been said since. @param {string} words */
   const unsay = words => { if (spoken && sayingWords === words) { saying++; sayingWords = ''; spoken.textContent = ''; } };
+  /** Words said that are A COPY OF THE SCREEN'S (an answer's, an ending's heading). Once the screen has others in their place they are taken back (`unsayGone`): a screen reader can
+   *  still reach what was said, and it read "counted as copied from your 25 Sep payslip" under a card that had moved on to another. */
+  let copied = '';
+  const sayShown = (/** @type {string} */ words) => { const w = words.replace(/\s+/g, ' ').trim(); if (w) { say(w); copied = w; } };
+  const unsayGone = () => { if (copied && !(body?.textContent ?? '').replace(/\s+/g, ' ').includes(copied)) { unsay(copied); copied = ''; } };
   /** The device did not keep a change: said in its place on screen, AND ALOUD. `change` has just said it was made, and a screen reader was left with that. */
   const notKept = () => { Object.assign(check, { note: notKeptLine(), undo: null }); draw(); say(check.note.replace(/^⚠\s*/, '')); };
   /** Words that have just appeared ABOVE where the focus was put: said, or only the button under them is heard. @param {string} sel */
-  const sayWords = sel => { const words = body?.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim(); if (words) say(words); };
+  const sayWords = sel => sayShown(body?.querySelector(sel)?.textContent ?? '');
   /** The line the box on screen is about. */
   const asked = () => check.missing || (check.extra === 'else' && !last?.view.now ? 'else' : last?.view.now ?? '');
   const rowNow = () => last?.view.rows.find(r => r.line.k === last?.view.now);
@@ -226,7 +231,7 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
   /** What can be done with the text in the box; once it is left, why it cannot be read. */
   function drawWhich() {
     const at = byId('payCheckWhich'), k = asked(), v = typedNow();
-    if (!at || !last) { tellWhy(''); return; }
+    if (!at || !last) { tellWhy(''); unsayGone(); return; }
     const hours = !!lineOf(k)?.hours;
     // A slipped decimal point ("1683" for 16.83) reads as a number nobody works in four weeks: said at once.
     const slipped = k !== 'tax' && draft.trim() !== '' && (v === null ? left : hours && v >= TOO_MANY_HOURS), offer = slipped ? '' : offerFor(k, v, last);
@@ -236,6 +241,7 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
     // Against what was last drawn: the browser writes the element's own markup back differently, and every read would redraw.
     if (html !== drawnWhich) at.innerHTML = drawnWhich = html;
     tellWhy(at.querySelector(`#${WHY}`)?.textContent?.replace(/^⚠\s*/, '') ?? '');
+    unsayGone();
   }
   /**
    * WHICH BOX, AND WHY (WCAG 3.3.1; status-text.js → markFault does the same for a form). Why the box's text cannot be used is the box's own description,
@@ -296,6 +302,7 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
       if (byId('payCheckFold')?.classList.contains('open')) fold.setOpen(false);
       body.innerHTML = drawn = '';
       last = null;
+      unsayGone();
       return;
     }
     last = view();
@@ -496,7 +503,7 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
     if (!owed || !pick) return;
     Object.assign(check.late, allOf(owed.undecided, here)); Object.assign(check, { note: '', undo: null });
     keepAsk(); answer(pick.k, 'same'); settle(); draw(NEXT);
-    say((body?.querySelector('.pck-tile h3')?.textContent ?? '').replace(/^✓ /, ''));
+    sayShown((body?.querySelector('.pck-tile h3')?.textContent ?? '').replace(/^✓ /, ''));
   }
   /** The line looked for is on this payslip, or is not. @param {boolean} here */
   function looked(here) {
@@ -569,7 +576,7 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
       if (said === 'same') settle(); else check.open = lineOf(k) ? k : null;
       if (!lineOf(k)) Object.assign(check, { note: '', undo: null });
       draw(said === 'diff' && lineOf(k) ? HELP : NEXT);
-      if (said === 'same' && (last?.view.step === 'done' || last?.view.halfway)) say((body.querySelector('.pck-tile h3')?.textContent ?? '').replace(/^✓ /, ''));
+      if (said === 'same' && (last?.view.step === 'done' || last?.view.halfway)) sayShown((body.querySelector('.pck-tile h3')?.textContent ?? '').replace(/^✓ /, ''));
     } else if (again) {
       delete check.said[again]; forgetting(() => keep(again)); Object.assign(check, { note: '', undo: null }); settle(); draw(NEXT);
     } else if (open) {

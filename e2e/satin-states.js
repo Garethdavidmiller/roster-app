@@ -210,9 +210,12 @@ export const STATES = {
     'pay-check-plain-ask': check('D plain DSSSS D none mine S'),
     'pay-check-basic': check('DDD =2400'),
     'pay-check-peer': check('DDD =2689.33'),
-    'pay-check-rate': check('DDD =2621.29', {}, YTD_18_DEC, CES),
+    // Basic Pay at another grade's rate: with a rostered Saturday on the page it first says where to start (the audit, 29 Dec 2026), and asks about the rate once that line is the same.
+    'pay-check-basic-sat': check('DDD =2621.29', {}, YTD_18_DEC, CES),
+    'pay-check-rate': async p => { await STATES['pay-check-basic-sat'](p); await p.locator('#payCheck .pck-chips [data-open="sat"]').click(); await walkCheck(p, 'S =2621.29'); },
     'pay-check-rate-hours': check('DDSSS D =6.5', {}, YTD_18_DEC, CES),
-    'pay-check-rate-ask': check('DDD =2621.29 rate S', {}, YTD_18_DEC, CES),
+    'pay-check-rate-ask': async p => { await STATES['pay-check-rate'](p); await walkCheck(p, 'rate S'); },
+    'pay-check-minute': check('DDSSSS D =6.52'),   // a line printed once a week, added up a minute out: rounding, said so
     'pay-check-claim': check('DDD =2596.85', { otherAdj: -50 }),
     'pay-check-ask': check('DDSSSS D none mine S'),
     'pay-check-end': check('DDSSSSSS', { otH: 0, otM: 0 }),
