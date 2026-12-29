@@ -298,7 +298,7 @@
     display: grid; gap: 8px; width: calc(100% + 32px);
     margin: 18px -16px 0; padding: 16px 16px 0;
     background: none; border: 0; border-top: 1px solid var(--border-light);
-    color: var(--text-light); font-size: var(--type-small); text-align: left; cursor: pointer;
+    color: var(--text-light); font-size: var(--type-small); text-align: left; text-wrap: balance; cursor: pointer;
 }
 .login-reset-request[hidden] { display: none; }
 /* The question, then the request as a button under it: the sentence stays whole, because pressing it messages a real person. */
@@ -395,12 +395,12 @@
 /* The escape hatch. Deliberately QUIET and hidden until a failure the member cannot type their way
    out of reveals it (rate-limit / offline / three failures) — it must never read as an equal choice
    to setting a password, but it must exist, or a mandatory overlay becomes a lockout. */
-.pwf-escape { width: 100%; border: 0; cursor: pointer; }
+.pwf-escape { width: 100%; padding: 6px; border: 0; cursor: pointer; }
 /* MUST out-specify the `display` below. The HTML `hidden` attribute works through a
    UA `display: none`, which any author display rule silently beats — so without this the escape hatch
    shows from the moment the overlay opens, and the "mandatory" overlay can be dismissed on sight. */
 .pwf-escape[hidden] { display: none; }
-@media print { .pwf-escape { display: block; margin-top: 14px; padding: 6px; background: none; color: var(--text-light); font-size: var(--type-small); text-decoration: underline; text-underline-offset: 2px; } }
+@media print { .pwf-escape { display: block; margin-top: 14px; background: none; color: var(--text-light); font-size: var(--type-small); text-decoration: underline; text-underline-offset: 2px; } }
 @media screen {
     .pwf-escape { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 8px 0 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     @media (hover: hover) and (pointer: fine) {
