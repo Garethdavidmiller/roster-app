@@ -372,6 +372,136 @@ describe('a pass lands while somebody is using the check', () => {
         assert.deepEqual(went, [59], 'and folding goes nowhere');
         pass({ ...next, last: { num: 59, day: '18 Dec', ask: ['rdw'], owed: [] } });
         assert.deepEqual([root.dataset.state, el('#payCheckHint').textContent], ['ask', 'Ask Resources or your manager about Rest Day Working'], 'and what is still to be asked about it is said');
+        pass({ ...next, last: { num: 59, day: '18 Dec', ask: ['rdw', 'basic'], owed: [] } });
+        assert.equal(el('#payCheckHint').textContent, 'Ask Resources or your manager about Rest Day Working and Basic Pay', 'a line taken as the payslip’s by its own name');
+    });
+});
+
+// OWNER, 29 DEC 2026: "Use £…" on a line £246 apart ended on a tick and "Your payslip matches", and a reload forgot which line the adjustment box's money was for.
+describe('a line taken as the payslip’s (“Use £…”) is asked about, and kept with the payslip', () => {
+    const kept = () => /** @type {any} */ (doc.getElementById('askAboutInput')).value;
+    const root = () => /** @type {any} */ (doc.getElementById('payCheck'));
+    const head = () => [root().dataset.state, el('#payCheckHint').textContent];
+    const heard = async () => { await new Promise(r => setTimeout(r, 5)); return el('#payCheckSay').textContent; };
+    const toBank = () => { for (let i = 0; i < 4 && el(now(SAME))?.dataset.k !== 'bank'; i++) press('[data-again="bank"]'); };
+    /** Basic Pay said to be £246.36 less on the payslip, and the payslip's figure taken. */
+    const takeBasic = () => { openPage(); walkTo('basic'); press(now(DIFF)); type('2590.32'); press('[data-do="move"]'); };
+    /** The page shut and opened again: a new card, and the page's boxes as they were saved. */
+    const reopen = () => { card = createPayslipCheck({ setOther: v => { other = v; live(); }, goTo: () => {}, agree: () => null, keepOnly: fields => { narrow.push(fields); pass(last); } }); live(); };
+    const ASKS = /^Ask Resources or your manager about Basic PayBasic Pay is £246\.36 less on your payslip than this page works out, and it’s the only difference\. If you know why, you don’t need to ask\.Hello\. I’ve checked my 18 December payslip: it shows less Basic Pay than I expected\. Could you look into it, please\?Copy this noteThis payslip can’t be changed now\. If it needs putting right, that should be on your next one, 15 January\.$/;
+
+    test('the bank then the same: the card that asks, never a tick — in the card, folded, and aloud; the note has no £', async () => {
+        takeBasic();
+        assert.deepEqual([other, kept()], [-246.36, 'hours basic:-24636 other:-24636'], 'premise: the money is in the adjustment box, and which line it is for is kept');
+        toBank(); press(now(SAME));
+        assert.match(ending(), ASKS);
+        assert.equal(el('.pck-tile').className, 'pck-tile pck-tile--ask', 'the orange tile, not the green');
+        assert.deepEqual(head(), ['ask', 'Ask Resources or your manager about Basic Pay']);
+        assert.equal(await heard(), 'Ask Resources or your manager about Basic Pay');
+        assert.doesNotMatch(el('#payCheckBody').textContent + el('#payCheckHint').textContent, /✓|matches/);
+        assert.doesNotMatch(el('#payCheckNote').textContent, /£|246|\d\.\d/, 'which line and which way, never by how much');
+    });
+    test('it is the same card when the page is opened again — forgotten, it went back to a tick', () => {
+        takeBasic(); toBank(); press(now(SAME)); reopen();
+        assert.match(ending(), ASKS);
+        assert.deepEqual([head(), kept(), other], [['ask', 'Ask Resources or your manager about Basic Pay'], 'hours basic:-24636 other:-24636', -246.36]);
+    });
+    test('…and opened again before the bank was answered, the line already shows the payslip’s figure: nothing more can be taken for it', () => {
+        takeBasic(); reopen();
+        assert.deepEqual(head(), ['ask', 'Ask Resources or your manager about Basic Pay']);
+        assert.equal(el('[data-do="restart"]'), null, 'nothing answered, and the line stays through Start again: it is not offered');
+        assert.equal(el('[data-do="plain"]').textContent, 'My payslip has no Hours column', 'which payslip it is can still be changed: its names are on the question below');
+        walkTo('basic');
+        assert.notEqual(el('[data-do="restart"]'), null, 'CONTROL: an answer given, and there is something to start again');
+        assert.equal(el('.pck-line--now .pck-amt').textContent, '£2,590.32', 'the payslip’s figure, as it was left');
+        press(now(DIFF)); type('2590.32');
+        assert.match(el('.pck-help').textContent, /That’s the same as this page\./);
+        assert.equal(el('[data-do="move"]') ?? el('[data-do="claim"]'), null, 'never taken twice');
+    });
+    test('the adjustment box changed by hand since: the line is no longer known to be in it, so it is not asked about, and the check opens again', () => {
+        takeBasic(); toBank(); press(now(SAME));
+        other = -100; live();
+        assert.deepEqual([head()[0], kept()], ['todo', '']);
+        assert.equal(el('.pck-tile'), null, 'no ending: the bank no longer matches');
+        // …and the same from the saved words alone, which a save made before the box changed still holds.
+        /** @type {any} */ (doc.getElementById('askAboutInput')).value = 'hours basic:-24636 other:-24636'; reopen();
+        assert.deepEqual([head()[0], kept()], ['todo', '']);
+    });
+    test('Undo puts the box back and forgets the line, saving the check’s own field alone', () => {
+        takeBasic(); narrow = []; whole = [];
+        press('[data-do="undo"]');
+        assert.deepEqual([other, kept(), narrow, whole, head()[0]], [0, '', [['askAbout']], [], 'todo']);
+    });
+    test('Start again forgets what was answered, never the line the adjustment still carries — forgotten, the bank matched at once and the tick came back', () => {
+        takeBasic(); toBank(); press(now(SAME));
+        whole = [];
+        press('[data-do="restart"]');
+        assert.deepEqual([other, kept(), head()], [-246.36, 'hours basic:-24636 other:-24636', ['ask', 'Ask Resources or your manager about Basic Pay']]);
+        assert.deepEqual(whole, [], 'Start again vouches for nothing on the page');
+        // The answers are gone, so the bank is asked again: under what is still to be asked about, as when the page is opened again.
+        assert.equal(el(now(SAME)).dataset.k, 'bank');
+        assert.match(el('.pck-tile--ask').textContent, /^Ask Resources or your manager about Basic PayBasic Pay is £246\.36 less on your payslip than this page works out\. If you know why, you don’t need to ask\.Hello\./, 'not yet “the only difference”: the bank has not been answered');
+        assert.equal(el('.pck-tile--ok'), null);
+        assert.equal(el('[data-do="restart"]'), null, 'and nothing is left that Start again would forget, so it is not offered: it did nothing');
+        press(now(SAME));
+        assert.match(ending(), ASKS);
+        assert.doesNotMatch(el('#payCheckBody').textContent + el('#payCheckHint').textContent, /✓|matches/);
+        // …and walked to, the line already shows the payslip's figure: nothing more is offered for it.
+        press('[data-do="restart"]'); walkTo('basic');
+        assert.equal(el('.pck-line--now .pck-amt').textContent, '£2,590.32');
+        press(now(DIFF)); type('2590.32');
+        assert.equal(el('[data-do="move"]') ?? el('[data-do="claim"]'), null, 'never taken twice');
+    });
+    test('“Yes” to money typed in the box by hand: which line it is for is kept with the payslip’s saved entries alone, and it is asked about', () => {
+        openPage(); other = -246.36; live();
+        walkTo('basic'); press(now(DIFF)); type('2590.32');
+        assert.match(el('.pck-help').textContent, /This page already takes £246\.36 off in “Any other payslip adjustment”\. Is that for this line\?/);
+        narrow = []; whole = [];
+        press('[data-do="claim"]');
+        assert.deepEqual([other, kept(), head()], [-246.36, 'hours basic:-24636 other:-24636', ['ask', 'Ask Resources or your manager about Basic Pay']]);
+        assert.deepEqual([narrow, whole], [[['askAbout']], []], 'kept with the payslip’s saved entries alone: “Yes” vouches for nothing else on the page');
+        toBank(); press(now(SAME));
+        assert.match(ending(), ASKS);
+    });
+    test('“Yes” to money that covers only part of it: kept, and the rest is offered on the same line', () => {
+        openPage(); other = -246.36; live();
+        walkTo('basic'); press(now(DIFF)); type('2500');
+        narrow = []; whole = [];
+        press('[data-do="claim"]');
+        assert.deepEqual([kept(), narrow, whole], ['hours basic:-24636 other:-24636', [['askAbout']], []]);
+        assert.equal(el('.pck-line--now').dataset.line, 'basic');
+        type('2500');
+        assert.match(el('[data-do="move"]').textContent, /Use £2,500\.00Takes £90\.32 off/);
+        press('[data-do="move"]');
+        assert.deepEqual([other, kept()], [-336.68, 'hours basic:-33668 other:-33668']);
+        toBank(); press(now(SAME));
+        assert.match(ending(), /Basic Pay is £336\.68 less on your payslip than this page works out, and it’s the only difference\./);
+    });
+    test('money of their own in the box is theirs: only what was taken for a line is asked about, and what the box held is kept whole', () => {
+        openPage(); other = -50; live();
+        walkTo('basic'); press(now(DIFF)); type('2786.68'); press('[data-do="apart"]'); press('[data-do="move"]');
+        assert.deepEqual([other, kept()], [-100, 'hours basic:-5000 other:-10000']);
+        toBank(); press(now(SAME));
+        assert.match(ending(), /Basic Pay is £50\.00 less on your payslip than this page works out, and it’s the only difference\./);
+        reopen();
+        assert.match(ending(), /Basic Pay is £50\.00 less on your payslip than this page works out, and it’s the only difference\./, 'and read back against the whole box');
+    });
+    test('two lines taken, then hours found missing: each is named in the payslip’s order, and “you don’t need to ask” is said of the lines alone', () => {
+        takeBasic(); walkTo('london'); press(now(DIFF)); type('300'); press('[data-do="move"]');
+        assert.deepEqual([other, kept()], [-232.46, 'hours basic:-24636 london:1390 other:-23246']);
+        toBank(); press(now(SAME));
+        assert.deepEqual(head(), ['ask', 'Ask Resources or your manager about Basic Pay and London Allowance']);
+        assert.match(ending(), /Basic Pay is £246\.36 less on your payslip than this page works out\. London Allowance is £13\.90 more on your payslip than this page works out\. If you know why, you don’t need to ask\.Hello\./);
+        press('[data-do="more"]'); press('[data-missing="ot"]'); type('2'); press('[data-do="add-missing"]');
+        assert.equal(kept(), 'hours ot:120 basic:-24636 london:1390 other:-23246');
+        assert.match(ending(), /^Ask Resources or your manager about Overtime, Basic Pay and London AllowanceYou worked 4h of Overtime, and your payslip shows 2h\. That’s about £10\.00 less in your bank\.Basic Pay is £246\.36 less .* London Allowance is £13\.90 more on your payslip than this page works out\. If you know why, you don’t need to ask about them\.Hello\./);
+        assert.match(el('#payCheckNote').textContent, /and I worked 4h of Overtime; it shows less Basic Pay than I expected; it shows more London Allowance than I expected\. Could you/);
+        assert.match(ending(), /so it should be put right on your next one, 15 January\. This check will ask you about Overtime then\.$/);
+    });
+    test('Undo of the second line keeps the first', () => {
+        takeBasic(); walkTo('london'); press(now(DIFF)); type('300'); press('[data-do="move"]');
+        press('[data-do="undo"]');
+        assert.deepEqual([other, kept(), head()[1]], [-246.36, 'hours basic:-24636 other:-24636', 'Ask Resources or your manager about Basic Pay']);
     });
 });
 
@@ -403,15 +533,17 @@ describe('the end says only what the check changed, and the page still holds', (
         walkTo('other'); press(now(DIFF)); type('25'); press('[data-do="plus"]');
         assert.equal(other, 38.9);
         press(now(SAME));
-        assert.match(ending(), /The extra line was the difference\. It’s £25\.00 more\./);
-        assert.match(ending(), /London Allowance is £13\.90 more/);
+        assert.match(ending(), /^Ask Resources or your manager about London Allowance/, 'a line taken as the payslip’s is asked about (owner, 29 Dec 2026)');
+        assert.match(ending(), /London Allowance is £13\.90 more on your payslip than this page works out\. If you know why, you don’t need to ask\./);
+        assert.match(ending(), /The extra line was a difference too\. It’s £25\.00 more\./);
+        assert.doesNotMatch(ending(), /only difference/);
         press('[data-do="restart"]'); other = 0; live();
         walkTo('none'); press('[data-extra="else"]'); type('20'); press('[data-do="add"]');
         walkTo('london'); press(now(DIFF)); type('306.10'); press('[data-do="claim"]');
         for (let i = 0; i < 4 && el(now(SAME))?.dataset.k !== 'bank'; i++) press('[data-again="bank"]');
         press(now(SAME));
         assert.doesNotMatch(ending(), /extra line/);
-        assert.match(ending(), /London Allowance is £20\.00 more/);
+        assert.match(ending(), /London Allowance is £20\.00 more on your payslip than this page works out, and it’s the only difference\./);
     });
 });
 
