@@ -61,10 +61,9 @@
 .roster-choice-btn::before { content: ''; position: absolute; inset: -7px -1px; }
 /* A chosen answer — Skip included — is the raised paper in its track: on a flagged row Skip is the DEFAULT, and a
    green default reads as "this will be saved" when it means exactly the opposite, so no chosen answer claims an outcome
-   by its colour. A chosen swapped-day answer alone keeps leave's words. */
-.roster-choice-btn.is-chosen, .roster-choice-btn--skip.is-chosen, .roster-choice-btn[data-swap].is-chosen { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
-.roster-blocked .roster-choice-btn.is-chosen, .roster-blocked .roster-choice-btn--skip.is-chosen, .roster-blocked .roster-choice-btn[data-swap].is-chosen { background: none; box-shadow: none; color: var(--text-mid); font-weight: 600; }
-.roster-choice-btn[data-swap].is-chosen { color: var(--al-text); }
+   by its colour. */
+.roster-choice-btn.is-chosen, .roster-choice-btn--skip.is-chosen { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
+.roster-blocked .roster-choice-btn.is-chosen, .roster-blocked .roster-choice-btn--skip.is-chosen { background: none; box-shadow: none; color: var(--text-mid); font-weight: 600; }
 .roster-choicebox > .roster-choice-btn--enter, .roster-change-unreadable > .roster-choice-btn--enter { justify-self: start; align-self: start; width: fit-content; min-height: 30px; padding: 0 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
 @media (hover: hover) and (pointer: fine) {
     .roster-choice-btn:not(.is-chosen):hover { color: var(--primary-blue); }

@@ -236,16 +236,15 @@ const MEANING = {
         ],
     },
     'operations.css': {
-        'an answer about ANNUAL LEAVE (was this day swapped?), in leave\'s own colour, as on Admin': [
+        'Satin: the answer given to a question, PAPER WITH A NAVY EDGE — only an absence asks "was it a swapped working day?" here, so never leave\'s teal (owner, 28 Dec 2026)': [
             '.roster-entry-swap-btn.is-on',
         ],
-        'Satin: a reading or a period you picked is RAISED PAPER in a sunken track, as the grade tabs — a leave answer\'s words in leave\'s colour': [
+        'Satin: a reading or a period you picked is RAISED PAPER in a sunken track, as the grade tabs': [
             '.speed-toggle-btn--on', '.roster-choice-btn.is-chosen',
-            '.roster-choice-btn--skip.is-chosen', '.roster-choice-btn[data-swap].is-chosen',
+            '.roster-choice-btn--skip.is-chosen',
         ],
         'Satin: a choice the review has BLOCKED: no fill at all, because it cannot be acted on': [
             '.roster-blocked .roster-choice-btn.is-chosen', '.roster-blocked .roster-choice-btn--skip.is-chosen',
-            '.roster-blocked .roster-choice-btn[data-swap].is-chosen',
         ],
         'Satin: a shift TYPE or an Other flavour: the colour is the kind of day, as on Admin': [
             '.roster-entry-pill.is-on[data-entry-type]', '.roster-entry-pill.is-on[data-entry-type="correction"]',

@@ -13,8 +13,8 @@
  * chosen timetable column, went with the Trains page, 20 Dec 2026):
  *   · Operations' hand-entry type pills, which had been the page's orange for every type since
  *     v25.16 — a chosen AL was orange there and teal on Admin, and orange is Admin's Rest day;
- *   · the swapped-day answer, which was orange in that box and the review's green in a guarded row —
- *     three colours for one question about annual leave across two pages;
+ *   · the swapped-day answer, which was orange in that box and the review's green in a guarded row, then leave's teal in
+ *     both; only an absence has asked it since 30 November, so it is the review's own navy on paper (owner, 28 Dec 2026);
  *   · Admin's leave range, whose days were navy, the old "chosen" — now leave's colour, ends and days between.
  * The date picker's chosen DAY went back to navy as Satin's ring, and its test here asserts that; Admin's week
  * picker is read in satin-pages.spec.js.
@@ -99,29 +99,37 @@ test('operations: a chosen shift type wears its own colour, as on Admin, and lea
         expect(on.fg).toBe(await resolve(page, 'white'));
     }
 
-    // Leave the roster prints on a base rest day is leave that counts, and asks nothing (owner, 30 Nov 2026):
-    // the swap answer's colour is the guarded absence row's, in the next test.
+    // An absence there asks whether the day was swapped, and its answer is paper with the navy edge: never leave's teal.
+    await row.locator('.roster-entry-pill[data-entry-type="sick"]').click();
+    for (const which of ['yes', 'no']) {
+        const answer = row.locator(`.roster-entry-swap-btn[data-entry-swap="${which}"]`);
+        await answer.click();
+        await expect(answer).toHaveAttribute('aria-pressed', 'true');
+        const on = await paint(answer);   // the pointer is still on it
+        expect([on.bg, on.fg], `the swapped-day answer "${which}" is paper with navy words`).toEqual([await resolve(page, 'white'), await resolve(page, 'var(--primary-blue)')]);
+        expect(on.shadow, 'and a 2px navy edge').toBe(`${await resolve(page, 'var(--primary-blue)')} 0px 0px 0px 2px inset`);
+    }
+
+    // Leave the roster prints on a base rest day is leave that counts, and asks nothing (owner, 30 Nov 2026).
     await row.locator('.roster-entry-pill[data-entry-type="annual_leave"]').click();
     await expect(row.locator('.roster-entry-swap-btn'), 'leave on a base rest day asks no swap question').toHaveCount(0);
 });
 
-test('operations: a guarded row\'s swap answer wears leave\'s colour, not the review\'s green', async ({ page }) => {
+test('operations: a guarded row\'s swap answer is chosen as every other answer in the review: navy on raised paper', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     // Absent on G. Miller's base rest day (Wed 5 Aug): the guard asks rather than writes.
     await openRosterReview(page, { ...ROSTER_REVIEW_PARSE, choices: {}, parsed: [{ memberName: 'G. Miller',
         shifts: { ...ROSTER_REVIEW_PARSE.parsed[0].shifts, '2026-08-05': 'SICK' } }] });
     const guarded = page.locator('.roster-change-row.roster-change-guarded');
     await expect(guarded).toHaveCount(1);
-    const yes = guarded.locator('[data-swap="yes"]');
-    await yes.click();
-    await expect(yes).toHaveAttribute('aria-pressed', 'true');
-    // Satin only since its move: a chosen answer is raised paper, as every chosen reading in the
-    // review is, and the swap answer's words are leave's colour — so it is told from a chosen reading by its words.
-    const on = await paint(yes);
-    expect(on.fg, 'the chosen swap answer\'s words are leave\'s colour').toBe(await resolve(page, 'var(--al-text)'));
-    expect(on.bg, 'the review\'s green is for choosing a reading of the roster, not for answering about leave')
-        .not.toBe(await resolve(page, 'var(--success-green)'));
-    expect(on.bg, 'raised paper').toBe(await resolve(page, 'white'));
+    for (const which of ['yes', 'no']) {
+        const answer = guarded.locator(`[data-swap="${which}"]`);
+        await answer.click();
+        await expect(answer).toHaveAttribute('aria-pressed', 'true');
+        const on = await paint(answer);
+        expect([on.bg, on.fg], `"${which}" chosen: raised paper, navy words, never leave's teal`)
+            .toEqual([await resolve(page, 'white'), await resolve(page, 'var(--primary-blue)')]);
+    }
 });
 
 // ADMIN IS SATIN ONLY SINCE 2.9. Its week picker's chosen week is Satin's white band, held by
