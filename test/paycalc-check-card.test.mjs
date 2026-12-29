@@ -410,6 +410,7 @@ describe('a line taken as the payslip’s (“Use £…”) is asked about, and 
         takeBasic(); reopen();
         assert.deepEqual(head(), ['ask', 'Ask Resources or your manager about Basic Pay']);
         assert.equal(el('[data-do="restart"]'), null, 'nothing answered, and the line stays through Start again: it is not offered');
+        assert.equal(el('[data-do="plain"]').textContent, 'My payslip has no Hours column', 'which payslip it is can still be changed: its names are on the question below');
         walkTo('basic');
         assert.notEqual(el('[data-do="restart"]'), null, 'CONTROL: an answer given, and there is something to start again');
         assert.equal(el('.pck-line--now .pck-amt').textContent, '£2,590.32', 'the payslip’s figure, as it was left');

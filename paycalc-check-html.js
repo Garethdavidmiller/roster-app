@@ -309,14 +309,14 @@ const OTHER_KIND = { hours: 'My payslip has no Hours column', plain: 'My payslip
 /** What the last change did, and the way back. @param {Check} check */
 const noteHtml = check => (check.note ? lead(`${check.note}${check.undo ? ` ${link('undo', 'Undo')}` : ''}`) : '');
 
-/** The links under it all. Nothing answered yet is nothing to start again: nor is a line taken as the payslip's, which Start again keeps (`restart`), so with
- *  that alone the link did nothing. @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
+/** The links under it all. Nothing answered yet is nothing to start again (`anew`): nor is a line taken as the payslip's, which Start again keeps (`restart`), so
+ *  with that alone the link did nothing. Which payslip it is can still be changed then. @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
 function footHtml(view, facts, check) {
   const { step, half, now, halfway, answers, owed, disputes } = view, about = toAskAbout(view).length > 0;
   const ended = step === 'done' || halfway || (step === 'lines' && half === 'ded' && !now);
-  const begun = step === 'done' || !!check.note || check.look || disputes.length + owed.owing.length > 0 || owed.righted.length > 0 || answers.bank !== null || answers.total !== null;
-  const links = check.missing !== null ? [link('back', 'Back')] : step === 'owed' ? owedLinks(view, begun) : [begun && link('restart', 'Start again'), ended && about && link('more', 'Something else is missing'),
-    begun && facts.kind && step !== 'done' && link(facts.kind === 'plain' ? 'hours' : 'plain', OTHER_KIND[facts.kind])].filter(Boolean);
+  const anew = step === 'done' || !!check.note || check.look || disputes.length + owed.owing.length > 0 || owed.righted.length > 0 || answers.bank !== null || answers.total !== null;
+  const links = check.missing !== null ? [link('back', 'Back')] : step === 'owed' ? owedLinks(view, anew) : [anew && link('restart', 'Start again'), ended && about && link('more', 'Something else is missing'),
+    (anew || about) && facts.kind && step !== 'done' && link(facts.kind === 'plain' ? 'hours' : 'plain', OTHER_KIND[facts.kind])].filter(Boolean);
   return links.length ? `<p class="pck-foot">${links.join('')}</p>` : '';
 }
 
