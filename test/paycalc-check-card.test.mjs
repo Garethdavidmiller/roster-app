@@ -1168,9 +1168,10 @@ describe('the box and the cards it opens', () => {
     // The note says what the page has just changed, and has the only Undo.
     test('after a change, the note over the question comes into view WITH it where the two fit the screen; the question alone where they cannot', () => {
         pass(); toRdw(); type('5');
-        /** As a browser lays them out: the note above the top of a 640px screen, the question's foot at `foot`. @param {number} foot */
+        /** As a browser lays them out: the note above the top of a screen with 640px over the take-home bar, the question's foot at `foot`. @param {number} foot */
         const laid = foot => {
-            /** @type {any} */ (globalThis).getComputedStyle = () => ({ scrollMarginTop: '16px' }); win.innerHeight = 640;
+            /** @type {any} */ (globalThis).getComputedStyle = () => ({ scrollMarginTop: '16px' }); win.innerHeight = 692;
+            Object.defineProperty(doc.getElementById('stickyTotal'), 'offsetHeight', { value: 52, configurable: true });
             win.HTMLElement.prototype.getBoundingClientRect = function rect() { return this.classList.contains('pck-lead') ? { top: -40, bottom: -4 } : { top: 60, bottom: foot }; };
         };
         laid(584);                                                      // 584 + 40 + 16 = 640: it fits, to the pixel
