@@ -1141,7 +1141,8 @@ describe('M. the Absence card names a day before the start date and the Christma
 // the next ORDINARY Save went past the allowance question unasked — a booking over the allowance, never asked about.
 // The REAL cards and the real allowance rules; the writer is the mock. The member is INVENTED (below).
 const { entitlementFor } = await import('../al-entitlement.js');
-const { isBankHoliday, getPatternShift } = await import('../roster-data.js');
+const { getPatternShift } = await import('../roster-data.js');
+const { isBankHoliday } = await import('../special-days.js');
 /** An invented main-line CEA, on the first week of the line that `fits` — never a colleague, because a failing
  *  assertion prints the receipt, and the receipt names the member beside their leave or absence.
  *  @param {(m: any) => boolean} [fits] */

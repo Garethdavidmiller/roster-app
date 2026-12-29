@@ -20,7 +20,7 @@
  */
 
 import { foldWords, searchGuideIndex } from './guide-search.js';
-import { getPaydaysAndCutoffs } from './roster-data.js';
+import { getPaydaysAndCutoffs } from './special-days.js';
 import { formatISO } from './date-format.js';
 
 /** Words that carry no subject. @type {ReadonlySet<string>} */

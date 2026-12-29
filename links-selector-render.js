@@ -26,7 +26,8 @@
  * heading is the Calendar's own, so the month picker opens from it.
  */
 
-import { MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isWorkedShift, getShiftClass, shiftBadgeParts } from './roster-data.js';
+import { MONTH_NAMES, isWorkedShift, getShiftClass, shiftBadgeParts } from './roster-data.js';
+import { isBankHoliday, isChristmasDay, isEasterSunday } from './special-days.js';
 import { escapeHtml } from './html-utils.js';
 import { createCalendarHeader, createDayCell, cellFace, drawCellFace, dayCellParts, dayCellName, markDay } from './calendar-renderer.js';
 import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS, COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';

@@ -21,7 +21,8 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 
 | Task | Primary file(s) |
 |------|----------------|
-| Roster logic, bank holidays, paydays | `roster-data.js` (the cycles: `roster-cycle-data.js`; the people: `roster-member-data.js`) |
+| Roster logic | `roster-data.js` (the cycles: `roster-cycle-data.js`; the people: `roster-member-data.js`) |
+| Bank holidays, Easter, paydays and cut-offs; the years the app shows | `special-days.js` |
 | The Calendar: wiring and month navigation | `calendar-app.js` |
 | The Calendar's month on screen, kept across a reload | `calendar-state.js` |
 | The Calendar's grid, heading and day cells; what a month shows | `calendar-renderer.js` |
@@ -450,7 +451,8 @@ roster-app/
 ├── paycalc-roster-suggestions.js ← the roster pre-fill engine
 ├── paycalc-roster-rows.js ← the "From your calendar" rows and days, drawn
 ├── app-version.js ← the release number, alone: `npm run bump next` writes it here and in service-worker.js
-├── roster-data.js ← `CONFIG`, base shifts and dates; every page imports it
+├── roster-data.js ← `CONFIG` and base shifts; every page imports it
+├── special-days.js ← the days the app marks (bank holidays, Easter, paydays, cut-offs) and their badges; the years it shows
 ├── html-utils.js ← `escapeHtml`
 ├── number-utils.js ← reading a typed number
 ├── email-utils.js ← what a work email may be
@@ -619,6 +621,7 @@ roster-app/
 │   ├── print-notice.test.mjs ← print-notice.js
 │   ├── clock-input.test.mjs ← the clock-box guard and shaper
 │   ├── roster-data.test.mjs ← roster-data.js and roster-roles.js
+│   ├── special-days.test.mjs ← special-days.js
 │   ├── paycalc-calc.test.mjs ← the pay maths
 │   ├── paycalc-check-card.test.mjs ← the payslip check on the page
 │   ├── paycalc-check.test.mjs ← the payslip check's rules and words
@@ -639,7 +642,7 @@ roster-app/
 │   ├── notif-card-core.test.mjs ← the card's words for every device
 │   ├── notif-card.test.mjs ← its wiring
 │   ├── surname-parity.test.mjs ← the name → account derivation, the same in both copies
-│   ├── payday-cutoff-parity.test.mjs ← the server's cut-off rule agrees with roster-data.js
+│   ├── payday-cutoff-parity.test.mjs ← the server's cut-off rule agrees with special-days.js
 │   ├── import-graph.test.mjs ← no circular imports among the root modules
 │   ├── slow-save.test.mjs ← the wording never says saved
 │   ├── typed-since.test.mjs ← a correction typed mid-write is kept
@@ -1509,7 +1512,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-alignment.js` — `memberOnReview` · `defaultWeekEnding` · `detectShiftedRow` · `ALIGNMENT_BLOCK_THRESHOLD` · `assessRosterAlignment` · `geometryCopy` · `driftCopy` · `stopCopy`
 - `roster-cell-rules.js` — `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `isTimeRange` · `findTimeRange` · `normRest` · `cellOf` · `normaliseCellValue` · `shiftValueToOverrideType` · `isZeroLengthRange`
 - `roster-cycle-data.js` — `weeklyRoster` · `cea2027Roster` · `bilingualRoster` · `fixedRoster` · `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS` · `cesRoster` · `dispatcherRoster`
-- `roster-data.js` — `CONFIG` · `teamMembers` · `isWorkedShift` · `gradeForRole` · `projectAnnualLeaveOverage` · `weeklyRoster` · `cea2027Roster` · `bilingualRoster` · `fixedRoster` · `cesRoster` · `dispatcherRoster` · `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS` · `DAY_NAMES` · `MONTH_ABB` · `MONTH_NAMES` · `TEAM_GRADES` · `hasTeamGradeLine` · `SWIPE_THRESHOLD` · `SWIPE_VELOCITY` · `linkableDate` · `computeEaster` · `getBankHolidays` · `isBankHoliday` · `isChristmasDay` · `isEasterSunday` · `getPaydaysAndCutoffs` · `paydayForCutoff` · `isPayday` · `isCutoffDate` · `getSpecialDayBadges` · `validateRosterPatterns` · `SHIFT_TIME_REGEX` · `isChristmasRD` · `isEarlyShift` · `isNightShift` · `getShiftKind` · `SHIFT_KIND_LABELS` · `getShiftClass` · `shiftBadgeParts` · `getShiftBadge` · `ROSTER_TYPES` · `resolveMemberRoster` · `getWeekNumberForDate` · `getRosterForMember` · `getBaseShift` · `getPatternShift` · `avatarInitials` · `avatarHue` · `getMembersForGrade` · `signInMembers` · `isOtherStaff`
+- `roster-data.js` — `CONFIG` · `teamMembers` · `isWorkedShift` · `gradeForRole` · `projectAnnualLeaveOverage` · `weeklyRoster` · `cea2027Roster` · `bilingualRoster` · `fixedRoster` · `cesRoster` · `dispatcherRoster` · `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS` · `DAY_NAMES` · `MONTH_ABB` · `MONTH_NAMES` · `TEAM_GRADES` · `hasTeamGradeLine` · `SWIPE_THRESHOLD` · `SWIPE_VELOCITY` · `linkableDate` · `validateRosterPatterns` · `SHIFT_TIME_REGEX` · `isChristmasRD` · `isEarlyShift` · `isNightShift` · `getShiftKind` · `SHIFT_KIND_LABELS` · `getShiftClass` · `shiftBadgeParts` · `getShiftBadge` · `ROSTER_TYPES` · `resolveMemberRoster` · `getWeekNumberForDate` · `getRosterForMember` · `getBaseShift` · `getPatternShift` · `avatarInitials` · `avatarHue` · `getMembersForGrade` · `signInMembers` · `isOtherStaff`
 - `roster-entry-control.js` — `unreadableTag` · `unreadNote` · `entryControlHtml` · `redrawEntry` · `toggleEntry` · `paintUnreadableRow` · `entryClick` · `commitEntry` · `entryLeftAsRest`
 - `roster-import-save.js` — `IMPORT_CHANGED_CODE` · `UNSENT_SAVES_DETAIL` · `importReplacedType` · `refuseIfUploadedSince` · `saveRosterWrites` · `refusalLine`
 - `roster-member-data.js` — `teamMembers`
@@ -1532,6 +1535,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `shift-words.js` — `shiftWords` · `shiftExplanation` · `splitShiftLine` · `COVER_WEEK_WORDS` · `SUNDAY_OVERTIME_WORDS` · `CHRISTMAS_LEAVE_WORDS`
 - `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `throttledNote` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
 - `slow-save.js` — `STILL_SAVING_LINE` · `SLOW_SAVE_MS` · `SLOW_SAVE_TEXT` · `SLOW_SAVE_TEXT_BATCHED` · `SLOW_SAVE_TEXT_ONLINE` · `SLOW_SAVE_TEXT_BATCHED_ONLINE` · `SLOW_SAVE_TEXT_UNHELD` · `SLOW_SAVE_TEXT_UNHELD_ONLINE` · `slowSaveText` · `SLOW_SAVE_EVENT` · `watchSlowCommit` · `trackHiddenTime` · `trackOwnWritesWaits` · `writesInFlight` · `redrawSlowSaveNotice` · `withSlowSaveNotice`
+- `special-days.js` — `MIN_YEAR` · `MAX_YEAR` · `FIRST_PAYDAY` · `PAYDAY_INTERVAL_DAYS` · `computeEaster` · `getBankHolidays` · `isBankHoliday` · `isChristmasDay` · `isEasterSunday` · `getPaydaysAndCutoffs` · `paydayForCutoff` · `isPayday` · `isCutoffDate` · `getSpecialDayBadges`
 - `splash-watchdog.js` — none
 - `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `asksReload` · `offerReload` · `speakAfterMount` · `andList` · `markFault` · `setArrowLabel`
 - `storage-keys.js` — `SELECTED_MEMBER` · `TEAM_VIEW` · `CALENDAR_SNAPSHOT` · `NOTIF_PROMPT_DONE` · `PW_FORCE_PENDING_PREFIX` · `SW_UPDATE_RELOAD` · `SELECTOR_CHOICE` · `SELECTOR_WELCOME_SEEN` · `NOTICE_HPP_KEY` · `OLD_PAY_SAVED`

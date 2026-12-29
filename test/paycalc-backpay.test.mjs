@@ -79,11 +79,11 @@ const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', { namedExports: {
     ..._realRosterData,
     teamMembers: _members,
-    // No bank holidays unless a case names one (paycalc-periods.js reads them here, and keeps its own filtered copy
-    // per LIST — so a case assigns a new array, and `openCard` puts an empty one back).
-    getBankHolidays: () => _bankHolidays,
     CONFIG: { ADMIN_NAMES: [], LINKS_DESIGNERS: [], MAX_YEAR: 2027, MIN_YEAR: 2025 },
 } });
+// No bank holidays unless a case names one (paycalc-periods.js reads them here, and keeps its own filtered copy
+// per LIST — so a case assigns a new array, and `openCard` puts an empty one back).
+mock.module('../special-days.js', { namedExports: { ...await import('../special-days.js?real'), getBankHolidays: () => _bankHolidays } });
 mock.module('../paycalc-roster-suggestions.js', { namedExports: {
     getRosterSuggestion: async () => ({}), fetchOverridesForPeriod: async () => {},
 } });

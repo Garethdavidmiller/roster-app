@@ -20,7 +20,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, isBankHoliday, CONFIG } from '../roster-data.js';
+import { getBaseShift, getPatternShift, isWorkedShift, CONFIG } from '../roster-data.js';
+import { getBankHolidays, isBankHoliday } from '../special-days.js';
 import { inventedAtWorkOn, inventedRow } from '../test-fixtures/invented-members.mjs';
 import { formatISO } from '../date-format.js';
 import { projectAlBooking, projectAlOverage, bookingOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, rangeWorkedSundays, workedSundayWords, projectAbsenceRange, yearShiftWords, alsoNote, sundayShiftWords,

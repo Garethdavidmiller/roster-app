@@ -134,7 +134,8 @@ const { clearAllowanceFigures: clearFiguresOnly } = await import('../al-allowanc
 const { resetAllowanceKnowledge } = await import('../al-allowance-state.js');
 /** The figures and what the page knows of them go together: both are the page's for the visit. */
 const clearAllowanceFigures = () => { clearFiguresOnly(); resetAllowanceKnowledge(); };
-const { getPaydaysAndCutoffs, CONFIG } = await import('../roster-data.js');
+const { CONFIG } = await import('../roster-data.js');
+const { getPaydaysAndCutoffs } = await import('../special-days.js');
 const { formatISO, parseISODate } = await import('../date-format.js');
 const { initCalendarLightboxes } = await import('../calendar-al-lightbox.js');
 

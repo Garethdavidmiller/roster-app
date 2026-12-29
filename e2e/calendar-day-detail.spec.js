@@ -6,7 +6,8 @@
  * in as a member (`beforeEach`). The Calendar's access gate is calendar-access.spec.js.
  */
 import { test, expect, withInventedMember, withRosterRows, withManagers } from './fixtures.js';
-import { CONFIG, teamMembers, getPatternShift, getBaseShift, getWeekNumberForDate, isWorkedShift, shiftBadgeParts, paydayForCutoff, SHIFT_TIME_REGEX } from '../roster-data.js';
+import { CONFIG, teamMembers, getPatternShift, getBaseShift, getWeekNumberForDate, isWorkedShift, shiftBadgeParts, SHIFT_TIME_REGEX } from '../roster-data.js';
+import { paydayForCutoff } from '../special-days.js';
 import { inventedAtWorkOn, inventedRow } from '../test-fixtures/invented-members.mjs';
 import { pressInDayPanel, collectFatalErrors, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText } from './helpers.js';
 

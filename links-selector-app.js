@@ -23,7 +23,8 @@
  */
 
 import { SHARED_SCREEN } from './login-core.js';
-import { MONTH_NAMES, shiftBadgeParts, computeEaster, teamMembers, isOtherStaff } from './roster-data.js';
+import { MONTH_NAMES, shiftBadgeParts, teamMembers, isOtherStaff } from './roster-data.js';
+import { computeEaster } from './special-days.js';
 import { roleCard } from './role-card.js';
 import { createLegend } from './calendar-legend.js';
 import { initNavPanel } from './nav-panel.js';

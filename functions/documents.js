@@ -252,7 +252,7 @@ function announceHuddle(date) {
  * sendPayReminderNotification — daily at 08:00 London time; on a pay cut-off Saturday it reminds CEA and CES members to
  * enter their hours. This decides WHEN; who it reaches, and why, is ./pay-reminder.js.
  *
- * The cut-off mirrors isCutoffDate() in roster-data.js (the cycle is roster-members.json's `payCycle`; cut-off = the
+ * The cut-off mirrors isCutoffDate() in special-days.js (the cycle is roster-members.json's `payCycle`; cut-off = the
  * Saturday 6 days before payday). A bank holiday that moves a payday back is NOT replicated, so the reminder would name
  * the Friday. No payday the app covers is moved today; payday-cutoff-parity.test.mjs fails the day one is — replicate
  * it then.

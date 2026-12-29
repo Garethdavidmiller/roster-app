@@ -233,8 +233,8 @@ Binds this page and the Calendar's 💷 / ✂️ markers.
 
 | Component | Location |
 |-----------|----------|
-| `getPaydaysAndCutoffs(year)` | `roster-data.js` |
-| `isPayday(date)` / `isCutoffDate(date)` | `roster-data.js` |
+| `getPaydaysAndCutoffs(year)` | `special-days.js` |
+| `isPayday(date)` / `isCutoffDate(date)` | `special-days.js` |
 | 💷 / ✂️ calendar markers | `calendar-renderer.js` — `.payday` / `.cutoff` CSS classes |
 | `getRosterSuggestion(p, member)` | `paycalc-roster-suggestions.js` — counts Sat/Sun/BH/Boxing Day/RDW and both overtime rows, and **never infers an ambiguous category** (swap shifts, rest-day weekday overrides) — a permanent policy, invariant 11, with its Saturday and bank holiday exceptions |
 | `getEffectiveContr(p)` | `paycalc-grade-setting.js` — contracted hours, pro-rated if member has `startDate` in the period |

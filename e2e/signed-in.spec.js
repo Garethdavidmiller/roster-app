@@ -81,7 +81,8 @@ import { resetDatabase, readCollection, seedDocument, EMULATOR, PROJECT } from '
 import { resetPasswords, disableAccount } from './signed-in-setup.mjs';
 import { NOTICE_FLAGS } from './notice-flags.js';
 import { signInThroughOverlay, clickDialogConfirm, pastDoubleTap } from './helpers.js';
-import { teamMembers, getBaseShift, isBankHoliday, CONFIG } from '../roster-data.js';
+import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
+import { isBankHoliday } from '../special-days.js';
 import { manualOverrideId } from '../override-id.js';
 import { nameToEmail } from '../auth-identity.js';
 import { signedOutLine } from '../claim-retry.js';

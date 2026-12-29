@@ -31,10 +31,10 @@ mock.module('../roster-data.js', {
     namedExports: {
         ..._realRosterData,   // the shipped module; only what is listed below is replaced
         teamMembers,
-        getBankHolidays: () => [],   // No bank holidays (paycalc-periods.js reads them here since bhsForYear moved there, Nov 2026).
         CONFIG: { ADMIN_NAMES: [], LINKS_DESIGNERS: [], MAX_YEAR: 2027, MIN_YEAR: 2025 },
     },
 });
+mock.module('../special-days.js', { namedExports: { ...await import('../special-days.js?real'), getBankHolidays: () => [] } });   // none, for paycalc-periods.js
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: { getRosterSuggestion: async () => ({}), fetchOverridesForPeriod: async () => {} },
 });
