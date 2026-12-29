@@ -236,6 +236,9 @@ export const STATES = {
     'pay-check-loan-none': check('DSSS +sl'),
     'pay-check-loan-none-typed': check('DSSS +sl =173'),
     'pay-check-loan-no-plan': async p => { await check('DSSSD =99', {}, { ...YTD_18_DEC, sl: 'plan1' })(p); await p.locator('#payCheckIn').blur(); },   // said once the box is left
+    // The two other things said of a box once it is left: a slip of the finger, in the app's own red, and a tax code this page does not know, in plain words.
+    'pay-check-unread': async p => { await check('DDSSSS D =8..25')(p); await p.locator('#payCheckIn').blur(); },
+    'pay-check-code-unknown': async p => { await check('DS D codeno =1257')(p); await p.locator('#payCheckIn').blur(); },
     'pay-check-loan-stopped': check('DSSS +sl', {}, { ...YTD_18_DEC, sl: 'plan1', sl_paid_off: '58' }),
     'pay-check-loan-mine': check('DSSSD =173 myloan', {}, { ...YTD_18_DEC, sl: 'plan1' }),
     'pay-check-loan-too': check('SDD codeyes next S', {}, {}),

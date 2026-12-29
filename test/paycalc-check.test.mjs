@@ -516,8 +516,17 @@ describe('whichHtml — what the typed figure can do', () => {
         assert.match(at('else', 35), /It’s extra pay Adds £35\.00 It’s a minus Takes £35\.00 off/);
         assert.equal(at('else', 0), '');
         assert.match(at('tax', null, '1190L'), /Use 1190L Changes the Tax Code in Your Settings/);
-        assert.equal(at('tax', null, '119', false), '', 'still typing');
-        assert.match(at('tax', null, '1190', false), /That isn’t a tax code this page knows/);
+        for (const half of ['1', '119', '1190', 'S125']) assert.equal(at('tax', null, half, false), '', `“${half}” is still being typed: nothing is said of it until the box is left`);
+        assert.equal(at('tax', null, '1190', false, { left: true }), 'That isn’t a tax code this page knows. Most look like 1257L.');
+        for (const reads of [true, false]) for (const left of [true, false]) assert.equal(at('tax', null, '', reads, { left }), '', 'an empty box is no code: it reads as the standard one, and “Use ” would change the Settings to nothing');
+        assert.equal(at('tax', null, 'L', true), '', 'nor is one letter');
+        assert.match(at('tax', null, '1190L', true, { left: true }), /^Use 1190L/, 'and a code that reads is offered, left or not');
+        // The page's own code typed back: a payslip prints "1257L / 0", and somebody asked "Is it 1257L?" answers No to that. Nothing would change, so nothing says it does.
+        assert.equal(at('tax', null, '1257L', true, { sameCode: true }), 'That’s the same Tax Code as this page. Count it as the same');
+        assert.equal(at('tax', null, '1257L', true, { sameCode: true, slash: true, left: true }), 'That’s the same Tax Code as this page: the “/ 0” after it changes nothing. Count it as the same');
+        assert.match(whichHtml('tax', null, '1257L', { row: undefined, readsCode: true, sameCode: true, mine: 0, spare: 0 }), /data-do="codeyes"/, 'the answer the question’s own Yes gives');
+        assert.doesNotMatch(at('tax', null, '1257L', true, { sameCode: true }), /Use |Changes the Tax Code/);
+        assert.match(at('tax', null, '1190L', true, { slash: true }), /^Use 1190L Changes/, 'another code typed with it is still another code');
     });
     test('minutes off the payslip’s two decimals are the shift’s own, for every minute of the hour', () => {
         for (let m = 0; m < 60; m++) assert.equal(minsOf(Number((7 + m / 60).toFixed(2))), 420 + m);

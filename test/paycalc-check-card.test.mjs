@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
 import { createPayslipCheck } from '../paycalc-check-card.js';
+import { readTaxCode } from '../paycalc-calc.js';
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const HOURS = { basic: 132, sat: 8, bh: 0, bhOt: 0, box: 0, ot: 6.5, rdw: 8, sun: 0 };
@@ -465,6 +466,128 @@ describe('the box and the cards it opens', () => {
         assert.equal(el('#payCheckIn').getAttribute('aria-invalid'), 'true');
         type('8.25');
         assert.ok(el('[data-do="theirs"]') && !el('#payCheckIn').hasAttribute('aria-invalid'));
+    });
+    // WHICH BOX, AND WHY (WCAG 3.3.1). The words under the box were once only words: a screen reader said "invalid entry" and nothing of what to type, and
+    // a keyboard was never told they had appeared. A browser cannot say what was heard; e2e/screen-reader.spec.js listens to the same line on the real page.
+    /** Leave the box, as a finger or Tab does. */
+    const leave = () => el('#payCheckIn').dispatchEvent(new win.Event('change', { bubbles: true }));
+    /** What a screen reader has been told, once anything set speaking has been written (status-text.js → speakAfterMount). */
+    const heard = async () => { await new Promise(r => setTimeout(r, 5)); return el('#payCheckSay').textContent; };
+    const about = () => el('#payCheckIn').getAttribute('aria-describedby');
+    const UNREAD = 'Type the hours as your payslip prints them, for example 8.25';
+    test('why a figure cannot be read is the box’s own description, before its hint, and is said aloud once: never by a pass that only draws it again', async () => {
+        pass(); toRdw(); type('8..25');
+        assert.deepEqual([about(), await heard()], ['payCheckInHint', ''], 'nothing while it is typed');
+        leave();
+        assert.equal(about(), 'payCheckWhy payCheckInHint');
+        assert.equal(doc.querySelectorAll('#payCheckWhy').length, 1);
+        assert.equal(el('#payCheckWhich #payCheckWhy').textContent, `⚠ ${UNREAD}`);
+        assert.equal(await heard(), UNREAD, 'without its mark');
+        el('#payCheckSay').textContent = 'the last thing said';   // anything said again would take its place
+        pass({ figuresOn: () => ({ money: { ...MONEY, basic: 2900 }, hours: HOURS }) });   // the page worked out again, and the card is drawn again
+        assert.deepEqual([about(), el('#payCheckIn').getAttribute('aria-invalid'), el('#payCheckIn').value], ['payCheckWhy payCheckInHint', 'true', '8..25'], 'the new box says it too');
+        assert.equal(await heard(), 'the last thing said');
+        type('8.25');
+        assert.deepEqual([about(), el('#payCheckIn').hasAttribute('aria-invalid'), el('#payCheckWhy')], ['payCheckInHint', false, null]);
+    });
+    test('put right, the words are taken back, heard or not yet; and when the text they were about goes, or the box does', async () => {
+        openPage(); toRdw(); type('abc'); leave();
+        assert.equal(await heard(), UNREAD, 'premise');
+        type('8.25');
+        assert.equal(await heard(), '', 'a screen reader can still reach the line: it no longer says the box is wrong');
+        type('abc'); leave(); type('8.25');
+        assert.equal(await heard(), '', 'put right before it was heard: never said');
+        type('abc'); leave(); press('[data-do="none"]');
+        assert.equal(await heard(), '', '“It’s not there” was the answer: the text has gone');
+        type('abc'); leave();
+        assert.equal(await heard(), UNREAD, 'premise: said again, once it is there again');
+        press(now(SAME));
+        assert.deepEqual([el('#payCheckIn'), await heard()], [null, ''], 'the line was the same after all: the box has gone');
+    });
+    test('an answer’s own words are said after it, not the box’s', async () => {
+        openPage(); toRdw(); type('abc'); leave(); type('5'); press('[data-do="theirs"]');
+        assert.match(await heard(), /^Rest Day Working is now 5h, not 8h\./);
+    });
+    test('…and only its own words: what anything else has said since is not taken back with them', async () => {
+        // No button that speaks stands beside a box today: every answer draws the card, which takes the words back, and then speaks. Were one to (Copy does
+        // not redraw), its words must outlive the box being put right. So one is stood there.
+        openPage(); toRdw(); type('abc'); leave();
+        el('#payCheckWhich').insertAdjacentHTML('beforebegin', '<button type="button" data-do="copy">Copy</button>');
+        press('[data-do="copy"]'); type('8.25');
+        assert.equal(await heard(), 'Couldn’t copy', 'nothing to copy with here: said last, and still said');
+    });
+    test('a tax code is not called unknown while it is typed: “1257” is four fifths of one. Left unknown, it is said of the box in the page’s plain words', async () => {
+        openPage(); press(DIFF); hoursKind(); press(SAME); press(now(DIFF)); press('[data-do="codeno"]');
+        assert.equal(el('#payCheckWhich').innerHTML, '', 'an empty box offers nothing: it would read as the standard code');
+        for (const half of ['1', '12', '125', '1257']) { type(half); assert.equal(el('#payCheckWhich').innerHTML, '', `“${half}” is on its way to a code`); }
+        leave();
+        assert.equal(el('#payCheckWhy').textContent, 'That isn’t a tax code this page knows. Most look like 1257L.');
+        assert.deepEqual([el('#payCheckWhy').className, el('#payCheckIn').hasAttribute('aria-invalid'), about()], ['', false, 'payCheckWhy'], 'not the red of a typing slip: the page may be the one that does not know it');
+        assert.equal(await heard(), 'That isn’t a tax code this page knows. Most look like 1257L.');
+        type('1190L');
+        assert.ok(el('[data-do="code"]')); assert.deepEqual([el('#payCheckWhy'), about(), await heard()], [null, null, '']);
+    });
+    /** The page as it hands its code to the check: read by the one reader, so "1257L/0" in Your Settings is 1257L (paycalc-calc.js → computeTax's `code`). @param {string} code what Your Settings hold */
+    const pageWithCode = code => {
+        const box = /** @type {any} */ (doc.getElementById('taxCode')), read = () => pass({ code: readTaxCode(box.value).code });
+        box.value = code; doc.addEventListener('input', e => { if (!/** @type {any} */ (e.target).closest('#payCheck')) read(); }); read();
+        press(DIFF); hoursKind(); press(SAME); press(now(DIFF)); press('[data-do="codeno"]');
+        return box;
+    };
+    test('a tax code typed as the payslip prints it, “1257L / 0”, is this page’s own 1257L: said so, nothing offers to change it, and counted as the same the check goes on', () => {
+        const box = pageWithCode('1257L');
+        for (const [typed, words] of [['1257L / 0', 'That’s the same Tax Code as this page: the “/ 0” after it changes nothing.'], ['1257l', 'That’s the same Tax Code as this page.'], [' 1257L/0 ', 'That’s the same Tax Code as this page: the “/ 0” after it changes nothing.']]) {
+            type(typed);
+            assert.deepEqual([el('#payCheckWhich p').textContent, el('#payCheckWhich button').textContent, el('#payCheckWhich button').dataset.do, el('[data-do="code"]')], [words, 'Count it as the same', 'codeyes', null], typed);
+        }
+        press('[data-do="codeyes"]');
+        assert.match(el('.pck-line--now').textContent, /The code is right/);
+        assert.deepEqual([box.value, el('[data-do="codeyes"]'), el('#payCheckIn'), /The tax code is now/.test(el('#payCheckBody').textContent)], ['1257L', null, null, false], 'nothing was changed, and nothing says it was');
+    });
+    test('another code typed with the “/ 0” is saved without it, and is not asked about again as a code this page does not have', () => {
+        const box = pageWithCode('1190L');
+        type('1257L / 0');
+        assert.deepEqual([el('[data-do="code"]').textContent, el('[data-do="codeyes"]')], ['Use 1257LChanges the Tax Code in Your Settings', null]);
+        press('[data-do="code"]');
+        assert.equal(box.value, '1257L', 'Your Settings hold the code, not the payslip’s print of it');
+        assert.match(el('#payCheckBody').textContent, /The tax code is now 1257L\./);
+        assert.deepEqual([el('[data-do="codeyes"]'), el('[data-do="codeno"]'), /The code is right/.test(el('.pck-line--now').textContent)], [null, null, true], 'the code just typed is the code: “Is it 1257L?” is not asked again');
+        press('[data-do="undo"]');
+        assert.equal(box.value, '1190L');
+    });
+    test('a bare “/0” is no code, whatever the standard one is; and a week 1 code typed another way round is still the page’s own', () => {
+        const box = pageWithCode('1257L M1');
+        for (const none of ['/0', ' / 0 ']) { type(none); assert.equal(el('#payCheckWhich').innerHTML, '', `“${none}” offers nothing`); }
+        leave();
+        assert.equal(el('#payCheckWhy').textContent, 'That isn’t a tax code this page knows. Most look like 1257L.');
+        for (const same of ['1257L M1', '1257l/m1', '1257L-M1']) { type(same); assert.equal(el('#payCheckWhich p').textContent, 'That’s the same Tax Code as this page.', same); }
+        type('1257L');
+        assert.equal(el('[data-do="code"]').textContent, 'Use 1257LChanges the Tax Code in Your Settings', 'without its week 1 marker it is another code');
+        assert.equal(box.value, '1257L M1');
+    });
+    test('an amount no student loan plan takes is said of its box too, once it is left', async () => {
+        const takes = (/** @type {any} */ _s, /** @type {any} */ _l, /** @type {any} */ _r, /** @type {{ plan: string, pg: boolean }} */ l) => (/** @type {Record<string, number>} */ ({ plan1: 86, plan2: 64 })[l.plan] ?? 0) + (l.pg ? 40 : 0);
+        pass({ loan: { on: { plan: 'none', pg: false }, stopped: '', takes } }); press(DIFF); hoursKind(); press(SAME);
+        for (let i = 0; i < 4 && !el('[data-extra="sl"]'); i++) press(now(SAME));   // tax, then National Insurance
+        press('[data-extra="sl"]');
+        type('99');
+        assert.deepEqual([el('#payCheckWhich').innerHTML, about()], ['', 'payCheckInHint'], 'half an amount is no plan’s');
+        leave();
+        assert.equal(el('#payCheckWhy').textContent, 'No plan takes that from the pay on this page, so check the amount.');
+        assert.deepEqual([about(), el('#payCheckIn').hasAttribute('aria-invalid'), el('#payCheckWhy').className], ['payCheckWhy payCheckInHint', false, '']);
+        assert.equal(await heard(), 'No plan takes that from the pay on this page, so check the amount.');
+        type('86');
+        assert.match(el('#payCheckWhich').textContent, /That’s what Plan.1 takes/); assert.deepEqual([about(), await heard()], ['payCheckInHint', '']);
+    });
+    test('the folded card’s tick is drawn, not read out, as every other card’s is; a line with no mark is plain words', () => {
+        const hint = () => el('#payCheckHint');
+        openPage();
+        assert.deepEqual([hint().textContent, hint().children.length], ['Got this payslip? See if it matches', 0]);
+        press(SAME);
+        assert.equal(hint().textContent, '✓ It matches', 'what is drawn is unchanged');
+        assert.deepEqual([hint().children.length, hint().firstElementChild.getAttribute('aria-hidden'), hint().firstElementChild.textContent], [1, 'true', '✓']);
+        press('[data-do="restart"]');
+        assert.deepEqual([hint().textContent, hint().children.length], ['Got this payslip? See if it matches', 0]);
     });
     test('every card it opens is one on the page, with the focus on a thing that is there', async () => {
         const src = readFileSync(new URL('../paycalc-check-card.js', import.meta.url), 'utf8'), calls = [...src.matchAll(/openCard\('(\w+)', '(\w+)', '(\w+)'(?:, \{ focusId: '(\w+)' \})?\)/g)];

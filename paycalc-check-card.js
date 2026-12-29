@@ -23,10 +23,10 @@ import { fmtHrsMins, plainTaxCode, shownTaxCode } from './paycalc-breakdown.js';
 import { hoursTextToHM, notKeptLine, TOO_MANY_HOURS } from './paycalc-inputs.js';
 import { setDisclosure } from './paycalc-disclosures.js';
 import { openCard, initCardCollapse, scrollMotion } from './card-collapse.js';
-import { speakAfterMount } from './status-text.js';
+import { setStatus, speakAfterMount } from './status-text.js';
 import { checkView, newCheck, checkFrom, dropStale, asShown, hoursFields, calendarWeeks, lineOf, minsOn, askText, readAsk, matchText, readMatch, ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { lateBy, allOf, shareOut } from './paycalc-check-owed.js';
-import { agrees } from './paycalc-check-parts.js';
+import { agrees, WHY } from './paycalc-check-parts.js';
 import { gradeAt } from './paycalc-check-rate.js';
 import { loanKey, loanOf, loanSaid, loanWhich } from './paycalc-check-loan.js';
 import { noteOpened } from './overlay-tap.js';
@@ -95,7 +95,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
   /** Each payslip's check, by its key. @type {Map<string, import('./paycalc-check.js').Check>} */
   const checks = new Map();
   /** @type {CheckPass|null} */ let pass = null;
-  let check = newCheck(), draft = '', left = false, drawn = '', drawnWhich = '';
+  let check = newCheck(), draft = '', left = false, drawn = '', drawnWhich = '', toldWhy = '';
   /** Which of the two payslips theirs is, once said: for every payslip looked at on this visit. @type {import('./paycalc-check-names.js').PayslipKind} */
   let kind = '';
   /** What the last draw was of. @type {{ view: import('./paycalc-check.js').CheckView, facts: import('./paycalc-check-html.js').CheckFacts }|null} */
@@ -117,7 +117,11 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     put(/** @type {Record<string, string>} */ (KEPT_FIELD)[k], typed === undefined ? '' : typed.toFixed(2));
   };
   const KEEPS = [...Object.values(KEPT_FIELD), MATCH_FIELD];
-  const say = (/** @type {string} */ words) => { if (spoken) { spoken.textContent = ''; speakAfterMount(spoken, () => { spoken.textContent = words; }); } };
+  /** What is said aloud, once: the last of two said together, and never words taken back before they were heard. */
+  let saying = 0, sayingWords = '';
+  const say = (/** @type {string} */ words) => { if (!spoken) return; const mine = ++saying; sayingWords = words; spoken.textContent = ''; speakAfterMount(spoken, () => { if (mine === saying) spoken.textContent = words; }); };
+  /** Take back what was said, heard or not yet, unless something has been said since. @param {string} words */
+  const unsay = words => { if (spoken && sayingWords === words) { saying++; sayingWords = ''; spoken.textContent = ''; } };
   /** The line the box on screen is about. */
   const asked = () => check.missing || (check.extra === 'else' && !last?.view.now ? 'else' : last?.view.now ?? '');
   const rowNow = () => last?.view.rows.find(r => r.line.k === last?.view.now);
@@ -172,17 +176,36 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
 
   const typedMoney = () => parseAmountOrNull(draft.trim().replace(/^[-−]\s*/, ''));
 
+  /** The tax code in the box as the one reader reads it, or null while it is not one. A payslip prints "1257L / 0", which IS 1257L: kept as typed it was asked about
+   *  again, as a code this page did not have. An empty box, and a bare "/0", read as the standard code and are no code typed. `slash`: it was typed with the "/ 0". */
+  const typedCode = () => { const text = draft.toUpperCase().replace(/\s+/g, ''), bare = text.replace(/\/0$/, ''), reads = readTaxCode(text); return reads.recognised && reads.code === bare ? { code: reads.code, slash: bare !== text } : null; };
+
   /** What can be done with the text in the box; once it is left, why it cannot be read. */
   function drawWhich() {
     const at = byId('payCheckWhich'), k = asked(), v = typedNow();
-    if (!at || !last) return;
-    const code = draft.toUpperCase().replace(/\s+/g, ''), hours = !!lineOf(k)?.hours;
+    if (!at || !last) { tellWhy(''); return; }
+    const code = typedCode(), hours = !!lineOf(k)?.hours;
     // A slipped decimal point ("1683" for 16.83) reads as a number nobody works in four weeks: said at once.
     const unread = k !== 'tax' && draft.trim() !== '' && (v === null ? left : hours && v >= TOO_MANY_HOURS);
-    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing)) : check.missing ? missingWhich(k, v) : k === 'sl' ? loanWhich(v, rowNow()?.money ?? 0, last.facts.loan, left) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k) + lateMins(k), late: lateMins(k), owing: owedOf(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain', rates: check.rate ? null : pass?.rates, paid: hours && kind !== 'plain' ? null : typedMoney(), peer: last.facts.own.peer });
+    const html = unread ? unreadHtml(hours && (kind !== 'plain' || !!check.missing)) : check.missing ? missingWhich(k, v) : k === 'sl' ? loanWhich(v, rowNow()?.money ?? 0, last.facts.loan, left) : whichHtml(k, v, code ? shownTaxCode(code.code) : draft.toUpperCase().replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: !!code, sameCode: !!code && shownTaxCode(code.code) === last.facts.code.shown, slash: !!code?.slash, left, mine: ownMins(k) + lateMins(k), late: lateMins(k), owing: owedOf(k), laterPremium: latePremium(), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain', rates: check.rate ? null : pass?.rates, paid: hours && kind !== 'plain' ? null : typedMoney(), peer: last.facts.own.peer });
     if (unread) boxOf('payCheckIn').setAttribute('aria-invalid', 'true'); else boxOf('payCheckIn').removeAttribute('aria-invalid');
     // Against what was last drawn: the browser writes the element's own markup back differently, and every read would redraw.
     if (html !== drawnWhich) at.innerHTML = drawnWhich = html;
+    tellWhy(at.querySelector(`#${WHY}`)?.textContent?.replace(/^⚠\s*/, '') ?? '');
+  }
+  /**
+   * WHICH BOX, AND WHY (WCAG 3.3.1; status-text.js → markFault does the same for a form). Why the box's text cannot be used is the box's own description,
+   * before its hint, so somebody who comes back to it hears more than "invalid"; and it is said aloud once, as it appears: the box has been left by then, and
+   * the words are under it. Never by a pass that only draws them again; and put right, or the box gone, they are taken back.
+   * @param {string} words '' for none
+   */
+  function tellWhy(words) {
+    const box = boxOf('payCheckIn'), was = box?.getAttribute('aria-describedby') ?? '';
+    const help = [...(words ? [WHY] : []), ...was.split(/\s+/).filter(id => id && id !== WHY)].join(' ');
+    if (box && help !== was) { if (help) box.setAttribute('aria-describedby', help); else box.removeAttribute('aria-describedby'); }
+    if (words === toldWhy) return;
+    if (words) say(words); else unsay(toldWhy);
+    toldWhy = words;
   }
 
   const fold = initCardCollapse('payCheckToggle', 'payCheckFold', 'payCheckChevron', (/** @type {boolean} */ open) => {
@@ -197,7 +220,7 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     if (!root || !chip || !hint) return;
     root.dataset.state = state;
     if (chip.textContent !== day) chip.textContent = day;
-    if (hint.textContent !== words) hint.textContent = words;
+    if (hint.textContent !== words) setStatus(hint, words);   // its tick is drawn, not read out, as on every other card
   }
 
   /** The question in hand, and what it asks now, clear of the take-home bar. */
@@ -382,7 +405,8 @@ export function createPayslipCheck({ setOther, goTo, agree }) {
     codeyes() { check.codeOk = shownTaxCode(/** @type {CheckPass} */ (pass).code); draw(CODE); },
     codeno() { check.codeOk = 'no'; draft = ''; draw(CODE); },
     code() {
-      const was = boxOf('taxCode').value, code = shownTaxCode(draft.toUpperCase().replace(/\s+/g, ''));
+      const typed = typedCode(); if (!typed) return;
+      const was = boxOf('taxCode').value, code = shownTaxCode(typed.code);
       check.codeOk = '';   // undone, the question is asked afresh
       change({ told: `The tax code is now ${code}`, entry: { name: 'The tax code', from: was, to: code, now: () => `It’s now ${code}.` },
         write() { type('taxCode', code); check.codeOk = code; }, undo: () => type('taxCode', was) });

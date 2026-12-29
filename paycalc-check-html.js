@@ -9,7 +9,7 @@
 
 import { fmt, decimalToHM, listWords, plural, HOURS_LABELS } from './paycalc-format.js';
 import { fmtHrsMins } from './paycalc-breakdown.js';
-import { act, acts, agrees, box, claimWords, dec, face, had, hads, lead, link, LUMP, minsIn, nb, next, pair, row, said, WHO } from './paycalc-check-parts.js';
+import { act, acts, agrees, box, claimWords, dec, face, had, hads, lead, link, LUMP, minsIn, nb, next, pair, row, said, WHO, why } from './paycalc-check-parts.js';
 import { loanAsk, loanHtml } from './paycalc-check-loan.js';
 import { rateAsk, rateHtml, rateNote, sameHoursHtml, paidAt } from './paycalc-check-rate.js';
 import { lookLine, owedHtml, owedLinks, owingHtml, owingNotes, rightedWords, settledHtml, settledLine, sinceWords, whyMore } from './paycalc-check-owed-html.js';
@@ -349,12 +349,14 @@ export const moveBy = (now, v) => Math.round((v - now) * 100) / 100;
 export const minsOf = v => { const hm = v === null ? null : decimalToHM(v); return hm ? hm.h * 60 + hm.m : null; };
 
 /** What is said once a box is left holding something that does not read. @param {boolean} hours */
-export const unreadHtml = hours => `<p class="val-warn show is-fault"><span aria-hidden="true">⚠</span> ${hours ? 'Type the hours as your payslip prints them, for example 8.25' : 'Type the amount in pounds and pence, for example 1,234.56'}</p>`;
+export const unreadHtml = hours => why(hours ? 'Type the hours as your payslip prints them, for example 8.25' : 'Type the amount in pounds and pence, for example 1,234.56', true);
 
-/** What can be done with a tax code. @param {string} text @param {boolean} readsCode */
-function codeWhich(text, readsCode) {
-  if (text.length < 2) return '';
-  if (!readsCode) return text.length < 4 ? '' : '<p>That isn’t a tax code this page knows. Most look like 1257L.</p>';
+/** What can be done with a tax code. One that does not read is said once the box is left, as a figure is: "1257" is not one, and is four fifths of typing one.
+ *  One that IS the page's own gets no "Use … Changes the Tax Code": nothing would change, and the payslip prints its code as "1257L / 0".
+ *  @param {string} text @param {boolean} readsCode @param {boolean} left @param {boolean} same it is the code this page prices on @param {boolean} slash and was typed with the "/ 0" */
+function codeWhich(text, readsCode, left, same, slash) {
+  if (!readsCode || text.length < 2) return left && text ? why('That isn’t a tax code this page knows. Most look like 1257L.') : '';   // (an empty box reads as the standard code)
+  if (same) return `<p>That’s the same Tax Code as this page${slash ? ': the “/ 0” after it changes nothing' : ''}.</p>${acts(act('codeyes', 'Count it as the same'))}`;
   return acts(act('code', `Use ${text}`, 'Changes the Tax Code in Your Settings'));
 }
 /** What can be done with the hours typed as missing. @param {string} cat @param {number|null} v decimal hours @returns {string} */
@@ -377,15 +379,15 @@ function hoursWhich(row, theirs, mine, late, plain, owing, rates) {
 /**
  * What can be done with the figure in the box, or '' while it does not read.
  * @param {string} k the line it is about ('else': one this page has no name for) @param {number|null} v  the figure typed, null for none
- * @param {string} text  the box's text, for the tax code @param {{ row: CheckRow|undefined, readsCode: boolean, mine: number, late?: number, owing?: readonly import('./paycalc-check-owed.js').Owed[], spare: number, plain?: boolean, laterPremium?: boolean, rates?: CheckFacts['rates'], paid?: number|null, peer?: number }} o
- *   plain — its payslip prints no hours, so `v` was worked out from the £ typed; mine — the member's OWN minutes for an hours line, which the row shows only until they keep them against the payslip;
+ * @param {string} text  the box's text, for the tax code @param {{ row: CheckRow|undefined, readsCode: boolean, sameCode?: boolean, slash?: boolean, left?: boolean, mine: number, late?: number, owing?: readonly import('./paycalc-check-owed.js').Owed[], spare: number, plain?: boolean, laterPremium?: boolean, rates?: CheckFacts['rates'], paid?: number|null, peer?: number }} o
+ *   sameCode — the code typed is the one this page prices on; slash — and was typed with the payslip's "/ 0" after it; left — the box has been left; plain — its payslip prints no hours, so `v` was worked out from the £ typed; mine — the member's OWN minutes for an hours line, which the row shows only until they keep them against the payslip;
  *   late — those of them that are an earlier payslip's; owing — what earlier payslips are owed of this line; laterPremium — the premium is one an earlier payslip should have had
  *   rates — null once the payslip's rate is to be asked about, so that is not asked twice; paid — the £ typed, null where hours were; peer — the days of Peer Training on this page
  *   spare — what "Any other payslip adjustment" holds that is not yet known to be for a line, nor said not to be for this one
  * @returns {string}
  */
-export function whichHtml(k, v, text, { row, readsCode, mine, late = 0, owing = [], spare, plain, laterPremium, rates = null, paid = null, peer = 0 }) {
-  if (k === 'tax') return codeWhich(text, readsCode);
+export function whichHtml(k, v, text, { row, readsCode, sameCode, slash, left, mine, late = 0, owing = [], spare, plain, laterPremium, rates = null, paid = null, peer = 0 }) {
+  if (k === 'tax') return codeWhich(text, readsCode, !!left, !!sameCode, !!slash);
   if (v === null || v < 0) return '';
   if (k === 'hpp' && !(row && Math.abs(row.money - v) < 0.005)) return acts(v > 0 ? act('premium', `Use ${fmt(v)}`, laterPremium ? 'Counts it in this check' : 'Puts it on this page') : act('nohpp', 'It’s not there'));
   if (k === 'else') return v > 0 ? pair(act('add', 'It’s extra pay', `Adds ${fmt(v)}`), act('take', 'It’s a minus', `Takes ${fmt(v)} off`)) : '';

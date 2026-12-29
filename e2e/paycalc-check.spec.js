@@ -736,13 +736,53 @@ test('paycalc: picking a missing line keeps the focus in the check, for a finger
     await expect(check(page).locator('h1')).toHaveCount(0);
 });
 
+// A PAYSLIP PRINTS ITS CODE AS "1257L / 0", and somebody asked "Is it 1257L?" who answers No and types what they see was offered "Use 1257L/0", told the code
+// "is now 1257L/0", and asked "Is it 1257L?" again: for ever, if they answered as before. The one reader reads it as 1257L, so the card does too.
+test('paycalc: a tax code typed as the payslip prints it, “1257L / 0”, is this page’s own; another typed that way is saved without it, and not asked about again', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, {}, { ytd: false });
+    await walkCheck(page, 'SD D codeno');
+    const box = page.locator('#payCheckIn'), which = page.locator('#payCheckWhich');
+    await box.fill('1257L / 0');
+    await expect(which.locator('p')).toHaveText('That’s the same Tax Code as this page: the “/ 0” after it changes nothing.');
+    await expect(which.locator('button')).toHaveText(['Count it as the same']);
+    await which.locator('button').click();
+    await expect(check(page).locator('.pck-line--now')).toContainText('The code is right');
+    await expect(page.locator('#taxCode'), 'nothing was changed').toHaveValue('1257L');
+    await expect(check(page), 'and nothing says it was').not.toContainText('The tax code is now');
+    expect(errors).toEqual([]);
+});
+test('paycalc: with another code in Your Settings, the payslip’s “1257L / 0” is saved as 1257L and is then the code: “Is it 1257L?” is not asked', async ({ page }) => {
+    await open(page, {}, { ytd: false, seed: { code: '1190L' } });
+    await walkCheck(page, 'SD D');
+    await expect(check(page)).toContainText('Is it 1190L?');
+    await walkCheck(page, 'codeno =1257L/0');
+    await expect(page.locator('#payCheckWhich button')).toHaveText(['Use 1257LChanges the Tax Code in Your Settings']);
+    await walkCheck(page, 'code');
+    await expect(page.locator('#taxCode'), 'the code, not the payslip’s print of it').toHaveValue('1257L');
+    await expect(check(page)).toContainText('The tax code is now 1257L.');
+    // The bank is asked again on the new figures. Still different there, and in the tax, the walk is back at the code: the one just typed.
+    await walkCheck(page, 'D D');
+    await expect(check(page).locator('.pck-line--now')).toContainText('The code is right');
+    await expect(check(page)).not.toContainText('Check the Tax Code first');
+    await expect(check(page).locator('[data-do="codeyes"]')).toHaveCount(0);
+});
+
 test('paycalc: the tax asks for the code first, and changes it in Your Settings; the pension is this payslip’s; either card opens', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await open(page, {}, { ytd: false });
     await walkCheck(page, 'SD D');
     await expect(check(page)).toContainText('Check the Tax Code first.');
-    await walkCheck(page, 'codeno =1190');
-    await expect(check(page)).toContainText('That isn’t a tax code this page knows. Most look like 1257L.');
+    await walkCheck(page, 'codeno');
+    const box = page.locator('#payCheckIn'), unknown = 'That isn’t a tax code this page knows. Most look like 1257L.';
+    await box.click();
+    await box.pressSequentially('1190');
+    await expect(check(page), 'not while it is typed: every code passes through “1190” on its way to “1190L”').not.toContainText('isn’t a tax code');
+    await box.press('Enter');   // the keyboard's Done: the box is finished with
+    await expect(check(page)).toContainText(unknown);
+    await expect(box, 'the box is read out with it').toHaveAttribute('aria-describedby', 'payCheckWhy');
+    await expect(box, 'the page may be the one that does not know it: never the red of a typing slip').not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#payCheckSay'), 'and it is said, the box having been left').toHaveText(unknown);
     await walkCheck(page, '=1190l code');
     await expect(page.locator('#taxCode')).toHaveValue('1190L');
     await expect(check(page)).toContainText('The tax code is now 1190L.');
@@ -832,9 +872,14 @@ test('paycalc: what is half typed survives the page being worked out again, and 
     await box.blur();
     await expect(check(page)).toContainText('Type the hours as your payslip prints them, for example 8.25');
     await expect(box).toHaveAttribute('aria-invalid', 'true');
+    // WHICH BOX, AND WHY (WCAG 3.3.1): the words are the box's own description, ahead of its hint, and are said once, the box having been left.
+    await expect(box).toHaveAttribute('aria-describedby', 'payCheckWhy payCheckInHint');
+    await expect(page.locator('#payCheckSay')).toHaveText('Type the hours as your payslip prints them, for example 8.25');
     await box.fill('8:15');
     await expect(check(page)).toContainText('Payslip: 8h 15m');
     await expect(box).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(box).toHaveAttribute('aria-describedby', 'payCheckInHint');
+    await expect(page.locator('#payCheckSay'), 'put right, a screen reader that reaches the line is not told the box is wrong').toHaveText('');
 });
 
 test('paycalc: the check from the keyboard — each answer moves to the next question, and a line that differs to its box; a finger’s keyboard is never raised', async ({ page }, info) => {

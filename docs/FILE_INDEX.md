@@ -1438,7 +1438,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-check-names.js` — `nameOf` · `fullNameOf` · `PLACE` · `codePlace` · `isWeekly` · `whatOf`
 - `paycalc-check-owed-html.js` — `lookLine` · `owedHtml` · `owedLinks` · `rightedWords` · `whyMore` · `owingHtml` · `owingNotes` · `sinceWords` · `settledHtml` · `settledLine`
 - `paycalc-check-owed.js` — `toAsk` · `lateBy` · `stillOwed` · `putRight` · `dropLate` · `allOf` · `shareOut` · `owedView`
-- `paycalc-check-parts.js` — `nb` · `said` · `dec` · `act` · `acts` · `next` · `pair` · `link` · `lead` · `had` · `hads` · `box` · `face` · `row` · `minsIn` · `agrees` · `daysOn` · `WHO` · `LUMP` · `claimWords`
+- `paycalc-check-parts.js` — `nb` · `said` · `dec` · `act` · `acts` · `next` · `pair` · `link` · `lead` · `had` · `hads` · `box` · `WHY` · `why` · `face` · `row` · `minsIn` · `agrees` · `daysOn` · `WHO` · `LUMP` · `claimWords`
 - `paycalc-check-rate.js` — `paidAt` · `gradeAt` · `rateHtml` · `sameHoursHtml` · `rateAsk` · `rateNote`
 - `paycalc-check-saved.js` — `payslipName` · `nextToAsk` · `otherPayslips` · `lastToCheck` · `agreeWithPayslip`
 - `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `MATCH_FIELD` · `matchText` · `readMatch` · `ASK_FIELD` · `askText` · `readAsk` · `PENCE` · `checkFigures` · `newCheck` · `checkFrom` · `answerFor` · `minsOn` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
