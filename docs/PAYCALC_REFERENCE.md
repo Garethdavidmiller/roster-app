@@ -561,14 +561,14 @@ normal payslip. The back-pay and premium *banners* are the opt-in OFFER; a chip 
   one's names and places (`paycalc-check-names.js`); kept only in `askAbout`: anybody can download either. With none, an hours line asks for its £ and
   works the hours back. **A line at another grade's rate** is asked about as that, not hours (`paycalc-check-rate.js`).
 - **A loan's amount names its plan** (`paycalc-check-loan.js`): a wrong or forgotten one is likelier their slip than payroll's (owner).
-- **The bank, then the totals, then one half**: the same bank ends it; else the total before tax says which half is walked. With no Year to Date figures
-  in use that total is asked first (`taxIsRough`).
-- **A match lists what it counted and asks what is missing.**
+- **The bank, then one half; a match is no all-clear**: its header's rules 2 and 8 (`taxIsRough`: when the total goes first).
 - **Which is right is the member's to say**, their own side checked first: most often an old tax code or a rest day entered wrongly (owner).
   The payslip's hours change the Hours card; or the member's own are kept and the end writes a note with no £, saved as hours (`askAbout`). A £ line with no box (Basic Pay, London Allowance, one with no
-  name here) moves "Any other payslip adjustment". Which line that is for is NOT saved, so after a reload the check asks first.
-- **It remembers** (`paycalc-check-owed.js`): a payslip comes on the Wednesday, too late to change the Friday's money, so what it was short
-  of is asked about on the NEXT, naming that payslip and the day worked where known (owner). It stays on its own payslip.
+  name here) moves "Any other payslip adjustment".
+- **A line taken as the payslip's ("Use £…") and still more than pence out is ASKED about, never ticked** (owner, 29 Dec 2026; `movedOut`).
+  Which line the box's money is for is kept in `askAbout` (`askText`), and counts only while the box still holds what it held.
+- **It remembers** (why: `paycalc-check-owed.js`'s header): what a payslip was short of is asked about on the NEXT, naming that
+  payslip and the day worked where known (owner). It stays on its own payslip.
 - **Overtime, RDW and Sunday are a line a week on it**, dated its Saturday, so the calendar's days are listed that way.
 - **What the pay half found is always in the ending**: hours kept against the payslip end on the note, even where the tax differs. The good news is "matches", never "right".
 - **The tax code goes before the Year to Date advice** (with a wrong code those figures make the next estimate WORSE: £23.20

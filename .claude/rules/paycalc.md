@@ -47,9 +47,8 @@ the module header.
 | 18 | **Year to Date figures are used only when they FIT the tax code** (owner, 15 Nov 2026; both directions from 21 Nov). Tax Paid more than £2 over OR under what the code takes, worked out over the year, by the payslip the figures came from did not come from that code worked out the normal way: the payslip is then taxed ON ITS OWN and the line under Income Tax shows both figures. Over the code read as £0 tax and "a refund may be due"; under it charged the whole year's "shortfall" on the next payslip — most often a Settings code with less tax-free pay than the payslip's, or figures filed one payslip early. K codes are checked only over: the 50% limit leaves their Tax Paid short by design. | `paycalc-calc.js` → `computeTax` (`ytdMisfit`, `YTD_FIT_TOLERANCE`) · `paycalc-calc.test.mjs` ("must fit the tax code") · `e2e/paycalc-ytd.spec.js` ("cannot come from the tax code") |
 | 19 | **Every write of a member's pay data goes through the write gate, which refuses while anything is unread** (`paySet`, `payDel`, `paySetVerified`, `payDelVerified`, `paySetBothVerified`) — never ls.js's own writers, so a new writer cannot forget "nothing writes until a read has worked". The exemptions (a migration, a load's conversion, a restore) are argued in the test. | `paycalc-store.js` · `paycalc-store-parity.test.mjs` |
 
-Unverified assumptions behind these figures are in `VALIDATION_REGISTER.md`, not here; the back-pay
-accrual and the 28 Aug 2026 award step were settled against a real payslip and are in that file's
-*Closed* section.
+The back-pay accrual and the 28 Aug 2026 award step were settled against a real payslip:
+`VALIDATION_REGISTER.md` → *Closed*.
 
 ## Where the detail is
 
@@ -171,7 +170,8 @@ expense refund does not belong in it, and the row and the guide say so.
 - **"Check Your Payslip" says what each line should be; they answer Same or Different** (owner;
   `paycalc-check.js`). Folded, near the top. A match is no all-clear. A difference is NEVER red (a typing slip is); tax code before
   Year to Date advice; their own side first (owner), no nudge to delete hours. The NEXT asks
-  if it was put right (`paycalc-check-owed.js`).
+  if it was put right (`paycalc-check-owed.js`). "Use £…" on a line still over 5p out ends
+  ASKING, never on a tick (owner, 29 Dec 2026).
 - **A new starter sees only the tax years from their joining year** (`computeEarliestVisiblePNum`);
   members with no `startDate` and `noProRate` secondment returns are excluded.
 - **Shared legacy data is never claimed silently**: the member is asked (invariant 3).

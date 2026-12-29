@@ -217,6 +217,9 @@ export const STATES = {
     'pay-check-rate-ask': async p => { await STATES['pay-check-rate'](p); await walkCheck(p, 'rate S'); },
     'pay-check-minute': check('DDSSS D =6.52'),   // Overtime, a line printed once a week, added up a minute out: rounding, said so
     'pay-check-claim': check('DDD =2596.85', { otherAdj: -50 }),
+    // "Use £…" on a line still more than pence out ends on the card that asks, never a tick (owner, 29 Dec 2026); and with hours missing beside it.
+    'pay-check-taken': check('DDD =2400 move S'),
+    'pay-check-taken-hours': check('DDD =2400 move S more !ot =2 add-missing'),
     'pay-check-ask': check('DDSSSS D none mine S'),
     'pay-check-end': check('DDSSSSSS', { otH: 0, otM: 0 }),
     'pay-check-tax': check('DS D codeyes'),
