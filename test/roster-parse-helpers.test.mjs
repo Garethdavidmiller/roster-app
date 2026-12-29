@@ -13,7 +13,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'module';
-import { isCutoffDate, teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
+import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
+import { isCutoffDate } from '../special-days.js';
 // Pure, like roster-data.js: the breaker the "consistently shifted read" block hands its rows to.
 import { assessRosterAlignment } from '../roster-alignment.js';
 import { serveInventedRows, inventedRow } from '../test-fixtures/invented-members.mjs';

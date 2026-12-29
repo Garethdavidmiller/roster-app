@@ -15,7 +15,8 @@
  */
 
 import { enhanceSelect } from './select-sheet.js';
-import { computeEaster, resolveMemberRoster } from './roster-data.js';
+import { resolveMemberRoster } from './roster-data.js';
+import { computeEaster } from './special-days.js';
 import { printedNow } from './date-format.js';
 import { authReady, getLatestNewsletter, getLatestCircular } from './firebase-client.js';
 import { checkLatest } from './doc-dates.js';

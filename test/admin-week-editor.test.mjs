@@ -113,7 +113,8 @@ mock.module('../admin-day-change.js', {
 const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initWeekEditor }
     = await import('../admin-week-editor.js');
 const { rosteredWords } = await import('../admin-week-row-state.js');
-const { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getShiftBadge, getSpecialDayBadges, CONFIG } = await import('../roster-data.js');
+const { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getShiftBadge, CONFIG } = await import('../roster-data.js');
+const { getSpecialDayBadges } = await import('../special-days.js');
 // An INVENTED colleague on fixed pattern 3, the training pattern (a bare TRG Mon–Fri) — test-fixtures/invented-members.mjs.
 const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
 serveInventedRows(teamMembers, [inventedRow({ name: 'M. Caexample', rosterType: 'fixed', currentWeek: 3 })]);

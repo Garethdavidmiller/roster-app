@@ -21,7 +21,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { legendVisibility, legendShown, onDispatcherRosterIn, createLegend } from '../calendar-legend.js';
-import { computeEaster, resolveMemberRoster } from '../roster-data.js';
+import { resolveMemberRoster } from '../roster-data.js';
+import { computeEaster } from '../special-days.js';
 import { domFrom, installDom } from './fake-dom.mjs';
 
 /** Every conditional item the legend owns, so a case can assert the whole shape. */

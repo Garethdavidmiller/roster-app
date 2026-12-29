@@ -16,7 +16,8 @@
  * Permissions, feedback and the dirty-state marker arrive through `initWeekEditor`, or there is a cycle.
  */
 
-import { teamMembers, getBaseShift, getShiftBadge, getSpecialDayBadges, DAY_NAMES, MONTH_ABB, isWorkedShift } from './roster-data.js';
+import { teamMembers, getBaseShift, getShiftBadge, DAY_NAMES, MONTH_ABB, isWorkedShift } from './roster-data.js';
+import { getSpecialDayBadges } from './special-days.js';
 import { escapeHtml } from './html-utils.js';
 import { restDayLeaveDates } from './al-swapped-days.js';
 import { USE_A_LEAVE_DAY, restDayWarning } from './admin-week-collect.js';

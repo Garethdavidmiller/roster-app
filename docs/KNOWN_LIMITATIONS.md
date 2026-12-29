@@ -306,7 +306,7 @@ former-name record is not built (owner, 10 Nov 2026: renames are rare).
 
 ### Past 2030, a payday or cut-off near New Year could be missed
 
-`getPaydaysAndCutoffs(year)` (`roster-data.js`) files an entry under the unshifted payday's year, but a paired cut-off (or a
+`getPaydaysAndCutoffs(year)` (`special-days.js`) files an entry under the unshifted payday's year, but a paired cut-off (or a
 bank-holiday-shifted payday) can fall in the previous December, where `isPayday`/`isCutoffDate` miss it. **It cannot
 happen today:** `MAX_YEAR` is 2030, no year to 2030 has one, and the first is about 2034. **Fix when extending `MAX_YEAR`**
 (`MAINTENANCE_CALENDAR.md`): key each entry by its own date's year, or have the year lookup also pull `year+1`'s first

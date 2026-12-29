@@ -306,7 +306,7 @@ for fn in glob.glob('xl/threadedComments/*.xml'):
 > names that sheet's `threadedCommentM.xml`. Never hardcode the numbers: they are a property of the file.
 
 **To put the app's pattern beside a date, ask the app**: a Node script run from the repository root can import `getBaseShift`
-and `isBankHoliday` from `roster-data.js`, with scheduled roster moves applied. Marking a sheet day the app will not count (a
+(`roster-data.js`) and `isBankHoliday` (`special-days.js`), with scheduled roster moves applied. Marking a sheet day the app will not count (a
 Sunday, or a rest day on the pattern) this way agreed exactly with `alPosition`'s own uncounted days (16 of 16).
 
 ---

@@ -8,7 +8,7 @@
  * reset request refuse any name not on it; and getAccountSetupGaps audits against it. It also tells
  * parseRosterPDF which names to look for (`cea`/`ces`/`dispatcher`), and the pay reminder its cycle.
  * None of it comes from a request body (B4). This script generates it from teamMembers and CONFIG in
- * roster-data.js so the two stay in sync — and a Functions deploy is what puts a change into effect.
+ * roster-data.js, and the pay cycle in special-days.js, so the two stay in sync — and a Functions deploy is what puts a change into effect.
  *
  * Written by `npm run generate:copies` (`generate:roster-members` is the same command) — run it after
  * adding or removing a staff member. generated-copies.test.mjs (CI) and githooks/pre-commit (the commit,
@@ -18,6 +18,7 @@
  * (whole-app review, I4). sw-asset-check.test.mjs keeps an independent reading of the rules the lists follow.
  */
 import { teamMembers, CONFIG, signInMembers } from '../roster-data.js';
+import { FIRST_PAYDAY, PAYDAY_INTERVAL_DAYS } from '../special-days.js';
 
 /**
  * The whole of functions/roster-members.json, as this script would write it (its shape inferred from the
@@ -48,13 +49,13 @@ export function buildRosterMembers() {
         },
         // The pay cut-off cycle's anchor and length, for the scheduled pay reminder
         // (`isPayCutoffDay`, functions/pay-cycle.js). It was a pair of hand-kept literals
-        // there, held to CONFIG by payday-cutoff-parity.test.mjs — so a new tax year's anchor, moved
-        // in CONFIG alone, fired the reminder on the wrong Saturday until somebody copied it across.
-        // The date is the anchor PAYDAY's calendar day, local to CONFIG.FIRST_PAYDAY; the server
+        // there, held to the app's by payday-cutoff-parity.test.mjs — so a new tax year's anchor, moved
+        // in the app alone, fired the reminder on the wrong Saturday until somebody copied it across.
+        // The date is the anchor PAYDAY's calendar day, local to FIRST_PAYDAY (special-days.js); the server
         // rebuilds it at noon UTC. Not under `roles`: it grants nothing.
         payCycle: {
-            firstPayday:  isoDate(CONFIG.FIRST_PAYDAY),
-            intervalDays: CONFIG.PAYDAY_INTERVAL_DAYS,
+            firstPayday:  isoDate(FIRST_PAYDAY),
+            intervalDays: PAYDAY_INTERVAL_DAYS,
         },
     };
 }

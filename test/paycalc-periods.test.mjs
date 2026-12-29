@@ -30,14 +30,14 @@ const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', {
     namedExports: {
         ..._realRosterData,   // the shipped module; only what is listed below is replaced
-        // The REAL bhsForYear (paycalc-periods.js) over these dates: Boxing Day dropped.
-        getBankHolidays: /** @param {number} y */ y => _bhDatesForYear[y] || [],
         teamMembers:     _teamMembersData,
         CONFIG:          { ADMIN_NAMES: [], LINKS_DESIGNERS: [], MAX_YEAR: 2027, MIN_YEAR: 2025 },
         avatarInitials:  () => '??',
         avatarHue:       () => 0,
     },
 });
+// The REAL bhsForYear (paycalc-periods.js) over these dates: Boxing Day dropped.
+mock.module('../special-days.js', { namedExports: { ...await import('../special-days.js?real'), getBankHolidays: /** @param {number} y */ y => _bhDatesForYear[y] || [] } });
 
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: {

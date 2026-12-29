@@ -48,23 +48,29 @@ const record = (/** @type {string} */ iso, /** @type {string} */ type, /** @type
 // harness that restates a rule cannot see it change (deleting 'SPARE' from roster-data.js once left every test here green).
 const realOverrideUtils = await import('../override-utils.js?real');
 const realRosterData = await import('../roster-data.js?real');
+const realSpecialDays = await import('../special-days.js?real');
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
 mock.module('../roster-data.js', {
     namedExports: {
         ...realRosterData,
-        isBankHoliday:  d  => _mockIsBH(d),
-        isChristmasDay: d  => _mockIsXmas(d),
-        isEasterSunday: d  => _mockIsEaster(d),
-        isPayday:       d  => _mockIsPayday(d),
-        isCutoffDate:   d  => _mockIsCutoffDate(d),
         getBaseShift:   (m, d) => _mockGetBaseShift(m, d),
         // The roster the header names. Pinned rather than real so the header assertions describe a
         // fixed week label instead of whatever week the real cycle maths puts today in.
         getWeekNumberForDate: (d, m) => _mockWeekNumber(d, m),
         getRosterForMember:   (m, d) => _mockRoster(m, d),
-        paydayForCutoff:      () => null,
+    },
+});
+mock.module('../special-days.js', {
+    namedExports: {
+        ...realSpecialDays,
+        isBankHoliday:   d => _mockIsBH(d),
+        isChristmasDay:  d => _mockIsXmas(d),
+        isEasterSunday:  d => _mockIsEaster(d),
+        isPayday:        d => _mockIsPayday(d),
+        isCutoffDate:    d => _mockIsCutoffDate(d),
+        paydayForCutoff: () => null,
     },
 });
 const realDateFormat = await import('../date-format.js?real');
@@ -1037,7 +1043,7 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         const BOXING_2028 = new Date(2028, 11, 26);   // a Tuesday, and a bank holiday
         _member = Array.from({ length: CONFIG.DISPATCHER_ROSTER_WEEKS }, (_, i) => inventedRow({ role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: i + 1 }))
             .find(m => due(m, BOXING_2028));
-        _mockIsBH = realRosterData.isBankHoliday;
+        _mockIsBH = realSpecialDays.isBankHoliday;
         record('2028-12-26', 'rdw', '06:00-14:00');
         assert.equal(drawn(26, 2028).dataset.detailBoxingYear, '2028');
     });

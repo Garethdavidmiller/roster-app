@@ -17,7 +17,8 @@
  *
  * PURE: no page, no Firebase. The caller hands in each day's winning record, and answers for how well it is known.
  */
-import { shiftBadgeParts, getPaydaysAndCutoffs } from './roster-data.js';
+import { shiftBadgeParts } from './roster-data.js';
+import { getPaydaysAndCutoffs } from './special-days.js';
 import { dayShown, isUncountedChristmasLeave } from './christmas-leave.js';
 import { isBeforeMemberStart } from './override-utils.js';
 import { workedTimes, shiftSpan } from './team-overlap.js';

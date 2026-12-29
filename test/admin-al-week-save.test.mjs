@@ -15,7 +15,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, CONFIG } from '../roster-data.js';
+import { getBaseShift, getPatternShift, isWorkedShift, CONFIG } from '../roster-data.js';
+import { getBankHolidays } from '../special-days.js';
 import { formatISO } from '../date-format.js';
 import { inventedAtWorkOn, inventedRow } from '../test-fixtures/invented-members.mjs';
 import { planAlLeave, planAlWeekSave, planAlDelete } from '../admin-al-week-save.js';

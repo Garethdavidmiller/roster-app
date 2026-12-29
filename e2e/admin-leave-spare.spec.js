@@ -9,7 +9,8 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, clickInView } from './helpers.js';
-import { getBaseShift, isBankHoliday, CONFIG } from '../roster-data.js';
+import { getBaseShift, CONFIG } from '../roster-data.js';
+import { isBankHoliday } from '../special-days.js';
 import { formatISO } from '../date-format.js';
 import { inventedCea, serveInventedMember } from './admin-helpers.js';
 
