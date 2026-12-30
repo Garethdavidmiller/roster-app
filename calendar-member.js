@@ -6,7 +6,7 @@
  * Does NOT own: display state (calendar-app.js), the override cache (calendar-overrides.js).
  */
 
-import { CONFIG, teamMembers, isOtherStaff, fixedRoster, ROSTER_TYPES } from './roster-data.js';
+import { CONFIG, teamMembers, byName, isOtherStaff, fixedRoster, ROSTER_TYPES } from './roster-data.js';
 import { getSession } from './session.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { SELECTED_MEMBER } from './storage-keys.js';
@@ -178,7 +178,8 @@ export function populateTeamMemberDropdown() {
     // A flat list for one role, an optgroup each for several.
     const visibleMembers = teamMembers
         .map((member, index) => ({ member, index }))
-        .filter(({ member }) => !member.hidden);
+        .filter(({ member }) => !member.hidden)
+        .sort((a, b) => byName(a.member, b.member));   // the rows, never the table: each keeps its own index
 
     // CONFIG.GRADE_ORDER, as Admin's picker and the sign-in use, never the order a grade first appears in
     // teamMembers (owner decision). A grade the list does not name goes last.

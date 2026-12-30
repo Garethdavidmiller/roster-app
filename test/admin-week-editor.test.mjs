@@ -242,7 +242,7 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
 
     test('the staged bar states both halves separately', () => {
         saveEnabledFor([row({ type: 'rdw' }), row({ type: 'shift' }), row({ existingId: 'ov1' })]);
-        assert.equal(byId.get('stagedCount').textContent, '2 days, 1\u00a0to\u00a0remove');
+        assert.equal(byId.get('stagedCount').textContent, '2\u00a0days,\n1\u00a0to\u00a0remove');
         assert.equal(byId.get('stagedBar').hidden, false);
     });
 
@@ -291,11 +291,11 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
         _leftAlone = ['2026-12-02'];
         try { saveEnabledFor([row({ type: 'annual_leave' }), row({ type: 'rdw' }), row({ type: 'shift' }), row({ existingId: 'ov1' })]); }
         finally { _leftAlone = []; }
-        assert.equal(byId.get('stagedCount').textContent, '3 days (2 to record), 1\u00a0to\u00a0remove');
+        assert.equal(byId.get('stagedCount').textContent, '3\u00a0days\n(2 to record),\n1\u00a0to\u00a0remove');
         assert.match(byId.get('gridPreview').innerHTML, /change <strong>2 days<\/strong>/, 'the preview counts the same two');
         _leftAlone = ['2026-12-02'];
         try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _leftAlone = []; }
-        assert.equal(byId.get('stagedCount').textContent, '1 day (nothing to record)');
+        assert.equal(byId.get('stagedCount').textContent, '1\u00a0day\n(nothing to record)');
     });
 
     // A DAY SAVE WILL REFUSE IS NOT A CHANGE IT MAKES: leave on a rest day whose warning is not accepted said
@@ -304,11 +304,11 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
         _waiting = ['2026-12-05'];
         try { saveEnabledFor([row({ type: 'annual_leave' }), row({ type: 'rdw' })]); } finally { _waiting = []; }
         assert.match(byId.get('gridPreview').innerHTML, /You’re about to change <strong>1 day<\/strong> for <strong>G\. Miller<\/strong> \(1 waiting for “Use a leave day”\)\./);
-        assert.equal(byId.get('stagedCount').textContent, '2 days (1 to record, 1 waiting for “Use a leave day”)');
+        assert.equal(byId.get('stagedCount').textContent, '2\u00a0days,\n1 to answer');
         _waiting = ['2026-12-05'];
         try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _waiting = []; }
         assert.match(byId.get('gridPreview').innerHTML, /Nothing will be recorded for <strong>G\. Miller<\/strong> \(1 waiting/);
-        assert.equal(byId.get('stagedCount').textContent, '1 day (nothing to record, 1 waiting for “Use a leave day”)');
+        assert.equal(byId.get('stagedCount').textContent, '1\u00a0day\nneeds an answer');
     });
 
     test('with nothing staged the bar is hidden, and with no days on screen nobody is told to tick one', () => {

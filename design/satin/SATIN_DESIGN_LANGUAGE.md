@@ -850,7 +850,7 @@ with the full one, and photograph each** (they join `STATES`, §10). None of the
 | **A part is waiting** | one quiet line where the content will stand, 13px `--text-mid`; a list of equal rows may show three `.skeleton-row` shapes instead, the app's one moving gradient | "Loading…", "Checking…" | `aria-busy="true"` on the content, taken off on **every** way out, a failure's included |
 | **Empty** | one quiet line in the same place. Where empty is good news, "✓" first | what will be here, and what puts it there: "No recorded changes yet. Leave, absences and shift changes show here once recorded." | — |
 | **Couldn't be read** | a quiet line in `--text-mid`: grey, because it is not a verdict on anybody. The quiet act 10px under it, its words' width | "Couldn't load the usage figures — check your connection." and "Try again" | `.btn-action.btn-secondary.card-retry-btn`: `cardLoadError` ([`operations-reports.js`](../../operations-reports.js)), `retryButtonHtml` ([`admin-period-dates.js`](../../admin-period-dates.js)) |
-| **Working**: an act has been pressed | the act stays where it is, at the width it had, and its words change; nothing else moves | "Saving…", "Sending…" | disabled before the first `await`, so a second tap cannot send twice; past 8 seconds [`slow-save.js`](../../slow-save.js) says why |
+| **Working**: an act has been pressed | the act stays where it is, at the width it had, and its words change; nothing else moves | "Saving…", "Sending…" | disabled before the first `await`, so a second tap cannot send twice; past 8 seconds, at once with no signal, [`slow-save.js`](../../slow-save.js) says why |
 | **An act that cannot be used yet** | on paper, 8% navy with `--text-mid` words; on the navy bars, faded to about half | the reason, in a quiet line beside it, unless the empty field above says it | `:disabled`, drawn for every card page in `shared-cards.css` |
 
 - **It failed, or it couldn't be read?** Something the reader pressed and did not get — a save, an upload, a document they tapped — **failed**: the error's
@@ -1287,9 +1287,9 @@ kinds of day, then the marks (today and the corner's emoji), which on a phone ta
   the rail, and on half a screen).
 
 **Using it**
-- **What a press opens never pushes the pressed thing off the screen.** A panel opening ABOVE it moves it down (Admin's many-days panel took the
-  ticked day off a 650px window), and one opening below can open under a bar. Two frames later, `scrollIntoView({ block: 'nearest' })`: it moves the page
-  only when it must.
+- **What a press opens never moves the pressed thing.** A panel opening ABOVE it pushes it down (Admin's many-days panel moved the ticked day 252px): measure
+  where it stands first, and `scrollBy` the difference in the press's own frame. Then `scrollIntoView({ block: 'nearest' })`: it moves only
+  when what opened is under a bar.
 - **A Save pressed from the keyboard hands the keyboard to its receipt.** Disabled while it runs, the pressed button drops the focus to the top of the page.
   What is drawn at the window's foot follows `<main>`, never comes before it, so its Undo is a few Tabs on.
 - **A redraw never moves the page under the reader**: a list, a week or a report rebuilt after a save or a delete goes through `redrawInPlace`

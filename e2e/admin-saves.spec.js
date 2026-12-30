@@ -275,12 +275,14 @@ test('admin: a save that is waiting for the server says so, and the notice clear
     // …and so is the sticky bar (v24.23): its Discard stayed live, and a "discarded" save landed anyway.
     await expect(page.locator('#stagedDiscardBtn')).toBeDisabled();
     await expect(page.locator('#stagedSaveBtn')).toBeDisabled();
+    await expect(page.locator('#stagedSaveBtn'), 'greyed, and saying why').toHaveText('Saving…');
     await expect(page.locator('#formFeedback')).not.toContainText('changes saved for');
 
     await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits());
     await expect(notice).toBeHidden({ timeout: 5000 });
     await expect(page.locator('#formFeedback')).toContainText('changes saved for', { timeout: 10000 });
     await expect(page.locator('#stagedDiscardBtn'), 'the sticky bar must come back once the save lands').toBeEnabled();
+    await expect(page.locator('#stagedSaveBtn')).toHaveText('Save changes');
     // …and it LEFT A RECORD (v24.54): a save slower than the threshold while the browser said it was
     // online is written to the admin's Error Log, so a phone whose every save is slow says so — and it
     // says how much of the wait the page spent in the background (v25.87): this one never left the
@@ -336,6 +338,26 @@ test('admin: a slow save says "Waiting for signal" only when the browser reports
     await page.evaluate(() => { Object.assign(/** @type {any} */ (window).__E2E, { txFailOn: { col: 'overrides', code: 'unavailable', times: 9 }, holdCommits: false, holdBatchCommits: true }); });
     await clickInView(page.locator('#saveBtn'));
     await expect(notice).toContainText('It is held on this device', { timeout: 5000 });
+});
+
+// NO SIGNAL, AND THE PHONE KNOWS IT: Save went grey and nothing was said for eight seconds (UX audit, 29 Dec 2026). On the
+// app's own clock, with no `slowSaveMs`: the seam would answer for the rule. The line follows the signal while it waits.
+test('admin: a save made with no signal says so at once, and the line follows the signal', async ({ page, context }) => {
+    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, holdCommits: true }; });
+    await stageFiveDaysOfLeave(page);
+    await context.setOffline(true);
+    const discard = page.locator('#stagedDiscardBtn'), stood = await discard.boundingBox();
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#stagedSaveBtn')).toHaveText('Saving…');
+    expect(await discard.boundingBox(), 'a button keeps its width while it works, so nothing beside it moves').toEqual(stood);
+    const notice = page.locator('#slowSaveNotice');
+    await expect(notice, 'well inside the eight seconds').toContainText('Waiting for signal', { timeout: 3000 });
+    await context.setOffline(false);
+    await expect(notice).toContainText('Still sending');
+    await expect(notice).not.toContainText(/signal/i);
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits());
+    await expect(notice).toBeHidden({ timeout: 5000 });
+    await expect(page.locator('#formFeedback')).toContainText('changes saved for', { timeout: 10000 });
 });
 
 // A CHANGE MADE WHILE A SAVE IS SENDING IS REFUSED, NOT TAKEN AND THROWN AWAY (Nov 2026)

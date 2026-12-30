@@ -44,7 +44,7 @@
 // by the geometry-based responsive and calendar specs.
 
 import { test, expect, withRosterRows } from './fixtures.js';
-import { seedSession, seedMember, openRosterReview, openReference, stubPerfReads, stubUsageReads, usageStats, waitForOverlayAtRest, waitForPageAtRest } from './helpers.js';
+import { seedSession, seedMember, openRosterReview, openReference, stubPerfReads, stubUsageReads, usageStats, waitForOverlayAtRest, waitForPageAtRest, openCardTips } from './helpers.js';
 import { FIXED_TIME, dismissOneTimeOverlays, prep, settle } from './visual-harness.js';
 import { alSheetFixture, AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
 import { teamMembers } from '../roster-data.js';
@@ -742,7 +742,7 @@ test('overlay — Tips panel (settings, desktop 1280)', async ({ page }) => {
     await prep(page, { width: 1280, height: 900 });
     await page.goto('/settings.html');
     await settle(page, '.card');
-    await page.locator('.btn-card-tips').first().click();
+    await openCardTips(page, 'work-email');   // a shut card keeps its ? to itself
     await expect(page.locator('#tipsLightbox')).toHaveClass(/\bopen\b/);
     await waitForOverlayAtRest(page.locator('#tipsLightbox'));
     await expect(page).toHaveScreenshot('overlay-tips-desktop-1280.png');

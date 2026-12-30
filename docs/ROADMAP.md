@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: December 2026 — v31.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.80 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Open decisions stay here, in `NOW`: "you need to decide X" is roadmap.
@@ -138,6 +138,7 @@ email for step 3 · **Design and status of record:** `SECURITY_RELEASE_PLAN.md` 
 2. **Retire the surname (C5).** “We will test the codes for two weeks and then retire surname passwords” (owner, 26 Dec 2026). A new
    starter then begins with a code. Irreversible, so the switch waits for the owner's yes: `SECURITY_RELEASE_PLAN.md` → C5.
 3. **Reset it yourself by email (C2).** To a work email the member has proved is theirs; the app cannot send email today.
+   Settings then lists an unsaved email under "things to finish" again (`settings-email-card.js`).
 
 **Success:** no surname signs anybody in, and somebody who forgets at 04:30 gets back in without waiting for the admin.
 

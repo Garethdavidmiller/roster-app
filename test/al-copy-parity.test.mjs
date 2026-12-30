@@ -85,11 +85,13 @@ describe('Annual Leave copy states the rule the save follows', () => {
         assert.match(preview, /named/i, 'the preview names each rest day it skips (admin-al.js), and the tip must say so');
     });
 
-    test("the card's own hint says rest days never use a leave day, and asks nothing", () => {
+    test("the card's own hint says rest days in the range are skipped, and asks nothing", () => {
         const hint = /<span class="hint">([^<]*)<\/span>/.exec(
             adminHtml.slice(adminHtml.indexOf('id="alToggleHeader"')));
         assert.ok(hint, 'the Annual Leave card hint is not where this test looks for it');
-        assert.match(hint[1], /rest days? never use a leave day/i, 'the hint says nothing about a rest day');
+        // NOT "never use a leave day": on ONE day, in Change a Shift, leave on a rest day does (owner; UX audit, 29 Dec 2026).
+        assert.match(hint[1], /Sundays and rest days in the range are skipped/, 'the hint says nothing about a rest day');
+        assert.doesNotMatch(hint[1], /never/i, 'and it contradicts the warning in Change a Shift');
         assert.equal(/asked/i.test(hint[1]), false, 'the hint promises a question the card no longer asks');
     });
 

@@ -126,8 +126,10 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
 /**
  * The Unsaved bar's count: "3 days", "2 days, 1 to remove". It counts every STAGED day, because Save or Discard
  * settles each one, but may not contradict the preview, which counts only what is WRITTEN (`gridPreviewHtml`). So
- * where they differ it says so: "3 days (2 to record)", "1 day (nothing to record)", "2 days (1 to record, 1 waiting
- * for “Use a leave day”)".
+ * where they differ it says so: "3 days (2 to record)", "1 day (nothing to record)". A day held for an ANSWER is said by
+ * that alone, "1 day / needs an answer", "3 days, / 1 to answer": the day itself says which, and beside two buttons a
+ * phone leaves it 100px (owner, 29 Dec 2026: it ran to five lines). Each clause is a line of its own on
+ * a phone (admin-staged.css) and follows on where there is room.
  * @param {{ saveCount: number, delCount: number, leftAlone?: number, waiting?: number }} args the staged rows, the
  *   removals, how many of the staged rows the save's plan leaves alone, and how many wait for “Use a leave day”
  * @returns {string}
@@ -135,13 +137,13 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
 export function stagedCountWords({ saveCount, delCount, leftAlone = 0, waiting = 0 }) {
     const parts = [];
     if (saveCount) {
-        const writes = Math.max(0, saveCount - leftAlone - waiting);
-        const recorded = writes === saveCount ? '' : writes ? `${writes} to record` : 'nothing to record';
-        const held = waiting ? `, ${waiting} waiting for “${USE_A_LEAVE_DAY}”` : '';
-        parts.push(`${saveCount} day${saveCount > 1 ? 's' : ''}${recorded ? ` (${recorded}${held})` : ''}`);
+        const days = `${saveCount} day${saveCount > 1 ? 's' : ''}`, writes = Math.max(0, saveCount - leftAlone);
+        if (waiting === saveCount) parts.push(`${days}\n${waiting > 1 ? 'need answers' : 'needs an answer'}`);
+        else if (waiting) parts.push(`${days},\n${waiting} to answer`);
+        else parts.push(writes === saveCount ? days : `${days}\n(${writes ? `${writes} to record` : 'nothing to record'})`);
     }
     if (delCount) parts.push(`${delCount}\u00a0to\u00a0remove`);   // one piece: the narrow bar broke it after the figure
-    return parts.join(', ');
+    return parts.join(',\n').replace(/ (?=days?\b)/, '\u00a0');
 }
 
 /**

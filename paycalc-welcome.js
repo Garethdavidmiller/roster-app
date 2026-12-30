@@ -151,8 +151,10 @@ export function paintWelcomeDefaults(s) {
  * and the live line repeats the Settings card's reason, which may be folded away or far down the page.
  * @param {() => { outcome: 'saved'|'partial'|'refused', line: string }} save  `confirmSettings`, bound by the coordinator
  * @param {string} yearLabel    the tax year being confirmed, "2026/27"
+ * @param {() => boolean} [counted]  are the calendar's hours in the estimate already? Asked after the save, so the next step
+ *   is never "add your hours" over hours the page has just counted
  */
-export function confirmFromWelcome(save, yearLabel) {
+export function confirmFromWelcome(save, yearLabel, counted = () => false) {
   const { outcome, line: said } = save();
   const line = document.getElementById('setupSaveFeedback');
   if (!line) return;
@@ -161,7 +163,7 @@ export function confirmFromWelcome(save, yearLabel) {
   line.classList.toggle('is-warn', outcome !== 'saved');
   if (gone) line.setAttribute('aria-live', 'off'); else line.removeAttribute('aria-live');
   setStatus(line, outcome === 'saved'
-    ? `\u2713 Settings saved for ${yearLabel}. Next, add your hours under Your Hours This Period.` : said);
+    ? `\u2713 Settings saved for ${yearLabel}. ${counted() ? 'Hours from your calendar are already counted. Next, check them' : 'Next, add your hours'} under Your Hours This Period.` : said);
   if (gone) line.focus({ preventScroll: true });
 }
 

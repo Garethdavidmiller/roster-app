@@ -20,6 +20,8 @@
             box-shadow: var(--shadow-up);
         }
         #stagedBar[hidden] { display: none; }
+        /* A 360px phone leaves the words 106px, and "needs an answer" wants 108. Portrait only, so no notch to clear at the sides. */
+        @media (max-width: 379px) { #stagedBar { padding-inline: 12px; } }
         /* While the bar is up nothing may land under it. The page gains the bar's height at its foot, and the root's scroll
            padding keeps every scroll into view — a message, a focused control — clear of it. `--staged-bar-h` is
            measured (admin-app.js). */
@@ -51,6 +53,7 @@
             text-wrap: balance;
         }
         .staged-bar-label strong { color: white; }
+        @media (max-width: 599px) { .staged-bar-label strong { white-space: pre-line; } }   /* its two parts, a line each (`stagedCountWords`) */
         .staged-bar-btns { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; flex-wrap: wrap; display: flex; gap: 8px; }
         /* `--type-button`, the card's Save size. */
         .staged-discard-btn {
@@ -65,6 +68,7 @@
             touch-action: manipulation;
         }
         .staged-save-btn {
+            min-width: calc(7em + 24px);   /* "Save changes": held while it says "Saving…", or Discard moves */
             background: white;
             color: var(--primary-blue);
             border: 0;

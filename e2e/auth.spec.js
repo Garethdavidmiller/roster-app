@@ -325,8 +325,10 @@ test('in-place sign-in: settings initialises (work-email card + nav identity) wi
 
     await expect(page.locator('#loginOverlay')).toHaveCount(0);
     // initApp() → initContactCard() → initCardCollapse sets aria-expanded on the toggle CONTROL —
-    // the chevron, not the header (v17.50: the header is no longer role="button"). "true" — the card
-    // defaults open on this 2-card page since v16.57.
+    // the chevron, not the header (v17.50: the header is no longer role="button"). A press answers, so it is wired.
+    // It opens shut: an unsaved email is an offer, not a thing to finish (owner, 29 Dec 2026).
+    await expect(page.locator('#contactChevron')).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('#contactChevron').click();
     await expect(page.locator('#contactChevron')).toHaveAttribute('aria-expanded', 'true');
     // Satin (v29.18) docks the drawer as a rail on a computer, with no burger: open it only where there is one.
     if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();

@@ -13,7 +13,7 @@
  *    beside its own card only when the page was asked for by name.
  * 4. **NEVER A DEAD END, AND NEVER A SILENT GUESS.** Words that match nothing are tried as misspellings, then without
  *    the odd word out. Either way `said` tells the reader what was looked for instead.
- * 5. **AN ANSWER ONLY FOR A WHOLE WORD** the glossary has, or a date the app works out itself. The screens still follow:
+ * 5. **AN ANSWER ONLY FOR A WHOLE WORD** the glossary has ("lieu" is Lieu day; "code" is not Tax code), or a date the app works out itself. The screens still follow:
  *    "RDW" may be somebody asking what it is or somebody with one to record.
  *
  * Pure: no DOM, no clock (`today` is handed in). Tests: nav-search-match.test.mjs.
@@ -99,14 +99,18 @@ export function matchPlaces(places, words) {
 const termsOf = (e) => e.term.split(', ').map(t => foldWords(t).join(' '));
 
 /**
- * The glossary entry the words ARE, or null: by its term, or, when asked for a meaning, by what it stands for.
- * @template {{ term: string, full?: string }} E
+ * The glossary entry the words ARE, or null: by its term, whichever way round it is said ("day in lieu", Lieu day); by the
+ * one word the app writes for it ("lieu"); or, when asked for a meaning, by what it stands for.
+ * @template {{ term: string, full?: string, match?: ReadonlyArray<RegExp> }} E
  * @param {ReadonlyArray<E>} glossary @param {string[]} words @param {boolean} asksMeaning @returns {E|null}
  */
 export function matchGlossary(glossary, words, asksMeaning) {
     const said = words.join(' ').replace(/\bcutoff\b/, 'cut off');
     const one = (/** @type {string} */ w) => w === said || `${w}s` === said || w === `pay ${said}`;
-    return glossary.find(e => termsOf(e).some(one)) ?? (asksMeaning ? glossary.find(e => e.full && one(foldWords(e.full).join(' '))) : null) ?? null;
+    const bag = (/** @type {string[]} */ ws) => ws.map(stem).sort().join(' ');
+    return glossary.find(e => termsOf(e).some(one))
+        ?? glossary.find(e => words.length > 1 && termsOf(e).some(t => bag(t.split(' ')) === bag(words)))
+        ?? glossary.find(e => !e.full && e.match?.some(m => m.exec(said)?.[0] === said)) ?? (asksMeaning ? glossary.find(e => e.full && one(foldWords(e.full).join(' '))) : null) ?? null;
 }
 
 const longDay = (/** @type {Date} */ d, /** @type {Date} */ today) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) }).replace(',', '');

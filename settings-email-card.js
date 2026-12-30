@@ -143,7 +143,9 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
         if (!quiet) setFeedback('', '');
         if (removeBtn) removeBtn.hidden = true;
         if (hintEl) hintEl.textContent = WHY_HINT;
-        reportSetting('work-email', 'action', 'Not saved');
+        // 'n/a', NOT a thing to finish (owner, 29 Dec 2026): resetting a password by email is not built, so saving an address
+        // does nothing for the member yet. The card is an offer until it does; then this is 'action' again.
+        reportSetting('work-email', 'n/a', 'Not saved');
     }
 
     // THE ANSWER TO A SAVE OUTRANKS A READ'S: a Save pressed while one is out has put its own words on the line (why it

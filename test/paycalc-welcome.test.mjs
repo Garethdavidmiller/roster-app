@@ -164,6 +164,10 @@ describe('the welcome on the page — read from the Settings card, painted into 
         assert.equal(doc.activeElement?.id, 'setupSaveFeedback', 'focus on the receipt');   // ids: a failing diff of two nodes inspects the whole page
         clearWelcomeLine();
         assert.equal(line.textContent, '', 'another payslip takes it down');
+        // Told to ADD the hours the page had just counted from the calendar (UX audit, 29 Dec 2026). Asked after the save, which prices it.
+        let priced = false;
+        confirmFromWelcome(() => { priced = true; return { outcome: 'saved', line: '' }; }, '2026/27', () => priced);
+        assert.equal(line.textContent, '\u2713 Settings saved for 2026/27. Hours from your calendar are already counted. Next, check them under Your Hours This Period.');
     });
 
     test('"Mine match" refused: the Settings card\u2019s reason beside the button, and focus stays', () => {

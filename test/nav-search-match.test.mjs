@@ -187,6 +187,14 @@ test('a question answered in full is not padded out with places that answer half
     assert.ok(ask('shift').places.length > 1, 'premise: more than one place is about a shift');
 });
 
+// "lieu" is in a guide's small print, so the guide came back and the answer did not (UX audit, 29 Dec 2026). Only the word the
+// app writes for it: "code" and "date" are parts of a name, and asking for one is not asking for a tax code.
+test('a day in lieu is answered however it is said, and half a name is not taken for the whole', () => {
+    for (const q of ['lieu', 'lieu ', 'in lieu', 'day in lieu', 'days in lieu', 'lieu days', 'what is lieu']) assert.equal(ask(q).answer?.title, 'Lieu day', q);
+    assert.ok(ask('lieu').guides.length, 'the guide that mentions it still follows');
+    for (const q of ['code', 'date', 'back', 'number', 'student', 'cover', 'annual leave', 'rest day']) assert.equal(ask(q).answer, null, q);
+});
+
 test('every word of a glossary entry\'s name leads somewhere: "bilingual" is in no screen and no guide', () => {
     for (const q of ['bilingual', 'bilingu', 'bilingual contract']) assert.match(ask(q).answer?.title ?? '', /^Bilingual contract/, q);
     assert.equal(ask('bilingual ').said, '', 'it was found, not guessed at');

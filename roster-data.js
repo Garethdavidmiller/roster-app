@@ -457,7 +457,14 @@ if (typeof location !== 'undefined' &&
 }
 
 /**
- * The teamMembers for a login grade list, shared by every login overlay.
+ * THE ORDER OF EVERY LIST OF NAMES: A to Z as they are written, so by first initial, within each grade. In the table's own
+ * order, newest starters last, a name could only be found by reading the whole list.
+ * @param {{ name: string }} a @param {{ name: string }} b
+ */
+export const byName = (a, b) => a.name.localeCompare(b.name);
+
+/**
+ * The teamMembers for a login grade list, A to Z, shared by every login overlay.
  * @param {string} grade - 'CEA' | 'CES' | 'Dispatcher' | 'Management' | 'Other Staff'
  * @returns {typeof teamMembers}
  */
@@ -466,10 +473,10 @@ export function getMembersForGrade(grade) {
     // ⚠️ Management deliberately does NOT filter on `hidden`: every ACTIVE manager row carries it, so `!m.hidden` would
     // empty the Management login group AND let "Disable accounts for leavers" disable every manager. A manager or clerk
     // LEAVER is offboarded by removing their row and their CONFIG.MANAGER_NAMES entry, not by `hidden`.
-    if (grade === 'Management') return teamMembers.filter(m => m.managerOnly);
+    if (grade === 'Management') return teamMembers.filter(m => m.managerOnly).sort(byName);
     // Other Staff rows are all `hidden` too, so chosen by their flag for the same reason.
-    if (grade === 'Other Staff') return teamMembers.filter(isOtherStaff);
-    return teamMembers.filter(m => m.role === grade && !m.hidden && !m.managerOnly);
+    if (grade === 'Other Staff') return teamMembers.filter(isOtherStaff).sort(byName);
+    return teamMembers.filter(m => m.role === grade && !m.hidden && !m.managerOnly).sort(byName);
 }
 
 /**
