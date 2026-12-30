@@ -2,8 +2,8 @@
 /**
  * admin-week-head.js — the week heading's run-time decisions, which the markup cannot make: the hairline while it is
  * stuck, the name and "This week" kept on one line, and "Apply to multiple days at once" folded until wanted.
- * admin.html carries every element and admin.css draws each state. It writes no data, and moves the page once: to keep
- * a day on the screen when ticking it opens the panel above it (`keepTickedDay`).
+ * admin.html carries every element and admin.css draws each state. It writes no data, and moves the page once: to hold
+ * a day under the finger when ticking it opens the panel above it (`keepTickedDay`).
  *
  * ── THE NAME AND "THIS WEEK" SHARE ONE LINE (owner decision) ──
  * A long name and its "● This week" may not fit between the arrows (a 23-letter name needs ~306px; a 412px phone
@@ -47,24 +47,29 @@ export function foldBulkBar(win) {
     win.document.addEventListener('change', e => {
         const t = /** @type {HTMLInputElement|null} */ (e.target);
         if (!t?.classList?.contains('day-cb') || !t.checked) return;
-        const opens = bar.classList.contains('sp-folded');
+        const row = bar.classList.contains('sp-folded') ? t.closest('.day-row') : null, top = row?.getBoundingClientRect().top;
         set(false);
-        if (opens) keepTickedDay(win, t.closest('.day-row'));
+        if (row) keepTickedDay(win, row, /** @type {number} */ (top));
     });
 }
 
 /**
- * THE DAY JUST TICKED STAYS ON THE SCREEN. The panel opens ABOVE the week, so on a short laptop it pushed the ticked day
- * 189px down, off the foot of a 650px window. `nearest` moves the page no further than it must, and the root's scroll
- * padding clears the week's heading and the Unsaved bar.
+ * THE DAY JUST TICKED STAYS WHERE IT WAS PRESSED (owner, 29 Dec 2026). The panel opens ABOVE the week, so it pushed the
+ * ticked day 252px down a phone, and off the foot of a 650px laptop. The page follows it by as much as it moved; then
+ * `nearest` moves no further than it must to show the types that opened in it, and the root's scroll padding clears the
+ * week's heading and the Unsaved bar.
  * ONE MOVEMENT, IN THE TICK'S OWN FRAME: the day's types open on the same tick, so all of it is laid out by then. It glided,
  * two frames on, and in Safari (no scroll anchoring) the days went on moving for a third of a second, under the next tick:
  * pressed on one day and let go on another, it ticked neither (28 Dec 2026).
- * @param {Window} win @param {Element|null} row
+ * @param {Window} win @param {Element} row @param {number} top where it stood when it was pressed
  */
-function keepTickedDay(win, row) {
-    if (!row || typeof win.requestAnimationFrame !== 'function') return;
-    win.requestAnimationFrame(() => { if (row.isConnected) row.scrollIntoView?.({ block: 'nearest', behavior: 'instant' }); });
+function keepTickedDay(win, row, top) {
+    if (typeof win.requestAnimationFrame !== 'function') return;
+    win.requestAnimationFrame(() => {
+        if (!row.isConnected) return;
+        win.scrollBy({ top: row.getBoundingClientRect().top - top, behavior: 'instant' });
+        row.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+    });
 }
 
 /** Keep the name and "This week" on one line (header), now and on every change that could move it.

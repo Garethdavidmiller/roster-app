@@ -426,6 +426,8 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   return {
     autosave, persistSetting, readFor, busy, load: loadPeriodData, leave: _keepUnsaved, bringBack: _bringBackUnsaved, becomeUnread: _becomeUnread,
     onScreenOnly: _onScreenOnly, loadWasCorrupt: () => _periodLoadWasCorrupt, ytdRead: () => _ytdRead, disarmClear: () => _clearConfirm.reset(),
+    /** Are the calendar's hours in the estimate on screen, though not saved? */
+    countsCalendar: () => _priced && _unsavedShown > 0,
     /** The status line after a pass. @param {{ priced: boolean, unsaved: number }} pass  it priced the payslip; the calendar figures on screen that are not saved */
     passed: ({ priced, unsaved }) => { _priced = priced; _unsavedShown = unsaved;
       _paintSaveStatus(/** @type {HTMLElement} */ (document.getElementById('saveStatus')), currentPeriodNum()); },

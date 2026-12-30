@@ -10,7 +10,7 @@
  * account set-up are Operations' (operations-app.js).
  */
 
-import { CONFIG, teamMembers, linkableDate } from './roster-data.js';
+import { CONFIG, teamMembers, linkableDate, byName } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { isRestGap } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
@@ -177,7 +177,7 @@ export function init() {
         roles.forEach(role => {
             const grp = document.createElement('optgroup');
             grp.label = role;
-            teamMembers.filter(m => m.role === role && !m.hidden).forEach(m => {
+            teamMembers.filter(m => m.role === role && !m.hidden).sort(byName).forEach(m => {
                 grp.appendChild(new Option(m.name, m.name));
             });
             select.appendChild(grp);

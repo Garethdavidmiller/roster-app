@@ -575,9 +575,11 @@ export function updateSaveBtn() {
     const staged     = rows.filter(isStagedRow), total = staged.length;
     const saveCount  = staged.filter(r => r.dataset.type).length, delCount = total - saveCount;   // a staged row with no type is a removal
     saveBtn.disabled = total === 0 || _saveInFlight;
-    for (const id of ['stagedSaveBtn', 'stagedDiscardBtn']) { const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id)); if (b) b.disabled = _saveInFlight; }
-    // The discard question holds its Discard too (a landing save would reset the NEW view's rows) and says what happens next. Only
-    // this WEEK's save leaves nothing staged, and moves on.
+    // The words are written ONLY WHEN THEY CHANGE: leaving a time box runs this mid-press on Save, and Safari drops a tap whose words were replaced.
+    const [barSave, barDiscard] = ['stagedSaveBtn', 'stagedDiscardBtn'].map(id => /** @type {HTMLButtonElement|null} */ (document.getElementById(id))), says = _weekHeld ? 'Saving…' : 'Save changes';
+    if (barDiscard) barDiscard.disabled = _saveInFlight;
+    if (barSave) { barSave.disabled = _saveInFlight; if (barSave.textContent !== says) barSave.textContent = says; }
+    // The discard question holds its Discard too (a landing save would reset the NEW view's rows). Only this WEEK's save leaves nothing staged, and moves on.
     _onSending({ saving: _saveInFlight, week: _weekHeld });
 
     // The save's own plan, asked ONCE, so the bar and the preview count from one answer.
@@ -590,8 +592,7 @@ export function updateSaveBtn() {
     const lines = saveCount <= 4 || counts.leftAlone + counts.waiting === saveCount ? changes : new Map();
     const previewShown = syncPreview(planned && gridPreviewHtml({ ...counts, memberName, changes: lines }));
 
-    // Never an enabled Save with no explanation: blank only while the preview carries it. While the week is held,
-    // this says why a tap on it does nothing.
+    // Never an enabled Save with no explanation: blank only while the preview carries it. While the week is held, it says why a tap does nothing.
     const hint = document.getElementById('saveBtnHint');
     if (hint) hint.textContent = _weekHeld ? 'You can change this week again once the save has finished.'
         : previewShown || !_weekDrawn ? ''   // no days, nothing to tick

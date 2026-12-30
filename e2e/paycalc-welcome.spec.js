@@ -120,7 +120,9 @@ test('paycalc welcome: "Mine match" saves exactly what Save settings saves, and 
     expect(viaWelcome.saved, 'the same keys, the same values').toEqual(viaSave.saved);
     const { page } = viaWelcome;
     const line = page.locator('#setupSaveFeedback');
-    await expect(line).toHaveText('\u2713 Settings saved for 2026/27. Next, add your hours under Your Hours This Period.');
+    // The page has counted this payslip's hours from the calendar already, so it says to check them, not to add them (29 Dec 2026).
+    await expect(page.locator('#provChips'), 'premise: hours from the calendar are in the estimate').toContainText('Hours from calendar');
+    await expect(line).toHaveText('\u2713 Settings saved for 2026/27. Hours from your calendar are already counted. Next, check them under Your Hours This Period.');
     await expect(line).toHaveAttribute('role', 'status');
     await expect(line, 'focus lands on what happened, not on the page').toBeFocused();
     await viaWelcome.ctx.close();

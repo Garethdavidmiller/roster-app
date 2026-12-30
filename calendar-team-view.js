@@ -11,7 +11,7 @@
  * leaving drops it.
  */
 
-import { CONFIG, teamMembers, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, hasTeamGradeLine, shiftBadgeParts } from './roster-data.js';
+import { CONFIG, teamMembers, byName, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, hasTeamGradeLine, shiftBadgeParts } from './roster-data.js';
 import { formatISO, parseISODate } from './date-format.js';
 import { escapeHtml } from './html-utils.js';
 import { shiftWords, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
@@ -234,7 +234,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
     }
 
     /** Everybody with a line in `grade`, in the order they are listed. @param {string} grade */
-    const inGrade = grade => teamMembers.filter(m => hasTeamGradeLine(m) && m.role === grade).sort((a, b) => a.name.localeCompare(b.name));
+    const inGrade = grade => teamMembers.filter(m => hasTeamGradeLine(m) && m.role === grade).sort(byName);
 
     /** A row for everybody on `grade`, their week across it. @param {string} grade @param {Date[]} weekDates @param {number} todayIndex */
     function gradeRows(grade, weekDates, todayIndex) {

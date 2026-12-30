@@ -5,7 +5,7 @@
  * What more than one admin-*.spec.js file needs is in admin-helpers.js; the tests that span pages, and
  * the shared drawer, dialogs and sheets, are in pages.spec.js.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withRosterRows } from './fixtures.js';
 import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText, pastDoubleTap, waitForOverlayAtRest, clippedText, panelAtRest } from './helpers.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
 import { deskAdmin, unfoldBulkBar } from './admin-helpers.js';
@@ -26,6 +26,21 @@ function textContrast(el) {
     const [hi, lo] = [lum(rgb(cs.color)), lum(rgb(cs.backgroundColor))].sort((x, y) => y - x);
     return (hi + 0.05) / (lo + 0.05);
 }
+
+// A NAME IS FOUND BY LOOKING WHERE IT SHOULD BE (owner, 29 Dec 2026): the list ran in the roster's order, newest starters last.
+test('admin: the names to record for run A to Z in each grade', async ({ page }) => {
+    await withRosterRows(page, ['Z. Example', 'A. Aexample'].map(name => ({ name, currentWeek: 1, rosterType: 'main', role: 'CEA' })));
+    await seedSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    // Counts and the invented names only: a failure prints what it compares, and the rest are colleagues.
+    const grades = await page.locator('#fieldMember optgroup').evaluateAll(gs => gs.map(g => {
+        const names = [...g.querySelectorAll('option')].map(o => o.value);
+        return { grade: /** @type {HTMLOptGroupElement} */ (g).label, outOfOrder: names.filter((n, i) => i > 0 && names[i - 1].localeCompare(n) > 0).length };
+    }));
+    expect(grades.length, 'premise: several grades').toBeGreaterThan(1);
+    expect(grades.filter(g => g.outOfOrder)).toEqual([]);
+});
 
 test('a tips panel with more below the fold says so, and stops saying it at the bottom', async ({ page }) => {
     // The fade is a MASK on a scroll container: it appears in no screenshot the suite takes (no
@@ -525,9 +540,14 @@ test('admin: a save error is never under the Unsaved bar — scrolled to, or at 
     const tue = page.locator('.day-row[data-date="2026-07-14"]');
     await tue.locator('label.col-day').click();
     await tue.locator('.pill-shift').click();
+    // The words under the press are never replaced by it: leaving the time box runs the bar's update in the middle of the press,
+    // and Safari then drops the click. Watched, so every browser sees what only Safari acts on.
+    await page.evaluate(() => { const w = /** @type {any} */ (window); w.__rewritten = 0;
+        new MutationObserver(r => { w.__rewritten += r.length; }).observe(/** @type {Element} */ (document.getElementById('stagedSaveBtn')), { childList: true, characterData: true, subtree: true }); });
     await tue.locator('.day-start').fill('');
     await tue.locator('.day-end').fill('');
     await page.locator('#stagedSaveBtn').click();
+    expect(await page.evaluate(() => /** @type {any} */ (window).__rewritten), 'Save\'s words written again though they had not changed').toBe(0);
     const feedback = page.locator('#formFeedback');
     await expect(feedback).toContainText('fill in the start and end time');
     const gap = () => page.evaluate(() => {
