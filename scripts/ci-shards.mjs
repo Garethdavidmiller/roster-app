@@ -22,9 +22,9 @@
 export const SHARD_WEIGHTS = Object.freeze({
     // playwright.config.mjs — the deploy gate's engine
     'chromium':             [837, 785, 908],
-    'mobile-chrome':        [1389, 1141],
+    'mobile-chrome':        [1114, 1053, 966],
     // playwright.webkit.mjs
-    'mobile-safari':        [364, 519, 535, 378, 417, 492],
+    'mobile-safari':        [373, 658, 591, 408, 280, 474, 349],
     'webkit':               [429, 680, 357, 433, 631],
 });
 

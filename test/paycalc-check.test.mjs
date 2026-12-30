@@ -160,6 +160,8 @@ describe('an answer belongs to the figure it was given for', () => {
 describe('hours the member keeps against the payslip', () => {
     test('the form’s hours are read as the payslip’s for that line alone, a figure of none included', () => {
         const read = hoursAsSlip(cat => (cat === 'sat' ? 7.5 : 3), { rdw: 0, ot: 330 });
+        const onTop = hoursAsSlip(() => 3, { ot: 330 }, { rdw: 480, ot: 60 });
+        assert.deepEqual([onTop('rdwH'), onTop('otH'), onTop('satH')], [11, 5.5, 3], 'an earlier payslip’s hours come on top of this page’s own, never on top of the payslip’s');
         assert.deepEqual([read('satH', 'satM'), read('rdwH', 'rdwM'), read('otH', 'otM'), read('sunH', 'sunM')], [7.5, 0, 5.5, 3]);
     });
     test('the disputed line stays on the list at none, and the end asks the manager: the hours, the £ and the dates, never a £ in the note', () => {
@@ -1050,5 +1052,8 @@ describe('an earlier payslip’s hours in the rules: which question comes next, 
         const differs = Object.assign(newCheck(), { slip: { rdw: 480 }, late: late() });
         dropStale(differs, { priced, owed: [owe()] });
         assert.deepEqual(differs.slip, { rdw: 480 }, '8h on the payslip is this payslip’s own alone: the earlier 8h is still out, and it is still asked about');
+        const cleared = Object.assign(newCheck(), { late: late() });
+        dropStale(cleared, { priced, owed: [] });
+        assert.deepEqual(cleared.late, {}, 'the earlier payslip was put right by hand: its hours would go on being added to this one');
     });
 });

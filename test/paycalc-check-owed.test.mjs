@@ -111,6 +111,9 @@ describe('an answer, and what it stands on', () => {
         assert.deepEqual(left([owes({ mins: -480 })]), {}, 'nor hours missing a part of hours paid twice');
         assert.deepEqual(left([owes({ mins: 240 })], 0), { [`${DEC}/rdw`]: 0 }, '“not yet” is as true of four');
         assert.deepEqual(left(null), { [`${DEC}/rdw`]: 480 });
+        const premium = { [`${JAN}/hpp`]: 24000 };   // a premium is owed as ONE thing and answered in pence: its £240.00 is not “more than 1”
+        dropLate(premium, [owes({ id: `${JAN}/hpp`, cat: 'hpp', mins: 1 })]);
+        assert.deepEqual(premium, { [`${JAN}/hpp`]: 24000 });
     });
     test('what later payslips put right, by line, each payslip named; a “not yet” is nothing', () => {
         const got = putRight(DEC, [slipOf(JAN, {}, {}, { late: { [`${DEC}/rdw`]: 180, [`${DEC}/ot`]: 0, '2026-11-20/sun': 60 } }), slipOf(FEB, {}, {}, { late: { [`${DEC}/rdw`]: 300 } })]);
@@ -140,6 +143,8 @@ describe('the question it leaves for this payslip', () => {
         const some = view({ late: { [`${DEC}/rdw`]: 180 } });
         assert.deepEqual([some.undecided, some.pick, some.look, some.owing[0].left, some.righted[0].here], [[], null, null, 300, 180]);
         assert.deepEqual([view({ late: { [`${DEC}/rdw`]: 480 } }).owing, view({ late: { [`${DEC}/rdw`]: 0 } }).righted], [[], []]);
+        const premium = owes({ id: `${JAN}/hpp`, cat: 'hpp', mins: 1 }), found = view({ owed: [premium], late: { [premium.id]: 24000 } });
+        assert.deepEqual([found.owing, found.righted[0].here, view({ owed: [premium], late: { [premium.id]: 0 } }).owing[0].left], [[], 24000, 1], 'a premium found is not still owing; one that is not here is');
         assert.deepEqual(view({ owed: null }), { undecided: [], owing: [], righted: [], pick: null, look: null }, 'not known: nothing is asked');
     });
 });

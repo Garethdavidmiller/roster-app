@@ -44,7 +44,8 @@ const NodeEvent = globalThis.Event;   // before the page's own is installed
 /** @type {() => void} */ let restore;
 /** @type {ReturnType<typeof createPayslipSaving>} */ let form;
 /** @type {string[]} */ let touched;
-let forgot = 0;
+/** The adjustment's + or −. @type {ReturnType<typeof createAdjSign>} */ let sign;
+let forgot = 0, priced = 0;
 const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (doc.getElementById(id));
 const status = () => doc.getElementById('saveStatus')?.textContent ?? '';
 /** A field as payslip `n` is stored, in words; '' for none. */ const kept = (/** @type {number} */ n, /** @type {string} */ f) => String(JSON.parse(_ls.get(periodKey(n)) ?? '{}')[f] ?? '');
@@ -61,13 +62,14 @@ const type = (/** @type {Record<string, string>} */ boxes) => { for (const [id, 
 
 beforeEach(() => {
     _ls.clear(); for (const s of Object.values(refuse)) s.clear();
-    setUnread(null); asked = []; answer = null; touched = []; forgot = 0;
+    setUnread(null); asked = []; answer = null; touched = []; forgot = 0; priced = 0;
     const d = domFrom(BODY); doc = d.document; restore = installDom(d.document, d.window);
     win = new EventTarget(); /** @type {any} */ (globalThis).window = win;
     /** @type {any} */ (doc).getElementsByName = (/** @type {string} */ n) => doc.querySelectorAll(`[name="${n}"]`);
     _ls.set(SK.grade, 'roster'); _ls.set(SK.setup, '1');
     box('periodSelect').innerHTML = `<option value="${OCT}" selected>x</option>`;
-    form = createPayslipSaving({ adj: createAdjSign(), calculate: () => {}, showPayslip: () => show(), repaintSheets: () => {},
+    sign = createAdjSign();
+    form = createPayslipSaving({ adj: sign, calculate: () => { priced++; }, showPayslip: () => show(), repaintSheets: () => {},
         touched: cats => { touched.push(...cats); }, forgetCheck: () => { forgot++; } });
     loadSettings();
     show(OCT);
@@ -97,6 +99,56 @@ test('figures the device refused are held while another payslip is open, then pu
     assert.equal(box('satH').value, '8');
     assert.equal(kept(OCT, 'satH'), '8');
     assert.equal(form.busy(), false);
+});
+
+/** Try again, beside a line that says something could not be read. */ const tryAgain = () => /** @type {HTMLElement} */ (doc.getElementById('saveRetryBtn')).click();
+
+// The version a held figure is compared with is the one it was TYPED over. Compared with what is stored now, another tab's
+// figure looks like this tab's own starting point and is written over with no question.
+// @guards pay-held-figure-version
+test('a refused figure brought back over another tab’s newer one asks, and writes over nothing', () => {
+    type({ satH: '7' });
+    refuse.write.add(periodKey(OCT));
+    type({ satH: '8' });
+    show(NOV);
+    refuse.write.clear();
+    _ls.set(periodKey(OCT), JSON.stringify({ ...JSON.parse(_ls.get(periodKey(OCT)) ?? '{}'), satH: 5 }));
+    show(OCT);
+    assert.deepEqual([asked.length, kept(OCT, 'satH'), box('satH').value], [1, '5', '8']);
+});
+
+test('a refused figure whose payslip then cannot be read is still held, and comes back with Try again', () => {
+    type({ satH: '7' });
+    refuse.write.add(periodKey(OCT));
+    type({ satH: '8' });
+    show(NOV);
+    refuse.write.clear(); refuse.read.add(periodKey(OCT));
+    show(OCT);
+    assert.deepEqual([unreadNow(), form.busy()], ['entries', true]);
+    refuse.read.clear();
+    tryAgain();
+    assert.deepEqual([box('satH').value, kept(OCT, 'satH'), form.busy()], ['8', '8', false]);
+});
+
+test('a browser that keeps nothing says “Not saved”: nothing was cleared elsewhere, so nothing is asked', () => {
+    type({ satH: '7' });
+    _ls.clear();
+    refuse.write.add('myb_ls_probe'); refuse.write.add(periodKey(OCT));
+    type({ satH: '8' });
+    assert.deepEqual([asked.length, status(), box('satH').value], [0, '⚠ Not saved — try again', '8']);
+});
+
+test('a clear the device refused is said, and the stored figure is back on screen', (t) => {
+    type({ satH: '7' });
+    refuse.remove.add(periodKey(OCT)); refuse.write.add(periodKey(OCT));
+    type({ satH: '8' });
+    const clear = /** @type {HTMLElement} */ (doc.getElementById('clearBtn'));
+    clear.click();
+    const now = performance.now() + TWO_TAP_MIN_MS + 1;
+    t.mock.method(performance, 'now', () => now);
+    clear.click();
+    assert.match(status(), /Couldn’t clear this payslip/);
+    assert.deepEqual([box('satH').value, kept(OCT, 'satH'), forgot], ['7', '7', 0]);
 });
 
 describe('another tab on the same payslip', () => {
@@ -143,6 +195,43 @@ describe('another tab on the same payslip', () => {
         assert.deepEqual([kept(OCT, 'satH'), status(), box('satH').value], ['5', '⚠ Not saved — try again', '8']);
     });
 
+    for (const [says, sat] of /** @type {const} */ ([[true, '7'], [false, '']])) test(`cleared there, then a figure typed here: ${says ? 'this screen’s are all saved' : 'it stays cleared'}, and the estimate follows`, async () => {
+        _ls.delete(periodKey(OCT)); answer = says;
+        type({ sunH: '5' });
+        assert.deepEqual([asked.length, _ls.has(periodKey(OCT))], [1, false], 'nothing is brought back unasked');
+        const before = priced;
+        await settle();
+        assert.deepEqual([box('satH').value, kept(OCT, 'satH'), kept(OCT, 'sunH')], [sat, sat, says ? '5' : '']);
+        assert.ok(priced > before, 'the take-home on screen is of the figures before the answer');
+    });
+
+    test('an answer the page went unread under is held, through another payslip too, until it can be saved', async () => {
+        elsewhere({ satH: 5 }); answer = true;
+        type({ satH: '9' });
+        setUnread('ytd');
+        await settle();
+        assert.deepEqual([kept(OCT, 'satH'), form.busy()], ['5', true]);
+        show(NOV);
+        show(OCT);
+        assert.deepEqual([box('satH').value, kept(OCT, 'satH'), form.busy()], ['9', '9', false]);
+    });
+
+    test('a figure this device refused is not painted over by its save, heard as it lands', () => {
+        refuse.write.add(periodKey(OCT));
+        type({ satH: '9' });
+        elsewhere({ satH: 5 });
+        win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: periodKey(OCT) }));
+        assert.deepEqual([box('satH').value, status(), asked.length], ['9', '⚠ Not saved — try again', 0]);
+    });
+
+    test('a page brought back by Back reads what was saved while it was away', () => {
+        elsewhere({ satH: 5 });
+        win.dispatchEvent(Object.assign(new NodeEvent('pageshow'), { persisted: false }));
+        assert.equal(box('satH').value, '7', 'premise: an ordinary opening reads nothing twice');
+        win.dispatchEvent(Object.assign(new NodeEvent('pageshow'), { persisted: true }));
+        assert.equal(box('satH').value, '5');
+    });
+
     test('its Clear empties this screen too, or an old figure is saved back; a read refused then is not a Clear', () => {
         const hear = () => win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: periodKey(OCT) }));
         refuse.read.add(periodKey(OCT)); hear();
@@ -170,7 +259,8 @@ test('another tab’s write elsewhere, and a Back Pay card that will not be read
 });
 
 test('Clear, confirmed, deletes the entries, empties the form and tells the page whose rows those now are', (t) => {
-    type({ satH: '7' });
+    sign.negative = true;
+    type({ satH: '7', otherAdj: '20' });
     _ls.set(snapKey(OCT), JSON.stringify({ satH: 7, satM: 0 }));
     const clear = /** @type {HTMLElement} */ (doc.getElementById('clearBtn'));
     clear.click();
@@ -183,6 +273,7 @@ test('Clear, confirmed, deletes the entries, empties the form and tells the page
     assert.equal(_ls.has(snapKey(OCT)), false, 'the same hours typed by hand later would come back gold, as the calendar’s');
     assert.ok(touched.includes('sat'), 'a late calendar answer would refill the row');
     assert.equal(forgot, 1);
+    assert.equal(sign.negative, false, 'the next adjustment typed would come off the pay');
 });
 
 test('entries storage will not read are never “none”: nothing is written until Try again reads them', () => {

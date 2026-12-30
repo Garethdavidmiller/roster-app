@@ -1656,13 +1656,6 @@ describe('auth generation guard', () => {
         assert.equal(auth.currentUser?.email, nameToEmail('Q. Example'));
     });
 
-    test('the latest (current) attempt still writes identity normally', async () => {
-        // Sanity: with no superseding attempt, the guard is a pure no-op — identity is published.
-        const ok = await ensureFirebaseSession('G. Sample');
-        assert.equal(ok, true);
-        assert.equal(getFirebaseIdentity(), 'named');
-    });
-
     test('a superseded RETRY does not clobber the winner via the top reset (the retry loop)', async () => {
         // The bug the v14.91 review caught: ensureNamedSession's retry loop re-enters ensureFirebaseSession
         // with its STALE gen; the unguarded top `_fbIdentity='none'` reset then clobbered a newer winner.

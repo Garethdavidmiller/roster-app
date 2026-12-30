@@ -70,8 +70,8 @@ before it releases anything, but a merge can skip what only the pull request's C
 3. **Switch the Pages source — made 10 Nov 2026.** Settings → Pages → Build and deployment → Source:
    **GitHub Actions** (the mirror, below).
 
-**What it means for a release.** The deploy's gate jobs are `check`, the five `smoke` shards, `csp`,
-`signed-in` (Android Chrome) and `safari` (the iPhone's engine); the slowest is a `smoke` shard, about 7
+**What it means for a release.** The deploy's gate jobs are `check`, the six `smoke` shards, `csp`,
+`signed-in` (Android Chrome) and `safari` (the iPhone's engine); the slowest is a `smoke` shard, 10 to 15
 minutes. When the pull request's own run passed the first four on the identical tree the same day, they stand aside and
 the deploy waits for `safari` alone (about 4 minutes of 5). `safari` never stands aside. The deploy's `tested` job says which way it went. A
 docs- or tests-only push releases nothing; a failed gate leaves the previous release live, and the
