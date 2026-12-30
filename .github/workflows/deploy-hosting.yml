@@ -72,7 +72,7 @@ jobs:
   #     tested ─► (each gate job below but `safari` stands aside when it proves the tree; its comment says how)
   #     check ──────────────────────────┐
   #     smoke (chromium, 1/3 … 3/3) ────┤
-  #     smoke (mobile-chrome, 1/2 … 2/2) ┼──► deploy ──► the Pages mirror (deploy-mirror.yml)
+  #     smoke (mobile-chrome, 1/3 … 3/3) ┼──► deploy ──► the Pages mirror (deploy-mirror.yml)
   #     csp ────────────────────────────┤
   #     signed-in ──────────────────────┤   (Android Chrome; its own comment says why)
   #     safari ─────────────────────────┘   (the iPhone's engine; its own comment says what)
@@ -199,8 +199,9 @@ jobs:
           - { project: chromium, shard: 1, shards: 3, weights: '837:785:908' }
           - { project: chromium, shard: 2, shards: 3, weights: '837:785:908' }
           - { project: chromium, shard: 3, shards: 3, weights: '837:785:908' }
-          - { project: mobile-chrome, shard: 1, shards: 2, weights: '1389:1141' }
-          - { project: mobile-chrome, shard: 2, shards: 2, weights: '1389:1141' }
+          - { project: mobile-chrome, shard: 1, shards: 3, weights: '1114:1053:966' }
+          - { project: mobile-chrome, shard: 2, shards: 3, weights: '1114:1053:966' }
+          - { project: mobile-chrome, shard: 3, shards: 3, weights: '1114:1053:966' }
           # END GENERATED shards
     # A stuck-job guard, not a budget, several times a normal run: a cancelled gate leaves production on the
     # previous version with every test green, which happened on 2 Oct 2026 and only the hourly check noticed.
@@ -229,7 +230,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          # The project AND the shard in the name: five jobs upload here, and a colliding artifact name
+          # The project AND the shard in the name: six jobs upload here, and a colliding artifact name
           # fails the upload of whichever lands second — losing the report for the shard that broke.
           name: playwright-report-${{ matrix.project }}-shard${{ matrix.shard }}
           path: playwright-report/

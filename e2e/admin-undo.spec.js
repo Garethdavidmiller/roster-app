@@ -96,8 +96,11 @@ test('a deleted leave booking comes back in one press, and a later save takes th
     await bin.click();
     await expect(page.locator('#alFeedback')).toContainText('Deleted 3 days of Annual Leave');
     await expect(page.getByRole('button', { name: /^Undo/ }), 'only the LAST change can be undone').toHaveCount(1);
-    await press(undo(page));
+    await page.waitForTimeout(1050);
+    await undo(page).press('Enter');
     await expect(page.locator('#alFeedback')).toContainText('Undone: 3 days put back for G. Miller');
+    await expect(page.locator('#alFeedback details li'), 'each day put back is named').toHaveCount(3);
+    await expect(page.locator('#alFeedback'), 'the button has gone: the keyboard goes to what it did').toBeFocused();
     const back = await page.evaluate(() => /** @type {any} */ (window).__E2E.setWrites.slice(-3).map((/** @type {any} */ w) => [w.data.date, w.data.type]));
     expect(back).toEqual(LEAVE.map(d => [d, 'annual_leave']));
 });
