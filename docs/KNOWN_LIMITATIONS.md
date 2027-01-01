@@ -591,7 +591,7 @@ that never clears, a `404`, a CSP violation, a missing API-key referrer entry. T
   **CLAUDE.md → "Deployment health check"** — after any change to `firebase.json` (CSP/headers), the Firebase SDK version, the API-key
   allowlist or the hosting setup.
 - **Who else notices:** `watchSite` (`functions/site-watch.js`), every half hour: do the pages and their scripts arrive? It tells the
-  master admin's phone. `live-health.yml` (`npm run test:live` on a GitHub runner, both origins, a DIRECT connection), about three times a
+  master admin's phone. `live-health.yml` (`npm run test:live` on a GitHub runner, a DIRECT connection), about three times a
   day: do they open? A page still failing a minute later is reported on the `deploy-failure` issue. `production-currency.yml`: is it the
   right VERSION? None replaces the manual check.
 - **One red line is the policy working:** a refused `www.google.com/images/cleardot.gif` after leaving a page with an open Firestore

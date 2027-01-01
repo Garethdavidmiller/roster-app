@@ -180,9 +180,9 @@ Shift", "Absent", "Year to Date").
   `npx firebase setup:emulators:firestore` once first (the script's header says why).
 - **`npm run test:live`** — the deployment health check in `CLAUDE.md`, run against the real site:
   the root and two sub-pages of the main address, asserting served, splash down, something usable and
-  no console errors, and that the closed Pages mirror sends a phone and a computer to "We've moved". Opt-in, and it gates nothing: the network and whatever is deployed right now are not
-  properties of the branch under test. Run it after every deploying merge, once both Deploy Firebase
-  Hosting and the Pages mirror's deploy that follows it have finished, and in a review.
+  no console errors. Opt-in, and it gates nothing: the network and whatever is deployed right now are not
+  properties of the branch under test. Run it after every deploying merge, once Deploy Firebase
+  Hosting has finished, and in a review.
   **It prints its mode per page.** `DIRECT` is the full check;
   `RELAYED` means the browser could not complete TLS to the open internet, so each request was fetched
   with curl and fulfilled into the page — real bytes, real headers, real parsing, but the API-key

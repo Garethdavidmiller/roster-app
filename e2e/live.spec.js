@@ -5,16 +5,11 @@
 // reason it matters: **the installed PWA hides live-site breakage.** A phone that already has the
 // app launches from the service-worker cache even when the live site is completely broken, so
 // "my phone works" is never evidence the site is up. A real outage went unnoticed exactly that way
-// (Firebase stuck on the splash, the Pages mirror 404ing, every installed phone fine).
+// (the site stuck on its splash, every installed phone fine).
 //
 // It hits the REAL DEPLOYED SITE, so it is opt-in and gates nothing: it depends on the network and
 // on whatever is deployed right now, which is not a property of the branch under test. Run it after
 // a release, and in a review.
-// ── TWO ORIGINS, NOT ONE ───────────────────────────────────────────────────────────────────────
-// The GitHub Pages mirror was where the majority of staff opened the app, and it serves NO redirects
-// and NO HTTP headers. Since it closed (after 17 Dec 2026) every device there is sent to "We've moved"
-// (mirror-gate.js), which is asserted here page by page — so it is still checked as a peer of the
-// canonical URL, sub-pages as well as the root, because a sub-page is where the two origins diverge.
 // ── WHAT IT CANNOT SEE, AND WHY THAT DEPENDS ON HOW IT RAN ─────────────────────────────────────
 // Some sandboxes cannot complete a TLS handshake to the open internet from Chromium while `curl`
 // gets through (an egress relay that drops the browser's larger ClientHello). Rather than be
@@ -47,7 +42,7 @@
 // line at 03:00. Locally, leave the variable unset and the fallback behaves as before. Before it
 // reports anything, the scheduled run looks a second time, a minute later (6 Nov 2026); why that
 // is a second run of this file and not a retry inside it is live-health.yml's to say.
-import { test, expect, devices } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -62,19 +57,12 @@ import { FILM } from '../newlink-config.js';
 const REQUIRE_DIRECT = process.env.LIVE_REQUIRE_DIRECT === '1';
 
 const FIREBASE = 'https://myb-roster.web.app';
-const PAGES    = 'https://garethdavidmiller.github.io/roster-app';
 
-/** Root + the two deep links the checklist names. A sub-page is where the origins can diverge.
- *  The mirror's are opened AS A PHONE: since the mirror closed (the end of Thursday 17 December 2026; owner, 16 Dec
- *  2026) every device there is sent to "We've moved", so the three `pages ·` targets expect that page, with the phone's
- *  steps, instead of the app. The computer's own answer has a test of its own below. */
+/** Root + the two deep links the checklist names: a site can answer its root and 404 a sub-page. */
 const TARGETS = [
     { name: 'firebase · root',    url: `${FIREBASE}/` },
     { name: 'firebase · admin',   url: `${FIREBASE}/admin.html` },
     { name: 'firebase · paycalc', url: `${FIREBASE}/paycalc.html` },
-    { name: 'pages · root',       url: `${PAGES}/`,             phone: true },
-    { name: 'pages · admin',      url: `${PAGES}/admin.html`,   phone: true },
-    { name: 'pages · paycalc',    url: `${PAGES}/paycalc.html`, phone: true },
 ];
 
 /**
@@ -89,13 +77,13 @@ const isNoise = (/** @type {string} */ text) => text.includes('cleardot.gif');
  *
  * **It must probe with the BROWSER's own stack, and the obvious way does not.** `page.request` is
  * Playwright's Node-side client: it honours `HTTPS_PROXY` and succeeded here while every real
- * `page.goto` was reset, so the first cut reported DIRECT and then failed all six navigations. The
+ * `page.goto` was reset, so the first cut reported DIRECT and then failed every navigation. The
  * probe has to travel the same path the thing it is predicting travels — hence a real navigation
  * to the cheapest asset on the origin.
  *
  * Any HTTP answer, an error included, proves the browser reached the origin on its own socket; the
- * page checks then judge that answer, by name, on both origins (10 Nov 2026 review — an error status
- * here used to fail all six tests before any page opened).
+ * page checks then judge that answer, by name (10 Nov 2026 review — an error status here used to fail
+ * every test before any page opened).
  */
 let _direct = /** @type {boolean|null} */ (null);
 async function canReachDirectly(/** @type {any} */ page) {
@@ -103,7 +91,7 @@ async function canReachDirectly(/** @type {any} */ page) {
     // In a tab of its OWN (4 Nov 2026). The probe's document is not the page under test, and a full
     // Chrome build asks for /favicon.ico on any page with no icon of its own — robots.txt is one —
     // then logs that request's 404 as a console error. Opened in the test's tab, that error landed in
-    // the list each test judges, and all six pages failed with nothing wrong on any of them (measured
+    // the list each test judges, and every page failed with nothing wrong on any of them (measured
     // 3 Nov 2026: Chromium 141 under Playwright 1.63, the route the environment prescribes when the
     // pinned browser is not installed). The headless shell CI runs fetches no favicon, so the
     // scheduled check never saw it. Same context, so it still travels the browser's own stack.
@@ -168,21 +156,6 @@ async function openLive(page, url, errs) {
     return { resp, direct };
 }
 
-// A COMPUTER AT THE MIRROR (v28.81; owner, 11 Dec 2026): never the app — "We've moved", whose button opens the same
-// page at the main address. A mirror that served the app to a computer again, or a moved page whose button pointed
-// anywhere else, fails here.
-test('live: pages · a computer is sent to "We\'ve moved"', async ({ page }) => {
-    /** @type {string[]} */
-    const errs = [];
-    const { resp, direct } = await openLive(page, `${PAGES}/admin.html`, errs);
-    await page.waitForURL(/\/moved\.html\?p=admin\.html$/, { timeout: 30_000 });
-    const go = await page.locator('#mmGo').getAttribute('href');
-    console.log(`  pages · computer: HTTP ${resp?.status()} · mode ${direct ? 'DIRECT' : 'RELAYED'} · landed ${new URL(page.url()).pathname} · button ${go} · console errors ${errs.length}`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('We’ve moved');
-    expect(go, 'marked as an arrival from here (old-address.js)').toBe('https://myb-roster.web.app/admin.html?from=old');
-    expect(errs, 'console errors on the moved page').toEqual([]);
-});
-
 // THE FILM, ASKED FOR AS AN IPHONE ASKS: two bytes first. A server that sends the whole file instead gets no video played
 // in Safari, and no lane but this one meets the real server (24 Dec 2026).
 // `identity`, as a browser's player asks: two bytes of a compressed film unpack to none.
@@ -191,26 +164,11 @@ test('live: firebase · the film answers a request for part of it', async ({ req
     expect([r.status(), r.headers()['content-type'], (await r.body()).length]).toEqual([206, 'video/mp4', 2]);
 });
 
-for (const target of TARGETS) test.describe(target.phone ? 'on a phone' : 'on a computer', () => {
-    // Pixel 5 without its defaultBrowserType, which a describe group may not set (it would force a new worker).
-    if (target.phone) { const { defaultBrowserType: _b, ...phone } = devices['Pixel 5']; test.use(phone); }
-    test(`live: ${target.name}${target.phone ? ' · closed: "We\'ve moved"' : ''}`, async ({ page }) => {
+for (const target of TARGETS) {
+    test(`live: ${target.name}`, async ({ page }) => {
         /** @type {string[]} */
         const errs = [];
         const { resp, direct } = await openLive(page, target.url, errs);
-        if (target.phone) {
-            // The mirror has closed: a phone lands on "We've moved", whose button opens the same page at the main
-            // address, with the phone's steps. A mirror that still served a phone the app, or none of this, fails here.
-            const asked = new URL(target.url).pathname.split('/').pop() || '';
-            await page.waitForURL(new RegExp(`/moved\\.html\\?p=${asked.replace(/\./g, '\\.')}$`), { timeout: 30_000 });
-            const go = await page.locator('#mmGo').getAttribute('href');
-            console.log(`  ${target.name} (closed): HTTP ${resp?.status()} · mode ${direct ? 'DIRECT' : 'RELAYED'} · landed ${new URL(page.url()).pathname} · button ${go} · console errors ${errs.length}`);
-            await expect(page.getByRole('heading', { level: 1 })).toHaveText('We’ve moved');
-            await expect(page.locator('#mmPhone')).toBeVisible();
-            expect(go, 'marked as an arrival from here (old-address.js)').toBe(`${FIREBASE}/${asked}?from=old`);
-            expect(errs, 'console errors on the moved page').toEqual([]);
-            return;
-        }
         // The app boots asynchronously — the access decision, the SW registration and the first
         // paint all land after `load`. Waiting here is what makes "the splash came down" mean
         // anything; asserting immediately would pass on a site that then hangs.
@@ -243,4 +201,4 @@ for (const target of TARGETS) test.describe(target.phone ? 'on a phone' : 'on a 
             .toBeVisible();
         expect(errs, `console errors on ${target.url}`).toEqual([]);
     });
-});
+}

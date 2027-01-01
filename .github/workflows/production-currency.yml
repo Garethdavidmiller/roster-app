@@ -15,7 +15,6 @@ name: Is production current?
 #   · a deploy that failed and whose issue went unread (the 14 Aug case);
 #   · a deploy that reported success but did not propagate;
 #   · a rolled-back or manually-changed Hosting release;
-#   · the GitHub Pages mirror drifting from Firebase Hosting, in either direction;
 #   · `paths-ignore: '**/*.md'` meaning a stale deploy does NOT self-heal — production stays
 #     behind until some unrelated non-docs commit lands.
 #
@@ -24,8 +23,8 @@ name: Is production current?
 #
 # ── WHY IT COMPARES AGAINST `main` AND NOT AGAINST ITSELF ───────────────────────────────────────
 #
-# `app-version.js` on `main` is the version that SHOULD be live. Fetching the same file from each
-# served origin and comparing is the whole check — no API tokens, no Firebase credentials, no
+# `app-version.js` on `main` is the version that SHOULD be live. Fetching the same file from the live
+# site and comparing is the whole check — no API tokens, no Firebase credentials, no
 # deploy permissions. It reads what a member's browser would read.
 #
 # ── AND WHY IT TOLERATES A LAG — A LONG ONE ─────────────────────────────────────────────────────
@@ -51,7 +50,7 @@ name: Is production current?
 on:
   schedule:
     # Hourly is the REQUEST. GitHub drops scheduled runs when it is busy, and this one really ran about four times a
-    # day over 20 to 26 Dec 2026. Still hours, rather than the ten it took to notice by hand, for two curls.
+    # day over 20 to 26 Dec 2026. Still hours, rather than the ten it took to notice by hand, for one curl.
     - cron: '17 * * * *'
   workflow_dispatch:
 
@@ -70,18 +69,15 @@ jobs:
     permissions:
       contents: read
       actions: read
-      pages: read   # whether the mirror deploys from deploy-mirror.yml — see the second stand-down
       issues: write
     # The poll below may run for DEPLOY_WINDOW_S; this must exceed it, or a slow-but-successful
     # deploy turns into a cancelled run that reports nothing either way. Raised with the window.
     # At 35 the job could be CANCELLED mid-poll, and a cancelled job skips the `if: failure()` step
-    # — the one that files the issue — so the check fell silent exactly when an origin was hanging
-    # (v24.23). The worst case is every read hanging to its own --max-time: the two first reads, then
-    # 25 polls × (60s sleep + main's version, up to 10s + two origins, up to 30s each), which is
-    # 3,310s, about 55 minutes, before the issue step has to run. That is THREE reads a poll since
-    # main is re-read on every pass (6 Nov 2026): this said "two reads" and 50 minutes, and 55 was
-    # then a minute short of it. workflow-hygiene.test.mjs computes it from the script's own numbers.
-    timeout-minutes: 62
+    # — the one that files the issue — so the check fell silent exactly when the site was hanging
+    # (v24.23). The worst case is every read hanging to its own --max-time: the first read, then 25
+    # polls × (60s sleep + main's version, up to 10s + the site, up to 30s), 2,530s, about 43 minutes,
+    # before the issue step has to run. workflow-hygiene.test.mjs computes it from the script's own numbers.
+    timeout-minutes: 50
     steps:
       # No token left on disk: nothing here needs git credentials. The API calls pass the token
       # themselves, and gh reads the repository from the remote, which the checkout still sets.
@@ -89,7 +85,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Compare every served origin against main
+      - name: Compare the live site against main
         id: compare
         shell: bash
         env:
@@ -98,7 +94,6 @@ jobs:
           # would have failed open on every single run while looking exactly like a working guard.
           GITHUB_TOKEN: ${{ github.token }}
           HOSTING_WORKFLOW: deploy-hosting.yml
-          PAGES_WORKFLOW: deploy-mirror.yml
           REPO_ID: ${{ github.repository_id }}
         run: |
           set -uo pipefail
@@ -109,24 +104,14 @@ jobs:
           }
 
           EXPECTED=$(grep -oE "APP_VERSION = '[^']+'" app-version.js | head -1 | grep -oE "[0-9]+\.[0-9]+")
-          # The version this run STARTED with, kept when main moves: the Hosting stand-down below
-          # needs it (6 Nov 2026 — the re-read's own false alarm, explained there). SEEN is every
-          # version main held while this run waited, START included (7 Nov 2026 — explained there).
-          START="$EXPECTED"
-          SEEN=" $START "
-          seen() { case "$SEEN" in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
-
           # ⚠️ MAIN CAN MOVE WHILE THIS WAITS (6 Nov 2026). EXPECTED was read ONCE, from the commit
-          # this run checked out, and the poll below then waits up to 25 minutes. The 10:53 run read
-          # v25.39; two minutes later v25.40 merged, the Pages mirror (built straight from main)
-          # served it within a minute, and from then on the mirror "disagreed" with the v25.39 this
-          # run was holding. The window ran out and the owner was emailed that staff were on an old
-          # version, about an origin that was AHEAD — while Hosting was correctly mid-deploy of the
-          # same v25.40. So every poll re-reads main through the API, and the verdict and the issue
-          # both state the main of the moment. An unanswered read keeps the last value: it fails
-          # open to exactly the behaviour this replaced, never to silence. Its limit is 10s, not the
-          # origins' 30: it is the third read on every pass, the API answers in about a second, and
-          # at 30 the worst case outran the job (the timeout-minutes comment has the arithmetic).
+          # this run checked out, and the poll below then waits up to 25 minutes: a release that merged
+          # and went live meanwhile "disagreed" with the older version this run was holding, and the
+          # owner was emailed that staff were on an old version, about a site that was AHEAD. So every
+          # poll re-reads main through the API, and the verdict and the issue both state the main of the
+          # moment. An unanswered read keeps the last value: it fails open to exactly the behaviour this
+          # replaced, never to silence. Its limit is 10s, not the site's 30: the API answers in about a
+          # second, and the timeout-minutes comment has the arithmetic.
           expected_on_main() {
             curl -fsSL --max-time 10 \
               -H "Authorization: Bearer $GITHUB_TOKEN" \
@@ -140,19 +125,16 @@ jobs:
             if [ -n "$now" ] && [ "$now" != "$EXPECTED" ]; then
               echo "main moved while this run waited: expected v$EXPECTED is now v$now."
               EXPECTED="$now"
-              SEEN="$SEEN$now "
             fi
             return 0
           }
 
           WEB="https://myb-roster.web.app"
-          PAGES="https://garethdavidmiller.github.io/roster-app"
 
           LIVE_WEB=$(version_of "$WEB")
-          LIVE_PAGES=$(version_of "$PAGES")
 
           # A deploy may be in flight. Keep re-reading before accusing anything, and stop the moment
-          # both origins agree. A canary that fires on every release is a canary that gets switched
+          # it agrees. A canary that fires on every release is a canary that gets switched
           # off — and on 19 Sep 2026 this one very nearly was.
           #
           # ⚠️ THE WINDOW WAS A GUESS AT A DURATION, AND THE DURATION MOVED. It was 900s against a
@@ -169,19 +151,17 @@ jobs:
           DEPLOY_WINDOW_S=1500
           POLL_S=60
           waited=0
-          while { [ "$LIVE_WEB" != "$EXPECTED" ] || [ "$LIVE_PAGES" != "$EXPECTED" ]; } && [ "$waited" -lt "$DEPLOY_WINDOW_S" ]; do
-            echo "Read disagreed after ${waited}s (web=$LIVE_WEB pages=$LIVE_PAGES, expected=$EXPECTED) — a deploy may be in flight; re-checking in ${POLL_S}s."
+          while [ "$LIVE_WEB" != "$EXPECTED" ] && [ "$waited" -lt "$DEPLOY_WINDOW_S" ]; do
+            echo "Read disagreed after ${waited}s (web=$LIVE_WEB, expected=$EXPECTED) — a deploy may be in flight; re-checking in ${POLL_S}s."
             sleep "$POLL_S"
             waited=$((waited + POLL_S))
             refresh_expected
             LIVE_WEB=$(version_of "$WEB")
-            LIVE_PAGES=$(version_of "$PAGES")
           done
 
           # Written AFTER the poll, so the issue names the main the verdict was reached against.
           echo "expected=$EXPECTED" >> "$GITHUB_OUTPUT"
           echo "web=$LIVE_WEB"     >> "$GITHUB_OUTPUT"
-          echo "pages=$LIVE_PAGES" >> "$GITHUB_OUTPUT"
 
           # ── STAND DOWN IF A DEPLOY IS STILL RUNNING ────────────────────────────────────────
           # Asked only when the reads still disagree, so the happy path costs nothing. A Hosting
@@ -198,9 +178,8 @@ jobs:
           # exactly as before, because a canary that goes quiet when it cannot see is worse than one
           # that occasionally cries wolf.
           # ONLY A web.app VERSION MISMATCH (v24.23). The stand-down used to fire whenever any Hosting
-          # run on main was unfinished, whatever the mismatch — so an UNREADABLE origin, or a stale
-          # Pages mirror (which that workflow does not deploy), went unreported for as long as any
-          # deploy overlapped the check. A Hosting deploy explains exactly one thing: web.app serving
+          # run on main was unfinished, whatever the mismatch — so an UNREADABLE site went unreported for
+          # as long as any deploy overlapped the check. A Hosting deploy explains exactly one thing: web.app serving
           # an older, READABLE version while a newer one ships.
           #
           # ANY unfinished run on main, NOT one for this exact commit (v24.26). v24.23 also required
@@ -210,27 +189,14 @@ jobs:
           # flight belongs to the commit beneath it. The two preconditions above carry v24.23's
           # actual fix; the sha added nothing but that false alarm.
           #
-          # THE MIRROR MAY STILL BE ON THE VERSION THIS RUN STARTED WITH (6 Nov 2026). Re-reading
-          # main made a false alarm of its own: a release merging in the last poll or two, while
-          # Hosting is still deploying the previous one, moves EXPECTED before the mirror has rebuilt
-          # — so Pages read the START version, matched neither this test nor the gated-mirror one
-          # below (the branch-built mirror is not "workflow"), and the run reported a healthy
-          # release in progress. Pages on START is a mirror one merge behind a main that moved
-          # minutes ago; one stuck there is still reported, by the next run, which starts from the
-          # new main. workflow-hygiene.test.mjs runs this script against stubbed reads for the case.
-          # …AND ON ANY VERSION MAIN HELD IN BETWEEN (7 Nov 2026 review). Two merges inside one wait
-          # left the mirror on the first of them — neither START nor the main of the moment — and a
-          # healthy release train was reported stale. Every version main held is a version the mirror
-          # may still be building towards; an unreadable mirror (empty) is never one of them.
-          #
           # A RUN IN FLIGHT IS ONE THIS REPOSITORY STARTED (whole-app review, 10 Nov 2026): a push,
-          # a run by hand, or the mirror's own trigger. A pull request from a fork runs its own copy
+          # or a run by hand. A pull request from a fork runs its own copy
           # of the workflows, so a stranger can keep a run called "Deploy Firebase Hosting" going on
           # a branch they named main — and `branch=main` alone took that as a deploy, standing this
-          # check down while production really was stale. Not `event=push` in the query: the mirror's
-          # runs are workflow_run and workflow_dispatch events, and a hand-started deploy is real too.
-          IN_FLIGHT_JQ='[.workflow_runs[] | select(.status != "completed" and (.head_repository.id | tostring) == $repo and (.event == "push" or .event == "workflow_dispatch" or .event == "workflow_run"))] | first | .html_url // empty'
-          if [ -n "$LIVE_WEB" ] && [ "$LIVE_WEB" != "$EXPECTED" ] && { [ "$LIVE_PAGES" = "$EXPECTED" ] || seen "$LIVE_PAGES"; }; then
+          # check down while production really was stale. Not `event=push` in the query: a hand-started
+          # deploy is real too.
+          IN_FLIGHT_JQ='[.workflow_runs[] | select(.status != "completed" and (.head_repository.id | tostring) == $repo and (.event == "push" or .event == "workflow_dispatch"))] | first | .html_url // empty'
+          if [ -n "$LIVE_WEB" ] && [ "$LIVE_WEB" != "$EXPECTED" ]; then
             # ONE LINE ON PURPOSE. The first cut of this piped into a `python3 -c "` heredoc
             # whose body sat at column 0 — below the `run: |` block scalar's own indent, which
             # ENDS the scalar and makes the whole workflow unparseable YAML. Indenting the body
@@ -250,46 +216,24 @@ jobs:
             fi
           fi
 
-          # ── THE GATED MIRROR TRAILS HOSTING; IT DOES NOT LEAD IT (whole-app review, Oct 2026) ──
-          # Once Pages deploys from deploy-mirror.yml, a release reaches the mirror only after Hosting
-          # has passed and published — so during a release BOTH origins are behind, and then the
-          # mirror alone for the minute its own deploy takes. Neither is a finding while one of the
-          # two deploys is running. Asked only when Pages really does deploy from that workflow:
-          # building from the branch, a lagging mirror is a broken build, and v24.23 above is why
-          # that must never hide behind a Hosting run. Fails open, like the query above.
-          if [ -n "$LIVE_WEB" ] && [ -n "$LIVE_PAGES" ] && [ "$LIVE_PAGES" != "$EXPECTED" ]; then
-            BUILD_TYPE=$(curl -fsSL --max-time 30 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/pages" 2>/dev/null | jq -r '.build_type // empty' 2>/dev/null || true)
-            if [ "$BUILD_TYPE" = "workflow" ]; then
-              for WF in "$HOSTING_WORKFLOW" "$PAGES_WORKFLOW"; do
-                IN_FLIGHT=$(curl -fsSL --max-time 30 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/$WF/runs?branch=main&per_page=5" 2>/dev/null | jq -r --arg repo "$REPO_ID" "$IN_FLIGHT_JQ" 2>/dev/null || true)
-                if [ -n "$IN_FLIGHT" ]; then
-                  echo "::notice::The mirror is behind main and a release is STILL RUNNING ($IN_FLIGHT); the gated mirror follows Hosting. Standing down."
-                  exit 0
-                fi
-              done
-            fi
-          fi
-
           STALE=""
-          # An UNREADABLE origin is reported too, and deliberately not as "stale": a 404 or a TLS
+          # An UNREADABLE site is reported too, and deliberately not as "stale": a 404 or a TLS
           # failure on the staff URL is worse than an old version, and the two need different
           # remedies. CLAUDE.md's deployment health check exists because exactly that went unnoticed.
-          [ -z "$LIVE_WEB" ]                  && STALE="$STALE web.app:UNREADABLE"
-          [ -n "$LIVE_WEB" ]   && [ "$LIVE_WEB"   != "$EXPECTED" ] && STALE="$STALE web.app:v$LIVE_WEB"
-          [ -z "$LIVE_PAGES" ]                && STALE="$STALE pages:UNREADABLE"
-          [ -n "$LIVE_PAGES" ] && [ "$LIVE_PAGES" != "$EXPECTED" ] && STALE="$STALE pages:v$LIVE_PAGES"
+          [ -z "$LIVE_WEB" ] && STALE="$STALE web.app:UNREADABLE"
+          [ -n "$LIVE_WEB" ] && [ "$LIVE_WEB" != "$EXPECTED" ] && STALE="$STALE web.app:v$LIVE_WEB"
 
           if [ -n "$STALE" ]; then
             echo "stale=$STALE" >> "$GITHUB_OUTPUT"
             echo "::error::Production is not current. Expected v$EXPECTED —$STALE"
             exit 1
           fi
-          echo "Both origins are serving v$EXPECTED."
+          echo "The live site is serving v$EXPECTED."
 
       - name: Say so, once, in an issue
         # Only when the COMPARISON failed (7 Nov 2026 review). A bare `failure()` is true when ANY
         # step failed, so a checkout that could not run would post "staff are not being served the
-        # current version", with no version in it, about origins nobody had read.
+        # current version", with no version in it, about a site nobody had read.
         if: failure() && steps.compare.outcome == 'failure'
         shell: bash
         env:
@@ -313,10 +257,10 @@ jobs:
           "| | |" \
           "|---|---|" \
           "| Expected (\`main\`) | \`v${EXPECTED}\` |" \
-          "| Disagreeing origins | \`${STALE}\` |" \
+          "| The live site answered | \`${STALE}\` |" \
           "| Checked | ${RUN_URL} |" \
           "" \
-          "This was read from the served \`app-version.js\` on each origin — the same file a" \
+          "This was read from the live site's own \`app-version.js\` — the same file a" \
           "member's browser fetches — re-read every minute until the deploy window elapsed, and" \
           "checked against the Actions API for a Hosting deploy still running. It is not a deploy" \
           "in flight." \
@@ -334,9 +278,8 @@ jobs:
           "   not retry it." \
           "2. If that run succeeded, the deploy did not propagate — check the Firebase Hosting" \
           "   release history." \
-          "3. \`UNREADABLE\` means the origin did not answer at all. That is worse than stale:" \
-          "   RECOVERY_RUNBOOK.md → playbook G (roll Hosting back), or I for a Google outage. The" \
-          "   mirror is no failover since 18 Dec 2026 — it sends every device to moved.html.")
+          "3. \`UNREADABLE\` means the site did not answer at all. That is worse than stale:" \
+          "   RECOVERY_RUNBOOK.md → playbook G (roll Hosting back), or I for a Google outage.")
 
           # Never fails the job: this step only runs when something has already gone wrong, and a
           # failed notification must not bury the real error under a second one.
