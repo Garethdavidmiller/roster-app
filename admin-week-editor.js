@@ -409,8 +409,8 @@ export function buildWeekGridInto(container, dateStr) {
             alSwapAsk: restDayLeaveDates({ dates: [dateISO], memberObj: member, ovByDate: memberDateMap }).length ? '1' : '',
             nowShows: nowShows(existing, baseShift, dateISO, day.xmasDue), ...(existing ? { existingId: existing.id } : {}) });
         row.innerHTML = rowHtml(day, isToday, badges.map(b => `<span class="day-badge" role="img" aria-label="${b.title}">${b.icon}</span>`).join(''));
-        container.appendChild(row);
-
+        row.setAttribute('role', 'group');   // whose pills these are: “Absent”, “Start” and the rest read alike on all seven days
+        container.appendChild(row).setAttribute('aria-label', row.querySelector('.day-cb')?.getAttribute('aria-label') ?? '');
         // What this day cannot take is off at its pills, with the reason: the Sunday rule's layer 1, 25 and 26
         // December, before the start date. Other offers Spare alone on an ordinary Sunday.
         restrictDayPills(row, { dateISO, member, whose: whose() });

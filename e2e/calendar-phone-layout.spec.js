@@ -734,7 +734,7 @@ for (const state of ['checking', 'drawn']) {
 }
 
 // …AND ON A PHONE (5 Dec 2026). The balance was desktop's and print's only, so a phone's month with one extra key
-// (leave, here) left "💷 Payday" alone and centred on a third line. Every phone width, with each extra key in turn:
+// (leave, here) left "💷 Payday" alone and centred on a third line. Every phone width, with the extra keys added one by one:
 // no line of the legend may hold a single key.
 for (const width of [320, 375, 414]) {
     test(`calendar: the phone legend leaves no key alone on a line at ${width}px`, async ({ page }) => {

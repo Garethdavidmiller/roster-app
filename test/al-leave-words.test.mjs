@@ -560,6 +560,8 @@ test('the rest of the receipt: a stop after something was sent, a Save read back
     assert.deepEqual(saveReceipt({ plans: [planned({ writes: [], allowance })], saved: new Map(), setNames: ['Q. Example'], refused: new Map(),
         allowancesRefused: [], stopped: null, partial: false, readBack: true, sentNothing: false }).lines,
     ['Set Q. Example’s 2026 allowance to 30, the sheet’s figure (the app had 32).']);
+    assert.deepEqual(saveReceipt({ plans: [planned({ writes: [], allowance, keptShift: ['2026-03-11'] })], saved: new Map(), setNames: ['Q. Example'], refused: new Map(),
+        allowancesRefused: [], stopped: null, partial: false, readBack: true, sentNothing: false }).lines.slice(1), [keptShiftWords('Q. Example', ['2026-03-11'])], 'reached by their allowance alone');
 });
 
 test('WHAT STOPS A SAVE IS SAID UNLESS THE READ AFTER IT SHOWS IT WHOLE: every day landed, and the allowance set or refused', () => {

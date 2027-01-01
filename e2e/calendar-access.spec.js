@@ -392,7 +392,7 @@ test('no connection: no document in the menu asks for a sign-in, and a Huddle ta
     await expect(page.locator('#calendarNoConnection')).toBeVisible({ timeout: 20_000 });
     await openMenu(page);
     await page.locator('#navPanel .nav-panel-link--circular').click();
-    await expect(page.locator('#navInfoLightbox')).toContainText('No connection yet. You’re still signed in: try the Weekly Retail Circular again once your roster opens.');
+    await expect(page.locator('#navInfoLightbox')).toContainText('Your roster hasn’t opened yet. Try the Weekly Retail Circular again once it has.');
     await page.locator('#navInfoLightbox .lb-close').click();
     await page.evaluate(() => { location.hash = '#huddle'; });
     await expect(page.locator('#huddleViewerBody')).toContainText('Loading');
@@ -400,6 +400,18 @@ test('no connection: no document in the menu asks for a sign-in, and a Huddle ta
     await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; });
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await expect(page.locator('#huddleViewerBody')).toContainText('No Daily Huddle', { timeout: 20_000 });
+});
+
+// …nor while the page is still finding out, with the member's stored roster up or the empty month in its place.
+test('still opening: the Circular\'s row in the menu says so, and never “Sign in to read”', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await seedMember(page, 'G. Miller');
+    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { hangSignIn: true }); });
+    await page.goto('/');
+    await expect(page.locator('#calendarBooting, #calendarSnapshot').first()).toBeVisible();
+    await openMenu(page);
+    await page.locator('#navPanel .nav-panel-link--circular').click();
+    await expect(page.locator('#navInfoLightbox')).toContainText('Your roster hasn’t opened yet. Try the Weekly Retail Circular again once it has.');
 });
 
 // …AND BY A SIGN-IN (whole-app review, 10 Nov 2026). The sign-in once ended in a reload after the tap had been spent,
@@ -613,7 +625,7 @@ test('the month picker open when access is lost closes with it, and cannot move 
 });
 
 // The name list and Team View's week picker stayed up over the lock card, and a name tapped there was still saved (1 Jan 2027). The sign-in card's own name list stays.
-test('the name list open when access is lost closes with it, and nobody is picked behind the lock card', async ({ page }) => {
+test('the name list open when access is lost closes with it', async ({ page }) => {
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/index.html');
     await expect(page.locator('.calendar-day').first()).toBeVisible();

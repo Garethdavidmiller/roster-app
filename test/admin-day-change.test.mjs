@@ -188,6 +188,10 @@ test('leave staged on Christmas Day is left alone, and the preview says so inste
         const got = previewChanges([row], member.name, /** @type {any} */ ({ querySelector: () => row, querySelectorAll: () => [] }), new Map());
         assert.deepEqual([[...got.changes], got.leftAlone, got.waiting],
             [[['2026-12-25', 'Christmas Day, never counted: nothing to record']], ['2026-12-25'], []]);
+        // An absence there is refused by Save (`checkDayRules`), and was promised beside it: "You’re about to change 1 day … the absence is saved".
+        Object.assign(dataset, { type: 'sick' });
+        const absent = previewChanges([row], member.name, /** @type {any} */ ({ querySelector: () => row, querySelectorAll: () => [] }), new Map());
+        assert.deepEqual([[...absent.changes], absent.leftAlone], [[['2026-12-25', 'An absence cannot be recorded on Christmas Day']], ['2026-12-25']]);
     } finally { teamMembers.splice(teamMembers.indexOf(member), 1); }
 });
 

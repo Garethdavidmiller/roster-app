@@ -109,10 +109,27 @@ test('what an Undo writes: the added day goes, the old day comes back whole, and
     const { memberName, date, type, value, replacedType, leaveYear, changedBy, source } = wrote[1][1];
     assert.deepEqual([memberName, date, type, value, replacedType, leaveYear, changedBy, source], ['G. Miller', '2027-01-12', 'annual_leave', 'AL', 'shift', 2026, 'G. Miller', 'manual']);
     assert.deepEqual(saved.map(d => how.shownFor(d.memberName, d.date)?.value), ['07:00-15:00', 'SICK'], 'not checked against what was saved, it writes over a change made since');
+    assert.equal(how.holdOffline, false, 'held with no signal, it would land later over a colleague\'s change');
     assert.equal(drawn.length, 2, 'filled twice, each day is drawn once');
 });
 
 // The week card's line is left unheard by a save, which the foot says (admin-feedback.js); a refused Undo is said ONLY there.
+// The admin's Undo of a deleted roster PDF entry puts it back as ITSELF: under another id the next upload of that week would add a second copy.
+test('a deleted roster PDF entry goes back under its own id', async (t) => {
+    let now = 0;
+    t.mock.method(performance, 'now', () => now);
+    const doc = /** @type {any} */ ({ activeElement: null, createElement: () => ({ setAttribute() {}, addEventListener(/** @type {string} */ _t, /** @type {any} */ fn) { this.press = fn; } }) });
+    /** @type {any[]} */ const foot = [], wrote = [];
+    commit = async (fill) => { fill({ delete() {}, set: (/** @type {string} */ at, /** @type {any} */ d) => wrote.push([at, d.source]) }); };
+    const undo = createUndo({ doc, members: [], getOverrides: () => [], by: () => 'G. Miller', send: (w) => w(), afterWrite() {}, syncWeek: () => [], mayImport: () => true, toast: (_m, b = null) => { foot.push(b); } });
+    undo.offer(null, { removed: [rec('2027-01-12', 'shift', '10:00-18:00', { id: 'pdf', source: 'roster_import' })] }, '✓ Deleted');
+    now += 2000;
+    foot.at(-1).press();
+    await new Promise(r => setImmediate(r));
+    commit = async () => ({});
+    assert.deepEqual(wrote, [['overrides/pdf', 'roster_import']]);
+});
+
 test('a screen reader hears an Undo once, from the foot, and a refused one from the card, which alone says it', async (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     let now = 0;
@@ -150,4 +167,7 @@ test('a screen reader hears an Undo once, from the foot, and a refused one from 
     assert.equal(await press(), 'polite', 'a refused Undo was silent');
     assert.match(line.textContent, /nothing was undone/);
     assert.equal(foot.at(-1)[0], '', 'premise: the foot is empty');
+    line.checkVisibility = () => false;   // the card folded since the save
+    await press();
+    assert.match(foot.at(-1)[0], /nothing was undone/, 'refused on a card nobody can see, and the message at the foot only went');
 });

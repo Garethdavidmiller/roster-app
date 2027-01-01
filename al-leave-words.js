@@ -710,7 +710,7 @@ export function saveReceipt({ plans, saved, setNames, refused, allowancesRefused
     const lines = receiptWords({ days, people, refused, unsure: !readBack && partial, landedFor: new Set(saved.keys()), removed, allowances });
     if (stopLine) lines.push(stopLine);
     // The days left as answered, for each person the Save reached.
-    const reached = plans.filter(p => saved.get(p.name)?.length);
+    const reached = plans.filter(p => saved.get(p.name)?.length || setNames.includes(p.name));
     for (const p of reached) {
         const held = new Set(p.leftFreeHeld ?? []);
         if (p.leftFree.length) lines.push(leftFreeWords(p.name, p.leftFree.map(date => ({ date, held: held.has(date) }))));

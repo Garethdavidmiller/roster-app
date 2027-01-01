@@ -488,7 +488,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     }
 
     /**
-     * A TAP MADE BEFORE THE FIRST ANSWER IS ANSWERED TOO: "Loading…", with a real end (`_armDeadline`). Closing it
+     * A TAP MADE BEFORE THE FIRST ANSWER IS ANSWERED TOO: "Loading…", with a real end (`_armDeadline`) once access itself has been answered. Closing it
      * gives up the tap, as closing a message does.
      */
     function showLoading() {

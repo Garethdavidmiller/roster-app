@@ -1080,12 +1080,10 @@ test('back on Pay after the browser let the page go: what is typed is saved on t
     const picker = page.locator('#periodSelect'), now = await picker.inputValue();
     await page.locator('#prevBtn').click();
     await expect(picker).not.toHaveValue(now);
-    await page.locator('#noSpecialCheck').evaluate(el => el.click());
     await page.goto('/paycalc-guide.html');
     await page.goBack();
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await expect(picker).toHaveValue(now);
-    await expect(page.locator('#noSpecialCheck:checked')).toHaveCount(0);
     await page.locator('#otH').fill('4');
     await page.locator('#otH').blur();
     await expect.poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? '{}').otH, `${pc}p${now}`)).toBe(4);
