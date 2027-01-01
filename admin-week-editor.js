@@ -453,7 +453,7 @@ export function renderWeekGrid() {
             weekGrid.appendChild(panel);
         });
         if (instead) document.getElementById('retryWeekLink')?.addEventListener('click',
-            () => { loadOverrides({ everyone: false, member: memberName }); });   // this member: a capped re-read never covers them
+            () => { weekGrid.tabIndex = -1; weekGrid.focus({ preventScroll: true }); loadOverrides({ everyone: false, member: memberName }); });   // this member: a capped re-read never covers them
     }
     // THE MANY-DAYS PANEL KEEPS ITS PLACE WHILE THE WEEK LOADS: shown only on arrival, it would push the week down by
     // its own height (~320px on a phone) as the admin reaches for it. So it is there but inert (`_syncInert`). With no

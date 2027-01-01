@@ -648,6 +648,39 @@ describe('4 · the screen says something untrue', () => {
             assert.equal(store.getAllOverrides().length, 1);
         });
 
+        // BACK AFTER FIVE MINUTES: the list was swapped for a skeleton while it was read again, and with no signal for “can't be checked”, over records the page held.
+        test('a list already read stays on screen while it is read again, and when that fails — the signal returning still reads', async () => {
+            const { store, calls } = await freshStore();
+            const body = el('overrideTableBody'), count = el('listCount');
+            el('fieldMember').value = 'A. One';
+            _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+            await store.loadOverrides({ everyone: false, member: 'A. One' });
+            body.innerHTML = 'THE ROWS'; count.textContent = '1 saved change';
+            /** @type {(v?: any) => void} */ let answer = () => {};
+            _handler = async () => { await new Promise(r => { answer = r; }); return offlineRead(); };
+            const again = store.loadOverrides({ everyone: false, member: 'A. One' });
+            await new Promise(r => setImmediate(r));
+            assert.deepEqual([body.innerHTML, count.textContent], ['THE ROWS', '1 saved change'], 'the reader lost their place');
+            const drawn = calls.table;
+            answer(); await again;
+            assert.deepEqual([body.innerHTML, calls.table > drawn, listeners.length], ['THE ROWS', true, 1]);
+        });
+
+        test('Try again says “Loading…” at once, in the list and in the week, not “Couldn’t load” until the answer', async () => {
+            const { store, calls } = await freshStore();
+            el('overrideTableBody'); const count = el('listCount');
+            el('fieldMember').value = 'A. One';
+            _handler = async () => { throw new Error('down'); };
+            await store.loadOverrides({ everyone: false, member: 'A. One' });
+            assert.deepEqual([count.textContent, store.loadFailedFor('A. One')], ['Error', 'error'], 'premise: it failed, and both say so');
+            /** @type {(v?: any) => void} */ let answer = () => {};
+            _handler = async () => { await new Promise(r => { answer = r; }); return []; };
+            const week = calls.grid, again = store.loadOverrides({ everyone: false, member: 'A. One' });
+            await new Promise(r => setImmediate(r));
+            assert.deepEqual([count.textContent, !!store.loadFailedFor('A. One'), calls.grid > week], ['Loading…', false, true]);
+            answer(); await again;
+        });
+
         test('two failed reads leave ONE retry waiting, the latest — not one each', async () => {
             const { store } = await freshStore();
             el('overrideTableBody'); el('listCount');

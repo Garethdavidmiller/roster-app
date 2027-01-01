@@ -535,27 +535,31 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
 
 export const LEAVE_YEAR_CHANGED_LINE = asksReload('This day has changed since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.');
 
-/** The list's loading skeleton for a member not yet read — never over ticked rows of a list already read, which `renderTable`
- *  must still see; nor for somebody no longer on screen, whose failed read draws nothing here: it would load for ever.
+/** Has the page already read what this read asks for? Then the list on screen stays while it is read AGAIN, and if that fails: coming back after five minutes
+ *  swapped it for a skeleton, losing the reader's place, and with no signal for “can't be checked”, over records the page still held.
+ *  @param {boolean} everyone @param {string} member */
+const _held = (everyone, member) => (everyone ? coversEveryone(_coverage) : hasAuthorityFor(_coverage, member));
+
+/** The list's loading skeleton for a member not yet read, nor for somebody no longer on screen, whose failed read draws nothing here: it would load for ever.
  *  @param {HTMLElement|null} tableBody @param {boolean} everyone @param {string} member @param {string} onScreen */
 function drawUnread(tableBody, everyone, member, onScreen) {
     if (!everyone && member !== onScreen) return;
-    const reread = everyone ? coversEveryone(_coverage) : hasAuthorityFor(_coverage, member);
-    if (!tableBody || (reread && tableBody.querySelector?.('.row-select:checked'))) return;
+    if (!tableBody || _held(everyone, member)) return;
     tableBody.innerHTML = unreadListHtml('');
     const listCount = document.getElementById('listCount');
     if (listCount) listCount.textContent = 'Loading…';   // never “Error” over a list being asked for again
 }
 
 /** The list says its read failed, with a way to try again.
- *  @param {HTMLElement|null} tableBody @param {LoadFailure} failed @param {boolean} everyone */
-function drawListFailed(tableBody, failed, everyone) {
-    const listCount = document.getElementById('listCount');
-    if (listCount) listCount.textContent = 'Error';
+ *  @param {HTMLElement|null} tableBody @param {LoadFailure} failed @param {boolean} everyone @param {string} member */
+function drawListFailed(tableBody, failed, everyone, member) {
+    const held = _held(everyone, member), listCount = document.getElementById('listCount');
+    if (held) _renderTable();
+    else if (listCount) listCount.textContent = 'Error';
     if (!tableBody) return;
     // RETRY, NOT RELOAD, which re-runs sign-in and every card and discards staged edits. It asks again for what THIS read
     // asked for: a capped "All staff" read never covers a member, and would fail for ever.
-    tableBody.innerHTML = unreadListHtml(failed, everyone);
+    if (!held) tableBody.innerHTML = unreadListHtml(failed, everyone);
     if (failed !== 'offline') return;
     // Back online, it tries again by itself. ONE retry waits, the latest, not one per failed load.
     if (_onlineRetry) window.removeEventListener('online', _onlineRetry);
@@ -651,7 +655,7 @@ async function _loadOverridesInner(opts) {
         // `loadFailedFor`).
         _onAfterLoad();
         // THE LIST IS THE PERSON ON SCREEN'S: a read that fails for somebody they have since moved off says nothing in it.
-        if (everyone || member === (fieldMember?.value ?? '')) drawListFailed(tableBody, failed, everyone);
+        if (everyone || member === (fieldMember?.value ?? '')) drawListFailed(tableBody, failed, everyone, member);
     } finally {
         // The first read has settled, either way (later calls are a no-op).
         _resolveOverridesReady();

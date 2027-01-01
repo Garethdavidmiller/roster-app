@@ -334,9 +334,9 @@ function _initOverridesTable() {
             const target = /** @type {Element} */ (e.target);
             if (target.closest('.btn-delete')) return _handleDelete(e);
             if (target.closest('.btn-edit'))   return _onEditRow(e);
-            // Try again: everybody, or the member on screen NOW — never the default, which after All staff is everybody.
+            // Try again: everybody, or the member on screen NOW — never the default, which after All staff is everybody. The keyboard to the list: the button goes.
             const again = /** @type {HTMLElement|null} */ (target.closest('[data-retry]'));
-            if (again) loadOverrides({ everyone: again.dataset.retry === 'everyone', member: fieldMember?.value ?? '' });
+            if (again) { if (document.activeElement === again) { tableBody.tabIndex = -1; tableBody.focus({ preventScroll: true }); } loadOverrides({ everyone: again.dataset.retry === 'everyone', member: fieldMember?.value ?? '' }); }
         });
         tableBody.addEventListener('change', (e) => {
             if (/** @type {Element} */ (e.target).closest('.row-select')) _updateBulkDeleteVisibility();

@@ -353,10 +353,10 @@ names only days the read shows are the Save's own and a Save whose answer was lo
 Where that read or the log write fails, the next check of the same file in the same visit writes it; a
 closed page loses it (KNOWN_LIMITATIONS.md). A Save that landed nothing writes no log, so the last Save
 keeps its Undo. A Save where only rewrites (swaps) landed IS logged, with nothing `added`; the Undo on
-offer passes over it to the latest Save that added leave, and an undo takes its days out of every
+offer passes over it to the latest Save that added or removed leave or set an allowance, and an undo takes its days out of every
 earlier log as well as its own (`judgeUploads`, al-leave-log.js). A day the Save was refused on is
 never in `added`, even when it holds leave exactly like the Save's: that is the admin's own booking. An
-Undo sets the three undo fields once; it records nothing only when every added day was changed since.
+Undo sets the four undo fields once; it records nothing only when every added day was changed since.
 **Retention:** each Save deletes the logs older than the oldest year a saveable sheet's check reads
 (`pruneUploadLogs` with `oldestKeptLogYear`), without waiting: in January last year's sheet can still be saved,
 and its check reads the year before's logs, which protect its first January days. A log lost early is not
