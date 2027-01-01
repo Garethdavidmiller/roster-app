@@ -11,7 +11,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 const { store } = installMemoryStorage();
-const { giveRow, isCalendars, isTouched, noteSavedOwners, ownersNow, putOwners, readOwners, snapKey } = await import('../paycalc-row-owner.js');
+const { forgetOwners, giveRow, isCalendars, isTouched, noteSavedOwners, ownersNow, putOwners, readOwners, snapKey } = await import('../paycalc-row-owner.js');
 const { HM_PAIRS } = await import('../paycalc-format.js');
 const { periodKey } = await import('../paycalc-migrations.js');
 
@@ -63,13 +63,17 @@ test('the note is believed of a row only where BOTH its boxes show what it says'
     readOwners(58);
     assert.deepEqual(HM_PAIRS.map(hm => hm.cat).filter(isCalendars).sort(), ['sat', 'sun']);
     assert.deepEqual(golds().sort(), ['satH', 'satM', 'sunH', 'sunM'], 'half a row gold is a figure with two owners');
+    show({ satM: '00', sunH: '0' });   // and as a Fill writes them
+    readOwners(58);
+    assert.deepEqual([isCalendars('sat'), isCalendars('sun')], [true, true]);
 });
 
-test('opened, no row is the member’s to keep blank; only the rows asked about are read again', () => {
-    giveRow('sat', 'member'); giveRow('ot', 'member');
-    readOwners(58, ['sat']);
-    assert.deepEqual([isTouched('sat'), isTouched('ot')], [false, true]);
-    readOwners(58);
+test('read again on the same visit, a blank row stays the member’s and a figure is as saved; left, every row is nobody’s', () => {
+    for (const cat of ['sat', 'ot', 'sun']) giveRow(cat, 'member');
+    show({ satH: '7', sunM: '5' });
+    readOwners(58, ['sat', 'ot']);
+    assert.deepEqual(['sat', 'ot', 'sun'].map(isTouched), [false, true, true], 'and only the rows asked about are read');
+    forgetOwners();
     assert.equal(isTouched('ot'), false);
 });
 

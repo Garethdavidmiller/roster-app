@@ -95,7 +95,7 @@ const OPEN = {
  * @param {{ setOther: (v: number) => void, goTo: (num: number) => void, agree: (num: number, cat: string) => ((look?: boolean) => boolean)|null, keepOnly: (fields: string[]) => void, handBack: (cat: string) => void }} deps
  *   setOther — "Any other payslip adjustment" with its ± sign, saved as typing it would be; goTo — put another payslip on the page; agree — an earlier payslip was right:
  *   its hours for that line become what it printed (paycalc-check-saved.js), and the page is worked out again; keepOnly — keep these saved fields of the payslip on
- *   screen as their boxes now hold them, and nothing else of the form; handBack — an Hours row is the calendar's again, and saved so
+ *   screen as their boxes now hold them, and nothing else of the form; handBack — an Hours row just put back is the calendar's again
  * @returns {{ paint: (pass: CheckPass) => void, forget: (key: string) => void }}
  */
 export function createPayslipCheck({ setOther, goTo, agree, keepOnly, handBack }) {

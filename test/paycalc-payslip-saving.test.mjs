@@ -410,3 +410,67 @@ test('figures the device refused come back whose they were: the calendar’s, an
     assert.deepEqual([box('sunH').value, isCalendars('sun'), isTouched('rdw')], ['6', true, true]);
     assert.equal(_ls.get(snapKey(OCT)), '{"sunH":6,"sunM":0}');
 });
+
+// The next five were found by a fresh review of the one record, before it was released: each needs a second window, or a device that refuses.
+const hearNote = () => win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: snapKey(OCT) }));
+
+test('a whole-hours calendar figure, "8" and "00" in its boxes, is still the calendar’s when another window saves', () => {
+    for (const cat of ['sat', 'sun', 'bh']) giveRow(cat, 'calendar');
+    type({ satH: '8', satM: '00', sunH: '0', sunM: '30', bhH: '8', bhM: '05' });
+    const note = JSON.parse(_ls.get(snapKey(OCT)) ?? '{}');
+    _ls.set(snapKey(OCT), JSON.stringify({ ...note, otH: 1, otM: 0 }));
+    hearNote();
+    assert.deepEqual(['sat', 'sun', 'bh'].map(isCalendars), [true, true, true]);
+});
+
+/** The payslip check's Undo of a calendar row: its hours typed back, then the row handed back (paycalc-check-card.js → hoursBack). */
+const undoTo8 = () => { giveRow('rdw', 'member'); type({ rdwH: '8' }); form.handBack('rdw'); };
+
+test('a row an Undo puts back is the calendar’s once it is saved, and noted so', () => {
+    giveRow('rdw', 'member'); type({ rdwH: '6' });
+    undoTo8();
+    assert.deepEqual([isCalendars('rdw'), _ls.get(snapKey(OCT))], [true, '{"rdwH":8,"rdwM":0}']);
+});
+
+test('an Undo the device refused is held as work, and is there on the way back', () => {
+    giveRow('rdw', 'member'); type({ rdwH: '6' });
+    refuse.write.add(periodKey(OCT));
+    undoTo8();
+    assert.equal(_ls.get(snapKey(OCT)), '{}', 'the 6h still stored was the member’s, and is not noted as the calendar’s');
+    show(NOV);
+    assert.equal(form.busy(), true, 'an update would reload over it');
+    refuse.write.clear();
+    show(OCT);
+    assert.deepEqual([box('rdwH').value, kept(OCT, 'rdwH')], ['8', '8']);
+});
+
+test('an Undo another window’s figure is asked about keeps this screen’s, when that is the answer', async () => {
+    giveRow('rdw', 'member'); type({ rdwH: '6' });
+    _ls.set(periodKey(OCT), JSON.stringify({ ...JSON.parse(_ls.get(periodKey(OCT)) ?? '{}'), rdwH: 7 }));
+    answer = true;
+    undoTo8();
+    await settle();
+    assert.deepEqual([asked.length, box('rdwH').value, kept(OCT, 'rdwH')], [1, '8', '8']);
+});
+
+test('a row made blank on this visit stays blank through another window’s save, and a clear the device refused', () => {
+    giveRow('rdw', 'member'); giveRow('ot', 'member');
+    type({ rdwH: '8', satH: '7' });
+    _ls.set(periodKey(OCT), JSON.stringify({ ...JSON.parse(_ls.get(periodKey(OCT)) ?? '{}'), rdwH: 0 }));
+    win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: periodKey(OCT) }));
+    assert.deepEqual([box('rdwH').value, isTouched('rdw')], ['', true], 'a late calendar answer would fill it again');
+    form.load(OCT);
+    assert.deepEqual([isTouched('rdw'), isTouched('ot')], [true, true], 'the same visit, read again');
+    show(OCT);
+    assert.deepEqual([isTouched('rdw'), isTouched('ot')], [false, false], 'opened again, the calendar may suggest it');
+});
+
+test('a Fill the device refused is held as work too: the calendar’s figures, and nothing typed', () => {
+    type({ satH: '3' });
+    refuse.write.add(periodKey(OCT));
+    giveRow('sat', 'calendar'); type({ satH: '8' });
+    show(NOV);
+    refuse.write.clear();
+    show(OCT);
+    assert.deepEqual([box('satH').value, kept(OCT, 'satH'), isCalendars('sat')], ['8', '8', true], 'the old 3h came back under “Entries saved”');
+});

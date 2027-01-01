@@ -21,7 +21,7 @@ import {
   applyPensionOptOutUI, periodDefaultPension, updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear, loadSettings, settingsRead,
 } from './paycalc-settings.js';
 import { updateRosterHint } from './paycalc-roster-hint.js';
-import { giveRow, isCalendars, isTouched, ownersNow, putOwners, readOwners, noteSavedOwners, snapKey } from './paycalc-row-owner.js';
+import { giveRow, isCalendars, isTouched, ownersNow, putOwners, forgetOwners, readOwners, noteSavedOwners, snapKey } from './paycalc-row-owner.js';
 import { runCalcBackPay, syncBackPayForViewedYear } from './paycalc-backpay.js';
 import { confirmDialog } from './overlay.js';
 import { SK, pcPrefix, periodKey, parseSavedPeriod, ytdPayKey, ytdTaxKey, ytdSrcKey } from './paycalc-migrations.js';
@@ -164,12 +164,16 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     autosave();
   }
 
+  /** Has `data` work in it that is nowhere but here? The calendar's figures are nobody's work while they are only shown; a save the device REFUSED was of
+   *  them too, so a Fill it would not keep is not lost by looking at another payslip (1 Jan 2027). @param {Record<string, any>} data */
+  const _unkept = (data) => formChangedSince(_base, data, _line.retry === autosave ? undefined : _calendarsFields());
+
   /** The payslip on screen is being left: keep what the device would not. */
   function _keepUnsaved() {
     if (_held) { _leftUnsaved.set(_held.pNum, _held); return; }
     if (!_formPNum || unreadNow() || !_line.aboutForm) return;
     const data = _readForm(_formPNum, _base.raw);
-    if (formChangedSince(_base, data, _calendarsFields())) _leftUnsaved.set(_formPNum, { pNum: _formPNum, baseRaw: _base.raw, data, owners: ownersNow() });
+    if (_unkept(data)) _leftUnsaved.set(_formPNum, { pNum: _formPNum, baseRaw: _base.raw, data, owners: ownersNow() });
   }
   /** …and is opened again. @param {number} pNum */
   function _bringBackUnsaved(pNum) {
@@ -328,7 +332,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
    *  @param {import('./paycalc-unread.js').UnreadPart} part */
   function _becomeUnread(part) {
     const pNum = currentPeriodNum(), data = _readForm(pNum, _base.raw);
-    if (_line.aboutForm && !unreadNow() && formChangedSince(_base, data, _calendarsFields())) _held = { pNum, baseRaw: _base.raw, data, owners: ownersNow() };
+    if (_line.aboutForm && !unreadNow() && _unkept(data)) _held = { pNum, baseRaw: _base.raw, data, owners: ownersNow() };
     setUnread(part); _periodLoadWasCorrupt = true;
     _line.fail(unreadLine(part), { retry: _loadAgain });
     paintUnread(part); updateSaveStatus(currentPeriodNum()); calculate();
@@ -403,6 +407,15 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   // (An armed Clear disarms itself then: two-tap.js → whenLeft.)
   document.addEventListener('visibilitychange', () => { if (document.hidden) commitFocusedField(); });
 
+  /** An Undo has put the calendar's own hours back in a row, as typing them would: the row is the calendar's again, once they are SAVED. Refused, or asked
+   *  about, they stay the member's, as work that is not to be lost or passed over. @param {string} cat */
+  function handBack(cat) {
+    if (_asking || unreadNow() || _line.aboutForm) return;
+    giveRow(cat, 'calendar');
+    noteSavedOwners(currentPeriodNum());
+    calculate(); updateRosterHint();
+  }
+
   /** Clear the payslip on screen: the confirmed second tap. */
   function clearPeriod() {
     const pNum = currentPeriodNum();
@@ -450,7 +463,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   }
 
   return {
-    autosave, persistSetting, readFor, busy, load: loadPeriodData, leave: _keepUnsaved, bringBack: _bringBackUnsaved, becomeUnread: _becomeUnread,
+    autosave, persistSetting, readFor, busy, load: loadPeriodData, leave() { _keepUnsaved(); forgetOwners(); }, handBack, bringBack: _bringBackUnsaved, becomeUnread: _becomeUnread,
     onScreenOnly: _onScreenOnly, loadWasCorrupt: () => _periodLoadWasCorrupt, ytdRead: () => _ytdRead, disarmClear: () => _clearConfirm.reset(),
     /** Are the calendar's hours in the estimate on screen, though not saved? */
     countsCalendar: () => _priced && _calendarNow(currentPeriodNum()).unsavedShown > 0,

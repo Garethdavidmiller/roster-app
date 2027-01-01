@@ -74,7 +74,6 @@ import { ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { wireBannerTicks, premiumBoxWaiting } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { markUnsavedCalendarFigures } from './paycalc-calendar-figures.js';
-import { giveRow } from './paycalc-row-owner.js';
 import { wireYtdCard } from './paycalc-ytd-card.js';
 import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleDisclaimer } from './paycalc-disclosures.js';
 
@@ -272,7 +271,7 @@ export function init() {
       _adj.paint();
       if (v) setDisclosure('hoursShowMore', 'hoursExtra', true);   // never money added in a closed fold
       autosave();
-    }, goTo: goToPayslip, keepOnly: (fields) => persistSetting(fields)(), handBack: (cat) => { giveRow(cat, 'calendar'); autosave(); },
+    }, goTo: goToPayslip, keepOnly: (fields) => persistSetting(fields)(), handBack: (cat) => _saving.handBack(cat),
     agree: (num, cat) => { const back = agreeWithPayslip(num, cat); calculate(); return back && ((look = false) => { const done = back(look); if (!look) calculate(); return done; }); } });
     /** An earlier payslip's days, for what it is still owed: its recorded changes are read once the page's own are IN HAND. The first reads of a visit go out before the sign-in is back and are refused, and only the page's own is asked for again. @param {number} num */
     const _daysOf = (num) => {

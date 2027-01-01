@@ -15,8 +15,8 @@
  * ── THE RULES ──
  * 1. A ROW IS ONE FIGURE, hours and minutes together, with one owner. Never half of each.
  * 2. THE GOLD SHOWS THE OWNER AND IS NEVER ASKED FOR IT: nothing else in the app reads or writes the class (paycalc-row-owner.test.mjs).
- * 3. A ROW TYPED IN, EMPTIED OR CLEARED is the member's for the rest of the visit, a blank one too, or a late calendar answer would fill it again.
- *    Opened again, a blank row is the calendar's to suggest (v31.39).
+ * 3. A ROW TYPED IN, EMPTIED OR CLEARED is the member's for the rest of the visit, a blank one too, or a late calendar answer would fill it again:
+ *    so through anything read again meanwhile. Left and opened again (`forgetOwners`), a blank row is the calendar's to suggest (v31.39).
  * 4. THE NOTE SPEAKS OF SAVED FIGURES. It is written after a save that landed, and nowhere else but the year's fill, which saves the two together
  *    (paycalc-year-card.js). It is believed of a row only where both its boxes show what it says.
  */
@@ -24,7 +24,7 @@
 import { lsGet } from './ls.js';
 import { paySet } from './paycalc-store.js';
 import { pcPrefix, readSavedPeriod } from './paycalc-migrations.js';
-import { HM_PAIRS, minutesFieldText } from './paycalc-format.js';
+import { HM_PAIRS } from './paycalc-format.js';
 
 /** @typedef {'calendar'|'member'|null} RowOwner `null`: as the payslip was opened, a saved figure or a blank */
 
@@ -47,6 +47,9 @@ export const isTouched = cat => _owners.get(cat) === 'member';
 export const ownersNow = () => new Map(_owners);
 /** @param {Map<string, RowOwner>} owners as `ownersNow` gave them */
 export function putOwners(owners) { for (const { cat } of HM_PAIRS) giveRow(cat, owners.get(cat) ?? null); }
+
+/** The payslip on screen is being left: its rows are nobody's (rule 3). */
+export const forgetOwners = () => putOwners(new Map());
 
 // ── THE NOTE ──
 
@@ -74,8 +77,9 @@ export function readOwners(pNum, cats = HM_PAIRS.map(hm => hm.cat)) {
   try { note = JSON.parse(lsGet(snapKey(pNum)) || '{}') ?? {}; } catch { /* unreadable: nothing is the calendar's */ }
   for (const { cat, hId, mId } of HM_PAIRS) {
     if (!cats.includes(cat)) continue;
-    // In the form `writeFormData` writes: a saved 0 is a BLANK box, and 5 minutes are "05". A note of 0h 0m is the calendar suggesting nothing.
-    const h = Number(note[hId]) > 0 ? String(note[hId]) : '', m = Number(note[mId]) > 0 ? minutesFieldText(note[mId]) : '';
-    giveRow(cat, (h || m) && _box(hId)?.value === h && _box(mId)?.value === m ? 'calendar' : null);
+    // AS NUMBERS: a noted 0 is a blank box on a payslip just opened and "00" in a row just filled. A note of 0h 0m is the calendar suggesting nothing.
+    const h = Number(note[hId]) || 0, m = Number(note[mId]) || 0, blank = [hId, mId].every(id => !_box(id)?.value.trim());
+    const calendars = (h > 0 || m > 0) && Number(_box(hId)?.value) === h && Number(_box(mId)?.value) === m;
+    giveRow(cat, calendars ? 'calendar' : blank && isTouched(cat) ? 'member' : null);
   }
 }
