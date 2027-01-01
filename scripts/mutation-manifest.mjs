@@ -52,6 +52,11 @@ import { withGuardCommands } from './mutation-guards.mjs';
 const ENTRIES = [
     // ── WHAT AN UNDO WRITES, AND A FIGURE HELD FOR ITS PAYSLIP (test audit, 29 Dec 2026) ───────
     {
+        id: 'check-undo-whole-record', file: 'paycalc-check.js',
+        find: "['open', 'extra', 'missing', 'draft', 'left', 'note', 'first', 'undo']", replace: "['open', 'extra', 'missing', 'draft', 'left', 'note', 'first', 'undo', 'asleep']",
+        breaks: 'Undo in Check Your Payslip leaves one answer as the change made it',
+    },
+    {
         id: 'london-now', file: 'date-format.js',
         find: 'if (at.getTimezoneOffset() === -ahead) return at;', replace: 'return at;',
         breaks: 'a phone on another time zone marks the wrong day as today, and offers the wrong payslip',
