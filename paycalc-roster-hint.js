@@ -446,7 +446,7 @@ let _fillInFlight = false;
 /**
  * "Fill from calendar" / "Replace with calendar values": every category.
  * @param {Function} autosave - Coordinator autosave callback.
- * @param {Set<string>} [typed] the rows that are the member's on this visit (paycalc-app.js). What this fills or clears is the calendar's again, or a
+ * @param {Set<string>} [typed] the rows that are the member's on this visit (paycalc-app.js). What this fills, clears or leaves blank is the calendar's again, or a
  *   record deleted later left a figure typed once and since replaced (1 Jan 2027)
  */
 export async function fillFromRoster(autosave, typed = new Set()) {
@@ -494,7 +494,8 @@ export async function fillFromRoster(autosave, typed = new Set()) {
   const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));
   if (tick && complete && s.none && cleared.length && !HM_PAIRS.some(({ cat }) => _hasEntry(cat))) tick.checked = true;
   autosave();
-  for (const cat of [...written, ...cleared]) typed.delete(cat);
+  // Every row but one holding their own figure, or touched while it was asked: after Clear all seven were theirs, and a row left blank took no shift recorded later.
+  for (const { cat } of HM_PAIRS) if (written.includes(cat) || (!_hasEntry(cat) && !since.includes(cat))) typed.delete(cat);
   // Row states first: the receipt below replaces the hint's words.
   updateRosterHint();
   const hint = document.getElementById('rosterHintText');

@@ -1198,3 +1198,24 @@ for (const how of ['Replace', 'its own row']) test(`hours typed, then given back
     await expect(page.locator('#netDisplay')).not.toHaveText(net);
     await expect(page.locator('#saveStatus')).toContainText('no longer has the Rest Day Working hours');
 });
+
+// CLEAR ALL ENTRIES MARKS EVERY ROW THEIRS, and a Fill gave back only the rows it wrote: a row left blank took no rest day recorded later, under "✓ Includes recorded changes"
+// (£135.96 short, 1 Jan 2027). The year's own Fill gave none back.
+for (const button of /** @type {const} */ (['#fillFromRosterBtn', '#fillYearBtn'])) test(`after Clear and a Fill (${button}), a rest day recorded later still arrives`, async ({ page }) => {
+    const ME = 'W. Clearexample';
+    await openInvented(page, { name: ME, clock: '2026-11-07T09:00:00Z', payday: '2026-10-23' });
+    await page.locator('#satH').fill('3');
+    await page.locator('#satH').press('Tab');
+    await page.locator('#clearBtn').click();
+    await expect(page.locator('#clearBtn')).toHaveText(/Select again to confirm/);
+    await pastDoubleTap(page);
+    await page.locator('#clearBtn').click();
+    await expect(page.locator('#satH')).toHaveValue('');
+    await page.locator(button).click();
+    await expect(page.locator('#satH')).not.toHaveValue('');
+    await page.evaluate(me => { /** @type {any} */ (window).__E2E.docs = [{ id: 'a', memberName: me, date: '2026-10-07', type: 'rdw', value: '06:00-14:00', source: 'manual' }]; }, ME);
+    await setVisibility(page, 'hidden');
+    await page.clock.setFixedTime(new Date('2026-11-07T09:10:00Z'));
+    await setVisibility(page, 'visible');
+    await expect(page.locator('#rdwH')).toHaveValue('8');
+});
