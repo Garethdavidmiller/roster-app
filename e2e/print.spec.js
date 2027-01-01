@@ -17,11 +17,13 @@
  * geometry tests skip elsewhere. The print-media DOM tests run everywhere, which matters — WebKit
  * is the engine half this station reads on, and it is where the `beforeprint` assumption came from.
  */
-import { test, expect, forcePasswordSet } from './fixtures.js';
+import { test, expect, forcePasswordSet, withRosterRows } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, waitForPageSettled, signInThroughOverlay, paintedContrast } from './helpers.js';
 import { openAbout } from './calendar-helpers.js';
 import { sheetCount, mediaBox, textRuns, contentStreams } from './pdf-sheets.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
+import { teamMembers } from '../roster-data.js';
 
 /** A4 portrait in points, to the nearest whole number: 595 × 842. Landscape is the transpose. */
 const A4_W = 595, A4_H = 842;
@@ -1359,6 +1361,9 @@ test('satin paper: Team week is one landscape sheet headed by its week and grade
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
     await page.setViewportSize({ width: 1280, height: 800 });
+    // Twenty-five of them, whoever leaves: the premise below was the real roster's, one leaver from failing a release that had nothing to do with it.
+    const ceas = teamMembers.filter(m => m.role === 'CEA' && !m.hidden).length;
+    await withRosterRows(page, Array.from({ length: Math.max(0, 25 - ceas) }, (_, i) => inventedRow({ name: `Q. Rowexample${i}`, currentWeek: i + 1 })));
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: true }); });
     await page.goto('/index.html');

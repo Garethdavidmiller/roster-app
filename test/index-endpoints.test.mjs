@@ -993,7 +993,7 @@ describe('end to end: a real PDF through the real extractor and the real handler
                 ['half of another grade', STAFF.ces.slice(0, Math.floor(STAFF.ces.length / 2))],
                 ['another grade, and a quarter of the chosen one', [...STAFF.ces, ...STAFF.cea.slice(0, Math.ceil(STAFF.cea.length / 4))]],
                 ['strangers', ['Q. Strangerexample', 'Z. Ghostexample']],
-            ])) assert.notEqual((await sent(names, 'cea')).out.code, 409, why);
+            ])) assert.equal((await sent(names, 'cea')).out.code, 200, why);
         });
     });
 
