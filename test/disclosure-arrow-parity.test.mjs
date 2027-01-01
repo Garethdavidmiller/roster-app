@@ -9,7 +9,7 @@
  * The cards' headers had always shared one ▾ that turns over when the card opens (`.collapse-chevron`). Inside the
  * cards the same job was drawn four other ways: Pay's buttons swapped ▼ for ▲ by script, two wrote "Show days ▼" and
  * "More ▼" into the button's own text, and Operations' leave sheet and Link Designer's quiet checks drew a ▸ that
- * turned to point down (December 2026). They are one recipe now, `.disclosure-arrow` in shared.css: a constant ▾,
+ * turned to point down (December 2026). They are one recipe now, `.disclosure-arrow` in shared-cards.css: a constant ▾,
  * turned over BY `aria-expanded` — the state a screen reader is told — so no script writes a glyph, and what is
  * drawn cannot disagree with what is said.
  *
@@ -57,7 +57,7 @@ test('1. no served file draws another arrow for opening and closing', () => {
     for (const f of SERVED) {
         withoutComments(f, read(f)).split('\n').forEach((line, i) => { if (OTHERS.test(line)) found.push(`${f}:${i + 1}  ${line.trim().slice(0, 100)}`); });
     }
-    assert.deepEqual(found, [], 'use <span class="disclosure-arrow" aria-hidden="true">▾</span> (shared.css), turned over by aria-expanded');
+    assert.deepEqual(found, [], 'use <span class="disclosure-arrow" aria-hidden="true">▾</span> (shared-cards.css), turned over by aria-expanded');
 });
 
 test('2. every .disclosure-arrow is the ▾, hidden from a screen reader', () => {

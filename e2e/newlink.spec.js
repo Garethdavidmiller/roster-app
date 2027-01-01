@@ -109,6 +109,19 @@ test.describe('new link', () => {
         await expect(page.locator(`.nl-weeks-one[data-weeks="${OTHER.id}"] .nl-flag`)).toContainText('A proposal — not your roster');
     });
 
+    // …and its head line turns with the card: January gone with no day agreed, "from January 2027" stood over a card that had stopped saying it (1 Jan 2027).
+    test('left open past the end of January with no start day agreed, its first line stops naming January', async ({ page }) => {
+        await agreeStartDay(page, false);
+        await page.clock.install({ time: new Date('2027-01-31T23:59:00Z') });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        const line = page.locator('main > .sp-page-head .sp-door-line');
+        await expect(line).toContainText('from January 2027');
+        await page.clock.runFor(2 * 60 * 1000);
+        await expect(line).toContainText('Its start day is not agreed yet.');
+        await expect(line).not.toContainText('January');
+    });
+
     // THE TENSE ON A LONDON CLOCK: the last minute of December still says what carries on until the start; the first of
     // January, the month the link starts, no longer does.
     test.describe('on a London clock', () => {
