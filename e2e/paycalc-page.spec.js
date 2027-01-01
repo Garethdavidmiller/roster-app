@@ -335,7 +335,7 @@ test('paycalc: the sign-in card\'s guide link is inert while a sign-in is in fli
 test('paycalc: the period picker names the period the page is computing', async ({ page }) => {
     const errors = collectFatalErrors(page);
     // A payslip with one either side of it (test audit, 7 Nov 2026). On the real clock, once today's
-    // payslip is the last one the calculator holds (from mid-February 2027, until 2027/28 is added to
+    // payslip is the last one the calculator holds (until the next tax year is added to
     // TAX_YEARS), the second → is disabled and the click waits out the test's whole timeout.
     await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
     await seedSession(page);
