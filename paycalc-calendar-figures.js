@@ -16,8 +16,7 @@
  * 3. AN EMPTY BOX IS NEVER COUNTED AS A FIGURE, and is never silent either. Where storage still holds one the calendar no longer gives (a
  *    record deleted after a fill), the row is `gone`: the £ above leaves it out while the year so far, the premium and back pay count what is
  *    saved, so the save line names it and the Replace button stays (1 Jan 2027: "✓ Entries saved", every row ticked, and no button).
- *    AND A SAVE OF ANYTHING ELSE CARRIES IT (paycalc-payslip-saving.js → `_readForm`): a new pension figure saved the emptied box over it, and a
- *    payslip with no other hours left the year so far. Replace, typing, and the "no special-rate hours" tick are what take it off.
+ *    The next save of anything takes it off, as what is saved is what is on screen (paycalc-payslip-saving.js → `_tickCalendarsNone`).
  * 4. A FIGURE IS A PAIR. The count is of hours-and-minutes pairs, so "2 figures" is two rows; where either box differs,
  *    every gold box of the two that holds something takes the edge: "8" unsaved beside "00" saved is not a figure.
  * 5. A READ STORAGE REFUSED SAYS NOTHING. It is not "nothing saved": nothing is counted, and the edges stay as the last

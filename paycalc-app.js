@@ -166,8 +166,8 @@ export function init() {
     onBackPayChange(() => calculate());
 
     const _adj = createAdjSign();   // the adjustment's intended sign, kept apart from its value
-    /** The hours rows that are the member's on this visit: typed in or emptied by hand, or cleared. A late calendar answer leaves those alone, and a save takes
-     *  their boxes as they stand. A Fill hands its rows back to the calendar. @type {Set<string>} */
+    /** The hours rows that are the member's on this visit: typed in or emptied by hand, or cleared. A late calendar answer leaves those alone.
+     *  A Fill hands its rows back to the calendar. @type {Set<string>} */
     const _typedRows = new Set();
     /** The latest background read of the recorded changes (`_readRecordedChanges`), and the earlier payslips asked for besides (`_daysOf`). */
     let _calendarAsked = Promise.resolve();

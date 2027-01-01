@@ -341,11 +341,22 @@ test('paycalc: the stale-RDW clear — the emptied RDW box is not counted, the S
         + /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value) ?? '{}').rdwH), 'premise: storage still holds it').toBe(8);
     await expect.poll(() => unsavedRows(page), 'the emptied RDW box is not a figure to keep; the Saturday is').toEqual(['sat']);
     await expect(page.locator('#saveStatus')).toHaveText(/^✓ Entries saved, except 1 figure from your calendar/);
+    // SAVED FOR SOMETHING ELSE, AND OPENED AGAIN: the day is paid once. Kept from the saved copy, the RDW came back as the member's own beside the Saturday
+    // (v31.84, for an hour on 1 Jan 2027: £148 too much, under “✓ Entries saved”).
+    await page.locator('#peerPlus').click(); await page.locator('#peerMinus').click();
+    const net = await page.locator('#netDisplay').textContent() ?? '';
+    const hours = () => page.evaluate(() => { const d = JSON.parse(localStorage.getItem('myb_pc_gmiller_p' + /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value) ?? '{}'); return [d.rdwH, d.satH > 0]; });
+    expect(await hours()).toEqual([0, true]);
+    await page.reload();
+    await calendarLoaded(page);
+    await expect(page.locator('#rdwH')).toHaveValue('');
+    await expect(page.locator('#netDisplay')).toHaveText(net);
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
 });
 
 // THE KIND OF WORK GONE ALTOGETHER (whole-app check, 1 Jan 2027). A rest day worked, filled and saved, then deleted in Admin: the box emptied on screen only, the card's £ left
 // it out, the saved entries and the year so far kept it, and the page said "✓ Entries saved", ticked every row and hid the button.
-test('paycalc: a filled figure whose record has gone — the save line names it, Replace takes it off what is saved, and typing it keeps it', async ({ page }) => {
+test('paycalc: a filled figure whose record has gone — the save line names it, Replace or the next save takes it off what is saved, and typing it keeps it', async ({ page }) => {
     await openJuly(page);
     await page.locator('#fillFromRosterBtn').click();
     await expect(page.locator('#rdwH'), 'premise: the rest day worked, filled').toHaveValue('8');
@@ -362,10 +373,7 @@ test('paycalc: a filled figure whose record has gone — the save line names it,
     await expect(page.locator('#rosterRows .roster-row--matched').first(), 'premise: every row left matches, which alone hides the button').toBeVisible();
     await expect(button).toHaveText('Replace with calendar values');
     await expect(button).toBeEnabled();
-    const net = await page.locator('#netDisplay').textContent(), pension = page.locator('#pensionAmt'), was = await pension.inputValue();
-    for (const v of ['99.99', was]) { await pension.fill(v); await pension.blur(); }   // saved, for something else
-    expect(await saved(), 'a new pension figure took the hours with it').toBe(8);
-    await expect(status).toContainText('your calendar no longer has the Rest Day Working hours');
+    const net = await page.locator('#netDisplay').textContent();
     await button.click();
     await expect(page.locator('#rosterHintText')).toContainText(/cleared Rest Day Working/i);
     expect(await saved()).toBe(0);
