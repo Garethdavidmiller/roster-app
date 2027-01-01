@@ -1070,3 +1070,23 @@ test('a row typed on one payslip is still filled from the calendar on the next',
     await expect(sat).toHaveValue(own);
     await expect(sat).toHaveClass(/roster-suggested/);
 });
+
+// A BROWSER THAT LOADS A PAGE AGAIN PUTS ITS SELECTS AND TICKS BACK TO WHAT THEY WERE, after the app has filled them, and says nothing: this page named January and drew
+// January's pay while its picker, which a save reads, held the payslip it was left on. Hours typed then went there (1 Jan 2027). `autocomplete="off"` stops it.
+test('back on Pay after the browser let the page go: what is typed is saved on the payslip it names, never the one it was left on', async ({ page }) => {
+    const pc = await openInvented(page, { name: 'B. Backexample', clock: '2027-01-08T09:00:00Z', payday: '2027-01-15' });
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    const picker = page.locator('#periodSelect'), now = await picker.inputValue();
+    await page.locator('#prevBtn').click();
+    await expect(picker).not.toHaveValue(now);
+    await page.locator('#noSpecialCheck').evaluate(el => el.click());
+    await page.goto('/paycalc-guide.html');
+    await page.goBack();
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    await expect(picker).toHaveValue(now);
+    await expect(page.locator('#noSpecialCheck:checked')).toHaveCount(0);
+    await page.locator('#otH').fill('4');
+    await page.locator('#otH').blur();
+    await expect.poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? '{}').otH, `${pc}p${now}`)).toBe(4);
+});

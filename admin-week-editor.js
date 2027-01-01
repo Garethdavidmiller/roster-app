@@ -228,7 +228,7 @@ function otherChoicesHtml({ baseShift, baseIsRest, xmasDue, xmasDay }, their) {
                     ).join('\n                    ')}
                     <button type="button" class="other-flavour-btn other-flavour-spare" data-flavour="SPARE" aria-pressed="false"><span aria-hidden="true">📋</span> Spare</button>
                 </span>
-                <label class="other-rdw-label"><input type="checkbox" class="other-rdw-cb"${baseIsRest ? ' checked disabled' : ''}> Pay as Rest Day Working (RDW)</label>
+                <label class="other-rdw-label"><input type="checkbox" autocomplete="off" class="other-rdw-cb"${baseIsRest ? ' checked disabled' : ''}> Pay as Rest Day Working (RDW)</label>
                 ${baseIsRest ? `<span class="other-rdw-auto">Always ticked here: ${xmasDue ? `the station is closed on ${xmasDay}` : `it’s a rest day on ${their} base roster`}, so this day is paid as Rest Day Working</span>` : ''}
                 <span class="other-rdw-warn" hidden>Originally rostered ${escapeHtml(rosteredWords(baseShift))} this day — RDW pays it as Rest Day Working instead</span>
                 <span class="other-opts-hint">Pick a type above. The times are optional: leave them blank to pay the rostered shift, or eight hours on a rest day.</span>`;
@@ -242,13 +242,13 @@ function rowHtml(day, isToday, badgeHTML) {
     const name = DAY_NAMES[date.getDay()], number = date.getDate(), month = MONTH_ABB[date.getMonth()];
     // Links the time inputs to their error message (aria-describedby).
     const timeErrId = `timeErr-${dateISO}`;
-    const timeBox = (/** @type {string} */ cls, /** @type {string} */ label) => `<input type="text" class="time-input ${cls}" inputmode="numeric" placeholder="HH:MM" maxlength="5" tabindex="-1" aria-label="${label} time (HH:MM)" aria-describedby="${timeErrId}">`;
+    const timeBox = (/** @type {string} */ cls, /** @type {string} */ label) => `<input type="text" autocomplete="off" class="time-input ${cls}" inputmode="numeric" placeholder="HH:MM" maxlength="5" tabindex="-1" aria-label="${label} time (HH:MM)" aria-describedby="${timeErrId}">`;
     // Today is a navy pill round its number, as on the Calendar (admin.css, `.sp-today-num`), and the word for a screen reader. The badge is
     // drawn empty: `prefillRow` writes its words before the row is painted.
     // The rest-day warning (`col-al-swap`) is never pre-pressed, and Save refuses the day until it is accepted (owner).
     return `
             <div class="col-check">
-                <input type="checkbox" class="day-cb" id="day-cb-${dateISO}" aria-label="${name} ${number} ${month}">
+                <input type="checkbox" autocomplete="off" class="day-cb" id="day-cb-${dateISO}" aria-label="${name} ${number} ${month}">
             </div>
             <label class="col-day" for="day-cb-${dateISO}">
                 <span class="day-name">${name}</span>
