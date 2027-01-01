@@ -343,7 +343,7 @@
 
       <div class="field">
         <label for="gradeSelect" id="gradeLabel">Grade</label>
-        <select id="gradeSelect">
+        <select autocomplete="off" id="gradeSelect">
           <option value="roster">From the roster</option>
           <option value="cea">CEA</option>
           <option value="ces">CES</option>
@@ -359,7 +359,7 @@
              this shows only while CEA or CES is chosen. -->
         <div class="field hidden" id="gradeFromField">
           <label for="gradeFrom">Use this grade from which payslip?</label>
-          <select id="gradeFrom"></select>
+          <select autocomplete="off" id="gradeFrom"></select>
           <div class="field-hint"><span id="gradeFromEarlier">Earlier payslips follow the roster.</span> To go back to the roster for every payslip, choose <strong>From the roster</strong> above.</div>
         </div>
       </div>
@@ -370,7 +370,7 @@
           <span class="pfx-sym">£</span>
           <!-- No figure in the markup, as the pension field below: updateRateForPeriod writes the payslip's
                own rate, or "–" for a payslip it cannot price — never CEA's in its place. -->
-          <input type="text" id="hourlyRate" value="" readonly aria-readonly="true" tabindex="-1">
+          <input autocomplete="off" type="text" id="hourlyRate" value="" readonly aria-readonly="true" tabindex="-1">
         </div>
         <div class="field-hint">Set automatically by your <strong>grade</strong> — nothing to type here; it updates with each pay award on its own.</div>
         <div class="rate-step-note note-box" id="rateStepNote" hidden></div>
@@ -400,7 +400,7 @@
         <div class="field-hint" id="pensionCesNote" hidden>The app hasn&rsquo;t seen a CES payslip&rsquo;s pension yet, so this starts at the CEA figure. If the &ldquo;Smart RPS CR Scheme&rdquo; line on your payslip is different, type that here &mdash; it&rsquo;s kept for this payslip.</div>
         <div id="pensionWarn" class="val-warn" role="alert"><span aria-hidden="true">⚠</span> The pension is more than this payslip’s total pay — check the amount</div>
         <label class="toggle-row">
-          <input type="checkbox" id="pensionOptOutCheck">
+          <input autocomplete="off" type="checkbox" id="pensionOptOutCheck">
           <span class="toggle-row-text">I’m <strong>not in the pension scheme</strong></span>
         </label>
         <!-- No hint under the tick: the ? panel's "Not in the pension scheme" explains it. -->
@@ -409,7 +409,7 @@
              the first payslip with no deduction leaves earlier ones as they were. -->
         <div class="field hidden" id="pensionOptOutField">
           <label for="pensionOptOutFrom">Not in the scheme from which payslip?</label>
-          <select id="pensionOptOutFrom"></select>
+          <select autocomplete="off" id="pensionOptOutFrom"></select>
           <div class="field-hint">Pick the <strong>first payslip with no pension deduction</strong>. Earlier payslips keep theirs, so they still match what you were paid. If you later <strong>rejoin</strong> the scheme, untick the box while viewing the first payslip that has a deduction again.</div>
         </div>
       </div>
@@ -428,7 +428,7 @@
 
       <div class="field">
         <label class="toggle-row">
-          <input type="checkbox" id="pgLoanCheck">
+          <input autocomplete="off" type="checkbox" id="pgLoanCheck">
           <span class="toggle-row-text">I also repay a <strong>Postgraduate Loan</strong></span>
         </label>
         <div class="field-hint">Tick this only if a separate Postgraduate Loan deduction (6%) also shows on your payslip. It is repaid <em>in addition</em> to any plan above.</div>
@@ -442,7 +442,7 @@
              names under Hours (paycalc-price-and-paint.js). -->
         <div class="field-hint field-hint-lead" id="slEveryPayslip">A loan applies to every payslip — if one didn’t deduct it, say so under <strong>Hours →&nbsp;Unusual deductions or corrections</strong>.</div>
         <label for="slPaidOffFrom">Student loan stopped being deducted?</label>
-        <select id="slPaidOffFrom">
+        <select autocomplete="off" id="slPaidOffFrom">
           <!-- Keep this short: a 360px phone gives the control 264px, and a longer label ("…from my payslip") was cut mid-word
                without looking broken. -->
           <option value="">No — still deducted</option>
@@ -469,7 +469,7 @@
          starts with the same words (its sheet's title, paycalc-app.js) — so the label is hidden from a screen reader,
          which would otherwise read the question twice. -->
     <label for="periodSelect" class="period-pick-label" aria-hidden="true">Which payslip?</label>
-    <select id="periodSelect"></select>
+    <select autocomplete="off" id="periodSelect"></select>
     <p class="period-link-note note-box" id="periodLinkNote" role="status" hidden></p>
     <!-- Once you have paged away from today's payslip, the pin back to it, as Admin's week has "This week" beneath its
          arrows. Its name says what it shows (WCAG 2.5.3): the stylesheet writes "Back to this pay period" on it
@@ -512,8 +512,8 @@
     <div class="card-body collapsible-body" id="payCheckFold">
       <div id="payCheckBody"></div>
       <span class="visually-hidden" id="payCheckSay" role="status" aria-live="polite"></span>
-      <input type="hidden" id="actualNetInput"><input type="hidden" id="actualGrossInput"><input type="hidden" id="actualPensionInput">
-      <input type="hidden" id="actualTaxInput"><input type="hidden" id="actualNiInput"><input type="hidden" id="askAboutInput"><input type="hidden" id="matchedInput">
+      <input autocomplete="off" type="hidden" id="actualNetInput"><input autocomplete="off" type="hidden" id="actualGrossInput"><input autocomplete="off" type="hidden" id="actualPensionInput">
+      <input autocomplete="off" type="hidden" id="actualTaxInput"><input autocomplete="off" type="hidden" id="actualNiInput"><input autocomplete="off" type="hidden" id="askAboutInput"><input autocomplete="off" type="hidden" id="matchedInput">
     </div>
   </div>
 
@@ -745,7 +745,7 @@
            hours are on screen, and hours typed supersede it (paycalc-form-data.js → syncNoSpecialTick); "Fill these
            from your calendar" ticks it on a payslip whose calendar has none (paycalc-fill-year.js). -->
       <label class="toggle-row no-special-row" id="noSpecialRow">
-        <input type="checkbox" id="noSpecialCheck">
+        <input autocomplete="off" type="checkbox" id="noSpecialCheck">
         <span class="toggle-row-text">No special-rate hours on this payslip
           <span class="h-sub">Tick this when none of the rows above apply. Your basic pay is included already, and the payslip then counts as entered — in This tax year so far and in your Holiday Pay Premium.</span></span>
       </label>
@@ -758,7 +758,7 @@
       <div class="hours-extra" id="hoursExtra">
         <!-- No heading: the button directly above is the section title. -->
         <label class="toggle-row hidden" id="slSkipRow">
-          <input type="checkbox" id="slSkipCheck">
+          <input autocomplete="off" type="checkbox" id="slSkipCheck">
           <span class="toggle-row-text">Student loan was <strong>not</strong> deducted on this payslip</span>
         </label>
 
@@ -815,13 +815,13 @@
          take-home figure it changes; the payslip check offers the same tick. The "Coming up" rows keep their own slot below the ledger. -->
     <div class="bp-active-banner" id="bpActiveBanner" style="display:none">
       <span class="banner-text" id="bpBannerText"></span>
-      <label class="banner-optin"><input type="checkbox" id="bpBannerTick"><span>Add this lump sum to this payslip’s take-home estimate</span></label>
+      <label class="banner-optin"><input autocomplete="off" type="checkbox" id="bpBannerTick"><span>Add this lump sum to this payslip’s take-home estimate</span></label>
       <button type="button" class="banner-link" id="bpBannerViewLink">Open Pay Rise Back Pay</button>
       <div class="bp-banner-note" id="bpBannerNote"></div>
     </div>
     <div class="hpp-active-banner" id="hppActiveBanner" style="display:none">
       <span class="banner-text" id="hppBannerText"></span>
-      <label class="banner-optin"><input type="checkbox" id="hppBannerTick"><span>Add this to this payslip’s take-home estimate</span></label>
+      <label class="banner-optin"><input autocomplete="off" type="checkbox" id="hppBannerTick"><span>Add this to this payslip’s take-home estimate</span></label>
       <button type="button" class="banner-link" id="hppBannerViewLink">Open Holiday Pay Premium</button>
       <div class="bp-banner-note" id="hppBannerNote"></div>
     </div>
@@ -906,7 +906,7 @@
            after it. -->
       <div class="field" id="ytdSrcField">
         <label for="ytdSrcSelect">From which payslip? <span class="note">the one you copied them from</span></label>
-        <select id="ytdSrcSelect"></select>
+        <select autocomplete="off" id="ytdSrcSelect"></select>
       </div>
 
       <p class="ytd-upto-note note-box" id="ytdUptoNote"></p>
@@ -953,9 +953,9 @@
       <div class="field" id="hppModeRow">
         <div class="field-eyebrow" id="hppModeName">Where should the estimate come from?</div>
         <div class="hpp-mode-toggle" role="radiogroup" aria-labelledby="hppModeName">
-          <label class="hpp-mode-opt"><input type="radio" name="hppMode" id="hppModeHours" value="hours" checked> <span class="hpp-mode-text">From your payslips in the calculator — most accurate</span> <span class="hpp-mode-amt" id="hppModeHoursAmt"></span></label>
-          <label class="hpp-mode-opt"><input type="radio" name="hppMode" id="hppModeYtd" value="ytd"> <span class="hpp-mode-text">Rough estimate from your Year to Date pay</span> <span class="hpp-mode-amt" id="hppModeYtdAmt"></span></label>
-          <label class="hpp-mode-opt"><input type="radio" name="hppMode" id="hppModeExact" value="exact"> <span class="hpp-mode-text">Enter the figure yourself</span> <span class="hpp-mode-amt" id="hppModeExactAmt"></span></label>
+          <label class="hpp-mode-opt"><input autocomplete="off" type="radio" name="hppMode" id="hppModeHours" value="hours" checked> <span class="hpp-mode-text">From your payslips in the calculator — most accurate</span> <span class="hpp-mode-amt" id="hppModeHoursAmt"></span></label>
+          <label class="hpp-mode-opt"><input autocomplete="off" type="radio" name="hppMode" id="hppModeYtd" value="ytd"> <span class="hpp-mode-text">Rough estimate from your Year to Date pay</span> <span class="hpp-mode-amt" id="hppModeYtdAmt"></span></label>
+          <label class="hpp-mode-opt"><input autocomplete="off" type="radio" name="hppMode" id="hppModeExact" value="exact"> <span class="hpp-mode-text">Enter the figure yourself</span> <span class="hpp-mode-amt" id="hppModeExactAmt"></span></label>
         </div>
       </div>
       <!-- The chosen source's act sits UNDER the list, never inside a radio's label (one control per target). -->
@@ -1031,9 +1031,9 @@
       <div class="field">
         <div class="field-eyebrow" id="hppNextModeName">Where should the estimate come from?</div>
         <div class="hpp-mode-toggle" role="radiogroup" aria-labelledby="hppNextModeName">
-          <label class="hpp-mode-opt"><input type="radio" name="hppNextMode" id="hppNextModeHours" value="hours" checked> <span class="hpp-mode-text">From your payslips in the calculator — most accurate</span> <span class="hpp-mode-amt" id="hppNextModeHoursAmt"></span></label>
-          <label class="hpp-mode-opt"><input type="radio" name="hppNextMode" id="hppNextModeYtd" value="ytd"> <span class="hpp-mode-text">Rough estimate from your Year to Date pay</span> <span class="hpp-mode-amt" id="hppNextModeYtdAmt"></span></label>
-          <label class="hpp-mode-opt"><input type="radio" name="hppNextMode" id="hppNextModeExact" value="exact"> <span class="hpp-mode-text">Enter the figure yourself</span> <span class="hpp-mode-amt" id="hppNextModeExactAmt"></span></label>
+          <label class="hpp-mode-opt"><input autocomplete="off" type="radio" name="hppNextMode" id="hppNextModeHours" value="hours" checked> <span class="hpp-mode-text">From your payslips in the calculator — most accurate</span> <span class="hpp-mode-amt" id="hppNextModeHoursAmt"></span></label>
+          <label class="hpp-mode-opt"><input autocomplete="off" type="radio" name="hppNextMode" id="hppNextModeYtd" value="ytd"> <span class="hpp-mode-text">Rough estimate from your Year to Date pay</span> <span class="hpp-mode-amt" id="hppNextModeYtdAmt"></span></label>
+          <label class="hpp-mode-opt"><input autocomplete="off" type="radio" name="hppNextMode" id="hppNextModeExact" value="exact"> <span class="hpp-mode-text">Enter the figure yourself</span> <span class="hpp-mode-amt" id="hppNextModeExactAmt"></span></label>
         </div>
       </div>
       <!-- The chosen source's act sits UNDER the list, never inside a radio's label (one control per target). -->
@@ -1097,7 +1097,7 @@
       <!-- Which payslip carries the back pay: shown until an award decides it, with or without a figure yet -->
       <div class="field field--gap" id="backPayPeriodWrap" style="display:none">
         <label for="backPayPeriod">Which payslip carries this lump sum?</label>
-        <select id="backPayPeriod">
+        <select autocomplete="off" id="backPayPeriod">
           <option value="">Choose the payslip it lands on</option>
         </select>
         <div class="field-hint">Pick the payslip the lump sum will land on — that payslip then shows how the lump sum is taxed.</div>
@@ -1105,7 +1105,7 @@
              one. Kept in the DOM, hidden, because calcBackPay, _saveBpState and restoreBpState read it on every
              payslip. -->
         <div class="toggle-row" style="display:none">
-          <input type="checkbox" id="bpIncludeTick">
+          <input autocomplete="off" type="checkbox" id="bpIncludeTick">
           <label for="bpIncludeTick">Add this lump sum to this payslip’s take-home estimate</label>
         </div>
       </div>
@@ -1117,10 +1117,10 @@
       <div class="field" id="bpModeRow" hidden>
         <div class="field-eyebrow" id="bpModeName">Where should this figure come from?</div>
         <div class="bp-mode-toggle" role="radiogroup" aria-labelledby="bpModeName">
-          <label class="bp-mode-opt"><input type="radio" name="bpMode" id="bpModeCompute" value="compute"> Work it out from your hours</label>
+          <label class="bp-mode-opt"><input autocomplete="off" type="radio" name="bpMode" id="bpModeCompute" value="compute"> Work it out from your hours</label>
           <!-- DISABLED while the paid-in payslip is still to come, as there is no printed figure to copy. calcBackPay owns the
                disabled state, and falls back to working it out. -->
-          <label class="bp-mode-opt"><input type="radio" name="bpMode" id="bpModeManual" value="manual"> <span class="bp-mode-text">Enter the amount from your payslip <span class="bp-mode-why" id="bpModeManualWhy" hidden>Available once the payslip carrying the lump sum arrives — from its cut-off date (the ✂️ on your calendar — the last day the payslip counts), before payday</span></span></label>
+          <label class="bp-mode-opt"><input autocomplete="off" type="radio" name="bpMode" id="bpModeManual" value="manual"> <span class="bp-mode-text">Enter the amount from your payslip <span class="bp-mode-why" id="bpModeManualWhy" hidden>Available once the payslip carrying the lump sum arrives — from its cut-off date (the ✂️ on your calendar — the last day the payslip counts), before payday</span></span></label>
         </div>
       </div>
 
@@ -1386,7 +1386,7 @@
     </div>
     <div class="notice-main">
       <p class="notice-body">Paste your payslip-actuals JSON (an object keyed by payday, e.g. <code>{"2025-04-11": {"gross": …, "tax": …, "ni": …, "sl": …, "net": …, "varPay": …}}</code>). Stored only in this browser &mdash; never sent anywhere.</p>
-      <textarea id="actualsInput" class="actuals-textarea" rows="6" aria-label="Payslip actuals JSON"></textarea>
+      <textarea autocomplete="off" id="actualsInput" class="actuals-textarea" rows="6" aria-label="Payslip actuals JSON"></textarea>
       <div id="actualsStatus" class="actuals-status" role="status" aria-live="polite"></div>
     </div>
     <div class="notice-actions">

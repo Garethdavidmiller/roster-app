@@ -984,7 +984,7 @@ describe('end to end: a real PDF through the real extractor and the real handler
             } finally { SLOW.early = false; }
         });
         test('each roster type is named as the upload form’s own list names it, so "Change the roster type to …" can be followed', () => {
-            const list = /<select id="rosterType"[\s\S]*?<\/select>/.exec(readFileSync(new URL('operations.html', REPO_ROOT_URL), 'utf8'))?.[0] ?? '';
+            const list = /<select\b[^>]*\bid="rosterType"[\s\S]*?<\/select>/.exec(readFileSync(new URL('operations.html', REPO_ROOT_URL), 'utf8'))?.[0] ?? '';
             assert.deepEqual(require('./functions/roster-sheet-grade.js').ROSTER_GRADES, LABEL);
             assert.deepEqual(LABEL, Object.fromEntries([...list.matchAll(/<option value="(\w+)">([^<]+)</g)].map(m => [m[1], m[2]])));
         });
