@@ -3,7 +3,7 @@
  * paycalc-calendar-figures.js — the calendar's figures in the hours boxes: which are NOT SAVED yet, and what a fill
  * tells the member it did to the take-home.
  *
- * Does NOT own the gold itself (`.roster-suggested`, written by paycalc-roster-hint.js and paycalc-payslip-saving.js), the save
+ * Does NOT own whose a figure is, or its gold (paycalc-row-owner.js), the save
  * line's words (paycalc-save-line.js) or the calendar rows (paycalc-roster-hint.js).
  *
  * ── THE RULES ──
@@ -12,7 +12,7 @@
  *    is gold, holds something, and differs from what storage holds for this payslip. Viewing saves nothing (paycalc.md
  *    invariant 11), so the calendar's figures are counted in the £ and kept nowhere: this is how the member can tell.
  * 2. ONE DERIVATION for the paint, the save line's count and the calendar row's "suggested, not saved". Never count
- *    `.roster-suggested` alone: a figure the member filled or saved stays gold.
+ *    the gold alone: a figure the member filled or saved stays gold.
  * 3. AN EMPTY BOX IS NEVER COUNTED AS A FIGURE, and is never silent either. Where storage still holds one the calendar no longer gives (a
  *    record deleted after a fill), the row is `gone`: the £ above leaves it out while the year so far, the premium and back pay count what is
  *    saved, so the save line names it and the Replace button stays (1 Jan 2027: "✓ Entries saved", every row ticked, and no button).
@@ -28,6 +28,7 @@
 
 import { HM_PAIRS } from './paycalc-format.js';
 import { readSavedPeriod } from './paycalc-migrations.js';
+import { isCalendars } from './paycalc-row-owner.js';
 
 /** The dashed edge, on a gold box only. */
 const UNSAVED_CLASS = 'roster-unsaved';
@@ -60,10 +61,10 @@ export function unsavedCalendarFigures({ boxes, saved }) {
 /** The hours boxes as the derivation reads them. @returns {Record<string, { value: string, gold: boolean }|undefined>} */
 function _boxesOnScreen() {
   /** @type {Record<string, { value: string, gold: boolean }|undefined>} */ const boxes = {};
-  for (const { hId, mId } of HM_PAIRS) {
+  for (const { cat, hId, mId } of HM_PAIRS) {
     for (const id of [hId, mId]) {
       const el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
-      if (el) boxes[id] = { value: el.value ?? '', gold: !!el.classList?.contains?.('roster-suggested') };
+      if (el) boxes[id] = { value: el.value ?? '', gold: isCalendars(cat) };
     }
   }
   return boxes;

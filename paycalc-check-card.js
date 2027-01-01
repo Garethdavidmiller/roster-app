@@ -24,6 +24,7 @@
 import { parseAmountOrNull } from './number-utils.js';
 import { readTaxCode, shownPennies as pennies } from './paycalc-calc.js';
 import { fmt, minutesFieldText, plural, HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
+import { isCalendars } from './paycalc-row-owner.js';
 import { fmtHrsMins, plainTaxCode, shownTaxCode } from './paycalc-breakdown.js';
 import { hoursTextToHM, notKeptLine, TOO_MANY_HOURS } from './paycalc-inputs.js';
 import { setDisclosure } from './paycalc-disclosures.js';
@@ -91,13 +92,13 @@ const OPEN = {
 };
 
 /**
- * @param {{ setOther: (v: number) => void, goTo: (num: number) => void, agree: (num: number, cat: string) => ((look?: boolean) => boolean)|null, keepOnly: (fields: string[]) => void }} deps
+ * @param {{ setOther: (v: number) => void, goTo: (num: number) => void, agree: (num: number, cat: string) => ((look?: boolean) => boolean)|null, keepOnly: (fields: string[]) => void, handBack: (cat: string) => void }} deps
  *   setOther — "Any other payslip adjustment" with its ± sign, saved as typing it would be; goTo — put another payslip on the page; agree — an earlier payslip was right:
  *   its hours for that line become what it printed (paycalc-check-saved.js), and the page is worked out again; keepOnly — keep these saved fields of the payslip on
- *   screen as their boxes now hold them, and nothing else of the form
+ *   screen as their boxes now hold them, and nothing else of the form; handBack — an Hours row is the calendar's again, and saved so
  * @returns {{ paint: (pass: CheckPass) => void, forget: (key: string) => void }}
  */
-export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
+export function createPayslipCheck({ setOther, goTo, agree, keepOnly, handBack }) {
   const root = byId('payCheck'), body = byId('payCheckBody'), spoken = byId('payCheckSay'), chip = byId('payCheckChip'), hint = byId('payCheckHint');
   if (!root || !body || !chip || !hint) return { paint() {}, forget() {} };
   /** Each payslip's check, by its key. @type {Map<string, import('./paycalc-check.js').Check>} */
@@ -549,10 +550,11 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
   /** Which payslip theirs is, asked once: every answer stands, as each was given for a figure. @param {'hours'|'plain'} which */
   function theirKind(which) { kind = which; settle(); forgetting(keepAsk); draw(NEXT); }
   /** What puts an Hours row back as it is now, the page's own "No special-rate hours" with it: unticked by the hours an answer gave, it stayed off after Undo, and the
-   *  payslip went to "Not entered yet" (1 Jan 2027). @param {string} k */
+   *  payslip went to "Not entered yet" (1 Jan 2027). Whose it was goes back too: the calendar's hours came back as the member's, and were paid after the shift
+   *  left the calendar (1 Jan 2027). @param {string} k */
   function hoursBack(k) {
-    const { hId, mId } = hoursFields(k), h = boxOf(hId).value, m = boxOf(mId).value, none = boxOf('noSpecialCheck').checked;
-    return () => { boxOf(mId).value = m; boxOf('noSpecialCheck').checked = none; type(hId, h); };
+    const { hId, mId } = hoursFields(k), h = boxOf(hId).value, m = boxOf(mId).value, none = boxOf('noSpecialCheck').checked, calendars = isCalendars(k);
+    return () => { boxOf(mId).value = m; boxOf('noSpecialCheck').checked = none; type(hId, h); if (calendars) handBack(k); };
   }
   /** An Hours row, as typing it would be. @param {string} k @param {number} mins */
   function setHours(k, mins) {

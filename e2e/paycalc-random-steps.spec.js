@@ -43,7 +43,8 @@ async function walkOn({ walk, load, steps, state }) {
     const shown = (/** @type {string} */ c) => hm(box(`${c}H`).value, box(`${c}M`).value), gold = (/** @type {string} */ c) => [`${c}H`, `${c}M`].some(id => box(id).value.trim() && box(id).classList.contains('roster-suggested'));
     const calendars = (/** @type {string} */ c) => { const s = suggest.getRosterSuggestion(period(num()), me) ?? {}; return hm(s[`${c}H`], s[`${c}M`]); };
     const setDocs = () => { /** @type {any} */ (window).__E2E.docs = state.docs; sessionStorage.setItem('walkDocs', JSON.stringify(state.docs)); };
-    const opened = async () => { for (let i = 0; i < 400; i++) { if (!/Checking/i.test(document.getElementById('rosterStateBadge')?.textContent ?? 'Checking')) { await tick(); await tick(); return; } await tick(10); } throw new Error('the calendar never answered'); };
+    /** The calendar is out of reach for now. Waited for by name: a page's first reading, before its sign-in is back, says "Usual pattern only" for a moment. */ let offline = false;
+    const opened = async () => { for (let i = 0; i < 400; i++) { if ((offline ? /Usual pattern only/ : /Includes recorded changes/).test(document.getElementById('rosterStateBadge')?.textContent ?? '')) { await tick(); await tick(); return; } await tick(10); } throw new Error('the calendar never answered'); };
     const type = (/** @type {string} */ id, /** @type {string} */ v) => { const b = box(id); b.focus(); b.value = v; b.dispatchEvent(new Event('input', { bubbles: true })); b.blur(); b.dispatchEvent(new Event('change', { bubbles: true })); };
     const BANK_HOLIDAY = '2026-05-25', holds = (/** @type {any} */ p, /** @type {string} */ day) => format.formatISO(p.start) <= day && day <= format.formatISO(p.cutoff);
     const payslips = state.payslips ??= [num(), periods.getPeriods().find((/** @type {any} */ p) => holds(p, BANK_HOLIDAY)).num];
@@ -53,7 +54,6 @@ async function walkOn({ walk, load, steps, state }) {
     const go = async (/** @type {number} */ p) => { select.value = String(p); select.dispatchEvent(new Event('change', { bubbles: true })); empty = new Set(); await opened(); };
     /** A rest day or a Saturday of the payslip on screen, to record something on. */
     const days = () => { const p = period(num()), out = []; for (const d = new Date(p.start); d <= p.cutoff; d.setDate(d.getDate() + 1)) if (d.getDay() === 6 || ['RD', 'OFF'].includes(roster.getBaseShift(me, d))) out.push(format.formatISO(d)); return [...out.slice(1, 7), ...(holds(p, BANK_HOLIDAY) ? [BANK_HOLIDAY] : [])]; };
-    let offline = false;
 
     /** @type {Record<string, () => Promise<boolean|void>|boolean|void>} `true`: it saved */
     const STEP = {

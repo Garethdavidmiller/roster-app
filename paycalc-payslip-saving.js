@@ -20,7 +20,8 @@ import { currentPeriodNum, periodByNum } from './paycalc-periods.js';
 import {
   applyPensionOptOutUI, periodDefaultPension, updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear, loadSettings, settingsRead,
 } from './paycalc-settings.js';
-import { updateRosterHint, clearRosterSuggestedAll, _restoreRosterSuggested, snapKey, recordCalendarFigures } from './paycalc-roster-hint.js';
+import { updateRosterHint } from './paycalc-roster-hint.js';
+import { giveRow, isCalendars, isTouched, ownersNow, putOwners, readOwners, noteSavedOwners, snapKey } from './paycalc-row-owner.js';
 import { runCalcBackPay, syncBackPayForViewedYear } from './paycalc-backpay.js';
 import { confirmDialog } from './overlay.js';
 import { SK, pcPrefix, periodKey, parseSavedPeriod, ytdPayKey, ytdTaxKey, ytdSrcKey } from './paycalc-migrations.js';
@@ -41,12 +42,11 @@ const boxText = (/** @type {string} */ id) => /** @type {HTMLInputElement|null} 
 
 /**
  * @param {{ adj: ReturnType<typeof import('./paycalc-hours-inputs.js').createAdjSign>, calculate: () => void, showPayslip: () => void,
- *   repaintSheets: () => void, typed: Set<string>, forgetCheck: (num: number) => void }} deps
+ *   repaintSheets: () => void, forgetCheck: (num: number) => void }} deps
  *   adj — the adjustment's sign; calculate — the page's one pass; showPayslip — paint the payslip chosen, afresh; repaintSheets — the
- *   picker sheets' faces, which a set `value` does not repaint; typed — the hours rows that are the member's now, so a
- *   late calendar answer leaves them; forgetCheck — the payslip check's answers go with a Clear
+ *   picker sheets' faces, which a set `value` does not repaint; forgetCheck — the payslip check's answers go with a Clear
  */
-export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets, typed, forgetCheck }) {
+export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets, forgetCheck }) {
   /** The form on screen, as a save would store it. `diskRaw` is the caller's CHECKED read: while an opt-out locks
    *  the box, its pension is kept, not the lock's £0.00. Never a second, unchecked read: its failure would store
    *  null over it. @param {number} pNum @param {string|null} diskRaw */
@@ -60,7 +60,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   function _tickCalendarsNone() {
     const was = parseSavedPeriod(_base.raw).data;
     const empty = HM_PAIRS.every(({ hId, mId }) => !boxText(hId) && !boxText(mId));
-    if (was && empty && HM_PAIRS.some(({ cat, hId, mId }) => !typed.has(cat) && (Number(was[hId]) > 0 || Number(was[mId]) > 0))) {
+    if (was && empty && HM_PAIRS.some(({ cat, hId, mId }) => !isTouched(cat) && (Number(was[hId]) > 0 || Number(was[mId]) > 0))) {
       const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck')); if (tick) tick.checked = true;
     }
   }
@@ -72,7 +72,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   let _asking = false;   // a merge question is open: no save until it is answered
   /** Figures a page gone unread has on screen only, for Try again: a merge answer refused (`_answer`), or the form
    *  under "Not saved" (`_becomeUnread`).
-   *  @typedef {{ pNum: number, baseRaw: string|null, data: Record<string, any>, gold: Set<string> }} HeldForm */
+   *  @typedef {{ pNum: number, baseRaw: string|null, data: Record<string, any>, owners: ReturnType<typeof ownersNow> }} HeldForm */
   /** @type {HeldForm|null} */
   let _held = null;
   /** Figures the device refused on a payslip since left, by its number: put back, and saved again, when it is next opened.
@@ -89,7 +89,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   let _priced = false;
   /** Asked each time it is said, never kept: the line that followed a refused save spoke of hours that save had taken off (1 Jan 2027).
    *  @param {number} pNum @returns {{ unsavedShown: number, gone: string[] }} the calendar figures on screen that are not saved; the rows saved that it no longer has */
-  const _calendarNow = (pNum) => { const { unsaved, gone } = unsavedCalendarCats(pNum); return { unsavedShown: unsaved.size, gone: gone.filter(cat => !typed.has(cat)) }; };
+  const _calendarNow = (pNum) => { const { unsaved, gone } = unsavedCalendarCats(pNum); return { unsavedShown: unsaved.size, gone: gone.filter(cat => !isTouched(cat)) }; };
   // The saved blob was CORRUPT: only typing (as the warning says) or "Fill from calendar" may replace it, so the
   // background fetch must not autosave a suggestion over it.
   let _periodLoadWasCorrupt = false;
@@ -111,16 +111,16 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     else _line.fail(text, { from, retry, fields });
     updateSaveStatus(pNum);
   };
-  /** The boxes showing the calendar's suggestion rather than a typed figure. */
-  const _goldFields = () => new Set([...document.querySelectorAll('.roster-suggested')].map(el => el.id));
+  /** The boxes showing the calendar's figure rather than a typed one. */
+  const _calendarsFields = () => new Set(HM_PAIRS.filter(({ cat }) => isCalendars(cat)).flatMap(({ hId, mId }) => [hId, mId]));
 
-  /** Bring the form up to the units a merge took from storage; every other box is left alone.
-   *  @param {Record<string, any>} data @param {string[]} unitIds */
-  function _applyFromDisk(data, unitIds) {
+  /** Bring the form up to the units a merge took from storage, whose each is included; every other box is left alone.
+   *  @param {number} pNum @param {Record<string, any>} data @param {string[]} unitIds */
+  function _applyFromDisk(pNum, data, unitIds) {
     if (!unitIds.length) return;
     const only = fieldsOfUnits(unitIds);
-    for (const f of only) document.getElementById(f)?.classList.remove('roster-suggested');   // a typed figure now
     const { adjNegative } = writeFormData(data, { only });
+    readOwners(pNum, unitIds);
     if (only.has('otherAdj')) { adj.negative = adjNegative; adj.paint(); }
     if (only.has('pension')) {
       const p = periodByNum(currentPeriodNum());
@@ -136,8 +136,8 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     if (!paySetVerified(periodKey(pNum), json)) { _notSaved(pNum, NOT_SAVED, 'form', autosave); return false; }
     _base = { raw: json };
     _line.stored();
-    _applyFromDisk(data, fromDisk);
-    recordCalendarFigures(pNum);   // gold pairs at the values just saved
+    _applyFromDisk(pNum, data, fromDisk);
+    noteSavedOwners(pNum);
     updateSaveStatus(pNum);
     return true;
   }
@@ -149,15 +149,14 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   /** Commit a merge answer; held if the gate refused it because the page went unread.
    *  @param {number} pNum @param {string|null} baseRaw @param {Record<string, any>} data @param {string[]} fromDisk */
   function _answer(pNum, baseRaw, data, fromDisk) {
-    if (!_commit(pNum, data, fromDisk) && unreadNow()) _held = { pNum, baseRaw, data, gold: _goldFields() };
+    if (!_commit(pNum, data, fromDisk) && unreadNow()) _held = { pNum, baseRaw, data, owners: ownersNow() };
   }
   /** After a fresh load that READ: paint the held answer back and save it as an edit would.
    *  @param {HeldForm} held */
   function _reapplyHeld(held) {
     _base = { raw: held.baseRaw };   // the version the answer was merged against, so a later change still asks
-    clearRosterSuggestedAll();       // writeFormData expects the gold highlights cleared first
     adj.negative = writeFormData(held.data).adjNegative;
-    for (const id of held.gold) document.getElementById(id)?.classList.add('roster-suggested');
+    putOwners(held.owners);
     const p = periodByNum(held.pNum);
     _paintDefaultPension(held.data.pension == null ? p : null);
     if (p) applyPensionOptOutUI(p);
@@ -170,7 +169,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     if (_held) { _leftUnsaved.set(_held.pNum, _held); return; }
     if (!_formPNum || unreadNow() || !_line.aboutForm) return;
     const data = _readForm(_formPNum, _base.raw);
-    if (formChangedSince(_base, data, _goldFields())) _leftUnsaved.set(_formPNum, { pNum: _formPNum, baseRaw: _base.raw, data, gold: _goldFields() });
+    if (formChangedSince(_base, data, _calendarsFields())) _leftUnsaved.set(_formPNum, { pNum: _formPNum, baseRaw: _base.raw, data, owners: ownersNow() });
   }
   /** …and is opened again. @param {number} pNum */
   function _bringBackUnsaved(pNum) {
@@ -188,7 +187,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     if (!disk.ok) { _notSaved(pNum, NOT_SAVED, 'form', autosave); return; }
     const diskRaw = disk.value;
     _tickCalendarsNone();
-    const plan = planPeriodSave({ base: _base, diskRaw, form: _readForm(pNum, diskRaw), suggested: _goldFields() });
+    const plan = planPeriodSave({ base: _base, diskRaw, form: _readForm(pNum, diskRaw), suggested: _calendarsFields() });
     if (plan.kind === 'write') { _commit(pNum, plan.data, plan.fromDisk); return; }
     // Nothing there, in a browser that will not keep anything: not a clear, so no question.
     if (plan.kind === 'cleared' && !lsAvailable()) { _notSaved(pNum, NOT_SAVED, 'form', autosave); return; }
@@ -203,7 +202,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
       if (again.value !== diskRaw) { autosave(); return; }   // changed again while asking: ask afresh
       if (plan.kind === 'conflict') {
         // The form as it is NOW: leaving the box to answer can finish what was typed (Saturday's cap, "7.5").
-        const now = planPeriodSave({ base: _base, diskRaw, form: _readForm(pNum, diskRaw), suggested: _goldFields() });
+        const now = planPeriodSave({ base: _base, diskRaw, form: _readForm(pNum, diskRaw), suggested: _calendarsFields() });
         if (keepMine && now.kind !== 'cleared' && now.kind !== 'unreadable') _answer(pNum, diskRaw, now.kind === 'conflict' ? now.mine : now.data, now.fromDisk);
         else _answer(pNum, diskRaw, plan.theirs, [...plan.fromDisk, ...plan.conflicts.map(c => c.unit.id)]);
       } else if (keepMine) _answer(pNum, diskRaw, _readForm(pNum, again.value), []);
@@ -235,6 +234,15 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   // `_savePeriod` checks storage itself, as a tab can miss the event.
   // ANY OTHER PAY FIGURE of this member's (the premium, back pay, another payslip's hours): the cards and the take-home
   // are worked out again from what is stored, and the payslip on screen is left alone.
+  /** THE NOTE OF WHOSE EACH FIGURE IS comes just after the payslip it is about: the rows showing what is saved take its word, or another
+   *  window's calendar figure stayed this one's "typed", and a day then taken off the calendar was still paid (1 Jan 2027). @param {number} pNum */
+  function _takeNotesWord(pNum) {
+    const saved = parseSavedPeriod(_base.raw).data;
+    if (!saved || unreadNow() || lsGetChecked(periodKey(pNum)).value !== _base.raw) return;   // not in step yet: taking the figures asks for itself
+    const form = _readForm(pNum, _base.raw);
+    readOwners(pNum, HM_PAIRS.filter(({ cat, hId, mId }) => !isTouched(cat) && form[hId] === (saved[hId] ?? 0) && form[mId] === (saved[mId] ?? 0)).map(hm => hm.cat));
+    calculate(); updateRosterHint();
+  }
   /** @param {string|null} key */
   const _writtenElsewhere = (key) => {
     const pNum = currentPeriodNum(), p = periodByNum(pNum);
@@ -243,6 +251,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     const reread = settingsReread({ key, watched, unread: !!unreadNow(), lineText: _line.text, asking: _asking });
     if (reread === 'all') { _loadSettingsAgain(); showPayslip(); return; }
     if (reread) _rereadSettingsAround(p, ty);
+    if (key === snapKey(pNum)) { _takeNotesWord(pNum); return; }
     if (key !== null && key !== periodKey(pNum)) {
       if (!reread && key.startsWith(pcPrefix()) && !unreadNow()) { if (syncBackPayForViewedYear()) calculate(); else _becomeUnread('backpay'); }
       return;
@@ -252,13 +261,13 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     if (!disk.ok) return;                 // unread is not "cleared"
     const diskRaw = disk.value;
     if (diskRaw === _base.raw) return;
-    const form = _readForm(pNum, diskRaw), suggested = _goldFields();
+    const form = _readForm(pNum, diskRaw), suggested = _calendarsFields();
     const plan = planPeriodSave({ base: _base, diskRaw, form, suggested });
     // Cleared elsewhere: the lump accrues from SAVED hours, so it re-prices.
     if (plan.kind === 'cleared' && !formChangedSince(_base, form, suggested)) { loadPeriodData(pNum); runCalcBackPay(); return; }
     if (plan.kind !== 'write') return;   // a conflict, a clear over edits, or damage: the next save asks
     _base = { raw: diskRaw };
-    _applyFromDisk(plan.data, plan.fromDisk);
+    _applyFromDisk(pNum, plan.data, plan.fromDisk);
     updateSaveStatus(pNum);
     runCalcBackPay();
     calculate();
@@ -319,7 +328,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
    *  @param {import('./paycalc-unread.js').UnreadPart} part */
   function _becomeUnread(part) {
     const pNum = currentPeriodNum(), data = _readForm(pNum, _base.raw);
-    if (_line.aboutForm && !unreadNow() && formChangedSince(_base, data, _goldFields())) _held = { pNum, baseRaw: _base.raw, data, gold: _goldFields() };
+    if (_line.aboutForm && !unreadNow() && formChangedSince(_base, data, _calendarsFields())) _held = { pNum, baseRaw: _base.raw, data, owners: ownersNow() };
     setUnread(part); _periodLoadWasCorrupt = true;
     _line.fail(unreadLine(part), { retry: _loadAgain });
     paintUnread(part); updateSaveStatus(currentPeriodNum()); calculate();
@@ -343,9 +352,8 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     setUnread(_unread);   // nothing writes to pay data until this is null
     if (_unread) _line.fail(unreadLine(_unread), { retry: _loadAgain });
     _periodLoadWasCorrupt = !!_parsed.error || !!_unread;   // gates the background fetch's auto-apply
-    clearRosterSuggestedAll();   // writeFormData expects the gold highlights cleared first
     adj.negative = writeFormData(d).adjNegative; takeDownSatWarn();
-    _restoreRosterSuggested(pNum);
+    readOwners(pNum);
     // No pension saved: this payslip's own default, by its payday's step and any joining pro-rate.
     const _pObj = periodByNum(pNum);
     _paintDefaultPension(d.pension == null ? _pObj : null);
@@ -414,8 +422,8 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     _line.stored();
     payDel(snapKey(pNum));
     // BEFORE blanking: programmatic writes fire no 'input', so a fetch in flight would refill the cleared fields.
-    for (const { cat } of HM_PAIRS) typed.add(cat);
-    clearRosterSuggestedAll(); forgetCheck(pNum);
+    for (const { cat } of HM_PAIRS) giveRow(cat, 'member');
+    forgetCheck(pNum);
     writeFormData(emptyPeriodData()); takeDownSatWarn();
     _paintDefaultPension(periodByNum(pNum));   // writeFormData leaves a null pension blank
     adj.negative = false;

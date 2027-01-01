@@ -25,7 +25,8 @@ import { readPayslipHpp } from './paycalc-hpp-reads.js';
 import { getLoggedMember, getProRateFactor, isPeriodPriced } from './paycalc-settings.js';
 import { readSavedPeriod, periodKey } from './paycalc-migrations.js';
 import { getRosterSuggestion, fetchOverridesForPeriod, resetOverrides } from './paycalc-roster-suggestions.js';
-import { snapKey, updateRosterHint } from './paycalc-roster-hint.js';
+import { updateRosterHint } from './paycalc-roster-hint.js';
+import { snapKey } from './paycalc-row-owner.js';
 import { fillYearFromCalendar, fillYearReceipt, answerWithin, FETCH_TIMEOUT_MS } from './paycalc-fill-year.js';
 import { fmt, fdList, fdShort, unpricedLeftOut } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
@@ -242,7 +243,7 @@ export async function runFillForYear({ ty, button = null, onReceipt, onError, af
                 fetchOverrides: (p, name) => fetchOverridesForPeriod(p, name),
                 suggest: (p) => getRosterSuggestion(p, member),
                 // Verified: `lsSet` swallows a storage failure. BOTH halves must land or neither: hours saved without
-                // their gold snapshot read as hand-entered, and would be ineligible for the retry. While anything is
+                // the note of whose they are read as hand-entered, and would be ineligible for the retry. While anything is
                 // unread the gate refuses it, and the receipt names those payslips with that reason.
                 write: (pNum, data, snap) => {
                     if (unreadNow()) held.add(pNum);   // refused below; the receipt says why, not "this device"

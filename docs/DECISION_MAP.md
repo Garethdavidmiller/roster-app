@@ -2,18 +2,18 @@
 
 *Not version-stamped; not a runtime asset. Checked by `test/decision-map.test.mjs`.*
 
-**Changing how the app decides something? Find the question here first.** One row a decision, and the test holds every
-row to the code. “Its header” is the comment at the top of the owner's file, or beside the function.
+**Changing how the app decides something? Find the question here first.** One row each, and the test holds every
+row to the code. “Its header” is the comment at the top of that file, or by the function.
 
-- **Change the rule in its owner, never at a caller.** A caller that needs a different answer has a new question: give it a function of its own.
-- **"Asked by" is where to look next**, not always the full list.
+- **Change the rule in its owner, never at a caller.** A caller that needs a different answer has a new question: give it its own function.
+- **"Asked by" is where to look next**, not always all of it.
 - **A new decision joins when a second file starts asking it**, or when getting it wrong costs somebody money, leave or a wrong shift.
 
 ## What a day is
 
 | Question | Decided in | Asked by | Caught by | Why |
 |---|---|---|---|---|
-| What shift does somebody have on a date, before any change? | `roster-data.js` → `getBaseShift` | every page: `calendar-renderer.js`, `admin-week-editor.js`, `paycalc-roster-suggestions.js` and more | `roster-data` | `.claude/rules/roster-data.md` |
+| What shift does somebody have on a date, before any change? | `roster-data.js` → `getBaseShift` | every page: `calendar-renderer.js`, `paycalc-roster-suggestions.js` and more | `roster-data` | `.claude/rules/roster-data.md` |
 | What does a day show, with changes and Christmas leave? | `christmas-leave.js` → `dayShown`, on `resolveDayShift` (asked alone for a week being edited) | `calendar-renderer.js`, `calendar-team-view.js`, `admin-week-editor.js` | `christmas-leave`, `calendar-team-view` | `CALENDAR_DATA.md` 19 |
 | Which record wins, when a day has two? | `override-utils.js` → `shouldReplaceOverride`, `winnersByDate` | `al-entitlement.js`, `al-leave-compare.js`, `admin-overrides.js`, `roster-review-states.js` | `override-utils` | its header |
 | What may a Sunday not hold? | `override-utils.js` → `SUNDAY_FORBIDDEN_TYPES`, `isOverrideDisplaySuppressed` | `paycalc-roster-suggestions.js`, `al-swapped-days.js`, `christmas-leave.js`, and the seven layers in `CLAUDE.md` | `override-utils`, `admin-bulk-apply` | `CLAUDE.md` |
@@ -63,8 +63,9 @@ row to the code. “Its header” is the comment at the top of the owner's file,
 |---|---|---|---|---|
 | What is a payslip's gross, and what comes off it? | `paycalc-calc.js` → `payslipGross`, `pricePayslip` | `paycalc-price-and-paint.js`, `paycalc-year-summary.js` | `paycalc-calc` | `PAYCALC_REFERENCE.md` |
 | Which rate was this payslip paid at? | `paycalc-settings.js` → `periodRate` | `paycalc-price-and-paint.js`, `paycalc-year-summary.js`, `paycalc-hpp-rough.js` | `paycalc-grade-wiring`, `paycalc-settings` | `.claude/rules/paycalc.md` 1, 13, 17 |
-| What is a year's Holiday Pay Premium? | `paycalc-hpp.js` → `hppFigureFor`, `keepYearFigure` | the premium card, the January payslip and the year so far, through its own file | `paycalc-hpp` | `.claude/rules/paycalc.md` 4 |
+| What is a year's Holiday Pay Premium? | `paycalc-hpp.js` → `hppFigureFor`, `keepYearFigure` | the premium card, January's payslip, the year | `paycalc-hpp` | `.claude/rules/paycalc.md` 4 |
 | Which payslips does a pay award cover, and which one pays it? | `paycalc-backpay-accrual.js` → `awardWindow`, `paidInPeriodNum` | `paycalc-backpay.js`, `paycalc-hpp-rough.js` | `paycalc-backpay` | `PAYCALC_BACKPAY.md` |
+| Is an hours figure the calendar's or the member's? | `paycalc-row-owner.js` | the fills, the save | `paycalc-row-owner` | its header |
 | What is stored when two tabs have one payslip open? | `paycalc-period-merge.js` → `planPeriodSave` | `paycalc-payslip-saving.js` | `paycalc-period-merge` | its header |
 | Does the calculator price this person at all? | `pay-audience.js` → `payCalculatorPrices` | `paycalc-app.js`, `settings-pay-data-card.js`, `calendar-notices.js` | `pay-audience` | its header |
 
@@ -96,6 +97,6 @@ row to the code. “Its header” is the comment at the top of the owner's file,
 | `isWorkedShift` (`roster-data.js`) and `consumesEntitlement` (`al-entitlement.js`) | Is somebody at work, against does leave that day cost one. A Spare day is not worked, and does cost one. |
 | `getALEntitlement` (`al-contract.js`) and `entitlementFor` (`al-entitlement.js`) | The contract's figure, against the whole allowance: the clerks' figure and a worked Boxing Day's day in lieu. Only the second is ever shown. |
 | `resolveEffectiveShift` (`override-utils.js`) and `resolveDayShift` (`christmas-leave.js`) | One record over the pattern, against that and Christmas leave on top: `dayShown` asks it for a screen. |
-| `planPerson` (`al-leave-plan.js`) and `lineMoveFor` (`al-line-move.js`) | Match the clerks' sheet, against keep the same leave after the pattern changed. Both send through one checked commit. |
+| `planPerson` (`al-leave-plan.js`) and `lineMoveFor` (`al-line-move.js`) | Match the clerks' sheet, against keep the same leave after the pattern changed. |
 | An admin (`CONFIG.ADMIN_NAMES`) and the master admin (`CONFIG.MASTER_ADMIN`) | Every admin tool, against three things on top: saving past a rest or days limit, the Error Log notice, and never being counted. Changing either: `OPERATIONS_REFERENCE.md`. |
 | A write refused and a write unknown | Refused: nothing changed, try again. Unknown: it may have landed, so look before trying again. |

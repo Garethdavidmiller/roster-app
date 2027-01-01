@@ -14,8 +14,7 @@
  *      fetched again BEFORE anything repaints from them, or the hint bar describes another period's shifts.
  *
  * Mocked: `session.js` and `paycalc-roster-suggestions.js`, which reach the SDK (`getSession` gives a name alone, so the
- * REAL roster look-up runs), and `paycalc-roster-hint.js`, only to watch `updateRosterHint` for D (`snapKey` is the real
- * one, through `?real`). Everything else is real, over an in-memory `localStorage`.
+ * REAL roster look-up runs), and `paycalc-roster-hint.js`, only to watch `updateRosterHint` for D. Everything else is real, over an in-memory `localStorage`.
  *
  * THE YEAR IS 2025/26 ON PURPOSE: all thirteen paydays are past, so "13 paid payslips" is a fact. Section G pins the
  * clock to February 2027, because a year's premium is paid the January AFTER it ends and the right year must be told
@@ -94,10 +93,8 @@ mock.module('../paycalc-roster-suggestions.js', {
     },
 });
 
-const _realHint = await import('../paycalc-roster-hint.js?real');
 mock.module('../paycalc-roster-hint.js', {
     namedExports: {
-        snapKey: _realHint.snapKey,               // real — it names where the gold snapshot lands
         updateRosterHint: () => { _events.push('hint'); },
     },
 });

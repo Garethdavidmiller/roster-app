@@ -207,16 +207,16 @@ the page on desktop — `e2e/paycalc-grades.spec.js`.
 
 It pre-fills every special-rate row's hours, in gold, from the base roster + Firestore overrides. Never standard weekday hours.
 - **Viewing never persists:** the background fetch's auto-apply is DISPLAY-ONLY — the suggestion shows gold and feeds the live
-  estimate (`_applyRosterSuggestion` + `calculate()`, no `autosave()`), but is NOT written to the period blob, nor to its
-  calendar snapshot (invariant 11; the next save records the gold pairs it saved, `recordCalendarFigures`). Typing anything into
+  estimate (`_applyRosterSuggestion` + `calculate()`, no `autosave()`), but is NOT written to the period blob, nor to the
+  note of whose each figure is (invariant 11; the next save writes both, `paycalc-row-owner.js`). Typing anything into
   the period saves the gold values too, and so do the "Fill from calendar" buttons.
 - **Only the server's answer is "recorded changes loaded":** offline, the persistent cache answers instead of throwing, so
   `fetchOverridesForPeriod` returns `'cached'`, treated as `base-only` (⚠ badge). On any answer but `'loaded'` the refresh and
   the single Fill replace and clear nothing of the member's (`_rowsToKeep`): blank rows only, and an unsaved suggestion. A row typed in while either waited stays. The year fill names the period
   unreached; a fetch gets 15s. It asks again after five minutes away.
-- **A gold figure the calendar no longer gives is taken off, on COMPLETE data only** (`_calendarOwns`,
-  `paycalc-roster-hint.js`), or a record that moves box (the Saturday and bank holiday rules, under Premium days below) would
-  count the same hours twice. A pair the calendar filled and nobody touched (every filled box gold) is cleared when the
+- **A gold figure the calendar no longer gives is taken off, on COMPLETE data only**
+  (`paycalc-roster-hint.js`), or a record that moves box (the Saturday and bank holiday rules, under Premium days below) would
+  count the same hours twice. A row the calendar filled and nobody touched is cleared when the
   calendar's answer for it is now nothing, in any category and on the background refresh too (display-only there).
 - **Saved hours whose calendar record has gone stay saved** until Replace, typing or the tick: the boxes empty,
   the save line says so (`paycalc-calendar-figures.js` 3).

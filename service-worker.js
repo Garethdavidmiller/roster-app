@@ -397,6 +397,7 @@ const APP_FILES = [
     'paycalc-roster-hint.js',
     'paycalc-roster-rows.js',
     'paycalc-roster-suggestions.js',
+    'paycalc-row-owner.js',
     'paycalc-save-line.js',
     'paycalc-settings-inputs.js',
     'paycalc-settings.js',
