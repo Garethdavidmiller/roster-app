@@ -10,7 +10,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeGross, pricePayslip, getThresholds } from '../paycalc-calc.js';
-import { LINES, checkFigures, checkView, answerFor, newCheck, checkFrom, dropStale, asShown, calendarWeeks, hoursAsSlip, askText, readAsk, matchText, readMatch, movedOut } from '../paycalc-check.js';
+import { answersNow, clearNote, LINES, checkFigures, checkView, answerFor, newCheck, checkFrom, dropStale, asShown, calendarWeeks, hoursAsSlip, askText, readAsk, matchText, readMatch, movedOut } from '../paycalc-check.js';
 import { toAsk } from '../paycalc-check-owed.js';
 import { basicUnsure, checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, noteText, moveBy, minsOf, peerDaysIn } from '../paycalc-check-html.js';
 import { paidAt, rateNote } from '../paycalc-check-rate.js';
@@ -1058,5 +1058,30 @@ describe('an earlier payslip’s hours in the rules: which question comes next, 
         const cleared = Object.assign(newCheck(), { late: late() });
         dropStale(cleared, { priced, owed: [] });
         assert.deepEqual(cleared.late, {}, 'the earlier payslip was put right by hand: its hours would go on being added to this one');
+    });
+});
+
+// Undo kept a hand-written list of fifteen answers, so a new one left off it was lost without a word (1 Jan 2027).
+// @guards check-undo-whole-record
+describe('what an Undo puts back', () => {
+    /** The question on screen: gone once it is answered, so never brought back. A new field goes here or is put back. */
+    const ON_SCREEN = ['draft', 'extra', 'first', 'left', 'missing', 'note', 'open', 'undo'];
+
+    test('every answer, but what belongs to the question on screen', () => {
+        const kept = Object.keys(answersNow(newCheck()));
+        assert.deepEqual(Object.keys(newCheck()).filter(k => !kept.includes(k)).sort(), ON_SCREEN);
+    });
+
+    test('as it stood: what is answered since is not in it', () => {
+        const check = Object.assign(newCheck(), { slip: { rdw: 60 }, changes: [{ name: 'The pension', from: 1, now: '' }], undo: () => true });
+        const was = answersNow(check);
+        check.slip.rdw = 0; check.said.bank = { said: 'same', fig: 1 }; check.changes.pop();
+        assert.deepEqual([was.slip, was.said, was.changes.length], [{ rdw: 60 }, {}, 1]);
+    });
+
+    test('a message goes with its Undo, and nothing else does', () => {
+        const check = Object.assign(newCheck(), { note: 'The pension is now £1.00.', undo: () => true, draft: '8', rate: 21 });
+        assert.equal(clearNote(check), check);
+        assert.deepEqual(check, { ...newCheck(), draft: '8', rate: 21 });
     });
 });
