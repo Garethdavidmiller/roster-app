@@ -120,7 +120,7 @@ test('the week picker lists every line, the cover weeks named — the spare Mond
         assert.equal(opts.length, ROTATING_LINES);
         assert.deepEqual(opts.map(o => o.value), Array.from({ length: ROTATING_LINES }, (_, i) => String(i + 1)));
         for (const [i, o] of opts.entries()) {
-            // the app's rule: spare Monday to Saturday, whatever the Sunday (link-designer-design.js → isCoverWeek)
+            // the app's rule: spare Monday to Saturday, whatever the Sunday (newlink-proposals.js → isCoverWeek)
             const cover = DAYS.every(d => d === 'sun' || p.patterns[String(i + 1)][d] === 'SPARE');
             assert.equal(isCoverLine(p, i + 1), cover);
             assert.equal(o.label, cover ? `Week ${i + 1} · cover week` : `Week ${i + 1}`);

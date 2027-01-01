@@ -2051,3 +2051,17 @@ for (const width of [320, 360, 430]) {
         expect(unmeasured, 'premise: every sub-page has the header this measures').toEqual([]);
     });
 }
+
+test('a question longer than its window scrolls from the keyboard, and one that fits has no stop on its words', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 420 });
+    await page.goto('/404.html');
+    for (const [times, stops] of [[40, 0], [1, null]]) {
+        const ask = page.evaluate(async n => { const { confirmDialog } = await import(/* @vite-ignore */ './overlay.js'); await confirmDialog({ title: 'T', message: 'A long sentence to read. '.repeat(n), confirmLabel: 'Yes' }); }, /** @type {number} */ (times));
+        const words = page.locator('.dialog-message');
+        await expect(words).toBeVisible();
+        expect(await words.evaluate(p => p.getAttribute('tabindex'))).toBe(stops === null ? null : String(stops));
+        await page.locator('.dialog-btn-confirm').click();
+        await ask;
+        await expect(words).toHaveCount(0);
+    }
+});

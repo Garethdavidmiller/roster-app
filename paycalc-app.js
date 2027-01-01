@@ -74,7 +74,7 @@ import { ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { wireBannerTicks, premiumBoxWaiting } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { markUnsavedCalendarFigures } from './paycalc-calendar-figures.js';
-import { wireYtdCard } from './paycalc-ytd-card.js';
+import { wireYtdCard, refreshYtdSrc } from './paycalc-ytd-card.js';
 import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleDisclaimer } from './paycalc-disclosures.js';
 
 /**
@@ -196,6 +196,7 @@ export function init() {
       const today = todaysVisiblePeriodNum();
       for (const o of sel.options) o.textContent = (+o.value === today ? '● ' : '') + (o.textContent ?? '').replace('● ', '');
       paintPayslipHeader({ p, pNum, ty: taxYearForPeriod(p), defaultPeriodNum: today });
+      refreshYtdSrc(taxYearForPeriod(p), { figuresRead: _saving.ytdRead() });   // its list offers the payslip in hand since
       calculate();
     });
 

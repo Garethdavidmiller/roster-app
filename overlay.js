@@ -437,6 +437,8 @@ function _openDialog(o) {
         });
 
         lb.open();
+        const scroller = o.option ? words : p;   // words longer than their window scroll for a keyboard too
+        if (scroller.scrollHeight > scroller.clientHeight + 1) scroller.tabIndex = 0;
         // Nobody pressed anything to get these: a question whose dismissal is not its Cancel, and a report (no Cancel).
         if (o.resultOnDismiss !== o.resultOnCancel || o.cancelLabel === null) arriving();
     });

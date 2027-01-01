@@ -303,7 +303,7 @@ test('calendar: the leave panel’s line is grey while it checks, orange once a 
 });
 
 // …AND A BALANCE THIS DEVICE SAVED EARLIER IS LABELLED AS ONE until a read confirms it (10 Nov 2026,
-// cal-ui-2). The saved copy has no age limit: the member who reads "6 left" from a copy saved before
+// cal-ui-2). The saved copy is kept for 14 days at most: the member who reads "6 left" from a copy saved before
 // three more days were recorded must be told it was not checked — the month grid's words for the same
 // state (CALENDAR_DATA.md 18) — rather than shown it as current, and the figures stay.
 /** Seed a saved 2026 balance for whoever the seeded session names, that no read would produce: 20

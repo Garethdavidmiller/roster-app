@@ -202,8 +202,8 @@ export function cellFace({ shift, rdwTime = '', markers }) {
         // A VALUE THE APP CANNOT READ STAYS ON SHOW: it is the member's only clue to what was meant ("07:00-1500"
         // is a mistyped time). It takes the word's place, since "Unknown" never fitted a phone's day; the corner's
         // ❓ and the cell's name say the app could not read it. Broken after its first hyphen, as a time.
-        const cut = t.indexOf('-') + 1;
-        words = (cut > 1 && cut < t.length ? [t.slice(0, cut), t.slice(cut)] : [t]).map(piece => /** @type {[string, string]} */ (['sf-raw', piece]));
+        const raw = timeShown.trim(), cut = raw.indexOf('-') + 1;   // its own spaces kept
+        words = (cut > 1 && cut < raw.length ? [raw.slice(0, cut), raw.slice(cut).trim()] : [raw]).map(piece => /** @type {[string, string]} */ (['sf-raw', piece]));
     } else if (t === 'RDW' && isOtherValue(shift)) {
         // AN OTHER DAY PAID AS RDW SAYS SO (owner decision), where a time would be. It holds 'RDW' in its hours
         // slot (`resolveEffectiveShift`), and both kinds of Other day share one colour, so the face could not

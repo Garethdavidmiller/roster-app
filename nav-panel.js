@@ -467,7 +467,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     _docKeydownHandler = (/** @type {KeyboardEvent} */ e) => {
         if (!_panelOpen) return;
         // ONLY THE TOPMOST SURFACE TAKES THE KEYBOARD: under a dialog, one Escape would close both and Tab leave it.
-        if (document.querySelector('.lb-overlay.open')) return;
+        // `inert`: a full-page card came up over it by itself (a password to set, a sign-in), which is no `.lb-overlay`, and its Tab was taken.
+        if (panel.inert || document.querySelector('.lb-overlay.open')) return;
         if (e.key === 'Escape') { closePanel(); return; }
         if (e.key === 'Tab') {
             // The guide search box is a stop too, or in a drawer with no footer Tab leaves the drawer from it.

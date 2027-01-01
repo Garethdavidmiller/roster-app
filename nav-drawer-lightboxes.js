@@ -140,7 +140,7 @@ export function createDrawerLightboxes({ burger, entry, info, notices: noticesFl
             // A copy surviving a reset-while-open would swallow every Tab, and its Escape would steal the REBUILT
             // drawer's history entry. Self-remove.
             if (!isOpen()) { document.removeEventListener('keydown', onKey); return; }
-            if (_overlayAbove(el)) return;   // the panel on top has the keyboard
+            if (_overlayAbove(el) || el?.inert) return;   // the panel on top has the keyboard, or a full-page card (nav-panel.js says which)
             if (e.key === 'Escape') { close(); return; }
             if (e.key === 'Tab') { e.preventDefault(); onTab(e); }
         }

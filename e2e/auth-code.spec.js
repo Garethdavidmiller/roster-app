@@ -95,6 +95,7 @@ test('a code that does not work is said over the code, everything typed stays, a
     await expect(page.locator('#loginCode')).toBeFocused();
     await expect(page.locator('#loginNewPw')).toHaveValue(PASSWORD);
     await expect(page.locator('#loginCodeSubmit')).toHaveText('Set password and sign in →');
+    await expect(page.getByRole('button', { name: 'Set password and sign in', exact: true }), 'its arrow is read out').toBeVisible();
     expect(await signIns(page)).toEqual([]);
 });
 

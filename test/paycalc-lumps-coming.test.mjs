@@ -173,6 +173,8 @@ describe('the back-pay row', () => {
             line: 'On your 28 August 2026 payslip · roughly £551.21' }]);
         assert.equal(bpRows(slip(53, '2026-07-03'), { bp: bp({ state: 'manual', fromPayslip: true, amount: 402.75 }) })[0].line,
             'On your 28 August 2026 payslip · £402.75, from your payslip');
+        // Nobody has agreed the award, and the payslip is only the card's suggestion.
+        assert.equal(bpRows(slip(54, '2026-07-31'), { bp: bp({ isEstimate: true }) })[0].line, 'Could land on your 28 August 2026 payslip · roughly £551.21');
     });
 
     test('once paid, nothing: the payslip before it, looked back at after 28 Aug’s payday, has no row', () => {

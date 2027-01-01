@@ -59,7 +59,7 @@ const RETIRED_LEAVE_PREFIX = 'myb_al_stats_';
 /**
  * @typedef {{ type: string, value: string, source?: string, changedBy?: string, replacedType?: string, leaveYear?: number }} SnapshotRecord
  * @typedef {{ savedAt: number, days: Record<string, SnapshotRecord> }} SnapshotMonth
- * @typedef {{ taken: number, booked: number, entitlement: number, breakdown?: string|null, carry?: string|null, christmas?: string|null }} LeaveStats
+ * @typedef {{ taken: number, booked: number, entitlement: number, breakdown?: string|null, carry?: string|null, christmas?: string|null, sheetFigure?: number }} LeaveStats
  * @typedef {{ savedAt: number, stats: LeaveStats }} SnapshotLeave
  * @typedef {{ v: number, member: string, months: Record<string, SnapshotMonth>, leave?: Record<string, SnapshotLeave> }} Snapshot
  */

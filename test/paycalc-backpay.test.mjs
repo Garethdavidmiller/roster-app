@@ -167,7 +167,7 @@ els.backPayCard = { addEventListener: (/** @type {string} */ type, /** @type {Fu
 /** An event reaching the card as the member's own does (`bubbles`), or as the app's own
  *  `_setSelectPeriod` announces a paid-in it set (non-bubbling `input`). */
 function cardEvent(/** @type {string} */ type, /** @type {boolean} */ bubbles, id = '') {
-    for (const fn of _cardListeners[type] ?? []) fn({ type, bubbles, target: { id } });
+    for (const fn of _cardListeners[type] ?? []) fn({ type, bubbles, target: els[id] ?? { id } });
 }
 
 const { SK, periodKey, bpKey } = await import('../paycalc-migrations.js');
@@ -1775,6 +1775,7 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
         for (const [what, edit, later] of /** @type {[string, () => void, string][]} */ ([
             ['rates', () => { type(); cardEvent('input', true, 'oldRate'); }, OCTOBER],
             ['the selector', () => { els.backPayPeriod.value = MAY; cardEvent('change', true, 'backPayPeriod'); }, MAY],
+            ['the tick, which adds it to THAT payslip', () => { type(); els.bpIncludeTick.checked = true; cardEvent('change', true, 'bpIncludeTick'); }, MAY],
             ['the payslip’s figure', () => { els.bpModeManual.checked = true; els.bpManualAmt.value = '402.75'; cardEvent('change', true, 'bpManualAmt'); }, MAY],
         ])) {
             earning(2);

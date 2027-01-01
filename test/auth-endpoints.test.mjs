@@ -2319,7 +2319,7 @@ test('the module never reaches for a broadcast sender', () => {
     // A static twin of the first case. A refactor could bring in the broadcast sender on a path no behavioural test
     // exercises — an error path, a "no targets" fallback — and finding that out in production is a leak, so the
     // import surface is pinned too.
-    // COMMENTS ARE STRIPPED FIRST (v23.62), as `link-designer-rotation-parity` and `card-header-parity` do: naming
+    // COMMENTS ARE STRIPPED FIRST (v23.62), as `card-header-parity` does: naming
     // the forbidden sender is how a module explains why it uses the other one, and this guard fired on the sentence
     // "sendTargetedPush, never fanOutPush" in the reset endpoint's own header. A guard that punishes its own
     // explanation gets satisfied by deleting the explanation, so the code is what it reads.

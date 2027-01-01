@@ -1478,6 +1478,11 @@ describe('the drawer on a real page', () => {
         outside.focus();
         assert.deepEqual([p.key('Tab'), p.key('Escape'), on(outside), p.drawer().shown], [false, false, true, [true, true]], 'the drawer took a key from the dialog over it');
         dialog.remove();
+        // So does a full-page card that came up by itself (a password to set): the drawer is `inert` beneath it, and no `.lb-overlay` says so.
+        /** @type {any} */ (p.$('#navPanel')).inert = true;
+        outside.focus();
+        assert.deepEqual([p.key('Tab'), p.key('Escape'), on(outside)], [false, false, true], 'the drawer took Tab from the card over it');
+        /** @type {any} */ (p.$('#navPanel')).inert = false;
         for (const stop of stops) notOnShow(stop);
         assert.equal(p.key('Tab'), false, 'with nothing in the drawer to stop on, Tab is the browser’s');
         p.key('Escape');

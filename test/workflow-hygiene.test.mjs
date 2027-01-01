@@ -2005,7 +2005,7 @@ describe('the smoke config retries in CI and nowhere else', () => {
     // the setting cites `playwright.webkit.mjs` as precedent and QUOTES the expression, so the
     // regex matched prose about the rule while the rule itself said `retries: 0`. Reverting the
     // line left this suite green — a guard satisfied by its own justification. Same stripping, and
-    // same reason, as card-header-parity and link-designer-rotation-parity.
+    // same reason, as card-header-parity.
     const code = cfg.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
     test('one retry under CI', () => {

@@ -1145,6 +1145,7 @@ describe('cellFace — the day\'s face says what its badge and time say', () => 
     test('a value the app cannot read stays on show, broken after its first hyphen', () => {
         assert.deepEqual(cellFace({ shift: '07:00-1500', markers: NONE }).words,
             [['sf-raw', '07:00-'], ['sf-raw', '1500']]);
+        assert.deepEqual(cellFace({ shift: 'SEE MANAGER', markers: NONE }).words, [['sf-raw', 'SEE MANAGER']], 'its words ran together');
     });
     test('a rest day: its word, and no emoji in the corner; an RDW day keeps its one word, never drawn twice', () => {
         assert.deepEqual(cellFace({ shift: 'RD', markers: NONE }), { words: [['sf-word', 'Rest']], corner: '', glyph: '' });
