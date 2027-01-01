@@ -445,7 +445,8 @@ through the gate. A device with no whole-month record draws "Couldn't check" off
 Little used for a great deal of code, and it needed Chiltern's books re-imported every spring and autumn. Websites in the
 drawer (`NAV_TRAVEL_SITES`, nav-destinations.js; the **Travel** section since 21 Dec 2026) replaced it: they see delays,
 cancellations and today's platforms, which no timetable can, and nobody here keeps them. **The disruption page linked is
-National Rail's**, because it lists every operator and Chiltern's own lists Chiltern alone. Each opens in a new tab and is
+National Rail's**, because it lists every operator and Chiltern's own lists Chiltern alone. **Marylebone Board stays National Rail's
+own live page** (owner, 1 Jan 2027): the lighter station-screen board at `realtime.nationalrail.co.uk` was offered in its place and declined. Each opens in a new tab and is
 counted on the tap (`train-*` in `pvCountIds()`). Its address is a 301 to the Calendar in firebase.json, as Overtime's is
 (`RETIRED_REDIRECTS`, scripts/app-pages.mjs). The page's own decisions went with it: `git log -- trains.html`.
 

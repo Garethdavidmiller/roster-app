@@ -553,6 +553,17 @@ test('paycalc: two Peer Training days pay two hours each at the basic rate, on t
     await page.locator('#peerMinus').click();
     await expect(row('bd-peer'), 'one day: two hours').toHaveText('£42.97');
     await expect(row('sum-total')).toHaveText('£3,337.11');
+
+    // IT CAN BE EVERY SHIFT (owner, 1 Jan 2027): the count stopped at 10. It stops now at the 28 days a payslip covers, and is kept.
+    const plus = (/** @type {number} */ n) => page.locator('#peerPlus').evaluate((b, k) => { for (let i = 0; i < k; i++) /** @type {HTMLElement} */ (b).click(); }, n);
+    await plus(10);
+    await expect(page.locator('#peerVal'), 'past ten').toHaveText('11');
+    await plus(20);
+    await expect(page.locator('#peerVal'), 'every day of the payslip, and no more').toHaveText('28');
+    await expect(row('bd-peer'), '28 × 2h × £21.486').toHaveText('£1,203.22');
+    await expect(row('sum-total')).toHaveText('£4,497.36');
+    await page.reload();
+    await expect(page.locator('#peerVal'), 'saved').toHaveText('28');
     expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
 });
 
