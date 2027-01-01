@@ -39,9 +39,13 @@
  * clock at 20 May 2027 both cases found 2026/27 a past award and failed; one only when run alone, because the module
  * remembers the year it last filled (gap-closing, 22 Dec 2026).
  */
-import { test, describe, beforeEach, mock } from 'node:test';
+import { test, describe, before, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fakeSession, quietFirebase } from './lib/fake-session.mjs';
+
+/** What the page starts hidden, so "it is shown" is the card's doing and not the harness's. */
+const STARTS_HIDDEN = new Set([...readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8').matchAll(/<\w+\b[^>]*\sid="([\w-]+)"[^>]*\shidden\b/g)].map(m => m[1]));
 
 const _ls = new Map();
 /** @type {any[]} */
@@ -104,7 +108,7 @@ const doc = {
 };
 function node(id = '') {
     return {
-        id, ownerDocument: doc, value: '', checked: false, readOnly: false, disabled: false, hidden: false,
+        id, ownerDocument: doc, value: '', checked: false, readOnly: false, disabled: false, hidden: STARTS_HIDDEN.has(id),
         style: /** @type {Record<string, string>} */ ({}), options: /** @type {any[]} */ ([]),
         classList: {
             _s: new Set(),
@@ -263,6 +267,8 @@ function openCard({ mode = 'compute', viewed = YEAR_PERIODS[6], paidIn = PAID_IN
     els.newLondon.value = '4.00';
 }
 
+// The card's listeners are wired once, as the page wires them at its start, so each test here runs alone as it runs with the rest.
+before(() => { openCard(); restoreBpState(); });
 beforeEach(() => openCard());
 
 // THE FIGURE
@@ -603,7 +609,7 @@ describe('"Enter the amount from your payslip" opens once that payslip can be in
 // `rateUnconfirmed`. When the next one does, the percentage it opens with must be THAT year's. The old free-standing
 // constant still held 2026/27's 3.6% after it was paid, so flagging any later year offered last year's rise as an
 // accepted award and priced a lump from it.
-describe('a year flagged as accepted opens with its own offered percentage, or none', () => {
+describe('a year flagged as accepted opens with no percentage until one is on record for it', () => {
     test('a flagged year with no percentage on record opens blank and prices nothing', () => {
         TY.rateUnconfirmed = true;   // the shape a year is in once flagged (restored below)
         try {
@@ -1484,6 +1490,32 @@ describe('changing the tax year on screen starts the card from THAT year', () =>
         assert.equal(els.bpIncludeTick.checked, true, '2026/27’s own saved tick comes back');
         assert.equal(els.bpModeCompute.checked, true);
     });
+
+    test('back to a year with nothing saved, from one saved and ticked: neither the tick nor the figure comes too', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });
+        openCard();
+        _ls.set(bpKey(TY25), JSON.stringify({ year: '2025/26', grade: 'cea', mode: 'manual', pct: '', oldR: '', newR: '', oldL: '', newL: '', manual: '612.40', paidIn: '', inc: '1' }));
+        prefillBackPay();                                     // the boxes are 2026/27's
+        els.periodSelect.value = String(LAST25.num); syncBackPayForViewedYear();
+        assert.deepEqual([bpState().amount, bpState().included], [612.4, true], 'premise: 2025/26 is their own, ticked');
+        els.periodSelect.value = String(YEAR_PERIODS[6].num); syncBackPayForViewedYear();
+        assert.deepEqual([bpState().included, els.bpManualAmt.value], [false, ''], '£612.40 of last year went into this year’s take-home');
+    });
+
+    test('a year with no award on record is not priced from the rates of the year before', (t) => {
+        const TY27 = /** @type {any} */ (PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ x) => x.label === '2027/28'));
+        const aug27 = /** @type {any} */ (PERIODS.find((/** @type {any} */ p) => p.num === 48 + TY27.first + 6));
+        t.mock.timers.enable({ apis: ['Date'], now: aug27.payday.getTime() - 864e5 });
+        openCard();
+        syncBackPayForViewedYear();
+        assert.ok(els.oldRate.value && els.newRateInput.value, 'premise: 2026/27’s own rates are in the boxes');
+        els.periodSelect.value = String(aug27.num);
+        syncBackPayForViewedYear();
+        els.backPayPeriod.value = String(aug27.num); calcBackPay();   // the fake list is not rebuilt as the page's is
+        // Once 2027/28's award is on record its own rates stand there instead.
+        if (!awardRatesFor('cea', TY27.label)) assert.deepEqual([els.oldRate.value, els.newRateInput.value, bpState().amount], ['', '', 0]);
+        else assert.notEqual(els.newRateInput.value, String(awardRatesFor('cea', TY.label)?.rate));
+    });
 });
 
 // THE TAKE-HOME FOLLOWS THE £ (test audit, 22 Dec 2026). `_applyBpState` re-prices when the card's answer changed —
@@ -1611,6 +1643,7 @@ describe('a year flagged as accepted is priced as an ESTIMATE, from figures the 
     });
 
     test('…and still refreshes its own figure after another tab saves the same year’s card', () => flagged(() => {
+        syncBackPayForViewedYear();                               // the card is on this year, whichever test came before
         Object.assign(els.oldRate, { value: '20.00' }); Object.assign(els.newRateInput, { value: '' });
         els.bpRisePct.value = '3';
         cardEvent('input', true);

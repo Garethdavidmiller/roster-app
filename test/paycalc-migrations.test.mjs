@@ -579,11 +579,13 @@ describe('a migration that cannot write does not delete', () => {
             assert.deepEqual(Object.keys(after).filter(k => k.startsWith('cea_')), [], 'left behind');
             return after;
         };
-        const each = { cea_p50: '{"satH":7}', cea_ytd_pay_2025_26: '30000', cea_ytd_tax_2025_26: '4000', cea_hpp_est_2025_26: '500', cea_setup_2025_26: '1' };
+        const each = { cea_p50: '{"satH":7}', cea_ytd_pay_2025_26: '30000', cea_ytd_tax_2025_26: '4000', cea_hpp_est_2025_26: '500', cea_hpp_actual_2025_26: '480', cea_setup_2025_26: '1',
+            cea_rate: '20.74', cea_rates: '{"rate":20.74}', cea_code: '1257L', cea_sl: '2', cea_pension: '154.77', cea_setup: '1', cea_grade: 'cea' };
         const after = moved(each);
         for (const [key, value] of Object.entries(each)) assert.equal(after[key.replace(/^cea_/, 'myb_pc_')], value, key);
         const totals = moved({ cea_ytd_pay: '12000', cea_ytd_tax: '1800' });
         assert.deepEqual([totals.myb_pc_ytd_pay_2025_26, totals.myb_pc_ytd_tax_2025_26], ['12000', '1800']);
+        assert.equal(moved({ cea_hpp_actual: '480' }).myb_pc_hpp_actual_2025_26, '480', 'the confirmed premium from before years were kept apart');
     });
     // THE OTHER HALF: THE COPY LANDS, THE SOURCE WILL NOT GO (external audit of v26.92). Nothing is
     // lost — both copies are there. The copy is DONE, so the flag is set and names the source still
@@ -1339,6 +1341,13 @@ describe('the v8.82 pension patch rewrites only the payslips, and only the figur
         assert.equal(after.myb_pc_p50, 154.77, 'the payslip paid 10 April WAS paid at £154.77 — rewriting it takes £7.41 off its pension');
         assert.equal(after.myb_pc_p51, 147.36, 'the 8 May payslip is the first at the new figure');
         assert.equal(after.myb_pc_p52, 147.36);
+    });
+
+    test('a correction the device would not keep is not "done": the next load makes it', () => {
+        global.localStorage = makeFailingStorage({ ...FLAGS, myb_pc_p51: '{"pension":154.77}' }, k => k === 'myb_pc_p51', 'silent');
+        setPaycalcNamespace(undefined);
+        runMigrations({ getPeriods: () => [MAY8], getLoggedMember: () => null, getPensionDefault: () => 147.36 });
+        assert.equal(global.localStorage.dump().myb_pc_pension_v882_migrated, undefined);
     });
 
     test('a figure the member typed is never replaced, whenever the payslip was paid', () => {

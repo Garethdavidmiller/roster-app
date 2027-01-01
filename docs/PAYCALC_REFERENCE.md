@@ -61,10 +61,11 @@ under that year's label (`paycalc-backpay.js` — empty while no award is pendin
 the award payslip.
 
 **Before staff see the flagged year, finish the tests for the unconfirmed-award path** (owner, 16 Dec 2026). The first below is
-due **by the March 2027 rollover**: a year with no award date is hedged too (`_lumpIsEstimate`). What is already pinned is in
-`paycalc-backpay.test.mjs`, against a year flagged for the case. Still to write, each killed by `scripts/mutate.mjs`:
+due **by the March 2027 rollover**: a year with no award date is hedged too (`_lumpIsEstimate`). Still to write, beside what
+`paycalc-backpay.test.mjs` pins:
 - The result card's banner hedging the flagged year's lump ("Estimated … could land") through `calculate()` — the hedge is
   pinned only in the pure copy builder.
+- "Pay rise %" filled from `PENDING_AWARD_PCT`: only a year with none is pinned.
 - **The premium for that year** (invariant 5 stands): `settledRate` falls back to the pre-award `GRADES` rate while the year is
   unconfirmed, so the hours estimate leaves out 7.69% of the premium arrears until the award is confirmed. Decide then whether
   the premium card needs a line saying the estimate uses the current rate.
