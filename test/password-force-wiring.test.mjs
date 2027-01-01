@@ -5,7 +5,7 @@
  * hears of the save: the real module, mounting its own markup in a DOM (test/fake-dom.mjs), with the Firebase calls mocked.
  * What its boxes, buttons and keys do is password-force-overlay.test.mjs's.
  *
- * NOT AN E2E: the browser suite's Firebase stub has no signed-in Firebase user by design, so every save there fails.
+ * NOT AN E2E: here each of Firebase's answers, and the order they come in, is the test's to choose.
  */
 import { test, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,9 +55,8 @@ const dispatched = [];
 /** The overlay's elements by id, as the page holds them now: null until it has mounted. @type {Record<string, any>} */
 const ids = new Proxy({}, { get: (_, id) => doc.getElementById(String(id)) });
 /**
- * A FRESH page for every test. The overlay mounts once and is reused (`_mount`), and each
- * open adds its listeners to whatever it finds — so on one shared page, an earlier test's overlay
- * went on answering this test's keys: one Enter ran two saves. The app never opens it twice in a page
+ * A FRESH page for every test. The overlay's listeners stay with the page it was opened on — so on one shared page, an earlier test's
+ * overlay went on answering this test's keys: one Enter ran two saves. The app never opens it twice in a page
  * (sign-out and every second sign-in reload the page), so this is the harness's problem, not the app's.
  */
 function freshDom() {

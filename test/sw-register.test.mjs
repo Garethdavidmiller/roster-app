@@ -1281,11 +1281,13 @@ describe('a notification tap taking the page away holds every update reload', ()
     });
 });
 
-test('every app page asks for updates: its coordinator imports this module statically', async () => {
+test('every app page asks for updates, before its sign-in: a page left at the card takes one too', async () => {
     const { APP_PAGES } = await import('../scripts/app-pages.mjs');
     assert.ok(APP_PAGES.length >= 7, 'premise: the app pages are listed');
     for (const page of /** @type {any[]} */ (APP_PAGES)) {
         const src = readFileSync(new URL(`./${page.coordinator}`, REPO_ROOT_URL), 'utf8');
         assert.match(src, /^import [^;]*from '\.\/sw-register\.js';/m, `${page.file}: ${page.coordinator}`);
+        const asks = src.search(/^\s*registerServiceWorker\(/m), gate = src.search(/\bstartPage\(/);
+        assert.ok(asks > 0 && (gate < 0 || asks < gate), `${page.file}: asked for after the sign-in, or never`);
     }
 });

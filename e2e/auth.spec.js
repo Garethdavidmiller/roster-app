@@ -1832,7 +1832,7 @@ test('Escape on a sign-in card that came up over an open panel goes to the calen
 // the Links Selector the page was drawn beneath it and only covered, so Pay's 21 controls — the hours boxes among them —
 // stood in the accessibility tree before anybody had signed in. shared-login.css → THE PAGE BEHIND A FULL-PAGE DOOR.
 test('signed out: nothing behind the sign-in card can be reached, on any page', async ({ page }) => {
-    for (const url of ['/', '/admin.html', '/settings.html', '/paycalc.html', '/operations.html', '/newlink.html', '/links-selector.html']) {
+    for (const url of APP_PAGES.map(p => p.url)) {
         await page.goto(url);
         await expect(page.locator('#loginOverlay.visible'), `${url}: premise`).toBeVisible();
         const behind = () => page.evaluate(() => [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')]

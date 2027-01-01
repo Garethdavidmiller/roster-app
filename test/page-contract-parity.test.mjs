@@ -216,7 +216,8 @@ test('no test or script writes out a whole family of pages again', () => {
                 // …or written without its `.html` (Nov 2026): the browser suites spelt the five guides out
                 // as `'staff-guide'` and the rest, which went past this check four times in one file.
                 const named = (/** @type {string} */ m) => lit.includes(`'${m}'`) || lit.includes(`'/${m}'`)
-                    || lit.includes(`'${m.replace(/\.html$/, '')}'`);
+                    || lit.includes(`'${m.replace(/\.html$/, '')}'`)
+                    || (m === 'index.html' && lit.includes("'/'"));   // as the browser suites open the Calendar
                 if (members.every(named)) offenders.push(`${f}: ${name}`);
             }
         }

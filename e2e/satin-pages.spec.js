@@ -3401,7 +3401,7 @@ test('satin pages: Settings draws its insides as Satin does — a note tile, one
 // long as they stood open: the printed masthead wrote `hidden` over `hidden`, which woke the title pills' check, whose class
 // changes woke the masthead — 180 to 420 changes a second, a forced layout every frame, on a phone's battery. Nothing on
 // screen shows it, so it is counted here: once a page has settled, two quiet seconds hold no change at all.
-for (const url of ['/', '/admin.html', '/settings.html', '/operations.html', '/paycalc.html', '/newlink.html', '/links-selector.html']) {
+for (const url of APP_PAGES.map(p => p.url)) {
     test(`satin pages: ${url} is still once it has settled — nothing redraws itself for ever`, async ({ page }, info) => {
         onPhone(info);
         await seedMemberSession(page, 'G. Miller');
