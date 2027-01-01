@@ -3,17 +3,13 @@
 <html lang="en-GB">
 <head>
     <meta charset="UTF-8">
-    <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
+    <!-- CSP mirrors the firebase.json header, so the policy travels with the page: through the SW cache, and from a server that sends no headers, as the test servers do. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://myb-roster.firebaseapp.com; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';">
-    <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js),
-         before anything else loads. -->
-    <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#001e3c">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
-         firebase.json, and is the ONLY noindex signal the GitHub Pages mirror gets (it cannot serve
-         headers). Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
+         firebase.json. Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
     <meta name="robots" content="noindex, nofollow">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -55,7 +51,7 @@
     <!-- THE SOURCE BANNER (owner, 10 Nov 2026). A page that carries a provisional claim says so above the
          chip bar, where it cannot be scrolled past before the first card and where it prints:
          guide-sources.test.mjs requires it, naming every unsettled state on the page. Amber, not red —
-         nothing here is wrong; one claim cannot be settled from its source. Remove it with the last
+         nothing here is wrong; two claims cannot be settled from their sources. Remove it with the last
          .fip-unresolved callout, never before. -->
     <div class="source-banner" role="region" aria-label="Sources">
         <div class="draft-title"><span aria-hidden="true">⚠</span> Sources disagree on two trains</div>
@@ -217,7 +213,7 @@
                 </li>
                 <li>
                     <strong>bookmyrst.co.uk — the RST partner</strong>
-                    <span>RST work with <b>International Rail</b>, a travel agent, for a <b>fixed transaction fee</b>. Submit your journey online and they prepare a quote and contact you with the price. <b>Allow at least 3 weeks</b>: you book by email or on the website. Also covers Eurostar and Eurostar Red (the former Thalys). What they can and cannot reach country by country is in the table below.</span>
+                    <span>RST work with <b>International Rail</b>, a travel agent, for a <b>fixed transaction fee</b>. Submit your journey online and they prepare a quote and contact you with the price. <b>Allow at least 3 weeks</b>: an enquiry for travel any sooner gets no reply. You book by email or on the website. Also covers Eurostar and Eurostar Red (the former Thalys). What they can and cannot reach country by country is in the table below.</span>
                 </li>
                 <li>
                     <strong>SNCF direct — the only way to book a journey inside France</strong>
@@ -322,7 +318,7 @@
                 </div>
                 <div class="detail-row">
                     <span class="detail-key">Prices</span>
-                    <span>Fares shown above were checked Dec 2026 — check with bookmyrst or Trainseurope for current prices before booking</span>
+                    <span>Fares shown above were checked Jan 2027 — check with bookmyrst or Trainseurope for current prices before booking</span>
                 </div>
                 <div class="detail-row">
                     <span class="detail-key">Book ahead</span>
@@ -371,7 +367,7 @@
                     <span class="fare-route">Paris ↔ Cologne</span>
                     <span class="fare-price">£17.50</span>
                 </div>
-                <p class="fare-note">Standard, each way — the FIP fixed fare for <strong>FIP Card holders</strong>, checked Dec 2026. <strong>Standard Plus</strong> (formerly Comfort) needs a <strong>1st class FIP Card</strong>: £30.50 Paris–Brussels and Brussels–Cologne, £35.00 Paris–Amsterdam and Paris–Cologne. A child pays the adult fare. You cannot upgrade a 2nd class FIP ticket to Standard Plus. Travel agents may add a booking fee, so check the total before you confirm.</p>
+                <p class="fare-note">Standard, each way — the FIP fixed fare for <strong>FIP Card holders</strong>, checked Jan 2027. <strong>Standard Plus</strong> (formerly Comfort) needs a <strong>1st class FIP Card</strong>: £30.50 Paris–Brussels and Brussels–Cologne, £35.00 Paris–Amsterdam and Paris–Cologne. A child pays the adult fare. You cannot upgrade a 2nd class FIP ticket to Standard Plus. Travel agents may add a booking fee, so check the total before you confirm.</p>
             </div>
             <div class="detail-list">
                 <div class="detail-row">

@@ -22,6 +22,8 @@ import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
+/** What the page starts hidden, so "it is shown" is the card's doing and not the harness's. */
+const STARTS_HIDDEN = new Set([...(await import('node:fs')).readFileSync(new URL('paycalc.html', REPO_ROOT_URL), 'utf8').matchAll(/<\w+\b[^>]*\sid="([\w-]+)"[^>]*\shidden\b/g)].map(m => m[1]));
 
 // Mock-controllable state
 
@@ -104,7 +106,7 @@ mock.module('../roster-data.js', {
 const _els = {};
 function _node(/** @type {string} */ id) {
     return {
-        id, value: '', checked: false, disabled: false, hidden: false, style: /** @type {Record<string,string>} */ ({}), dataset: /** @type {Record<string,string>} */ ({}),
+        id, value: '', checked: false, disabled: false, hidden: STARTS_HIDDEN.has(id), style: /** @type {Record<string,string>} */ ({}), dataset: /** @type {Record<string,string>} */ ({}),
         _t: '', _h: '',
         classList: {
             _s: new Set(),
@@ -1886,6 +1888,7 @@ describe('the developer\'s payslip actuals count paid and upcoming payslips by p
         const h = _hoursEstimate(TY26, getPeriods());
         assert.equal(h.usingActuals, true, 'premise: the actuals were read');
         assert.equal(h.pCount, 2);
+        assert.equal(h.totalVar, 150, 'the actuals are counted and their £ is not');
         assert.equal(h.paidCount, 1, 'an upcoming payslip was counted as paid');
     });
 

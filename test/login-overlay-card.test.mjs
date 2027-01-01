@@ -160,8 +160,7 @@ function mount({ inline = false, presetName = '', pageLabel = 'Admin', onSuccess
     return {
         document, overlay, $,
         grade: $('#loginGrade'), name: $('#loginName'), password: $('#loginPassword'), toggle: $('#loginPwToggle'),
-        /** Where the caret is, by the control's id — an id, because a failed comparison of two DOM nodes spends minutes
-         *  printing both trees before it names the test. */
+        /** Where the caret is, by the control's id, so a failure reads as two ids. */
         caret: () => document.activeElement?.id ?? null,
         submit: $('#loginSubmit'), error: $('#loginError'), status: $('#loginStatus'),
         reset: $('#loginResetRequest'), resetStatus: $('#loginResetStatus'), back: $('.login-back'),

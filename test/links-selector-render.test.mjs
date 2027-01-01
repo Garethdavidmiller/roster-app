@@ -133,6 +133,14 @@ test('a night turn is counted as a night, in a row of its own beside the new lin
     assert.equal(table.querySelectorAll('td.tv-night[aria-label^="Your roster today: "]').length, 20, 'each drawn as a night');
 });
 
+test('the grey days round a month are the last of the month before and the first of the next, a leap February\'s too', () => {
+    const grey = (/** @type {number} */ y, /** @type {number} */ m) => [...buildSelectorMonth(v6, 'Balanced V6', 1, y, m, { today: new Date(2027, 2, 10) })
+        .querySelectorAll('.calendar-day.other-month .day-number')].map(n => Number(n.textContent));
+    assert.deepEqual(grey(2027, 2), [28, 1, 2, 3], 'March 2027: Sunday 28 February, then Thursday to Saturday of April');
+    assert.deepEqual(grey(2028, 2), [27, 28, 29, 1], 'March 2028, after a 29-day February');
+    assert.deepEqual(grey(2027, 4).slice(0, 6), [25, 26, 27, 28, 29, 30], 'May 2027, after a 30-day April');
+});
+
 test('a tap opens a day of the new link and nothing else: not a weekday\'s name, a neighbouring month\'s day or a day before the start', () => {
     // The grid's one click listener decides what a tap is on. January 2027: fillers before Friday the 1st, 1 to 16 before the
     // start, 17 to 31 the link's.

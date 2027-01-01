@@ -74,10 +74,10 @@ test('opened from a page\'s own link (no `from`), the ‹ steps back to the auth
 test('the Calendar\'s About → the Staff Guide steps back too, `/` and `/index.html` being one page', () => {
     const g = run({ url: `${ORIGIN}/staff-guide.html`, referrer: `${ORIGIN}/index.html`, backHref: './' });
     assert.equal(g.back.click(), true);
-    // …and on the Pages mirror, whose app lives under /roster-app/.
-    const m = run({ url: 'https://garethdavidmiller.github.io/roster-app/staff-guide.html',
-        referrer: 'https://garethdavidmiller.github.io/roster-app/', backHref: './' });
-    assert.equal(m.back.click(), true, 'the mirror\'s sub-path resolves the same way');
+    // …and served from a folder.
+    const m = run({ url: 'https://example.invalid/roster-app/staff-guide.html',
+        referrer: 'https://example.invalid/roster-app/', backHref: './' });
+    assert.equal(m.back.click(), true, 'a folder resolves the same way');
 });
 
 test('a card guide\'s footer link steps back with the arrow when it goes to the same page, and only then', () => {
@@ -110,7 +110,7 @@ test('an old bookmark of a guide: the mark goes on to the page its ‹ and its f
         assert.equal(g.back.click(), false, 'there is no page to step back to');
     }
     // A guide bookmarked after the menu opened it names its page as well, and "We've moved" adds the mark after that
-    // (mirror-gate.test.mjs): the mark goes on, and the ‹ still goes to the page named.
+    // (old-address.js): the mark goes on, and the ‹ still goes to the page named.
     const menu = run({ url: `${ORIGIN}/railcard-guide.html?from=admin.html&from=old-pay`, backHref: './', footerHref: './' });
     assert.deepEqual([menu.back.attrs.href, menu.back.attrs['aria-label'], menu.footer?.attrs.href, menu.footer?.textContent],
         ['./admin.html?from=old-pay', 'Back to Admin', './admin.html?from=old-pay', '← Back to Admin']);
@@ -121,8 +121,8 @@ test('the href stands where stepping back is not certain', () => {
     assert.equal(run({ url: `${ORIGIN}/staff-guide.html`, referrer: `${ORIGIN}/admin.html`, backHref: './' }).back.click(), false);
     // No referrer (a bookmark, a shared link), another origin, or a tab with no history.
     assert.equal(run({ url: `${ORIGIN}/staff-guide.html`, backHref: './' }).back.click(), false);
-    assert.equal(run({ url: `${ORIGIN}/staff-guide.html`, referrer: 'https://garethdavidmiller.github.io/roster-app/', backHref: './' }).back.click(), false);
-    // Another origin at the SAME path (test audit, 22 Dec 2026): the mirror's address above differs in its path too,
+    assert.equal(run({ url: `${ORIGIN}/staff-guide.html`, referrer: 'https://example.invalid/roster-app/', backHref: './' }).back.click(), false);
+    // Another origin at the SAME path (test audit, 22 Dec 2026): the address above differs in its path too,
     // so the origin check itself could be deleted with this file passing — and Back would then leave the app for
     // whichever site had linked the guide.
     assert.equal(run({ url: `${ORIGIN}/staff-guide.html`, referrer: 'https://elsewhere.example/', backHref: './' }).back.click(), false,

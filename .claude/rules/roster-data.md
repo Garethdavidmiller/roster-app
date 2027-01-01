@@ -29,7 +29,7 @@ calculated, and `npm run generate:copies` is run for every new member, Managemen
 entitlement rules). The field reference and the warning in full are here, beside the data:
 
 > **⚠️ The member table is WORLD-READABLE.** It lives in `roster-member-data.js` (re-exported by
-> `roster-data.js`), and both are served from both origins with no session and no token:
+> `roster-data.js`), and both are served with no session and no token:
 > every name on the roster, each one's pattern and cycle position, and whatever optional fields an
 > entry carries — join dates, a joining year's pro-rated leave, a Dispatcher's days in lieu as the
 > roster clerks credit them, scheduled roster moves, earlier
@@ -42,8 +42,7 @@ entitlement rules). The field reference and the warning in full are here, beside
 > fails on an unclassified field. State the exposure as KINDS of field, never as counts: a tally
 > describes the file only until the next edit. **A PATTERN IS PUBLIC; A PAYSLIP IS NOT** —
 > `payroll-anonymity.test.mjs` fails when a roster name sits on the same line as a payroll term
-> anywhere in the tracked tree, because the Pages mirror serves the test files themselves (measured:
-> 200 there, 404 on Firebase). Keep the arithmetic, drop the attribution.
+> anywhere in the tracked tree, because the repository is public, the test files included. Keep the arithmetic, drop the attribution.
 > A name on a printed roster that is NOT in `teamMembers` (a temporary worker) is never written in a committed file.
 
 

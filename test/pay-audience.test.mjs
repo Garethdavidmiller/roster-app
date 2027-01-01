@@ -121,14 +121,14 @@ describe('sending a member to a page that refuses them', () => {
     test('over the roster and every day of two tax years: whoever the Calendar invites, the page admits', () => {
         let invited = 0;
         for (const m of [...teamMembers, PROMOTED_MANAGER, ALWAYS_MANAGER, DISPATCHER, PROMOTED_FROM_DISPATCH]) {
-            for (let d = new Date(2025, 3, 1); d <= new Date(2027, 3, 1); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)) {
+            for (let d = new Date(2025, 3, 1); d <= new Date(2027, 3, 1); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
                 if (!payCalculatorPrices(m, { today: d })) continue;
                 invited++;
                 // The page asks over its own span of payslips; whoever is invited today is admitted over it.
                 assert.equal(payCalculatorPrices(m, { periods: PAGE, today: d }), true, `${m.name} on ${d.toDateString()}`);
             }
         }
-        assert.ok(invited > 1000, `premise: the sweep invited somebody (${invited})`);
+        assert.ok(invited > 7000, `premise: the sweep invited somebody (${invited})`);
     });
 });
 

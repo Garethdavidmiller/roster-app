@@ -35,21 +35,31 @@ import { createSaveLine, saveStatusWords, settingsReread } from './paycalc-save-
 import { unreadLine, unreadPart, paintUnread } from './paycalc-unread.js';
 import { refreshYtdSrc } from './paycalc-ytd-card.js';
 import { setDisclosure } from './paycalc-disclosures.js';
+import { unsavedCalendarCats } from './paycalc-calendar-figures.js';
+
+const boxText = (/** @type {string} */ id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value.trim();
 
 /**
  * @param {{ adj: ReturnType<typeof import('./paycalc-hours-inputs.js').createAdjSign>, calculate: () => void, showPayslip: () => void,
- *   repaintSheets: () => void, touched: (cats: string[]) => void, forgetCheck: (num: number) => void }} deps
+ *   repaintSheets: () => void, typed: Set<string>, forgetCheck: (num: number) => void }} deps
  *   adj — the adjustment's sign; calculate — the page's one pass; showPayslip — paint the payslip chosen, afresh; repaintSheets — the
- *   picker sheets' faces, which a set `value` does not repaint; touched — these hours rows are the member's now, so a
+ *   picker sheets' faces, which a set `value` does not repaint; typed — the hours rows that are the member's now, so a
  *   late calendar answer leaves them; forgetCheck — the payslip check's answers go with a Clear
  */
-export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets, touched, forgetCheck }) {
+export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets, typed, forgetCheck }) {
   /** The form on screen, as a save would store it. `diskRaw` is the caller's CHECKED read: while an opt-out locks
    *  the box, its pension is kept, not the lock's £0.00. Never a second, unchecked read: its failure would store
    *  null over it. @param {number} pNum @param {string|null} diskRaw */
   const _readForm = (pNum, diskRaw) => { const p = periodByNum(pNum);
-    return readFormData({ adjNegative: adj.negative, periodDefaultPension: p ? periodDefaultPension(p) : null,
-      savedPension: parseSavedPeriod(diskRaw).data?.pension ?? null }); };
+    const form = readFormData({ adjNegative: adj.negative, periodDefaultPension: p ? periodDefaultPension(p) : null,
+      savedPension: parseSavedPeriod(diskRaw).data?.pension ?? null });
+    // HOURS THE CALENDAR TOOK OFF THE SCREEN ARE STILL THE SAVED ONES (paycalc-calendar-figures.js, rule 3), whatever else this save is for. As
+    // THIS FORM last had them: another tab's since are the merge's to bring in.
+    const saved = parseSavedPeriod(_base.raw).data;
+    if (saved && !form.noSpecialHours) for (const { cat, hId, mId } of HM_PAIRS) {
+      if (!typed.has(cat) && boxText(hId) === '' && boxText(mId) === '') Object.assign(form, { [hId]: saved[hId] ?? form[hId], [mId]: saved[mId] ?? form[mId] });
+    }
+    return form; };
 
   // ── TWO TABS, ONE PAYSLIP (paycalc-period-merge.js): `_base` is the stored payslip this form was last in step
   // with. A save merges against it, so a stale tab never writes over another's; what both changed is asked about.
@@ -71,9 +81,11 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   /** `readFor`'s Year to Date read. What could not be READ is the write gate's (`setUnread`), set only in
    *  this file: while it is set nothing is priced and every pay-data write is refused. */
   let _ytdRead = true;
-  /** How many calendar figures on screen are not saved, and whether the last `calculate` priced the payslip, so
-   *  they were counted in an estimate. */
-  let _unsavedShown = 0, _priced = false;
+  /** Did the last `calculate` price the payslip, so the calendar's figures on screen were counted in an estimate? */
+  let _priced = false;
+  /** Asked each time it is said, never kept: the line that followed a refused save spoke of hours that save had taken off (1 Jan 2027).
+   *  @param {number} pNum @returns {{ unsavedShown: number, gone: string[] }} the calendar figures on screen that are not saved; the rows saved that it no longer has */
+  const _calendarNow = (pNum) => { const { unsaved, gone } = unsavedCalendarCats(pNum); return { unsavedShown: unsaved.size, gone: gone.filter(cat => !typed.has(cat)) }; };
   // The saved blob was CORRUPT: only typing (as the warning says) or "Fill from calendar" may replace it, so the
   // background fetch must not autosave a suggestion over it.
   let _periodLoadWasCorrupt = false;
@@ -356,16 +368,17 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   function _paintSaveStatus(el, pNum) {
     const read = _line.text ? null : lsGetChecked(periodKey(pNum));
     const raw = read && (read.ok ? read.value : _base.raw);   // refused: the copy last read or written
+    const { unsavedShown, gone } = _calendarNow(pNum);
     const { text, cls } = saveStatusWords({ failure: _line.text, saved: raw ? parseSavedPeriod(raw) : null,
       defaultPension: periodDefaultPension(periodByNum(pNum)),
-      unsavedShown: _unsavedShown, counted: _priced, canSave: _unsavedShown === 0 || lsAvailable() });   // the probe WRITES
+      unsavedShown, gone, counted: _priced, canSave: unsavedShown === 0 || lsAvailable() });   // the probe WRITES
     setStatus(el, text);
     el.className = `save-status ${cls}`;
     // Nothing saved and no calendar figure on screen: nothing to clear, so no red act beside the words that say so.
     const clear = document.getElementById('clearBtn');
     if (!clear) return;
     const held = document.activeElement === clear;
-    clear.hidden = !_line.text && !raw && _unsavedShown === 0;
+    clear.hidden = !_line.text && !raw && unsavedShown === 0;
     if (held && clear.hidden) el.focus({ preventScroll: true });
   }
 
@@ -396,7 +409,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     _line.stored();
     payDel(snapKey(pNum));
     // BEFORE blanking: programmatic writes fire no 'input', so a fetch in flight would refill the cleared fields.
-    touched(HM_PAIRS.map(({ cat }) => cat));
+    for (const { cat } of HM_PAIRS) typed.add(cat);
     clearRosterSuggestedAll(); forgetCheck(pNum);
     writeFormData(emptyPeriodData()); takeDownSatWarn();
     _paintDefaultPension(periodByNum(pNum));   // writeFormData leaves a null pension blank
@@ -427,9 +440,9 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     autosave, persistSetting, readFor, busy, load: loadPeriodData, leave: _keepUnsaved, bringBack: _bringBackUnsaved, becomeUnread: _becomeUnread,
     onScreenOnly: _onScreenOnly, loadWasCorrupt: () => _periodLoadWasCorrupt, ytdRead: () => _ytdRead, disarmClear: () => _clearConfirm.reset(),
     /** Are the calendar's hours in the estimate on screen, though not saved? */
-    countsCalendar: () => _priced && _unsavedShown > 0,
-    /** The status line after a pass. @param {{ priced: boolean, unsaved: number }} pass  it priced the payslip; the calendar figures on screen that are not saved */
-    passed: ({ priced, unsaved }) => { _priced = priced; _unsavedShown = unsaved;
+    countsCalendar: () => _priced && _calendarNow(currentPeriodNum()).unsavedShown > 0,
+    /** The status line after a pass. @param {{ priced: boolean }} pass  it priced the payslip */
+    passed: ({ priced }) => { _priced = priced;
       _paintSaveStatus(/** @type {HTMLElement} */ (document.getElementById('saveStatus')), currentPeriodNum()); },
   };
 }

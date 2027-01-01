@@ -50,7 +50,7 @@ import { monthPageTitle, updateNavButtonState, pulseToday, announceMonthChange, 
 import { showStaleMemberBanner, showFirstRunPrompt } from './calendar-member-messages.js';
 import { initSwipeHint, dismissSwipeHint } from './calendar-swipe-hint.js';
 import { createFirstGrant } from './calendar-first-grant.js';
-import { getDisplayMonth, getDisplayYear, getLinkedDate, setDisplayMonth, setDisplayYear, changeDisplay, persistViewedMonth, watchLocalDate } from './calendar-state.js';
+import { getDisplayMonth, getDisplayYear, getLinkedDate, setDisplayMonth, setDisplayYear, changeDisplay, persistViewedMonth, rebaseMonthOnSignIn, watchLocalDate } from './calendar-state.js';
 import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive, abandonPendingGesture } from './calendar-swipe.js';
 import { createRedrawScheduler } from './calendar-redraw.js';
 import { initCalendarLightboxes } from './calendar-al-lightbox.js';
@@ -282,15 +282,13 @@ function renderCalendar() {
         const stale = takeStaleMemberName();
         if (stale) _showStaleMemberBanner(stale, (/** @type {any} */ (member)).name);
 
+        // Whose, and which month, BEFORE anything that reads the row: one that cannot be drawn left the last person's name on the tab and the printout.
+        document.querySelector('.header')?.setAttribute('data-member-name', (/** @type {any} */ (member)).name);
+        document.title = monthPageTitle();
         updateLegend();
-
-        const headerElement = document.querySelector('.header');
-        if (headerElement) headerElement.setAttribute('data-member-name', (/** @type {any} */ (member)).name);
 
         const calendarDisplay = document.getElementById('calendarDisplay');
         if (!calendarDisplay) throw new Error('Calendar display element not found');
-
-        document.title = monthPageTitle();
 
         // A member coming straight back finds this month (kept half an hour: calendar-state.js)
         persistViewedMonth();
@@ -541,7 +539,8 @@ try {
 }
 
 
-// Stamped on load as well as on beforeprint: iOS Safari fires no beforeprint for AirPrint.
+// KEPT CURRENT, never only at `beforeprint`: iOS Safari sends none for AirPrint, and this page is left open for days, so a month pinned up said it was printed
+// when the page was opened (1 Jan 2027). Coming back to it, or touching it, dates it again, as every guide does (guide-print.js).
 function stampPrintDate() {
     const header = document.querySelector('.header');
     if (!header) return;
@@ -553,6 +552,8 @@ function stampPrintDate() {
 }
 stampPrintDate();
 window.addEventListener('beforeprint', stampPrintDate);
+document.addEventListener('visibilitychange', stampPrintDate);
+document.addEventListener('pointerdown', stampPrintDate, { passive: true });
 
 // The delay lets an in-flight render finish, and the reload asks AGAIN whether anyone is looking when it fires.
 registerServiceWorker({
@@ -630,6 +631,10 @@ const firstGrant = createFirstGrant({ accessType: getAccessType });
 setOverrideAccessLostHandler(handleAccessLost);
 onCalendarAccess(({ open }) => { if (!open) clearSnapshot(); });
 onCalendarAccess(({ open }) => { if (!open) document.getElementById('calendarDisplay')?.replaceChildren(); });
+// The name list and Team View's week picker too, or a name picked over the card is saved. Only as access is LOST: the sign-in card has a name list of its own.
+onCalendarAccess(({ open, changed }) => {
+    if (!open && changed) for (const x of document.querySelectorAll('.lb-overlay.visible:is(.picker-sheet-overlay, .dp-overlay) .lb-close')) /** @type {HTMLElement} */ (x).click();
+});
 
 initCalendarAccess({
     // Synchronous, so the member's own copy is on screen before the decision's first await.
@@ -642,7 +647,7 @@ initCalendarAccess({
     // Granted WITHOUT a reload (calendar-access.js → `finishSignIn`): rebuild what this page built at load for whoever
     // was signed in then — the member SELECTION, the menu, and the Back guard. Everything else reads the session when
     // it runs, or is built by the grant.
-    onSignedInInPlace: () => { rebaseSelectionOnSignIn(); rewireCalendarDrawer(); rebaseRestoreGuard(); },
+    onSignedInInPlace: () => { rebaseSelectionOnSignIn(); rebaseMonthOnSignIn(); rewireCalendarDrawer(); rebaseRestoreGuard(); },
     // EVERY grant: what a re-lock takes from the PAGE comes back. The roster reads and documents are already reopened
     // by the grant itself (calendar-access.js → `grant`, THE ONE WRITE).
     onEveryGrant: () => {

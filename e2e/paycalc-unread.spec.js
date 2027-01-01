@@ -589,19 +589,16 @@ test('paycalc: a January payslip whose premium ESTIMATE could not be read prices
             return get.call(this, x);
         };
     }, est);
-    // Last year's pay prices a premium of its own — the one the card would store over the unread figure.
-    // (This member's is read from the payslip figures a developer's device holds, not from saved hours.)
-    // The stored figure is one the member TYPED, so it is the one priced once read (call 11 works out only a
-    // stored estimate again, from the year's own payslips).
-    await openOctober(page, { [est]: '1700.00', myb_pc_gmiller_hpp_inc_2025_26: '1', myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'exact', exact: '1700' }),
+    // The card's own figure, typed as £1,700, is NOT the one stored, so a write over the unread one would show (it was the same £1,700 until 1 Jan 2027, and could not).
+    await openOctober(page, { [est]: '1650.00', myb_pc_gmiller_hpp_inc_2025_26: '1', myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'exact', exact: '1700' }),
         myb_pc_gmiller_actuals: JSON.stringify({ '2025-11-21': { varPay: 500 } }) }, [],
         { url: '/paycalc.html?payday=2027-01-15', day: new Date('2027-01-16T10:00:00Z') });
     await expect(page.locator('#saveStatus')).toHaveText("⚠ We couldn’t load this payslip’s Holiday Pay Premium — try again");
     await expect(page.locator('#netDisplay'), 'never priced with no premium in its place').toHaveText('£–');
     expect(await page.evaluate((k) => { /** @type {any} */ (window).__failing = false; return localStorage.getItem(k); }, est),
-        'the stored estimate is kept').toBe('1700.00');
+        'the stored estimate is kept').toBe('1650.00');
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#hppBannerText')).toContainText('Includes estimated Holiday Pay Premium of £1,700.00');
+    await expect(page.locator('#hppBannerText'), 'once read, the figure they typed').toContainText('Includes estimated Holiday Pay Premium of £1,700.00');
 });
 
 test('paycalc: a premium read that fails while re-pricing, not at the load, is the same: said, no estimate, and Try again', async ({ page }) => {

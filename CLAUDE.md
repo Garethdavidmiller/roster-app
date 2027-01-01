@@ -12,7 +12,7 @@
 | Firebase project ID | `myb-roster` |
 | Firebase project region | `europe-west2` (London) |
 | Documentation milestone | `31.80` — the 0.10 checkpoint these docs were last reviewed at, **NOT the current version** (`app-version.js`). A bump crossing a 0.10 line fails until every stamped doc (`DOC_STAMPS`, `scripts/doc-stamps.mjs`) is reviewed and re-stamped. |
-| Staff-facing URL | `https://myb-roster.web.app`, deployed on every push to `main` — canonical, the **install target and the only address that takes notifications** (the mirror unsubscribes itself: `.claude/rules/notifications.md`). The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**) **closed after 17 December 2026, and goes off after the 31st**: every device there is sent to `moved.html` (`mirror-gate.js`), but Pages still publishes every committed file (the Pay Calculator's `?keep=pay` way through) with **no redirects and no HTTP headers** — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006. |
+| Staff-facing URL | `https://myb-roster.web.app`, deployed on every push to `main` — the **only address**, for the app, for installing it and for notifications. The GitHub Pages mirror at `garethdavidmiller.github.io/roster-app/` was switched off in January 2027. **A phone that has its old copy keeps it**, so members still arrive from there until the install notice goes: `old-address.js`, OPERATIONS_RARE.md → "The Pages mirror". |
 | Cloud Function URLs | Base `https://europe-west2-myb-roster.cloudfunctions.net/` + the endpoint name. Each endpoint's header holds its rules: |
 | | `ingestHuddle` (Power Automate, server to server, bearer `HUDDLE_SECRET`) · `parseRosterPDF` (`.claude/rules/roster-import.md`) · `setupRosterAuth` (accounts and claim tiers from `functions/roster-members.json`) · `rotateDocumentLinks` (admin, EXC-007) · `getSignInStats` (admin READ, integers only, no identity) · `getAccountSetupGaps` (admin READ; it returns NAMES, so it stays apart from `getSignInStats`) |
 | | `resetMemberPassword` — admin break-glass to the surname default · `issueRecoveryCode` (admin), `redeemRecoveryCode` — one-time codes · `requestPasswordReset` — records a request. **The last two are public. All push through `sendTargetedPush`, never `fanOutPush`, and never carry a password or a code** (a push renders on a lock screen); a lost or stolen phone gets no notice and loses its push records. AUTH_AND_SESSIONS.md 27 |
@@ -32,14 +32,12 @@ guarantee**, so any change where the new client DEPENDS on new rules (a new over
 analytics counter id, a new collection) ships **backend-first, in its own push**: rules that ACCEPT the
 field first, the client that WRITES it only after the rules deploy is confirmed — in one push every
 such write permission-denies for minutes, and it has happened. Loosening the other way is always safe.
-**The closed Pages mirror** is still published by `deploy-mirror.yml`, after a passing Hosting run; it,
-`.nojekyll` and the address go only when Pages is turned off (OPERATIONS_RARE.md → "The Pages mirror").
 
 **⚠️ Firebase API key referrer restriction — add every domain the app is served from.** The web API
 key is restricted to HTTP referrers (GCP Console → APIs & Services → Credentials). If a domain is
 missing, **every Firebase Auth call fails** — sign-ins, Firestore writes, push subscriptions — and
 nothing on screen names the cause. The allowlist must include `myb-roster.firebaseapp.com/*`,
-`myb-roster.web.app/*` and `garethdavidmiller.github.io/*` (until GitHub Pages is turned off). A new
+`myb-roster.web.app/*` and, until 20 April 2027, `garethdavidmiller.github.io/*` (old copies still open there). A new
 domain means updating the allowlist **and `ADMIN_FUNCTION_ORIGINS` in `functions/index.js`** in the same
 change — KNOWN_LIMITATIONS.md task #1.
 
@@ -52,15 +50,13 @@ change — KNOWN_LIMITATIONS.md task #1.
 **Verify the LIVE URLs in a fresh browser / private window (no cache, no SW):**
 
 - [ ] `https://myb-roster.web.app` — loads *past* the splash to the calendar
-- [ ] `https://garethdavidmiller.github.io/roster-app/` — answers with “We’ve moved” (`moved.html`), not `404`
 - [ ] A sub-page deep-link works (`/admin.html`, `/paycalc.html`) — not just the root
 - [ ] DevTools → Console on each shows **no red errors** (CSP / failed module / `404` / `api-key-not-valid` / referrer-blocked)
 
 **Cadence:** every review, **and** immediately after any change to `firebase.json` (CSP/headers), the
-Firebase SDK version, the API-key referrer allowlist, or the hosting/Pages setup. Why:
+Firebase SDK version, the API-key referrer allowlist, or the hosting setup. Why:
 KNOWN_LIMITATIONS.md → "The installed PWA masks live-site breakage". **After every merge
-that deploys, run `npm run test:live` once Deploy Firebase Hosting and the mirror's deploy have
-FINISHED** — not at the merge, which reads the previous release (README.md → "The test lanes").
+that deploys, run `npm run test:live` once Deploy Firebase Hosting has FINISHED** — not at the merge, which reads the previous release (README.md → "The test lanes").
 
 ## Version bumping (MANDATORY on every change)
 
@@ -182,7 +178,7 @@ regression somewhere the author was not looking.
 | `page-shell.js` / `print-masthead.js` | the menu, pop-up and sign-in headings and printouts of every app page; it starts first, so it never imports Firebase | `page-shell.test.mjs` · `e2e/satin-pages.spec.js` · `e2e/print.spec.js` |
 | a COLLECTION's fields | `docs/DATA_MODEL.md` + `firestore.rules` + the client writer, together | `npm run test:rules` runs the REAL writers of `overrides`, `analytics`, `clientErrors` and the documents; `al-leave-save.test.mjs` pins `alUploads`, `alAllowances`, `leaveMoves`; `firebase-client.test.mjs` the `hasOnly()` of `staffContact`, `passwordStatus` and `pushSubscriptions` |
 | `firestore.rules` | client and server together — the client copies of ownership rules only drive BUTTONS | `npm run test:rules` **and** `firestore-contract-parity.test.mjs` |
-| `firebase.json` CSP header | every page's `<meta>` CSP, because the Pages mirror serves no headers — run `npm run generate:copies`, which writes them | `generated-copies.test.mjs` · `csp-meta-parity.test.mjs` · `npm run test:csp` |
+| `firebase.json` CSP header | every page's `<meta>` CSP, which travels with the page — run `npm run generate:copies`, which writes them | `generated-copies.test.mjs` · `csp-meta-parity.test.mjs` · `npm run test:csp` |
 | the Mammoth version (`functions/package.json`, its one pin) | `huddle.js`'s CDN URL, the CSP `script-src` and every page's `<meta>` — `npm run generate:copies` writes them; then `node scripts/generate-sri.mjs --apply` | `generated-copies.test.mjs` · `functions-surface.test.mjs` |
 | any `overlay.js` lifecycle | every lightbox in the app, including the one-time notices | `overlay.test.mjs` · `overlay-history.test.mjs` |
 | adding a PAGE | ONE entry in `scripts/app-pages.mjs`, a `PAGE_POLICIES` entry and a nav pill (whose name the Operations reports read), then `npm run generate:copies`, which writes the SW, stylesheet links, rules analytics id and guide back-arrow lists | `page-contract-parity.test.mjs` names each list the page has not joined |
@@ -230,7 +226,7 @@ npm run test:rules          # Firestore + Storage security rules (the emulator s
 npm run test:for            # which tests this change needs
 npm run test:e2e            # the browser suite, with the blocking axe gate
 npm run test:payslip-local  # the real payslips: before any pay-maths release
-npm run test:live           # the DEPLOYMENT HEALTH CHECK against the real site, both origins
+npm run test:live           # the DEPLOYMENT HEALTH CHECK against the real site
 ```
 
 **Service worker caching:** every asset is served from the version-named cache `myb-roster-v{APP_VERSION}`
@@ -296,7 +292,7 @@ live. A notice is for signed-in members only, opens through `openNoticeIfClear`,
 
 ### teamMembers fields
 
-> **⚠️ The member table is WORLD-READABLE**, served from both origins with no session — a field or comment added
+> **⚠️ The member table is WORLD-READABLE**, served with no session — a field or comment added
 > to `roster-member-data.js` is **published the moment it ships**, so anything a stranger should not read
 > belongs in Firestore behind a claim (`public-data-classification.test.mjs`). **A PATTERN IS PUBLIC; A
 > PAYSLIP IS NOT** (`payroll-anonymity.test.mjs`). In full: `.claude/rules/roster-data.md`.

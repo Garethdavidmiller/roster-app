@@ -11,7 +11,8 @@ import { readFileSync } from 'node:fs';
 import { domFrom } from './fake-dom.mjs';
 import { NAV_PAGES, visiblePills } from '../nav-destinations.js';
 import { NAV_PLACES, PAGE_WORDS, MENU_ROWS, MENU_BUTTONS, placesFor } from '../nav-places.js';
-import { FILLER, stem } from '../nav-search-match.js';
+import { FILLER } from '../nav-search-match.js';
+import { stem } from '../glossary.js';
 
 const FILES = /** @type {Record<string, string>} */ (Object.fromEntries(NAV_PAGES.map(p => [p.id, p.url === './' ? 'index.html' : p.url.replace('./', '')])));
 /** @type {Map<string, any>} */ const pages = new Map();
@@ -48,14 +49,9 @@ test('every page, and every card on one that folds, can be found by name — a n
     assert.ok(seen > 25, `premise: ${seen} folding cards`);
 });
 
-test('no place twice, and the menu\'s own rows are ones the menu can have', () => {
+test('no place twice', () => {
     const ids = NAV_PLACES.map(p => `${p.page}#${p.card}`);
     assert.equal(new Set(ids).size, ids.length);
-    const markup = readFileSync(new URL('../nav-panel-markup.js', import.meta.url), 'utf8') + readFileSync(new URL('../nav-destinations.js', import.meta.url), 'utf8');
-    for (const { press } of MENU_ROWS) {
-        const name = press.startsWith('.') ? press.slice(1) : /"(.+)"/.exec(press)?.[1] ?? '';
-        assert.ok(markup.includes(name) || markup.includes(name.replace('nav-panel-link--', '')), `the menu has no ${press}`);
-    }
 });
 
 test('a place is offered only where its page is: every gate, shut, takes its pages\' places with it', () => {

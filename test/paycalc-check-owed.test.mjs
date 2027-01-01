@@ -18,6 +18,7 @@ import { claimWords } from '../paycalc-check-parts.js';
 const { store: _ls, refuse: { read: _failRead, write: _failWrite } } = installMemoryStorage();
 const who = fakeSession(mock);
 const { agreeWithPayslip, lastToCheck, nextToAsk, otherPayslips, payslipName } = await import('../paycalc-check-saved.js');
+const { isDataEmpty } = await import('../paycalc-format.js');
 const { getPeriods, putRightOn } = await import('../paycalc-periods.js');
 const { periodKey, hppActualKey, hppEstKey, SK } = await import('../paycalc-migrations.js');
 const { TAX_YEARS } = await import('../paycalc-calc.js');
@@ -387,6 +388,17 @@ describe('the stored payslips', () => {
             save(59, was); const back = agreeWithPayslip(59, 'rdw');
             save(59, { ...was, rdwH: 9 }); back?.();
             assert.equal(now().rdwH, 9);
+        });
+        // All noughts alone is "Not entered yet": one tap took a payslip's whole pay out of "This tax year so far", and the year's fill then put the hours back.
+        test('its last hours taken off, it is still entered, with none; the way back is exact, and other entries need no tick', () => {
+            const only = { rdwH: 8, rdwM: 0, askAbout: 'hours rdw:0' };
+            save(59, only);
+            const back = agreeWithPayslip(59, 'rdw');
+            assert.deepEqual(now(), { rdwH: 0, rdwM: 0, askAbout: null, noSpecialHours: true });
+            assert.equal(isDataEmpty(now()), false, 'the year so far counts it');
+            back?.(); assert.deepEqual(now(), only);
+            save(59, { ...only, otherAdj: 5 }); agreeWithPayslip(59, 'rdw');
+            assert.equal('noSpecialHours' in now(), false);
         });
         test('hours of another payslip’s printed on it are not its own', () => {
             save(59, { rdwH: 8, askAbout: 'hours rdw:480 2026-11-20/rdw:240' }); agreeWithPayslip(59, 'rdw');

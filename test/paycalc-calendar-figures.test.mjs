@@ -25,7 +25,7 @@ const boxes = (gold, typed = {}) => Object.fromEntries([
 describe('unsavedCalendarFigures — one answer for the edge, the count and the row', () => {
     test('nothing saved: every gold box with something in it is unsaved, one figure per row', () => {
         assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({ satH: '16', satM: '50', sunH: '17', sunM: '25' }), saved: null }),
-            { ids: ['satH', 'satM', 'sunH', 'sunM'], cats: ['sat', 'sun'] });
+            { ids: ['satH', 'satM', 'sunH', 'sunM'], cats: ['sat', 'sun'], gone: [] });
     });
 
     test('minutes compare as numbers: "00" on screen is a saved 0, "05" a saved 5', () => {
@@ -35,11 +35,15 @@ describe('unsavedCalendarFigures — one answer for the edge, the count and the 
 
     test('a saved figure the calendar has since changed: both its boxes take the edge — half a figure is not one', () => {
         const r = unsavedCalendarFigures({ boxes: boxes({ rdwH: '16', rdwM: '00' }), saved: saved({ rdwH: 8 }) });
-        assert.deepEqual(r, { ids: ['rdwH', 'rdwM'], cats: ['rdw'] });
+        assert.deepEqual(r, { ids: ['rdwH', 'rdwM'], cats: ['rdw'], gone: [] });
     });
 
-    test('an empty box is never counted — the stale-RDW clear empties one storage still holds', () => {
-        assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({ rdwH: '', rdwM: '' }), saved: saved({ rdwH: 7 }) }).cats, []);
+    test('an empty box is never counted as a figure: where storage still holds one, its row is GONE from the calendar', () => {
+        const of = (/** @type {any} */ gold, /** @type {any} */ data) => { const { cats, gone } = unsavedCalendarFigures({ boxes: boxes(gold), saved: data && saved(data) }); return { cats, gone }; };
+        assert.deepEqual(of({ rdwH: '', rdwM: '' }, { rdwH: 7 }), { cats: [], gone: ['rdw'] });
+        assert.deepEqual(of({ rdwH: '', rdwM: '' }, { rdwH: 0, rdwM: 30 }), { cats: [], gone: ['rdw'] }, 'half an hour is one too');
+        assert.deepEqual(of({ rdwH: '', rdwM: '30' }, { rdwH: 7, rdwM: 30 }).gone, [], 'half a pair still holds its figure');
+        for (const data of [null, { rdwH: 0, rdwM: 0 }, {}]) assert.deepEqual(of({ rdwH: '', rdwM: '' }, data).gone, [], 'nothing saved is nothing gone');
     });
 
     test('a typed figure is the member\'s, never the calendar\'s, whatever storage holds', () => {
@@ -50,10 +54,10 @@ describe('unsavedCalendarFigures — one answer for the edge, the count and the 
     // whose figures were all kept. A read that failed is not "nothing saved": it claims nothing.
     test('a read storage REFUSED counts nothing — never a state that could not be read', () => {
         assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({ satH: '8', sunH: '7' }), saved: { data: null, error: true, unread: true } }),
-            { ids: [], cats: [] });
+            { ids: [], cats: [], gone: [] });
         // CONTROL: a DAMAGED record (read, but unreadable) keeps nothing on screen, so every gold figure is unsaved.
         assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({ satH: '8', sunH: '7' }), saved: { data: null, error: true } }),
-            { ids: ['satH', 'sunH'], cats: ['sat', 'sun'] });
+            { ids: ['satH', 'sunH'], cats: ['sat', 'sun'], gone: [] });
     });
 });
 

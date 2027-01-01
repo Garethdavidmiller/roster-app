@@ -77,7 +77,7 @@ describe('re-pricing the past — a promotion prices each payslip at the grade h
         const parts = gradeDays(row, ACROSS, ROSTER);
         assert.deepEqual(parts, [{ grade: 'ces', days: 7 }, { grade: null, days: 21 }]);
         assert.equal(byDays(parts, rate2627), null);
-        assert.equal(gradeSplitLine({ parts, rateOf: rate2627, start: ACROSS.start, today: new Date(2026, 10, 13) }), '');
+        assert.equal(gradeSplitLine({ parts, rateOf: rate2627, end: ACROSS.cutoff, today: new Date(2026, 10, 13) }), '');
     });
 });
 
@@ -232,7 +232,7 @@ describe('windowGrade — the back-pay card prices one grade', () => {
 
 describe('the line the changeover payslip carries under its rate', () => {
     const parts = [{ grade: 'cea', days: 7 }, { grade: 'ces', days: 21 }];
-    const line = (/** @type {Date} */ today) => gradeSplitLine({ parts, rateOf: rate2627, start: ACROSS.start, today });
+    const line = (/** @type {Date} */ today) => gradeSplitLine({ parts, rateOf: rate2627, end: ACROSS.cutoff, today });
     test('before the day: "changes"', () => {
         assert.equal(line(new Date(2026, 10, 13)),
             'Your grade changes on Sun 22 November 2026, part-way through this payslip: 7 days at the CEA rate (£21.49/hr) '
@@ -242,12 +242,15 @@ describe('the line the changeover payslip carries under its rate', () => {
         assert.match(line(new Date(2026, 10, 22)), /^Your grade changed on Sun 22 November 2026, part-way/);
         assert.match(line(new Date(2027, 0, 5)), /^Your grade changed on Sun 22 November 2026, part-way/);
     });
+    test('somebody who joined during it: the change is still dated by its own day, not by days counted from the payslip\'s first', () => {
+        assert.match(gradeSplitLine({ parts: [{ grade: 'cea', days: 3 }, { grade: 'ces', days: 21 }], rateOf: rate2627, end: ACROSS.cutoff, today: new Date(2027, 0, 5) }), /^Your grade changed on Sun 22 November 2026/);
+    });
     test('a payslip on one grade carries no line', () => {
-        assert.equal(gradeSplitLine({ parts: [{ grade: 'ces', days: 28 }], rateOf: rate2627, start: AFTER.start, today: new Date() }), '');
+        assert.equal(gradeSplitLine({ parts: [{ grade: 'ces', days: 28 }], rateOf: rate2627, end: AFTER.cutoff, today: new Date() }), '');
     });
     test('two changes in one payslip name no date, because one date would be wrong', () => {
         const three = [{ grade: 'cea', days: 7 }, { grade: 'ces', days: 14 }, { grade: 'cea', days: 7 }];
-        const text = gradeSplitLine({ parts: three, rateOf: rate2627, start: ACROSS.start, today: new Date(2026, 10, 13) });
+        const text = gradeSplitLine({ parts: three, rateOf: rate2627, end: ACROSS.cutoff, today: new Date(2026, 10, 13) });
         assert.match(text, /^Your grade changed more than once during this payslip: 7 days at the CEA rate \(£21\.49\/hr\), 14 at the CES rate \(£22\.60\/hr\) and 7 at the CEA rate/);
         assert.match(text, /— the rates weighted by their days\.$/);
     });

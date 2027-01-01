@@ -34,8 +34,8 @@
  *
  *   csp-meta   every served page's <meta http-equiv="Content-Security-Policy">, from the
  *              Content-Security-Policy HEADER in firebase.json, minus the directives a <meta> CSP
- *              cannot carry. The GitHub Pages mirror serves no headers, so the <meta> is the only
- *              policy it applies (csp-meta-parity.test.mjs said why; now this file does).
+ *              cannot carry. The <meta> is the page's only policy on a server that sends no headers, as the
+ *              test servers do, and it travels with the page through the service worker's cache.
  *
  *   module-preloads
  *              every app page's <link rel="modulepreload"> tags, between its GENERATED markers: the
@@ -67,8 +67,8 @@
  *              per line, sorted within each group, so two such branches seldom touch the same line.
  *
  *   sw-retired
- *              `RETIRED_ADDRESSES` in service-worker.js — every old address a page has moved from (REDIRECT_PAGES
- *              and RETIRED_REDIRECTS in scripts/app-pages.mjs) and where it now lives. The worker answers a visit
+ *              `RETIRED_ADDRESSES` in service-worker.js — every old address a page has moved from
+ *              (RETIRED_REDIRECTS in scripts/app-pages.mjs) and where it now lives. The worker answers a visit
  *              to one with a redirect before it looks in any cache (21 Dec 2026): before, it warmed each old address
  *              and Firebase's 301 stored a whole second copy of the page it leads to (two of the Calendar and one
  *              of the Link Designer, ~286 KB on every device, every release).
@@ -181,7 +181,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { APP_PAGES, REDIRECT_PAGES, RETIRED_REDIRECTS, servedFiles, sheetFiles } from './app-pages.mjs';
+import { APP_PAGES, RETIRED_REDIRECTS, servedFiles, sheetFiles } from './app-pages.mjs';
 import { gradeForRole, teamMembers, isOtherStaff } from '../roster-data.js';
 import { NAV_PAGES, pageName } from '../nav-destinations.js';
 import { OTHER_FLAVOURS } from '../other-day.js';
@@ -237,7 +237,7 @@ function mammothPins(read) {
 // ── csp-meta ────────────────────────────────────────────────────────────────────────────────────
 
 /** Directives a <meta http-equiv="Content-Security-Policy"> cannot express: browsers ignore them
- *  there, so writing them would imply a protection the mirror does not get. */
+ *  there, so writing them would imply a protection the page does not get. */
 export const META_INCOMPATIBLE = Object.freeze(['frame-ancestors', 'report-uri', 'report-to', 'sandbox']);
 
 /** The firebase.json Content-Security-Policy header value. @param {Reader} read */
@@ -258,8 +258,8 @@ export function metaCspFor(header) {
         .map(d => `${d};`).join(' ');
 }
 
-const CSP_COMMENT = '<!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) '
-    + 'gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in '
+const CSP_COMMENT = '<!-- CSP mirrors the firebase.json header, so the policy travels with the page: through the SW cache, and '
+    + 'from a server that sends no headers, as the test servers do. GENERATED: edit the header in '
     + 'firebase.json and run npm run generate:copies, never this line. -->';
 
 /** @param {Reader} read @returns {Owned} */
@@ -502,14 +502,14 @@ function swAppFiles(read) {
 // ── sw-retired ──────────────────────────────────────────────────────────────────────────────────
 
 const SW_RETIRED_BEGIN = '// GENERATED retired addresses: npm run generate:copies writes every line down to the END marker, from '
-    + 'REDIRECT_PAGES and RETIRED_REDIRECTS (scripts/app-pages.mjs). Never edit them by hand.';
+    + 'RETIRED_REDIRECTS (scripts/app-pages.mjs). Never edit them by hand.';
 const SW_RETIRED_END = '// END GENERATED retired addresses';
 
-/** Every retired address → where it now lives, relative to the worker's scope (so the Pages mirror's sub-path holds).
+/** Every retired address → where it now lives, relative to the worker's scope.
  *  @returns {Array<[string, string]>} */
 export function retiredAddresses() {
     const rel = (/** @type {string} */ to) => (to.startsWith('./') ? to : `.${to.startsWith('/') ? '' : '/'}${to}`);
-    return [...REDIRECT_PAGES, ...RETIRED_REDIRECTS].map(({ file, to }) => [file, rel(to)]);
+    return RETIRED_REDIRECTS.map(({ file, to }) => [file, rel(to)]);
 }
 
 /** @param {Reader} read @returns {Owned} */
@@ -826,9 +826,9 @@ export const STILL_BUMPS = Object.freeze({
     'firestore.rules': 'security rules are versioned (CLAUDE.md → Version bumping)',
     'storage.rules': 'security rules are versioned (CLAUDE.md → Version bumping)',
     'firestore.indexes.json': 'it still demands a bump (owner, 10 Nov 2026; docs/DECISIONS.md)',
-    '**/*.jpg': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
-    '**/*.jpeg': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
-    '**/*.zip': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
+    '**/*.jpg': 'the service worker keeps what the app opens',
+    '**/*.jpeg': 'the service worker keeps what the app opens',
+    '**/*.zip': 'the service worker keeps what the app opens',
 });
 
 /** A skip-list pattern as a regular expression over a repository path. @param {string} glob */
@@ -841,7 +841,7 @@ const globRegex = (glob) => {
 
 /**
  * The version job's exclusion: every pattern the deploy skips but STILL_BUMPS, and a root dot-file NAME (`.gitignore`,
- * `.nojekyll`: tooling the app never fetches), which firebase.json's `**\/.*` says and a skip list cannot. Only a
+ * `.firebaserc`: tooling the app never fetches), which firebase.json's `**\/.*` says and a skip list cannot. Only a
  * NAME: a file inside a dot-directory is served (hosting-ignore-parity.test.mjs measured it).
  * @param {string[]} skips @returns {string}
  */

@@ -213,7 +213,7 @@ function makeDb(seed = {}) {
  *                                  accepted by nobody, as the real transport's does
  * @param {object}  o.seed           starting Firestore contents, by collection
  * @param {object}  o.authFail       force one Auth call to throw, e.g. { setCustomUserClaims: 'boom' };
- *                                  `getUserByEmail` and `createUser` take the ONE address that fails
+ *                                  `getUserByEmail` and `createUser` take the ONE address that fails, `noAccount` the one with none
  * @param {object}  o.token          what verifyIdToken resolves to (null → it throws, i.e. no token)
  * @param {boolean} o.tokenRevoked  the admin's access has been pulled but their cached token is
  *                                  still inside its hour. It verifies perfectly by SIGNATURE and
@@ -344,6 +344,7 @@ function build({
             return { ...(token.name ? { email: emailFor(token.name) } : {}), ...token };
         },
         getUserByEmail: async (email) => {
+            if (authFail.noAccount === email) return notFound();
             if (authFail.getUserByEmail === email) { const e = new Error('unavailable'); e.code = 'auth/internal-error'; throw e; }
             if (users.has(email)) return users.get(email);
             if (email === emailFor(ADMIN)) {
@@ -2234,12 +2235,13 @@ describe('setupRosterAuth refuses a server roster it cannot trust', () => {
         ['no admin', { ...HEALTHY, roles: { ...HEALTHY.roles, admin: [] } }],
         ['no activeMembers', { ...HEALTHY, activeMembers: [] }],
     ])) {
-        test(`a roster with ${what} is refused by name on the other four endpoints too, and none reads or changes anything`, async () => {
+        test(`a roster with ${what} is refused by name on the other six endpoints too, and none reads or changes anything`, async () => {
             const kept = { uid: uidFor(MEMBER), email: emailFor(MEMBER), displayName: MEMBER, disabled: false,
                 customClaims: { name: MEMBER, member: MEMBER } };
             for (const [name, req] of /** @type {Array<[string, any]>} */ ([
                 ['resetMemberPassword', asAdmin({ member: MEMBER })], ['requestPasswordReset', reqFor(MEMBER)],
                 ['getSignInStats', getAsAdmin()], ['getAccountSetupGaps', getAsAdmin()],
+                ['issueRecoveryCode', asAdmin({ member: MEMBER })], ['redeemRecoveryCode', reqWith({ member: MEMBER, code: 'AAAA-AAAA-AA', password: 'three brown teapots' })],
             ])) {
                 const { eps, authOps, stamps, sends, db } = build({ rosterJson, existingUsers: [kept] });
                 const out = await call(eps[name], req);
@@ -2379,8 +2381,12 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
         // A count the admin cannot act on is worse than none — the name is the deliverable.
         const victim = rosterCfg.processMembers.find((n) => !SETS.adminSet.has(n));
         const { eps } = build({ existingUsers: fullyProvisioned().filter((u) => u.displayName !== victim) });
+        /** @type {string[]} */ const logged = [];
+        const spies = ['log', 'warn', 'error'].map((k) => mock.method(console, k, (...a) => { logged.push(a.map(String).join(' ')); }));
         const out = await call(eps.getAccountSetupGaps, getReq());
+        spies.forEach((s) => s.mock.restore());
         assert.deepEqual(out.body.setUp, [{ name: victim, why: 'no-account' }]);
+        assert.ok(logged.some((l) => l.includes('"setUp":1')) && !logged.some((l) => l.includes(victim)), `the log counts, and never names: ${logged}`);
     });
 
     test('an account with no claim at all comes back as `unstamped`, apart from a wrong tier', async () => {
@@ -2976,6 +2982,24 @@ describe('one-time codes', () => {
         assert.deepEqual(changes(authOps), [], 'a code given by mistake must harm nobody');
         assert.deepEqual([sends, stamps], [[], []]);
         assert.deepEqual(db._dump('resetRequests'), {}, 'their request has been answered');
+    });
+
+    // A NEW STARTER WHOSE ACCOUNT HAS NOT BEEN SET UP (1 Jan 2027: nothing asked either endpoint). The admin must be sent to the button that fixes it, never told
+    // to try again; and the public door must answer that name exactly as it answers a wrong code.
+    test('nobody with no account: the admin is told to set it up first, and a code for them is a wrong code like any other', async () => {
+        const { eps, db } = build({ authFail: { noAccount: emailFor(MEMBER) } });
+        const out = await give(eps);
+        assert.deepEqual([out.code, out.body], [404, { error: `There’s no sign-in account for ${MEMBER} yet. Run Set up accounts first.` }]);
+        assert.deepEqual(db._dump('recoveryCodes'), {}, 'no code is kept for an account that is not there');
+        const there = build(), { code } = (await give(there.eps)).body;
+        const refused = await use(there.eps, wrong(code)), nobody = await use(eps, wrong(code));
+        assert.deepEqual([nobody.code, nobody.body], [refused.code, refused.body]);
+    });
+
+    test('a code is given to a POST alone', async () => {
+        const { eps, db } = build();
+        assert.equal((await call(eps.issueRecoveryCode, { ...asAdmin({ member: MEMBER }), method: 'GET' })).code, 405);
+        assert.deepEqual(db._dump('recoveryCodes'), {});
     });
 
     // @guards code-spent-first

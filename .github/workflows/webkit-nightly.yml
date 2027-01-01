@@ -16,7 +16,7 @@ name: Safari (nightly)
 
 on:
   schedule:
-    # 02:37 UTC: off the hour, and clear of the Monday jobs (04:23 to 06:12).
+    # 02:37 UTC: off the hour, and clear of the Monday jobs (04:23 to 07:00).
     - cron: '37 2 * * *'
   workflow_dispatch:
 

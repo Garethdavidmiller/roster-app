@@ -103,7 +103,7 @@ let _payBusy = () => false;
  */
 function _showUnsupportedRole(member) {
     // A BODY CLASS, never `hidden`: `.pc-side` is `display: contents` on mobile and both are `flex` on desktop,
-    // which out-specify `hidden`, so the calculator would render in full. See paycalc.css.
+    // which out-specify `hidden`, so the calculator would render in full. See paycalc-fields.css.
     document.body.classList.add('role-unsupported');
     document.getElementById('unsupportedGradeBanner')?.classList.remove('hidden');
     paintRoleCard(member);   // the words differ by who is reading — paycalc-role-card.js
@@ -166,8 +166,9 @@ export function init() {
     onBackPayChange(() => calculate());
 
     const _adj = createAdjSign();   // the adjustment's intended sign, kept apart from its value
-    /** The hours rows typed in, or cleared, since the override fetch began: a late answer leaves those alone. @type {Set<string>} */
-    const _touchedSinceFetch = new Set();
+    /** The hours rows that are the member's on this visit: typed in or emptied by hand, or cleared. A late calendar answer leaves those alone, and a save takes
+     *  their boxes as they stand. A Fill hands its rows back to the calendar. @type {Set<string>} */
+    const _typedRows = new Set();
     /** The latest background read of the recorded changes (`_readRecordedChanges`), and the earlier payslips asked for besides (`_daysOf`). */
     let _calendarAsked = Promise.resolve();
     /** @type {Set<number>} */ const _earlierAsked = new Set();
@@ -176,7 +177,7 @@ export function init() {
     const _readRecordedChanges = (p, name) => {
         _earlierAsked.clear();   // one that failed is asked for again with it
         _calendarAsked = refreshFromCalendarInBackground(p, name, {
-          calculate, touchedSinceFetch: () => _touchedSinceFetch, loadWasCorrupt: _saving.loadWasCorrupt });
+          calculate, typed: _typedRows, loadWasCorrupt: _saving.loadWasCorrupt });
     };
     /** The same for the payslip on screen, again: after a year fill, and on coming back to a page an installed app has kept
      *  open, for days sometimes, or a shift recorded since is missing under "✓ Includes recorded changes". */
@@ -243,7 +244,7 @@ export function init() {
       if (_rvl) _rvl.href = `./?date=${formatISO(p.start)}`;
 
       if (session2?.name) {
-        _touchedSinceFetch.clear();
+        _typedRows.clear();
         _readRecordedChanges(p, session2.name);
       }
 
@@ -261,7 +262,7 @@ export function init() {
     // ── THE PAYSLIP ON SCREEN, KEPT (paycalc-payslip-saving.js) ──
     const _saving = createPayslipSaving({ adj: _adj, calculate: () => calculate(), showPayslip: onPeriodChange,
       repaintSheets: () => { for (const repaint of Object.values(_sheets)) repaint(); },
-      touched: (cats) => { for (const cat of cats) _touchedSinceFetch.add(cat); }, forgetCheck: (num) => { const p = periodByNum(num); if (p) _check.forget(checkKey(p)); } });
+      typed: _typedRows, forgetCheck: (num) => { const p = periodByNum(num); if (p) _check.forget(checkKey(p)); } });
     const { autosave, persistSetting } = _saving;
     _payBusy = _saving.busy;
 
@@ -298,7 +299,7 @@ export function init() {
     // decision; paycalc-calendar-figures.js), and the welcome's list, which names what Settings shows.
     const calculate = () => { for (const { hId, mId } of HM_PAIRS) { paintHoursWarning(hId); paintHoursWarning(mId, minutesTextReads, MINUTES_UNREADABLE); }
       const priced = _priceAndPaint(); for (const id of MONEY_BOXES) paintMoneyWarning(id);
-      _saving.passed({ priced, unsaved: markUnsavedCalendarFigures(currentPeriodNum()) }); paintWelcomeFor(viewedPeriod()); };
+      markUnsavedCalendarFigures(currentPeriodNum()); _saving.passed({ priced }); paintWelcomeFor(viewedPeriod()); };
 
     // ── INIT ──
     runMigrations({ getPeriods, getLoggedMember, getPensionDefault });
@@ -346,7 +347,7 @@ export function init() {
     /** @type {HTMLElement} */ (document.getElementById('rosterDaysToggle')).addEventListener('click', toggleRosterDays);
 
     // The Hours card's own boxes (paycalc-hours-inputs.js).
-    wireHoursInputs({ autosave, touched: (cats) => { for (const cat of cats) _touchedSinceFetch.add(cat); } });
+    wireHoursInputs({ autosave, touched: (cats) => { for (const cat of cats) _typedRows.add(cat); } });
     // What the payslip check keeps of the payslip persists with it (paycalc-check-card.js types into these).
     for (const field of [...Object.values(KEPT_FIELD), ASK_FIELD, MATCH_FIELD]) document.getElementById(`${field}Input`)?.addEventListener('input', autosave);
 
@@ -386,13 +387,13 @@ export function init() {
 
     // Roster fill, through wireIosTap: iOS cancels a bare click as the keyboard drops.
     const _fillBtn = document.getElementById('fillFromRosterBtn');
-    if (_fillBtn) wireIosTap(_fillBtn, () => fillFromRoster(autosave));
+    if (_fillBtn) wireIosTap(_fillBtn, () => fillFromRoster(autosave, _typedRows));
 
     // Delegated on #rosterRows, which survives re-renders.
     const _rosterRows = document.getElementById('rosterRows');
     if (_rosterRows) wireIosTap(_rosterRows, e => {
       const catBtn = /** @type {Element} */ (e.target).closest('[data-cat]');
-      if (catBtn) fillCategoryFromRoster(/** @type {HTMLElement} */ (catBtn).dataset.cat || '', autosave);
+      if (catBtn) fillCategoryFromRoster(/** @type {HTMLElement} */ (catBtn).dataset.cat || '', autosave, _typedRows);
     });
 
     wireSettingsInputs({ calculate, autosave, persistSetting, becomeUnread: _saving.becomeUnread });

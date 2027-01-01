@@ -83,7 +83,6 @@ const PAGES = [
     ['the Pay Calculator', 10, async page => { await openReturning(page); }],
     ['Operations, a file card open', 5, async page => { await STATES['ops-huddle-date'](page); await page.keyboard.press('Escape'); await expect(page.locator('#huddleUploadCard .huddle-file-label')).toBeVisible(); }],
     ['a mistyped address', 1, async page => { await STATES['not-found'](page); }],
-    ['the old address', 2, async page => { await STATES['moved-pay'](page); }],
     ['a guide', 4, async page => { await page.goto('/staff-guide.html'); await expect(page.locator('.chip').first()).toBeVisible(); }],
 ];
 for (const [name, least, open] of PAGES) test(`${name}: every control answers while it is held`, async ({ page }) => {

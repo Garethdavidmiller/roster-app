@@ -554,9 +554,9 @@ describe('a page behind the loading sheet — judged once, as it finishes loadin
 
 // THE RESET'S BLAST RADIUS (v21.86)
 // "Reset app" used to unregister EVERY service worker registration on the origin and delete EVERY
-// Cache Storage entry. On a dedicated origin that is merely blunt. The GitHub Pages mirror is not
-// one — `garethdavidmiller.github.io` can host any number of other pages — so a member tapping
-// Reset there would take out an unrelated app's offline data, with no warning and no way back.
+// Cache Storage entry. On an address of its own that is merely blunt. The GitHub Pages mirror (off since January
+// 2027) was not one, and an address can host other apps, so a member tapping Reset would take out
+// an unrelated app's offline data, with no warning and no way back.
 //
 // The scoping introduces a DRIFT RISK that nothing else in the repo can see: the cache filter is a
 // string prefix, and the caches it must match are named in service-worker.js. Rename them and Reset
@@ -680,8 +680,8 @@ describe('Reset app clears THIS app, and still clears it', () => {
     });
 
     test('at the app\'s own address, the root, OUR worker is /service-worker.js — the folder is read from where the page is', async () => {
-        // Every case above stands on the Pages mirror's `/roster-app/`. The address staff are sent to serves the
-        // app from the root, where the script this app registers is `/service-worker.js`: with the mirror's folder
+        // Every case above stands in a folder, `/roster-app/`. The live site serves the
+        // app from the root, where the script this app registers is `/service-worker.js`: with that folder
         // written into the filter, Reset there unregistered nothing and every test here passed (test audit, 22 Dec 2026).
         for (const path of ['/', '/index.html']) {
             const gone = await reset({ path, regs: [

@@ -50,8 +50,7 @@
  * 12. Every served page sets `spellcheck="false"` on `<body>`. Nothing in this app takes prose:
  *     the fields are hours, minutes, rates, money, times, a tax code, names and an address, and a
  *     dictionary underline under any of them is the OS drawing on the app's data. On `<body>` it
- *     inherits, so the fields built in JS are covered without 42 attributes. The three legacy
- *     redirect stubs carry no fields and are exempt by name.
+ *     inherits, so the fields built in JS are covered without 42 attributes.
  *
  *  8. A page that styles inputs BY ELEMENT excludes the two the app draws. `.field input { width:
  *     100% }` reached the pay calculator's toggles and mode radios the moment their per-site sizes
@@ -102,7 +101,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { REDIRECT_PAGES } from '../scripts/app-pages.mjs';
 import { IS_PAGE, pageBlockComments, blockCommentsOutsideStrings } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root.
@@ -547,13 +545,8 @@ test('::selection, ::placeholder and caret-color are declared for the app AND th
 
 // 12. no dictionary underlines on data
 test('every served page turns spellcheck off at the body', () => {
-    // The legacy redirect stubs (v22.48; the Link Designer's old address since v27.10) carry no
-    // fields at all — they are a <meta refresh> and a link. page-contract-parity gives them their own
-    // contract for the same reason, and the list is REDIRECT_PAGES's, never a copy.
-    const LEGACY = REDIRECT_PAGES.map(p => p.file);
     const offenders = [];
     for (const f of HTML) {
-        if (LEGACY.includes(f)) continue;
         const body = read(f).match(/<body[^>]*>/);
         if (!body) { offenders.push(`${f}: no <body>`); continue; }
         if (!/spellcheck\s*=\s*["']false["']/.test(body[0])) offenders.push(`${f}: ${body[0]}`);

@@ -3,16 +3,12 @@
 <html lang="en-GB">
 <head>
     <meta charset="UTF-8">
-    <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
+    <!-- CSP mirrors the firebase.json header, so the policy travels with the page: through the SW cache, and from a server that sends no headers, as the test servers do. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://myb-roster.firebaseapp.com; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';">
-    <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js);
-         first after the CSP, so it leaves before any stylesheet or module loads. -->
-    <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
-         firebase.json, and is the ONLY noindex signal the GitHub Pages mirror gets (it cannot serve
-         headers). Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
+         firebase.json. Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
     <meta name="robots" content="noindex, nofollow">
     <title>Calendar — Marylebone Roster</title>
 
@@ -129,7 +125,6 @@
     <link rel="modulepreload" href="./documents-client.js">
     <link rel="modulepreload" href="./drawer-drag.js">
     <link rel="modulepreload" href="./error-reporter.js">
-    <link rel="modulepreload" href="./festive.js">
     <link rel="modulepreload" href="./fetch-timeout.js">
     <link rel="modulepreload" href="./file-drop.js">
     <link rel="modulepreload" href="./firebase-client.js">
@@ -398,7 +393,7 @@
                     <div><dt>Shifts after this day</dt><dd id="dayDetailCutoffNext"></dd></div>
                 </dl>
             </div>
-            <!-- THE ACTIONS, each only on a day it is true for, and the first four only on the reader's OWN calendar. The box
+            <!-- THE ACTIONS, each only on a day it is true for, and all but “Who’s on with me” only on the reader's OWN calendar. The box
                  hides itself when every one is hidden (index-panels.css, `:has()`), or an ordinary day ends in an empty gap;
                  pinned both ways by e2e/calendar-day-detail.spec.js. -->
             <div class="day-detail-actions" id="dayDetailActions">

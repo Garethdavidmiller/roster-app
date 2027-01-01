@@ -72,27 +72,6 @@ test('the guides\' placeholder clears 4.5:1 on white and on every guide field fi
     }
 });
 
-// THE REDIRECT STUBS WEAR THE BRAND (whole-app check, Nov 2026). A stub (REDIRECT_PAGES) shows for an instant on a host
-// that serves no redirects, as the Pages mirror was (guide.html and fip.html until 18 Dec 2026). Their inline style carried a gold that is no brand colour (#c8a951)
-// and a system font, and css-hex-parity.test.mjs reads no HTML, so nothing saw either. Every colour a stub's style
-// names is the brand's, its link is the brand gold, and its font is the guides' own stack.
-test('the legacy redirect stubs use the brand colours and the app\'s font stack', async () => {
-    const { REDIRECT_PAGES } = await import('../scripts/app-pages.mjs');
-    assert.ok(REDIRECT_PAGES.length >= 2, 'premise: the redirect stubs are declared');
-    const BRAND = new Set(['#001e3c', '#f5c800', '#fff', '#ffffff']);   // css-tokens.md → "Brand colours", and white
-    const stack = tokenValue(shell, '--font-sans');
-    assert.ok(stack, 'guide-shell.css no longer declares --font-sans');
-    for (const { file } of REDIRECT_PAGES) {
-        const style = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8').match(/<style>([\s\S]*?)<\/style>/)?.[1];
-        assert.ok(style, `${file}: no inline style was found — read it from wherever it went`);
-        const css = style.replace(/\/\*[\s\S]*?\*\//g, ' ');
-        const hexes = (css.match(/#[0-9a-f]{3,8}\b/gi) ?? []).map(h => h.toLowerCase());
-        assert.deepEqual(hexes.filter(h => !BRAND.has(h)), [], `${file}: a colour that is not the brand's`);
-        assert.match(css, /\ba\s*\{[^}]*color:\s*#f5c800/i, `${file}: its link is not the brand gold`);
-        assert.equal(css.match(/font-family:\s*([^;]+);/)?.[1].trim(), stack, `${file}: its font is not the app's stack (guide-shell.css → --font-sans)`);
-    }
-});
-
 // The guides cannot read shared.css, so the key's colours are copied — and held to the app's here, type by type. RDW was
 // once a print red (#c0392b): not a deeper raspberry but another colour, so the key showed a badge the app never draws
 // (28 Nov 2026). Each type's pair is the one the app's badge names (shared-header.css → THE KINDS OF DAY).

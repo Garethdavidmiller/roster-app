@@ -67,8 +67,6 @@ before it releases anything, but a merge can skip what only the pull request's C
 2. **Require approval for outside contributors — made 10 Nov 2026.** Settings → Actions → General →
    "Approval for running fork pull request workflows from contributors" → **Require approval for all
    external contributors**.
-3. **Switch the Pages source — made 10 Nov 2026.** Settings → Pages → Build and deployment → Source:
-   **GitHub Actions** (the mirror, below).
 
 **What it means for a release.** The deploy's gate jobs are `check`, the six `smoke` shards, `csp`,
 `signed-in` (Android Chrome) and `safari` (the iPhone's engine); the slowest is a `smoke` shard, 10 to 15
@@ -102,45 +100,25 @@ saved copy, so nobody else would notice.
 - **Which page failed:** Cloud Logging, function `watchSite` — `[siteWatch] NOT LOADING:` names each. If no notice comes,
   the same two checks as the Error Log's (OPERATIONS_REFERENCE.md). The rules: `functions/site-watch.js`.
 
-## The Pages mirror — closed, and what it still serves
+## The Pages mirror — closed, and switched off
 
-**Closed after Thursday 17 December 2026** (owner). `mirror-gate.js`, first in the head of every app page and guide,
-sends every device at `https://garethdavidmiller.github.io/roster-app/` to `moved.html` (“We’ve moved”), whose button
-opens the same page at `myb-roster.web.app`, with the steps for that device. The rules: `mirror-gate.js`'s header.
+**The app had a second address**, `https://garethdavidmiller.github.io/roster-app/`, published by GitHub Pages. It closed after 17
+December 2026 (owner): every device there was shown “We’ve moved” instead of the app. It was switched off in January 2027 (owner, 1 Jan
+2027: "I'm ready to switch off the address"), in this order: nothing published it and no check read it (#2385); Pages turned off in
+GitHub's settings; then the code only it used. That code is in git: `git show 205e27fb4:mirror-gate.js`.
 
-**No notifications** (owner, 19 Dec 2026): a device subscribed there is unsubscribed by the mirror's own service worker
-at its next update. `.claude/rules/notifications.md` → "The Pages mirror takes no notifications".
+**A phone that has the old app keeps it.** Its service worker holds a copy, and an address that answers 404 does not take it away
+(tried in Chromium, 1 Jan 2027, against a stand-in for the address): it still opens “We’ve moved”, Pay figures saved there can still be
+saved as a copy, and its button still brings the member here with `from=old`. A browser with no copy gets GitHub's own 404 page.
 
-**What it still serves:**
+**So three things stay until the install notice goes** (its `@removeAfter`, 20 April 2027), and go with it: `old-address.js`, its
+callers and the notice's words for somebody who came in that way (`old`, `install-notice.js`); the address in
+`ADMIN_FUNCTION_ORIGINS` (`functions/index.js`) and the API key's allowlist (`garethdavidmiller.github.io/*`), which Gareth removes in Google
+Cloud; and the Error Log's “GitHub Pages copy” (`operations-errors.js`). **Leave `myb-roster.firebaseapp.com` in the CSP**: the New CEA
+Link PDFs are read from there.
 
-- **The Pay Calculator's one way through.** A browser holding Pay figures at the mirror is told so on `moved.html` and
-  offered `paycalc.html?keep=pay` there, to save a backup (💾 Move Your Pay Data): storage belongs to an address, so
-  those figures would otherwise be stranded.
-- **Who still comes in this way** (owner, 23 Dec 2026). The page's button adds `from=old` (`from=old-pay` while no copy
-  of the figures is known to be saved), and the Calendar's install notice then opens again, naming what is left behind
-  (`old-address.js`).
-- **Every committed file, `docs/` included** — which nothing in the app reads.
-
-**How it is published.** `deploy-mirror.yml` publishes only the commit a SUCCESSFUL "Deploy Firebase Hosting" run
-released, proves the live mirror serves that version, and reports a failure on the `deploy-failure` issue. It stands
-down if Pages is switched back to building from the branch, which is what the root `.nojekyll` is for. By hand: Actions
-→ "Deploy GitHub Pages mirror" → Run workflow, from `main`.
-
-**Turning Pages off — on 1 January 2027.** The address closes on Thursday 31 December 2026 (owner, 26 Dec 2026), and
-`moved.html` says so. In one change, in this order:
-
-1. **Turn off Pages** (Settings → Pages) and delete `.github/workflows/deploy-mirror.yml` and `.nojekyll` in the same
-   change (the workflow fails, by design, when it cannot read the Pages setting).
-2. **Remove the address** from the API-key referrer allowlist (`garethdavidmiller.github.io/*`) and from
-   `ADMIN_FUNCTION_ORIGINS` (`functions/index.js`). The CSP does not name it. **Leave `myb-roster.firebaseapp.com` in
-   the CSP**: the New CEA Link PDFs are read from there.
-3. **Delete what only the mirror used**: `mirror-gate.js` and its tag on every page and guide, `moved.html`,
-   `mirror-moved.css`, `mirror-move-words.js`, `retireMirrorPush` (`service-worker.js`); and who came in that way —
-   `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's words for them (`old`, `install-notice.js`).
-4. **Take the old address out of the checks that read it**, or they report an outage: `production-currency.yml` (every
-   hour), `e2e/live.spec.js` (which `live-health.yml` runs) and the warning at the end of `deploy-hosting.yml`'s live check.
-
-**Silent if forgotten:** Pay Calculator figures still at the mirror go with it, so remind anyone who has some first.
+**To bring the address back**, somebody would have to publish it again: never set Pages' Source to “Deploy from a branch”, which puts
+the whole app there with nothing to send people on.
 
 ## The staff PIN (retired)
 

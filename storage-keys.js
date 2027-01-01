@@ -8,7 +8,7 @@
  */
 
 /** The member selected in the roster view, shared by the Calendar and Admin so the two stay in sync. Whoever signs in
- *  next starts without it, and without `TEAM_VIEW` (session.js → `saveSession`). */
+ *  next starts without it, `TEAM_VIEW` and `VIEWED_MONTH_AT` (session.js → `saveSession`). */
 export const SELECTED_MEMBER = 'myb_roster_selected_member';
 
 /**
@@ -16,6 +16,10 @@ export const SELECTED_MEMBER = 'myb_roster_selected_member';
  * spelling silently boots a Team View member into the month grid.
  */
 export const TEAM_VIEW = 'myb_team_view';
+
+/** When the Calendar's browsed month was stored, in ms (calendar-state.js). Without it the stored month is not believed, so dropping this one key is how
+ *  whoever signs in next opens on today's. */
+export const VIEWED_MONTH_AT = 'myb_roster_month_at';
 
 /**
  * The member's OWN roster, kept so the Calendar opens instantly (calendar-snapshot.js). DELETED by session.js
@@ -58,10 +62,3 @@ export const SELECTOR_WELCOME_SEEN = 'myb_links_selector_welcome_seen';
 /** The Holiday Pay Premium notice's seen-flag, which the Pay page's notice and the Calendar's shorter one both answer. In
  *  paycalc-migrations.js → `_ACTIVE_DEVICE_KEYS` too: undeclared there, it reads as pay data with no owner. */
 export const NOTICE_HPP_KEY = 'myb_pc_hpp_notice_2526_5_shown';
-
-/**
- * A copy of the Pay Calculator's figures was kept ('1'), or only begun ('started': a download, or text copied), AT THE
- * OLD ADDRESS: written there by old-address.js, read there by mirror-gate.js (a classic script, its copy held equal by
- * mirror-gate.test.mjs).
- */
-export const OLD_PAY_SAVED = 'myb_old_pay_saved';

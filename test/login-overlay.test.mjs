@@ -966,10 +966,6 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         } finally { signInScript = []; signOutGate = null; }
     });
 
-    test('premise: a grade with two members to switch between', () => {
-        assert.ok(grade && A && B && A !== B);
-    });
-
     test('the grade and name pickers, and their triggers, are inert while the sign-in is in flight — and come back after', async () => {
         const card = mount(A);
         assert.equal(card.name.value, A, 'premise: the preset chose the person');
@@ -1087,8 +1083,8 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
             await turns(60);
             beneath = 0;
             press('Escape');
-            // With `lead` the button is the notice's, not the way back: the link stays, and Escape follows it.
-            assert.deepEqual([went, location.href, beneath], lead ? [0, './', 1] : [1, 'here', 0], `lead: ${lead}`);
+            // With `lead` the button is the notice's, not the way back: the link stays, and Escape follows it. Either way the page beneath never hears it.
+            assert.deepEqual([went, location.href, beneath], lead ? [0, './', 0] : [1, 'here', 0], `lead: ${lead}`);
         }
     });
 

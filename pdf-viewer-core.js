@@ -88,8 +88,7 @@ export function pageLayout({ pageWidth, pageHeight, boxWidth, boxHeight = 0, zoo
  * In a browser tab, always: it opens in a tab of its own, with a way back. In an installed app, only when the file is
  * OUTSIDE the app's scope, where the phone opens it in its own viewer; inside it is the trap in the header.
  *
- * The scope is the folder the app's pages are in (manifest.json `scope: "./"`): `/` on Firebase, `/roster-app/` on the
- * GitHub Pages mirror.
+ * The scope is the folder the app's pages are in (manifest.json `scope: "./"`): `/` on the live site.
  *
  * @param {{ fileUrl: string, pageUrl: string, standalone: boolean }} p
  * @returns {boolean}

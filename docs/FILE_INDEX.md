@@ -49,7 +49,6 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | A one-time notice: add, change or retire | `calendar-notice-list.js` (how: the new-notice skill; what is live: `npm run notices`) |
 | The notification prompt and silent renewal | `calendar-notif-prompt.js` |
 | The install strip | `install-prompt.js` |
-| The closed Pages mirror: “We’ve moved” | `mirror-gate.js` · `moved.html` · `mirror-moved.css` · `mirror-move-words.js` |
 | The Huddle viewer | `calendar-huddle-viewer.js` · its sticky first column `huddle-table-grid.js` |
 | The Circular and Newsletter viewer | `calendar-doc-viewer.js` |
 | Team Week View | `calendar-team-view.js` · its week `calendar-team-week.js` · around the grid `calendar-team-chrome.js` |
@@ -117,7 +116,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | The Functions' region / their address in the browser | `functions/region.js` / `function-url.js` |
 | A guide page | its `.html` and `.css` · shared chrome `guide-shell.css` · FIP's script `fip-guide.js` |
 | Every guide's PDF button / back arrow / section bar | `guide-print.js` / `guide-back.js` / `guide-chips.js` |
-| An old address keeping its `#fragment` and `?query` | `legacy-redirect.js` |
+| An old address, sent on with its `#fragment` and `?query` | `firebase.json`’s 301s · `RETIRED_REDIRECTS` in `scripts/app-pages.mjs` |
 | HTML sanitising for the Huddle | `purify.es.mjs` |
 
 ## Notes on files that work as a group
@@ -212,9 +211,7 @@ roster-app/
 ├── guide-search.js ← the guides' half of the menu's search, and the one tokeniser
 ├── guide-index.js ← GENERATED search index: `npm run generate:copies` with any guide-content change
 ├── install-prompt.js ← the "add to home screen" strip, and `installRoute`
-├── mirror-move-words.js ← the main address (`MAIN_ADDRESS`); mirror-gate.js holds the other copy
 ├── old-address.js ← who arrived through the closed Pages address
-├── mirror-gate.js ← CLASSIC script: sends every device at the Pages mirror to moved.html, then fills it
 ├── calendar-notif-prompt.js ← the one-off notification prompt and silent subscription renewal
 ├── calendar-doc-access.js ← may this Calendar read the Huddle, Circular and Newsletter
 ├── calendar-access-state.js ← whether Calendar access is HELD now: one copy, one writer
@@ -252,7 +249,6 @@ roster-app/
 ├── auth-policy.js ← which pages an identity may open. CLIENT UX only: the server rules are the boundary
 ├── sw-register.js ← service-worker registration and update lifecycle
 ├── splash-watchdog.js ← CLASSIC recovery script for every app page, for when its modules fail
-├── festive.js ← Christmas 2026's background pattern; temporary
 ├── error-reporter.js ← uncaught errors → `clientErrors`. **Never call it bare**
 ├── last-error.js ← the last error caught, for the bug-report email
 ├── fetch-timeout.js ← the time bound on every Cloud Function call. **Never say a timed-out WRITE failed: it may have landed**
@@ -520,11 +516,8 @@ roster-app/
 ├── pdfjs/ ← vendored PDF.js, in a folder named for its version; an upgrade is a NEW folder (steps: dependency-pin-parity.test.mjs)
 ├── service-worker.js ← the one service worker for all pages
 ├── manifest.json ← the PWA manifest
-├── link-designer.html · overtime.html · trains.html ← old addresses, as redirect stubs to the Calendar; links.html, guide.html and fip.html are 301s alone
-├── moved.html · mirror-moved.css ← the page the Pages mirror shows instead of the app
 ├── dark-check/ ← TEMPORARY: three pages asking a real Samsung phone which label stops its Dark mode (KNOWN_LIMITATIONS.md)
 ├── 404.html · not-found.css ← what the main address answers with where there is no such page (Firebase Hosting serves it, at any depth)
-├── legacy-redirect.js ← the stubs' script, keeping #fragment and ?query
 ├── staff-guide.html / paycalc-guide.html / railcard-guide.html / fip-guide.html / rangers-guide.html ← the printable guides
 ├── rangers-guide.css ← its guide's CSS. **Neither validity attribute may be inferred from the other**
 ├── railcard-guide.css ← its guide's CSS. **The Network area ends at Banbury: do not "correct" it**
@@ -540,7 +533,7 @@ roster-app/
 │   └── noto-emoji/ ← Noto Color Emoji, used only on Windows
 ├── CLAUDE.md · docs/OPERATIONS_REFERENCE.md · docs/KNOWN_LIMITATIONS.md · docs/ROADMAP.md ← the four VERSION-STAMPED docs
 ├── README.md ← the FRONT DOOR: commands and test lanes
-├── docs/ ← every other document; `ARCHITECTURE.md` is the index. Hosting leaves it out; the Pages mirror serves it
+├── docs/ ← every other document; `ARCHITECTURE.md` is the index. Hosting leaves it out
 │   ├── archive/ ← never the authority: only files a live reader still needs, listed in its README
 │   ├── DECISIONS.md ← what is already DECIDED, and why; a reopened one MOVES back to ROADMAP.md
 │   ├── DECISION_MAP.md ← where each decision is made, who asks it, which test catches it. START HERE to change a rule
@@ -590,7 +583,6 @@ roster-app/
 │   ├── pre-commit ← the enforced hook: CLAUDE.md → "Same-commit rule"
 │   └── pre-merge-commit ← the same checks, for a merge git completes by itself
 ├── robots.txt ← ALLOWS crawling on purpose, so `noindex` is seen. **Do not change it to Disallow**
-├── .nojekyll ← makes a branch-built Pages site skip Jekyll
 ├── test/ ← the Node unit suites. Run one from the repo root: `node [flags] scripts/run-tests.mjs test/<file>`; each names its own lane (`// @lane`) and reaches the repo through `REPO_ROOT_URL`
 │   ├── lib/source-scan.mjs ← the shared loop of the "never in the source" parity tests; a helper
 │   ├── lib/fake-select.mjs ← a `<select>` without a page, for the Pay Calculator's Grade and Settings boxes; a helper
@@ -735,7 +727,7 @@ roster-app/
 │   ├── satin-day-kind.test.mjs ← the day sheet's tint is the tapped cell's kind
 │   ├── windows-emoji.test.mjs ← only Windows takes the emoji, and all of it offline
 │   ├── satin-badge-kinds.test.mjs ← every shift kind is dressed by every Satin badge family
-│   ├── one-layer-parity.test.mjs ← the shared styles and Operations' are drawn once, and hold nothing only Admin has
+│   ├── one-layer-parity.test.mjs ← each page's styles and the shared ones are drawn once, and hold nothing only Admin has
 │   ├── warm-connections.test.mjs ← connections re-opened while typing
 │   ├── satin-join-fresh.test.mjs ← every stylesheet parses: no prose escaped from a comment
 │   ├── admin-week-head.test.mjs ← the heading on its real markup
@@ -953,7 +945,7 @@ roster-app/
 │   ├── guide-back.test.mjs ← where a guide's ‹ goes
 │   ├── module-parse.test.mjs ← every root module parses as an ES module
 │   ├── admin-al-projection.test.mjs / admin-al-spare-note.test.mjs / admin-shift-types.test.mjs / al-allowance-state.test.mjs / al-line-move.test.mjs / al-swapped-days.test.mjs / calendar-about.test.mjs / calendar-al-lightbox.test.mjs / calendar-first-grant.test.mjs / calendar-member-messages.test.mjs / calendar-month-nav.test.mjs / calendar-swipe-hint.test.mjs ← the modules of those names
-│   └── claim-retry.test.mjs / display-mode.test.mjs / email-utils.test.mjs / festive.test.mjs / html-utils.test.mjs / mirror-gate.test.mjs / nav-rail.test.mjs / notice-photo-viewer.test.mjs / number-utils.test.mjs / old-address.test.mjs / password-force.test.mjs / paycalc-hpp-view.test.mjs / paycalc-year-summary.test.mjs / roster-geometry.test.mjs / roster-grid-read.test.mjs ← the modules of those names
+│   └── claim-retry.test.mjs / display-mode.test.mjs / email-utils.test.mjs / html-utils.test.mjs / nav-rail.test.mjs / notice-photo-viewer.test.mjs / number-utils.test.mjs / old-address.test.mjs / password-force.test.mjs / paycalc-hpp-view.test.mjs / paycalc-year-summary.test.mjs / roster-geometry.test.mjs / roster-grid-read.test.mjs ← the modules of those names
 ├── e2e/ ← the Playwright suites, with Firebase stubbed unless a row says otherwise. NOT part of `npm test`
 │   ├── calendar-day-detail.spec.js ← the day panel: what a day is, its actions, one Back out
 │   ├── calendar-documents.spec.js ← the document buttons, drawer rows and viewers
@@ -1005,7 +997,6 @@ roster-app/
 │   ├── paycalc-premium.spec.js ← the Holiday Pay Premium card
 │   ├── paycalc-backpay-parts.spec.js ← the back-pay card's four parts
 │   ├── paycalc-same-pounds.spec.js ← THE SAME-£ GUARD: every £ against `fixtures/paycalc-same-pounds.json`, re-recorded only for a reviewed figure change (its header)
-│   ├── mirror-gate.spec.js ← the Pages mirror sends every device to moved.html
 │   ├── satin-pages.spec.js ← Satin on every other page, the menu, pop-ups, sign-in and guides
 │   ├── satin-states.spec.js ← every state: no paper with nothing on it
 │   ├── satin-form.spec.js ← the design guide's sample form, as printed
@@ -1207,7 +1198,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `about-lightbox.js` — `UPDATE_STATUS` · `showUpdateStatus` · `initAboutLightbox` · `wireHeaderLogo`
 - `account-calls.js` — `RESET_NOT_SENT` · `buildAccountCalls`
 - `admin-al-banner.js` — `createAlBanner`
-- `admin-al-projection.js` — `projectAlBooking` · `yearShiftWords` · `bookingTally` · `rangeSkippedDays` · `replacedWords` · `rangeSundayCorrections` · `rangeWorkedSundays` · `workedSundayWords` · `workedSundayLine` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `figuresTrust` · `projectAlOverage` · `bookingOverage`
+- `admin-al-projection.js` — `projectAlBooking` · `yearShiftWords` · `deleteShiftWords` · `bookingTally` · `rangeSkippedDays` · `replacedWords` · `rangeSundayCorrections` · `rangeWorkedSundays` · `workedSundayWords` · `workedSundayLine` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `figuresTrust` · `projectAlOverage` · `bookingOverage`
 - `admin-al-spare-note.js` — `spareShiftNote` · `spareDaysOf` · `spareWeekDaysOf`
 - `admin-al-week-save.js` — `planAlLeave` · `planAlWeekSave` · `planAlDelete`
 - `admin-al-year.js` — `alFigureYear`
@@ -1303,7 +1294,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-redraw.js` — `GESTURE_POLL_MS` · `START_STAGES` · `createRedrawScheduler`
 - `calendar-renderer.js` — `dayMarkers` · `markDay` · `weekContext` · `isAwayFromNow` · `createCalendarHeader` · `dayCellParts` · `dayCellName` · `createDayCell` · `cellFace` · `drawCellFace` · `getSwipeDirection` · `RENDER_FAILED_WORDS` · `buildRenderErrorPanel` · `setSnapshotSource` · `monthOnScreen` · `buildCalendarContainer` · `rovingCellFor`
 - `calendar-snapshot.js` — `MAX_AGE_MS` · `MONTHS_BEFORE` · `MONTHS_AFTER` · `inWindow` · `clearSnapshot` · `readSnapshot` · `readLeaveBalance` · `saveLeaveBalance` · `sweepRetiredLeaveKeys` · `snapshotMonth` · `saveSnapshotMonths`
-- `calendar-state.js` — `BROWSED_MONTH_KEPT_MS` · `getDisplayMonth` · `getDisplayYear` · `getLinkedDate` · `setDisplayMonth` · `setDisplayYear` · `changeDisplay` · `addMonths` · `watchLocalDate` · `persistViewedMonth`
+- `calendar-state.js` — `BROWSED_MONTH_KEPT_MS` · `getDisplayMonth` · `getDisplayYear` · `getLinkedDate` · `setDisplayMonth` · `setDisplayYear` · `rebaseMonthOnSignIn` · `changeDisplay` · `addMonths` · `watchLocalDate` · `persistViewedMonth`
 - `calendar-swipe-hint.js` — `initSwipeHint` · `dismissSwipeHint`
 - `calendar-swipe.js` — `isSwipeCooldown` · `isSwipeGestureActive` · `abandonPendingGesture` · `initSwipeHandler`
 - `calendar-team-chrome.js` — `applyTeamViewChrome`
@@ -1329,13 +1320,12 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `email-utils.js` — `isValidEmail` · `CONTACT_EMAIL_MAX` · `isChilternWorkEmail` · `emailMayBeAnyDomain` · `contactEmailProblem` · `contactEmailProblemWords` · `workEmailLocalPart` · `workEmailFrom`
 - `error-reporter.js` — `MAX_ERRORS_PER_LOAD` · `ERROR_LIMIT_MESSAGE` · `initErrorReporter` · `_resetReporterForTest`
 - `feedback-line.js` — `holdFeedback` · `fadeFeedback`
-- `festive.js` — `FESTIVE_FROM` · `FESTIVE_UNTIL` · `londonDayKey` · `isFestive` · `markFestive`
 - `fetch-timeout.js` — `FETCH_TIMEOUT_CODE` · `FETCH_ABORTED_CODE` · `DEFAULT_FETCH_TIMEOUT_MS` · `fetchWithTimeout` · `fetchBytesWhileArriving` · `isFetchTimeout` · `serverError` · `serverAnswer` · `serverRefusal`
 - `file-drop.js` — `nameChosenFile` · `acceptFileDrops`
 - `fip-guide.js` — none
 - `firebase-client.js` — `db` · `collection` · `query` · `where` · `orderBy` · `limit` · `getDocs` · `getDocsFromCache` · `getDoc` · `onSnapshot` · `setDoc` · `deleteDoc` · `doc` · `serverTimestamp` · `writeBatch` · `runTransaction` · `COLLECTIONS` · `isSafeStorageUrl` · `resolveDocumentOpenUrl` · `auth` · `authBootstrap` · `authReady` · `currentUserAfterBoot` · `signInWithEmailAndPassword` · `signOut` · `onAuthStateChanged` · `withClaimRetry` · `writeWithClaimRetry` · `whenOwnWritesSent` · `whenOwnWritesSentFor` · `normaliseSurname` · `nameToEmail` · `uploadHuddle` · `uploadCircular` · `uploadNewsletter` · `getLatestCircular` · `getLatestNewsletter` · `getLatestHuddle` · `getHuddleFiledOn` · `subscribeToLatestHuddle` · `currentAuthUid` · `savePushSubscription` · `deletePushSubscription` · `getStaffContact` · `saveStaffContact` · `deleteStaffContact` · `getAllStaffContacts` · `getPasswordStatus` · `probeResetAtMs` · `savePasswordSetAt` · `getAllPasswordStatus` · `reauthenticateWithPassword` · `changeOwnPassword` · `resetMemberPassword` · `issueRecoveryCode` · `redeemRecoveryCode` · `getAccountSetupGaps` · `requestPasswordReset` · `fetchSignedDocumentUrl` · `getSignInStats` · `getResetRequests` · `clearResetRequest` · `trustedNow` · `logClientError` · `getClientErrors` · `resolveClientError` · `recordPageView` · `recordActiveAccount` · `recordPerfSample` · `getPerfStats` · `getUsageStats`
 - `function-url.js` — `FUNCTIONS_BASE` · `functionUrl`
-- `glossary.js` — `GLOSSARY_GROUPS` · `GLOSSARY` · `glossaryLabel` · `findInGlossary` · `GLOSSARY_TITLE` · `mentionsGlossaryTerm`
+- `glossary.js` — `GLOSSARY_GROUPS` · `GLOSSARY` · `glossaryLabel` · `stem` · `findInGlossary` · `GLOSSARY_TITLE` · `mentionsGlossaryTerm`
 - `guide-back.js` — none
 - `guide-chips.js` — none
 - `guide-index.js` — `GUIDE_INDEX`
@@ -1348,7 +1338,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `install-prompt.js` — `installRoute` · `promptInstall` · `yieldToInstallNotice` · `releaseInstallNoticeYield` · `retireInstallStrip` · `installNoticeHasTheVisit` · `initInstallPrompt`
 - `last-error.js` — `noteLastError` · `lastErrorLine` · `_resetLastErrorForTest`
 - `leave-year.js` — `LEAVE_YEAR_CHOICE` · `LEAVE_YEAR_FROM` · `leaveYearChoiceEnabled` · `isValidLeaveYear` · `carriedFrom` · `leaveYearOf` · `nextLeaveYear` · `canChooseLeaveYear` · `offeredJanuaries` · `carryLine`
-- `legacy-redirect.js` — none
 - `links-selector-app.js` — `init`
 - `links-selector-boot.js` — none
 - `links-selector-core.js` — `FIRST_MONTH` · `LAST_MONTH` · `startDate` · `lineOn` · `dayOn` · `movedOn` · `mineName` · `rosterDayOn` · `isCoverLine` · `lineOptions` · `monthLines` · `shiftTypesInMonth` · `tableRows` · `shiftTypesInYear` · `countedDates` · `dayTotals` · `totalsWords` · `totalsRows` · `hasBlankDays` · `inRange` · `stepMonth` · `openingMonth` · `initialChoice` · `ignoredWords` · `VIEW_PARAM` · `MONTH_VIEW` · `YEAR_VIEW` · `MINE_VIEW` · `MONTH_PARAM` · `monthParam` · `parseMonthParam` · `choiceQuery` · `WEEK_WHY` · `preferenceAsk`
@@ -1359,8 +1348,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `login-markup.js` — `RESET_BTN_LABEL` · `HAVE_CODE_LABEL` · `overlayHtml`
 - `login-overlay.js` — `runNamedSignIn` · `isAboutLinkAllowed` · `resetRequestFailureLine` · `signInDeps` · `dismissLoginOverlay` · `initLoginOverlay`
 - `ls.js` — `lsGet` · `lsSet` · `lsDel` · `lsSetVerified` · `lsMove` · `lsDelVerified` · `lsGetChecked` · `lsSetBothVerified` · `lsAvailable` · `lsKeys` · `lsKeysChecked` · `requestPersistentStorage`
-- `mirror-gate.js` — none
-- `mirror-move-words.js` — `MAIN_ADDRESS`
 - `nav-bell.js` — `wireNavBell`
 - `nav-destinations.js` — `NAV_PAGES` · `pageName` · `NAV_INFORMATION` · `NAV_TRAVEL_SITES` · `NAV_GUIDES` · `SECTION_MODS` · `PILL_GATES` · `visiblePills`
 - `nav-drawer-lightboxes.js` — `FOCUS_DELAY_MS` · `createDrawerLightboxes`
@@ -1370,7 +1357,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-panel.js` — `resetNavPanel` · `initNavPanel`
 - `nav-places.js` — `PAGE_WORDS` · `NAV_PLACES` · `MENU_ROWS` · `MENU_BUTTONS` · `placesFor` · `inOrder`
 - `nav-rail.js` — `isNavRail` · `menuStands` · `setNavRail`
-- `nav-search-match.js` — `FILLER` · `readQuery` · `stem` · `matchPlaces` · `matchGlossary` · `slipsApart` · `searchApp` · `searchStatusText`
+- `nav-search-match.js` — `FILLER` · `readQuery` · `matchPlaces` · `matchGlossary` · `slipsApart` · `searchApp` · `searchStatusText`
 - `nav-search.js` — `initNavSearch`
 - `newlink-app.js` — `init`
 - `newlink-boot.js` — none
@@ -1385,11 +1372,11 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `notice-card.js` — `runsOf` · `noticeCardHtml` · `mountNoticeCard`
 - `notice-engine.js` — `currentRun` · `noticeIsDue` · `noticeCard` · `afterTheClose`
 - `notice-photo-viewer.js` — `initNoticePhotoViewer`
-- `notif-card-core.js` — `homeScreenLabel` · `punctuateKinds` · `STILL_ASKING_LINE` · `ENABLE_FAILED_LINE` · `DISABLE_FAILED_LINE` · `MIRROR_OFF_LINE` · `notifCardWords`
+- `notif-card-core.js` — `homeScreenLabel` · `punctuateKinds` · `STILL_ASKING_LINE` · `ENABLE_FAILED_LINE` · `DISABLE_FAILED_LINE` · `notifCardWords`
 - `notif-card.js` — `initNotificationsCard`
-- `notif.js` — `notifOffByChoice` · `onPagesMirror` · `notifSupported` · `getNotifState` · `peekNotifState` · `enableNotifications` · `disableNotifications` · `releaseDevicePush`
+- `notif.js` — `notifOffByChoice` · `notifSupported` · `getNotifState` · `peekNotifState` · `enableNotifications` · `disableNotifications` · `releaseDevicePush`
 - `number-utils.js` — `parseSmartFloat` · `moneyTextReads` · `moneyTextComplete` · `parseSmartFloatOrNull` · `parseAmountOrNull`
-- `old-address.js` — `cameFromOldAddress` · `payFiguresArrived` · `answeredOldAddress` · `notePayCopySaved` · `payCopyBegun`
+- `old-address.js` — `cameFromOldAddress` · `payFiguresArrived` · `answeredOldAddress`
 - `operations-account-row.js` — `createRowLedger` · `say` · `sayEmail` · `REMOVE_WORDS` · `nextAct` · `paintCode` · `paintRemove` · `buildAccountRow`
 - `operations-account-setup.js` — `initAuthSetup`
 - `operations-accounts.js` — `initAccountStatus` · `createResetRequests`
@@ -1431,12 +1418,12 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `pay-audience.js` — `pricedGradeOn` · `heldPricedGrade` · `payCalculatorPrices` · `sentPayReminder`
 - `paycalc-app.js` — `init`
 - `paycalc-backpay-accrual.js` — `paidInPeriodNum` · `awardWindow` · `_awardBackdateDate` · `awardWindowDays` · `awardWindowFactor` · `_accrueBackPayPeriod` · `accrueAwardWindow` · `awardLumpNonPremium`
-- `paycalc-backpay-draw.js` — `_card` · `_box` · `_display` · `bpStoryHtml` · `noLump` · `typedLump` · `workedOutLump`
+- `paycalc-backpay-draw.js` — `_box` · `_display` · `bpStoryHtml` · `noLump` · `typedLump` · `workedOutLump`
 - `paycalc-backpay-ledger.js` — `bpDifference` · `ledgerEstimate` · `renderBpLedger` · `bpTaxLineHtml` · `wireBpYtdLink`
 - `paycalc-backpay-state.js` — `BP_FIELDS` · `readBpFields` · `bpFieldWrites` · `resolveAuthoritativeRates` · `blobFitsGrade` · `allRatesOnRecord` · `resolvePaidInPeriod` · `newerSaveAction`
 - `paycalc-backpay.js` — `awardMayLandOn` · `viewedAwardTaxYear` · `applyBpMode` · `prefillBackPay` · `restoreBpState` · `raiseByPercent` · `calcBackPay` · `bpState` · `onBackPayChange` · `runCalcBackPay` · `applyBpRisePct` · `refreshBackPayCard` · `syncBackPayForViewedYear`
 - `paycalc-boot.js` — none
-- `paycalc-breakdown.js` — `plainTaxCode` · `shownTaxCode` · `taxCodeNotRecognised` · `fmtHrsMins` · `buildSummaryRows` · `standInNote` · `scottishStandIn` · `buildLoanLines` · `ytdMisfitNote` · `buildBreakdownRows` · `notEnteredNames` · `notEnteredRow` · `breakdownRoundingNote` · `buildProvChips` · `buildBreakBar`
+- `paycalc-breakdown.js` — `plainTaxCode` · `shownTaxCode` · `taxCodeNotRecognised` · `fmtHrsMins` · `buildSummaryRows` · `scottishStandIn` · `buildLoanLines` · `ytdMisfitNote` · `buildBreakdownRows` · `notEnteredNames` · `notEnteredRow` · `breakdownRoundingNote` · `buildProvChips` · `buildBreakBar`
 - `paycalc-calc.js` — `P_YR` · `RATE_125` · `RATE_150` · `RATE_300` · `TAX_YEARS` · `TAX_BY_YEAR` · `NI_BY_YEAR` · `SL_BY_YEAR` · `SCOTTISH_TAX_BY_YEAR` · `PENSION_STEPS` · `AWARD_RATES` · `GRADES` · `awardRatesFor` · `awardFromForYear` · `isPreAwardPeriod` · `getRateForPeriod` · `HPP_FRACTION` · `HPP_PERCENT` · `shownPennies` · `calcBandedTax` · `offsetOf` · `pNumAt` · `firstPNumOf` · `lastPNumOf` · `getTaxYearForOffset` · `taxYearForPeriod` · `periodInTaxYear` · `getThresholds` · `getLondonAllowanceForPeriod` · `getPensionForPeriod` · `calcProRateFactor` · `proRateDays` · `capHours` · `computeGross` · `countedHours` · `payslipGross` · `readTaxCode` · `freePayWeek` · `YTD_FIT_TOLERANCE` · `computeTax` · `computeNI` · `computeSL` · `loanThreshold` · `pricePayslip` · `takeHomeInputs`
 - `paycalc-calendar-figures.js` — `unsavedCalendarFigures` · `unsavedCalendarCats` · `markUnsavedCalendarFigures` · `fillReceiptWords`
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
@@ -1449,11 +1436,11 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-check-parts.js` — `nb` · `said` · `dec` · `act` · `acts` · `next` · `pair` · `link` · `lead` · `had` · `hads` · `box` · `WHY` · `why` · `face` · `row` · `minsIn` · `agrees` · `daysOn` · `WHO` · `LUMP` · `claimWords`
 - `paycalc-check-rate.js` — `paidAt` · `gradeAt` · `rateHtml` · `sameHoursHtml` · `rateAsk` · `rateNote`
 - `paycalc-check-saved.js` — `checkKey` · `payslipName` · `nextToAsk` · `otherPayslips` · `lastToCheck` · `agreeWithPayslip`
-- `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `MATCH_FIELD` · `matchText` · `readMatch` · `ASK_FIELD` · `MOVABLE` · `askText` · `readAsk` · `PENCE` · `movedOut` · `checkFigures` · `newCheck` · `checkFrom` · `answerFor` · `minsOn` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
+- `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `MATCH_FIELD` · `matchText` · `readMatch` · `ASK_FIELD` · `askText` · `readAsk` · `PENCE` · `movedOut` · `checkFigures` · `newCheck` · `checkFrom` · `answerFor` · `minsOn` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
 - `paycalc-clear-confirm.js` — `createClearConfirm`
 - `paycalc-disclosures.js` — `setDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleDisclaimer`
 - `paycalc-fill-year.js` — `FETCH_TIMEOUT_MS` · `answerWithin` · `fillablePeriods` · `fillYearFromCalendar` · `fillYearReceipt`
-- `paycalc-form-data.js` — `emptyPeriodData` · `syncNoSpecialTick` · `pensionToStore` · `readOtherAdj` · `readFormData` · `settingFieldsWrite` · `planSettingWrite` · `writeFormData`
+- `paycalc-form-data.js` — `emptyPeriodData` · `syncNoSpecialTick` · `pensionToStore` · `readOtherAdj` · `readFormData` · `settingFieldsWrite` · `planSettingWrite` · `showPeerDays` · `writeFormData`
 - `paycalc-format.js` — `fdShort` · `fdLong` · `fdRange` · `estimated` · `lumpsIncluded` · `listWords` · `plural` · `fmt` · `gapInWords` · `moneyFieldText` · `unpricedLeftOut` · `fmtRate` · `fdList` · `clampMinute` · `minutesFieldText` · `decimalToHM` · `HM_PAIRS` · `HOURS_LABELS` · `hasSavedComparison` · `isDataEmpty`
 - `paycalc-grade-setting.js` — `getGradeSetting` · `gradeSettingRead` · `gradeDaysFor` · `isPeriodPriced` · `unpricedLineFor` · `getContr` · `getEffectiveContr` · `getProRateFactor` · `asSignedInMember` · `holdPageMember` · `getLoggedMember` · `gradeToOffer` · `payslipWords` · `saveGradeSetting` · `loadGradeSetting`
 - `paycalc-grade.js` — `FROM_ROSTER` · `chosenGrade` · `chooseAnotherGrade` · `gradeFromText` · `parseGradeFrom` · `earlierGradeLine` · `otherGradeLine` · `printedGrade` · `gradeDays` · `payslipPriced` · `byDays` · `settingFromLegacy` · `windowGrade` · `dayAfter` · `gradeSplitLine` · `rosterStretches` · `unpricedPayslipLine` · `rosterGradeLine` · `gradeChangeNote`
@@ -1504,7 +1491,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `pdf-viewer-core.js` — `ZOOM_STEPS` · `MAX_DEVICE_PIXEL_RATIO` · `MAX_CANVAS_PIXELS` · `MAX_FIT_WIDTH` · `zoomAfter` · `zoomLabel` · `pageLayout` · `canOpenOutside` · `classifyFailure` · `FAILURE_TEXT` · `failureAction` · `libraryCanRun` · `unsupportedText` · `PAGE_FAILURE_TEXT` · `pageLabel` · `pagesLabel`
 - `pdf-viewer.js` — `initPdfViewer`
 - `perf-reporter.js` — `markLoginStart` · `clearLoginStart` · `loadFollowedRelease` · `markAwaitingInput` · `markMilestone` · `markPageDrawn` · `PAGE_DRAWN_EVENT` · `whenPageDrawn` · `markPageReady` · `recordPageLatency` · `NO_DOC_TIMING` · `startDocTiming`
-- `perf-stats.js` — `bucketDuration` · `perfSampleKey` · `parsePerfSampleKey` · `deviceClass` · `SPEED_GROUPS` · `withPct` · `summarisePerf` · `PERF_DIMENSIONS` · `summarisePerfBy` · `EARLY_ROSTER` · `summariseEarlyRoster` · `EARLY_ROSTER_FROM` · `versionNumber` · `shareLabel` · `compactPct` · `earlyRosterShareLabel` · `UPDATE_OPENS` · `UPDATE_OPENS_FROM` · `summariseUpdateOpens` · `summariseLeftBeforeReady` · `DOC_KINDS` · `summariseDocOpens` · `CLEAN_TIMINGS_FROM` · `perfRecordFullness` · `THIN_SAMPLE` · `perfVerdict` · `LOGIN_MAX_MS` · `loginDurationBucket` · `createPerfBatcher`
+- `perf-stats.js` — `bucketDuration` · `perfSampleKey` · `parsePerfSampleKey` · `deviceClass` · `SPEED_GROUPS` · `withPct` · `summarisePerf` · `PERF_DIMENSIONS` · `summarisePerfBy` · `EARLY_ROSTER` · `summariseEarlyRoster` · `versionNumber` · `shareLabel` · `compactPct` · `earlyRosterShareLabel` · `UPDATE_OPENS` · `summariseUpdateOpens` · `summariseLeftBeforeReady` · `DOC_KINDS` · `summariseDocOpens` · `perfRecordFullness` · `THIN_SAMPLE` · `perfVerdict` · `LOGIN_MAX_MS` · `loginDurationBucket` · `createPerfBatcher`
 - `print-guard.js` — `PRINT_UNAVAILABLE_TEXT` · `OPEN_IN_SAFARI_LABEL` · `printIsBlocked` · `openInSafari` · `printOrExplain` · `explainNoPrint`
 - `print-masthead.js` — `words` · `refreshPrintMasthead` · `startPrintMasthead`
 - `print-notice.js` — `isPrintKey` · `noticeWords` · `refusePrintKey`
@@ -1538,7 +1525,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `special-days.js` — `MIN_YEAR` · `MAX_YEAR` · `FIRST_PAYDAY` · `PAYDAY_INTERVAL_DAYS` · `computeEaster` · `getBankHolidays` · `isBankHoliday` · `isChristmasDay` · `isEasterSunday` · `getPaydaysAndCutoffs` · `paydayForCutoff` · `isPayday` · `isCutoffDate` · `getSpecialDayBadges`
 - `splash-watchdog.js` — none
 - `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `asksReload` · `offerReload` · `speakAfterMount` · `andList` · `markFault` · `setArrowLabel`
-- `storage-keys.js` — `SELECTED_MEMBER` · `TEAM_VIEW` · `CALENDAR_SNAPSHOT` · `NOTIF_PROMPT_DONE` · `PW_FORCE_PENDING_PREFIX` · `SW_UPDATE_RELOAD` · `SELECTOR_CHOICE` · `SELECTOR_WELCOME_SEEN` · `NOTICE_HPP_KEY` · `OLD_PAY_SAVED`
+- `storage-keys.js` — `SELECTED_MEMBER` · `TEAM_VIEW` · `VIEWED_MONTH_AT` · `CALENDAR_SNAPSHOT` · `NOTIF_PROMPT_DONE` · `PW_FORCE_PENDING_PREFIX` · `SW_UPDATE_RELOAD` · `SELECTOR_CHOICE` · `SELECTOR_WELCOME_SEEN` · `NOTICE_HPP_KEY`
 - `storage-utils.js` — `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `loadStartEpoch` · `updateCausedLoad` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`

@@ -11,6 +11,7 @@ import { seedSession } from './helpers.js';
 import { teamMembers } from '../roster-data.js';
 import { memberSlug } from '../paycalc-migrations.js';
 import { computeTax, computeNI, getThresholds } from '../paycalc-calc.js';
+import { emptyPeriodData } from '../paycalc-form-data.js';
 
 /** The 5 May 2026 joiner: employed for none of 2025/26, and two 2026/27 payslips before the start. */
 export const JOINER = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && m.startDate instanceof Date
@@ -91,17 +92,14 @@ export async function openReturning(page, size = { width: 1366, height: 768 }) {
 
 /** A saved payslip in the page's own schema: some premium hours, the rest typed as zeros.
  *  @param {Record<string, unknown>} [o] fields to change */
-export const savedHours = (o = {}) => JSON.stringify({ satH: 8, satM: 0, sunH: 0, sunM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0,
-    otH: 2, otM: 30, rdwH: 8, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0, noSpecialHours: false, actualNet: null, ...o });
+export const savedHours = (o = {}) => JSON.stringify({ ...emptyPeriodData(), satH: 8, otH: 2, otM: 30, rdwH: 8, ...o });
 /** Saved payslips `from`..`to` (2025/26 is p37–p49, 2026/27 p50–p62), each `savedHours(o)`.
  *  @param {number} from @param {number} to @param {Record<string, unknown>} [o] */
 export const savedPayslips = (from, to, o) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, savedHours(o)]));
 
 /** A saved payslip whose premium hours vary with its number `n`, in the page's own schema (the lump specs' year).
  *  @param {number} n @param {Record<string, unknown>} [o] fields to change */
-export const variedHours = (n, o = {}) => JSON.stringify({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: n % 4 === 0 ? 8 : 0, sunM: 0, bhH: 0, bhM: 0,
-    bhOtH: 0, bhOtM: 0, otH: 2, otM: 0, rdwH: n % 2 ? 8 : 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0,
-    noSpecialHours: false, actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null, ...o });
+export const variedHours = (n, o = {}) => JSON.stringify({ ...emptyPeriodData(), satH: n % 3 === 0 ? 7 : 0, sunH: n % 4 === 0 ? 8 : 0, otH: 2, rdwH: n % 2 ? 8 : 0, ...o });
 /** Saved payslips `from`..`to`, each `variedHours` of its own number. @param {number} from @param {number} to @param {Record<string, unknown>} [o] */
 export const variedPayslips = (from, to, o) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, variedHours(from + i, o)]));
 

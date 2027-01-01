@@ -8,6 +8,7 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, signInThroughOverlay } from './helpers.js';
+import { setVisibility } from './admin-helpers.js';
 import { JOINER, LONG_SERVING, openReturning, openInvented, PAY_2026_27_DAY, poundsOf, payPageReady, savedPayslips } from './paycalc-helpers.js';
 import { calcProRateFactor, GRADES } from '../paycalc-calc.js';
 import { HM_PAIRS } from '../paycalc-format.js';
@@ -15,7 +16,7 @@ import { periodByNum } from '../paycalc-periods.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
 // THE REAL ROWS THESE TESTS SIGN IN AS ARE CHOSEN BY SHAPE, NEVER WRITTEN DOWN
-// A pay test prices a payslip for whoever it signs in as, and the GitHub Pages mirror serves this file,
+// A pay test prices a payslip for whoever it signs in as, and the repository is public,
 // so a roster name here would sit beside that member's pay (payroll-anonymity.test.mjs). Each row is
 // found by a property the test depends on, and its storage prefix is derived from it.
 
@@ -625,4 +626,24 @@ test('paycalc: a joiner\'s first payslip pays their share of the basic and the L
     const rate = Number(await page.locator('#hourlyRate').inputValue());
     await expect.poll(() => row('Basic pay — Mon–Fri'), `${GRADES.cea.contr}h × ${share} at £${rate}`)
         .toBe(Math.round(GRADES.cea.contr * share * rate * 100) / 100);
+});
+
+// A PAGE LEFT OPEN (an installed app keeps one for days): what was recorded since is read on coming back, and "this pay period" moves with the date.
+/** Leave the page and come back to it at `to`. @param {import('@playwright/test').Page} page @param {string} to */
+async function backAt(page, to) { await setVisibility(page, 'hidden'); await page.clock.setFixedTime(new Date(to)); await setVisibility(page, 'visible'); }
+
+test('the calendar is read again after more than five minutes away', async ({ page }) => {
+    await openInvented(page, { name: 'R. Awayexample', clock: '2026-11-07T09:00:00Z', payday: '2026-10-23' });
+    await expect(page.locator('#rosterStateBadge')).toHaveText(/Includes recorded changes/);
+    await expect(page.locator('#rdwH')).toHaveValue('');
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.docs = [{ id: 'a', memberName: 'R. Awayexample', date: '2026-10-07', type: 'rdw', value: '06:00-14:00', source: 'manual' }]; });
+    await backAt(page, '2026-11-07T09:10:00Z');
+    await expect(page.locator('#rdwH')).toHaveValue('8');
+});
+
+test('a page left open past its payday offers the way to the payslip being earned now', async ({ page }) => {
+    await openInvented(page, { name: 'D. Dayexample', clock: '2026-12-17T09:00:00Z', payday: '2026-12-18' });
+    await expect(page.locator('#todayPeriodBtn')).toBeHidden();
+    await backAt(page, '2026-12-19T09:00:00Z');
+    await expect(page.locator('#todayPeriodBtn')).toBeVisible();
 });

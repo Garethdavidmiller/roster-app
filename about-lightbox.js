@@ -83,7 +83,7 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         const more  = getReportLines?.() ?? [];
         // What the admin cannot ask for afterwards. INSTALLED APP: half of iOS behaviour differs there and the user
         // agent is the same. iOS VERSION: Safari froze the user agent's at 18_7, so only the reporter can fill it in.
-        // ADDRESS: the closed Pages mirror serves no headers and fails differently. ONLINE. SCREEN, in CSS pixels:
+        // ADDRESS: the page it was on. ONLINE. SCREEN, in CSS pixels:
         // most layout faults depend on it. The LAST ERROR matches the email to its Error Log entry.
         const installed = isStandalone();
         const ua    = navigator.userAgent;

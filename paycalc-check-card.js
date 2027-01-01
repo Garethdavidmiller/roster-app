@@ -389,11 +389,10 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
     next() { const k = asked(); check.skip[k] = true; settle(); draw(NEXT); },
     none() { draft = '0'; boxOf('payCheckIn').value = '0'; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('[data-do="mine"]'))?.focus({ preventScroll: true }); sayWords('#payCheckWhich > p'); },
     theirs(v) {
-      const k = asked(), shown = minsOf(v) ?? 0, mine = ownMins(k), late = stillLate(k, shown), mins = Math.max(0, shown - late), { hId, mId } = hoursFields(k), was = [boxOf(hId).value, boxOf(mId).value];
+      const k = asked(), shown = minsOf(v) ?? 0, mine = ownMins(k), late = stillLate(k, shown), mins = Math.max(0, shown - late), back = hoursBack(k);
       const now = mins ? fmtHrsMins(mins / 60) : 'none', name = HOURS_LABELS[k];
       change({ told: `${name} is now ${now}, not ${mine ? fmtHrsMins(mine / 60) : 'none'}`, entry: { name, from: mine, to: mins, now: () => `It’s now ${now}.`, cat: k, mins },
-        write() { delete check.slip[k]; if (!late) noneOf(k); setHours(k, mins); answer(k, 'same'); },
-        undo() { boxOf(mId).value = was[1]; type(hId, was[0]); } });
+        write() { delete check.slip[k]; if (!late) noneOf(k); setHours(k, mins); answer(k, 'same'); }, undo: back });
     },
     mine(v) {
       const k = asked(), mins = minsOf(v) ?? 0;
@@ -439,9 +438,9 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
     back() { const again = !!check.missing; settle(); if (again) check.missing = ''; draw(['.pck-tile[tabindex]']); },
     /** Hours neither has: they go on this page, and the payslip is still short of them. */
     'add-missing'(v) {
-      const k = asked(), own = ownMins(k), to = own + (minsOf(v) ?? 0), { hId, mId } = hoursFields(k), was = [boxOf(hId).value, boxOf(mId).value];
+      const k = asked(), own = ownMins(k), to = own + (minsOf(v) ?? 0), back = hoursBack(k);
       change({ told: `${HOURS_LABELS[k]} is now ${fmtHrsMins(to / 60)} on this page`, ask: null,
-        write() { check.slip[k] ??= own + lateMins(k); check.skip[k] = true; setHours(k, to); }, undo() { boxOf(mId).value = was[1]; type(hId, was[0]); } });
+        write() { check.slip[k] ??= own + lateMins(k); check.skip[k] = true; setHours(k, to); }, undo: back });
     },
     /** The premium this payslip paid, kept where its own card keeps it, and counted. */
     premium(v) {
@@ -550,8 +549,20 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
   }
   /** Which payslip theirs is, asked once: every answer stands, as each was given for a figure. @param {'hours'|'plain'} which */
   function theirKind(which) { kind = which; settle(); forgetting(keepAsk); draw(NEXT); }
+  /** What puts an Hours row back as it is now, the page's own "No special-rate hours" with it: unticked by the hours an answer gave, it stayed off after Undo, and the
+   *  payslip went to "Not entered yet" (1 Jan 2027). @param {string} k */
+  function hoursBack(k) {
+    const { hId, mId } = hoursFields(k), h = boxOf(hId).value, m = boxOf(mId).value, none = boxOf('noSpecialCheck').checked;
+    return () => { boxOf(mId).value = m; boxOf('noSpecialCheck').checked = none; type(hId, h); };
+  }
   /** An Hours row, as typing it would be. @param {string} k @param {number} mins */
-  function setHours(k, mins) { const { hId, mId } = hoursFields(k); boxOf(mId).value = mins % 60 ? minutesFieldText(mins % 60) : ''; type(hId, mins ? String(Math.floor(mins / 60)) : ''); }
+  function setHours(k, mins) {
+    const { hId, mId } = hoursFields(k);
+    boxOf(mId).value = mins % 60 ? minutesFieldText(mins % 60) : '';
+    // ITS LAST HOURS TAKEN OFF, it is still entered, with none: the page's own tick says so, or it is "Not entered yet" and its pay leaves "This tax year so far" (1 Jan 2027). Hours put back untick it.
+    if (!mins && HM_PAIRS.every(p => p.cat === k || !ownMins(p.cat))) boxOf('noSpecialCheck').checked = true;
+    type(hId, mins ? String(Math.floor(mins / 60)) : '');
+  }
   /** What "Any other payslip adjustment" holds, whatever lines it is for. */
   const inTheBox = () => /** @type {CheckPass} */ (pass).figuresOn({}).money.other;
   /** Put `v` in it, with what is moved onto other lines still in it. A line ASLEEP is let go: the box is given a new use here, and woken beside it the two would be counted in one sum. @param {number} v */

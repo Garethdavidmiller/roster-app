@@ -76,6 +76,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      begun: ${{ steps.firestore.outcome }}   # Firestore's rules are live, whatever Storage's then did
     permissions:
       contents: read
       actions: read     # the re-run check below lists this workflow's runs
@@ -112,12 +114,13 @@ jobs:
 
       # Workload Identity Federation: no stored key (RECOVERY_RUNBOOK.md → "The deploy identity").
       - name: Authenticate to Google Cloud (Workload Identity Federation)
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: 'projects/532910998075/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
           service_account: 'github-deploy@myb-roster.iam.gserviceaccount.com'
 
       - name: Deploy Firestore rules and indexes
+        id: firestore
         run: |
           npx firebase deploy --only firestore:rules,firestore:indexes --project myb-roster
 
@@ -160,4 +163,4 @@ jobs:
         with:
           target: 'Firestore/Storage rules'
           token: ${{ github.token }}
-          result: ${{ needs.deploy.result == 'cancelled' && 'cancelled' || 'failure' }}
+          result: ${{ needs.deploy.result == 'cancelled' && 'cancelled' || needs.deploy.outputs.begun == 'success' && 'partly' || 'failure' }}

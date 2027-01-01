@@ -944,11 +944,11 @@ test('admin: hovering a chosen type pill leaves it as it is; an idle one takes a
     await chosen.hover();
     expect(await paint(chosen), 'the chosen pill does not change under the pointer')
         .toEqual({ op: '1', bg: await tokenColour(page, '--al') });
-    const idle = tue.locator('.pill-rdw');
+    const idle = tue.locator('.pill-rdw'), atRest = await paint(idle);
     await idle.hover();
     const hovered = await paint(idle);
     expect(hovered.op, 'an idle pill is never faded').toBe('1');
-    expect(hovered.bg, 'it takes a tint instead').not.toBe('rgba(0, 0, 0, 0)');
+    expect(hovered.bg, 'it takes a deeper tint instead').not.toBe(atRest.bg);
 });
 
 test('admin: ticking or typing a row never moves it, a row ready to save is not Today\'s colour, and Tips describes what is drawn', async ({ page }, info) => {
@@ -975,9 +975,9 @@ test('admin: ticking or typing a row never moves it, a row ready to save is not 
     const today = await look('2026-07-15');
     expect(ready.bg, 'a row ready to save is not Today\'s tint').not.toBe(today.bg);
     expect(ready.bg, 'nor the ticked row\'s').not.toBe(ticked.bg);
-    expect(ticked.bar, 'a ticked row has its bar').toMatch(/inset/);
-    expect(ready.bar, 'so does a row ready to save').toMatch(/inset/);
-    expect(ready.bar, 'the bar is drawn').not.toMatch(/^rgba\(0, 0, 0, 0\)|^none/);
+    expect(ticked.bar, 'a ticked row has an edge of its own').not.toBe(untouched.bar);
+    expect(ready.bar, 'so does a row ready to save').not.toBe(ticked.bar);
+    expect(ready.bar, 'and it is drawn').toMatch(/^(?!rgba\(0, 0, 0, 0\)).*inset/);
     // Tips: the words match the pixels — Satin's, written at the source since 2.9 (admin-tips.js).
     await page.locator('.btn-card-tips[data-card="change-shift"]').click();
     const tips = page.locator('#tipsLbBody');

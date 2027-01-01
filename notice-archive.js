@@ -164,7 +164,7 @@ export const READ_AGAIN_PARAM = 'notice';
 
 /**
  * Where "Read in full" leads from a page that does not hold the notice: the Calendar, asked to open it. Relative, so
- * the Pages mirror's `/roster-app/` path is kept.
+ * it holds wherever the app is served from.
  * @param {string} id @returns {string}
  */
 export function readAgainHref(id) {

@@ -32,10 +32,11 @@ import { redrawInPlace } from './card-collapse.js';
  * · The Christmas row's line names the days, not a count: "Deleted 2 days of Annual Leave" would read as two days
  *   back on the allowance (owner decision).
  * @param {{ overrides: any[], type: string, memberName: string, start: string, end: string,
- *           isRestGap: (d: string) => boolean, listedCount?: number }} args
+ *           isRestGap: (d: string) => boolean, listedCount?: number, moved?: (ids: string[]) => string }} args
+ *   moved — what the delete does to each year's leave (`deleteShiftWords`), or '': said with the count, before any Sunday's own sentence
  * @returns {{ ids: string[], said: string }}
  */
-export function periodDelete({ overrides, type, memberName, start, end, isRestGap, listedCount }) {
+export function periodDelete({ overrides, type, memberName, start, end, isRestGap, listedCount, moved = () => '' }) {
     const christmasRow = isChristmasClosureDate(start) && isChristmasClosureDate(end);
     const byId = new Map(overrides.map(o => [o.id, o]));
     const own = computePeriodDeleteIds(overrides, { type, memberName, start, end, isRestGap }).filter(id => {
@@ -56,10 +57,12 @@ export function periodDelete({ overrides, type, memberName, start, end, isRestGa
     const one = sundays.length === 1;
     const xmasDays = christmasRow
         ? datesOf(own, o => o.type === type).map(christmasDayName).join(' and ') : '';
+    const shift = moved(ids);
     return { ids, said: (xmasDays ? `✓ Deleted the ${type === 'annual_leave' ? 'leave' : 'absence'} recorded on ${xmasDays} for ${memberName}`
         : `✓ Deleted ${listed} ${what} for ${memberName}`
         + (more > 0 ? `, and ${more} more day${more === 1 ? ' that was' : 's that were'} not counted` : ''))
         + (older.length ? `, and ${older.length === 1 ? 'an earlier entry' : `${older.length} earlier entries`} for ${namedDays(olderOn)}` : '')
+        + (shift ? ` — ${shift}` : '')
         + (sundays.length ? `. ${namedDays(sundays)}, set as ${one ? 'a rest day' : 'rest days'} for this `
             + `${type === 'annual_leave' ? 'leave' : 'absence'}, ${one ? 'is' : 'are'} back on the roster.` : '') };
 }

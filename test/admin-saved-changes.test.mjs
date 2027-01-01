@@ -142,10 +142,10 @@ let _staleVerdict = null;
 let _refuseOnCall = 0;
 /** The next write runs again if it fails, as a stale claim's does (claim-retry.js). */
 let _retryOnce = false;
+/** What a colleague had deleted before this page's delete reached the server. @type {Set<string>} */
+let _goneFirst = new Set();
 /** The ids each landed delete took out of the cache (`landWrite`). @type {string[][]} */
 let _removed = [];
-/** A read running as a delete lands: the store draws again once it has, and a test releases that. @type {(() => void)[]} */
-const _drawAgain = [];
 
 /** v24.38: the delete paths refuse up front when nobody is signed in. */
 const _mockAuth = { currentUser: /** @type {any} */ ({ uid: 'admin' }) };
@@ -205,13 +205,14 @@ mock.module('../admin-override-store.js', {
             }
             const ids = items.map(x => (typeof x === 'string' ? x : x.id));
             _batchSizes.push(ids.length); await _commit(); _deleted.push(...ids);
+            return new Set(ids.filter(id => _goneFirst.has(id)));
         },
         asShown: (/** @type {string[]} */ ids) => ids.map(id => _rows.find(o => o.id === id) ?? id),
         staleDeleteVerdict: async () => _staleVerdict,
         DELETE_REFUSED: 'overrides/delete-refused',
         deleteFailureLine,
-        // The real one is admin-override-store.test.mjs block 2a: drawn at once, and again after a read still running.
-        landWrite: async (/** @type {any[]} */ _w, /** @type {string[]} */ ids, /** @type {() => void} */ draw) => { _removed.push([...ids]); draw(); _drawAgain.push(draw); },
+        // The real one is admin-override-store.test.mjs block 2a: drawn at once.
+        landWrite: (/** @type {any[]} */ _w, /** @type {string[]} */ ids, /** @type {() => void} */ draw) => { _removed.push([...ids]); draw(); },
         isTruncated: () => _truncated,
         coversAllStaff: () => _coversAll,
         // Asked about SOMEBODY: a list that asked about no name at all passed every case while the name was ignored.
@@ -259,6 +260,7 @@ const PAGE_IDS = ['overrideTableBody', 'bulkDeleteBtn', 'listFeedback', 'selectA
  * properties are cleared rather than the objects replaced.
  */
 /** What each delete handed the week grid (`onOwnWrite`, admin-own-write.js), in order. @type {any[][]} */
+/** What each delete handed to Undo. @type {any[]} */ let _undos = [];
 let _ownWrites = [];
 /** The order the week grid and `onAfterSave` heard about a delete. @type {string[]} */
 let _order = [];
@@ -294,13 +296,14 @@ function setup(roles = {}) {
     // Called EVERY time, not only the first. The module applies its deps on every call and guards
     // only the WIRING (`_wired`), which is what lets a test run the same listeners under a
     // different identity — and the identity is the subject of block 4.
-    _ownWrites = []; _order = []; _clears = () => []; _edits = [];
+    _ownWrites = []; _order = []; _clears = () => []; _edits = []; _undos = [];
     _overage = null; _planned = []; _bars = []; _figures.state = 'loaded'; _figures.held = true; /** @type {any} */ (fakeDocument).activeElement = null;
     initSavedChanges({
         currentIsAdmin: roles.isAdmin ?? true, currentIsManager: roles.isManager ?? false,
         onEditRow: (/** @type {any} */ e) => { _edits.push(e); }, onAfterSave: () => { _order.push('afterSave'); },
         // RECORDED, not discarded: what a delete hands the week grid is the claim block 16 checks.
         onOwnWrite: (/** @type {any[]} */ rows) => { _ownWrites.push(rows); _order.push('week'); return _clears(rows); },
+        offerUndo: (/** @type {any} */ landed) => { _undos.push(landed); },
         formatDate: roles.formatDate ?? ((/** @type {string} */ s) => s),
         showALConfirm: (/** @type {any} */ q) => { _bars.push(q); },
         sendAlone: roles.sendAlone ?? ((/** @type {() => Promise<any>} */ write) => write()),
@@ -349,6 +352,8 @@ describe('0. signed out (v24.38)', () => {
 describe('1. stuck after SUCCESS — the shipped defect', () => {
     test('the button is usable again after a delete that worked', async () => {
         await bulkDelete(['a', 'b', 'c']);
+        assert.deepEqual(_undos, [{ removed: _ownWrites.at(-1) }], 'Undo is handed every row that went, or it would put back only some');
+        assert.equal(_undos[0].removed.length, 3);
         const btn = el('bulkDeleteBtn');
         assert.equal(btn.disabled, false,
             'one successful bulk delete left the button disabled for the rest of the page life');
@@ -1134,9 +1139,17 @@ describe('16. the week grid follows the page\'s own delete, and a cleared change
         assert.deepEqual(_ownWrites, [[change('G. Miller', '2026-09-01')]]);
         assert.deepEqual(_removed, [['G. Miller-2026-09-01']], 'premise: the cache dropped it');
         assert.deepEqual(_order, ['week', 'afterSave'], 'after the week, `onAfterSave` asks whether anything is still staged');
-        // …and all of it again once a read that was running has landed on top (landWrite), the week included.
-        _drawAgain.at(-1)?.();
-        assert.deepEqual(_order, ['week', 'afterSave', 'week', 'afterSave']);
+    });
+
+    test('what a colleague had already deleted is not put back by the Undo, from the ✕ or the ticked rows', async () => {
+        _rows = [change('G. Miller', '2026-09-01'), change('G. Miller', '2026-09-02')];
+        _goneFirst = new Set(['G. Miller-2026-09-01']);
+        try {
+            await bulkDelete(['G. Miller-2026-09-01', 'G. Miller-2026-09-02']);
+            assert.deepEqual(_undos.at(-1)?.removed.map((/** @type {any} */ o) => o.date), ['2026-09-02']);
+            await rowDelete('G. Miller-2026-09-01');
+            assert.deepEqual(_undos.at(-1)?.removed, []);
+        } finally { _goneFirst = new Set(); }
     });
 
     test('a change it cleared is named on the line, which then stays until the next message', async (t) => {
@@ -1218,8 +1231,8 @@ describe('17. a delete that would leave somebody over their allowance raises the
 
     // The answer is to the question ASKED: what was on screen at the first press, so a colleague's
     // change that reached this page while the bar was open is compared against, and refused, rather
-    // than silently becoming what "Save anyway" deletes (review, 21 Nov 2026).
-    test('"Save anyway" compares the server with the row as it was ASKED about, from both controls', async () => {
+    // than silently becoming what "Delete anyway" deletes (review, 21 Nov 2026).
+    test('"Delete anyway" compares the server with the row as it was ASKED about, from both controls', async () => {
         const later = { ...worked, value: '07:00-15:00' };
         _rows = [worked]; _overage = OVER;
         await rowDelete('bx');

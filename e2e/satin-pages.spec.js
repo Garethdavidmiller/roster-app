@@ -1550,7 +1550,7 @@ test('satin pages: the type audit — every card page: nothing under 11px, every
     await stubUsageReads(page);
     /** @type {string[]} */
     const faults = [];
-    for (const [url, who] of [['/settings.html', 'G. Miller'], ['/paycalc.html', 'G. Miller'], ['/admin.html', 'G. Miller'], ['/operations.html', ADMIN]]) {
+    for (const [url, who] of [['/settings.html', 'G. Miller'], ['/paycalc.html', 'G. Miller'], ['/admin.html', 'G. Miller'], ['/operations.html', ADMIN], ['/newlink.html', 'G. Miller']]) {
         await (url === '/operations.html' ? seedSession(page, who) : seedMemberSession(page, who));
         await page.goto(url);
         await drawn(page);   // its sections wired, where 1.2s guessed: opened before that, a header's click opens nothing
@@ -2922,6 +2922,27 @@ for (const url of ['/admin.html', '/settings.html', '/links-selector.html', '/ne
     });
 }
 
+// STYLED BEFORE ITS SHEETS HAD ARRIVED. Safari starts a transition from that look, where everything shows, so a part that fades its own
+// visibility (Admin's confirm bar) showed through the sheet for as long as its fade: now and then, when the sheets came late (1 Jan 2027).
+// Made certain here: every sheet held back, the page asked how it looks, then let go. The control gives the bar a fade the rule cannot
+// take off, which proves Safari does this; Chromium never has.
+for (const control of [false, true]) test(`satin pages: Admin, styled before its sheets arrived, ${control ? 'would show its confirm bar if it could fade (the control)' : 'shows nothing when they do'}`, async ({ page, browserName }, info) => {
+    onPhone(info);
+    test.skip(control && browserName !== 'webkit', 'what only Safari does');
+    await page.route('**/*.js', route => route.abort());
+    /** @type {() => void} */ let letGo = () => {};
+    const held = new Promise(r => { letGo = () => r(null); });
+    await page.route('**/*.css', async route => { await held; await route.continue(); });
+    await page.goto('/admin.html', { waitUntil: 'commit' });
+    await page.waitForFunction(() => document.getElementById('alConfirmBar'));
+    const bar = () => page.evaluate(() => getComputedStyle(/** @type {HTMLElement} */ (document.getElementById('alConfirmBar'))).visibility);
+    if (control) await page.evaluate(() => document.getElementById('alConfirmBar')?.style.setProperty('transition', 'visibility 0s linear 20s', 'important'));
+    expect(await bar(), 'premise: with no sheet yet, everything shows').toBe('visible');
+    letGo();
+    await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].every(l => /** @type {HTMLLinkElement} */ (l).sheet));
+    expect(await bar()).toBe(control ? 'visible' : 'hidden');
+});
+
 test('satin pages: the loading sheet goes the moment the page says it is drawn', async ({ page }, info) => {
     onPhone(info);
     await page.route('**/*.js', route => route.abort());
@@ -3380,7 +3401,7 @@ test('satin pages: Settings draws its insides as Satin does — a note tile, one
 // long as they stood open: the printed masthead wrote `hidden` over `hidden`, which woke the title pills' check, whose class
 // changes woke the masthead — 180 to 420 changes a second, a forced layout every frame, on a phone's battery. Nothing on
 // screen shows it, so it is counted here: once a page has settled, two quiet seconds hold no change at all.
-for (const url of ['/', '/admin.html', '/settings.html', '/operations.html', '/paycalc.html', '/newlink.html', '/links-selector.html']) {
+for (const url of APP_PAGES.map(p => p.url)) {
     test(`satin pages: ${url} is still once it has settled — nothing redraws itself for ever`, async ({ page }, info) => {
         onPhone(info);
         await seedMemberSession(page, 'G. Miller');

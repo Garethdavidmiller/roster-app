@@ -26,7 +26,7 @@ ever worked for that is reading first.
 1. **Read `docs/AL_WORKBOOK.md`** — §0 (the rule that must not be got wrong) and §5 (the over-quota
    column) at minimum. §6 if you are going to read the file mechanically.
 1b. **And read `docs/AL_WORKBOOK.local.md` if it is there** — the per-person reconciliation log,
-   kept apart because `docs/` is served publicly by the Pages mirror and the log names colleagues
+   kept apart because the repository is public and the log names colleagues
    against their leave. It is **gitignored**, so a fresh checkout will not have
    it: that is expected, not a fault. Without it you still have the whole method; what you lose is
    what previous passes found about particular rows, so say so rather than assuming a row is

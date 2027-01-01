@@ -42,6 +42,8 @@ let _authEmitDelayMs = 0;    // when >0 the mock answers this late — models a 
  *  test is unaffected. */
 let _resetAtMs = /** @type {number|null|'credential'|'throttled'} */ (0);
 let _probeCalls = 0;
+/** How long each was given to answer. @type {number[]} */
+const _probeWaits = [];
 /** WHOSE reset each probe asked about, and with which password. @type {{ email: string, password: string, name: string }[]} */
 const _probeAsked = [];
 /** Firebase Auth's start-up, as each load meets it: settled, unless a test wedges it or makes it fail. @type {Promise<void>} */
@@ -146,7 +148,7 @@ mock.module('../firebase-client.js', {
             mockAuth.currentUser = null;
             if (_signOutGate) await _signOutGate;
         },
-        probeResetAtMs:                 async (/** @type {string} */ email, /** @type {string} */ password, /** @type {string} */ name) => { _probeCalls++; _probeAsked.push({ email, password, name }); if (_probeGate) await _probeGate; return _resetAtMs; },
+        probeResetAtMs:                 async (/** @type {string} */ email, /** @type {string} */ password, /** @type {string} */ name, /** @type {number} */ ms) => { _probeWaits.push(ms); _probeCalls++; _probeAsked.push({ email, password, name }); if (_probeGate) await _probeGate; return _resetAtMs; },
     },
 });
 
@@ -1989,6 +1991,12 @@ describe('a silent re-sign-in after an admin reset', () => {
         store.delete(FLAG_);
     });
 
+    test('a RENEWED session is dated by the day it began, not by the expiry its renewal moved', async () => {
+        store.set(AUTH_KEY, JSON.stringify({ name: 'G. Sample', ver: SESSION_VER, createdAt: NOW - 50 * 86_400_000, expiry: NOW - 3_600_000 + SESSION_MS }));
+        _resetAtMs = NOW - 2 * 3_600_000;
+        assert.equal(await ensureFirebaseSession('G. Sample'), false, 'begun before the reset, renewed after it: let back in with the surname');
+    });
+
     test('a session written before `createdAt` existed is dated from its expiry', async () => {
         store.set(AUTH_KEY, JSON.stringify({ name: 'G. Sample', ver: SESSION_VER, expiry: NOW - 3 * 86_400_000 + SESSION_MS }));
         _resetAtMs = NOW - 86_400_000;
@@ -2210,4 +2218,10 @@ describe('renewInstalledSession — the wiring', () => {
         assert.equal(_signOutCalled, true);
         assert.equal(store.has(AUTH_KEY), false);
     });
+});
+
+// A returning member's sign-in waits behind this question (session.js), so an unbounded one holds the page for as long as the browser does (1 Jan 2027).
+test('every reset question asked in this file was given a few seconds to answer, and no more', () => {
+    assert.ok(_probeWaits.length > 5, 'premise: the question was asked');
+    assert.deepEqual(_probeWaits.filter(ms => !(ms > 0 && ms <= 5_000)), []);
 });

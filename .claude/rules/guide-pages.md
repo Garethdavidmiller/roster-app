@@ -61,14 +61,13 @@ paths:
   `paycalc-guide.html`) additionally load `guide-doc.css` (the shared two-column layout and
   content wrapper) between the shell and their own CSS. Each page then has its own external CSS file
   (`staff-guide.css`, `paycalc-guide.css`, `railcard-guide.css`, `fip-guide.css`, `rangers-guide.css`).
-- **The two OLD guide URLs are 301s alone**: `guide.html` → `staff-guide.html`, `fip.html` → `fip-guide.html`, in
-  `firebase.json`, which keeps a bookmark's `#country` and `?from=`. `RETIRED_REDIRECTS` in `scripts/app-pages.mjs` names both,
-  held by `page-contract-parity.test.mjs`. **A guide rename needs only the Firebase redirect.** The stubs that remain
-  (`link-designer.html`, `overtime.html`, `trains.html`) are `REDIRECT_PAGES`.
+- **The two OLD guide URLs are 301s**: `guide.html` → `staff-guide.html`, `fip.html` → `fip-guide.html`, in
+  `firebase.json`, which keeps a bookmark's `#country` and `?from=`. `RETIRED_REDIRECTS` in `scripts/app-pages.mjs` names them,
+  held by `page-contract-parity.test.mjs`. **A guide rename needs only the Firebase redirect.**
 - Guide pages use **no inline `<script>` or `onclick` handlers** — Firebase Hosting CSP
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
   three of its own: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's
-  `guide-chips.js` — plus the app's `mirror-gate.js`, as every app page does (at the closed GitHub Pages mirror it sends every device to `moved.html`). Each draws the app's masthead and its own door in its markup, and Satin's rules end `guide-shell.css`. The FIP guide alone
+  `guide-chips.js`. Each draws the app's masthead and its own door in its markup, and Satin's rules end `guide-shell.css`. The FIP guide alone
   loads a fourth, the module `fip-guide.js`, AFTER `guide-chips.js`: its country finder (folding as the drawer's
   search does, with `foldWords` from `guide-search.js`), the opening of a country's
   `<details>` on a jump or deep link, and its print preparation. **Every guide has a chip bar and
@@ -132,8 +131,8 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
 - **Footer back link:** `.guide-back-link` is ONE recipe for railcard, rangers and FIP — centred, 44px
   tall, authored "← Back to calendar" to `./` and retargeted by `guide-back.js` with the header's `‹`
   (opened from Admin it reads "← Back to Admin"; owner, Nov 2026), the last element of `<main>`,
-  hidden in print — with ONE hover
-  (navy words, gold underline) at (0,2,0). Do not restyle it per page; `e2e/guides.spec.js` fails if the
+  hidden in print — with the
+  guides' one link hover (a gold underline). Do not restyle it per page; `e2e/guides.spec.js` fails if the
   three diverge.
 - **Chips:** Satin's — a sunken fill, a hairline edge, a 12px corner, 34px tall. **A mouse gets a hover**
   on an unchosen chip (a navy tint and edge, the FIP finder chips' recipe) and on the `⤓` (it deepens),
@@ -165,7 +164,7 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   border still reads back from `getComputedStyle`, which is how the old test passed a dash nobody saw),
   and measures the rule against its ground (an invisible one passed every other check); `--rule` is its
   own token for that reason — never point it at a page ground. The Staff Guide's Admin Guide banner title
-  is an `h2` too, and keeps its own size and white words at Satin's weight — "the Admin Guide banner's title reads on its navy banner".
+  is an `h2` too, and keeps its own size, in navy words with no bar behind them (`guide-doc.css` → `.guide-header`).
 - **The cards' colour is a TINT on screen** (owner's call on the guides check, 16 Dec 2026): Satin draws a
   Railcard or Rangers card's Mon–Fri time rule (green, amber, red, navy) as a wash and ring over the whole
   card, at a 14px corner with no shadow, where paper keeps the white card and the 4px stripe. The
@@ -210,7 +209,7 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   the document guides' two columns (from 641px) a chip is lit only by a jump or a link to it, until the
   reader moves ON; on one column the bar follows the reader. **A link holds its chip the way a tap
   does**, from the first paint; a reload, Back/Forward or a hash changed in place holds nothing. A
-  section headed inside a navy banner (the Staff Guide's Admin Guide) starts at its banner. **A tap's
+  section headed inside a banner (the Staff Guide's Admin Guide) starts at its banner. **A tap's
   jump is judged when it ENDS** — at `scrollend` where the browser has it, the 1.5 s timer only where
   it does not. `e2e/guides.spec.js` → "a jump is judged when it ends…" proves it; a test that taps a
   chip waits for `scrollend` (`jumpTo`), never a set time.
@@ -243,7 +242,7 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
 - **The document guides' two columns end near each other.** The Pay guide's right one stopped 2,000px short on a computer
   until its split moved to Year to Date Figures (27 Dec 2026); measure both feet when a section grows or moves. Its paper is
   one flow, so the split moves nothing there; the Staff Guide's paper is the two columns.
-- **Reading measure:** from 1024px (screen only) the railcard, rangers and FIP guides hold a paragraph
+- **Reading measure:** from 600px (screen only) the railcard, rangers and FIP guides hold a paragraph
   or note to 64ch — the low end of the app's 64–72ch (`css-tokens.md` → "Reading measure"); 68ch
   measured 102 characters a line on CI's render, over the e2e's 100. Boxes, tables, cards and rows
   keep the column. The document guides need none: their two-column `.cols` already halves the line.

@@ -5,7 +5,8 @@
 **Every entry here is CLOSED.** The roadmap answers *what should we build next*; this file answers *what did we already
 decide*. Each entry is the decision, who took it and when, and what would reopen it. **The full argument behind each —
 the measurements, the options weighed, the incidents — is in git: `git show 7823f9953:docs/archive/DECISIONS.md`**,
-under the same heading or bold title (the record as it stood on 1 Dec 2026; read it before re-arguing one).
+under the same heading or bold title (the record as it stood on 1 Dec 2026; read it before re-arguing one). “Not a valid
+object” means a session's shallow copy, not a lost record: `docs/archive/README.md` has the command that fetches the rest.
 
 **A closed decision may still carry a TRIGGER.** The decision stands until that evidence arrives. **If something here
 reopens, MOVE it back to `ROADMAP.md` rather than copying it.** A new entry goes at the end, rule first, in a few lines;
@@ -164,8 +165,7 @@ the bytes published.
 bundling, renaming, minifying or source maps. Each script is parsed before and after and must be the same program, or the
 release stops. **Not taken:** a minifier (nobody could read the code in an error report), and moving the reasoning out of the
 code, which is where an editor needs it. **An Error Log line number is the PUBLISHED file's**:
-`node scripts/strip-comments.mjs --line calendar-app.js:120` shows it, run on that release. The closed Pages mirror still
-publishes the files whole.
+`node scripts/strip-comments.mjs --line calendar-app.js:120` shows it, run on that release.
 
 ## Version bumping and merging — the incidents behind the rules (moved from CLAUDE.md, 7 Nov 2026)
 
@@ -445,9 +445,10 @@ through the gate. A device with no whole-month record draws "Couldn't check" off
 Little used for a great deal of code, and it needed Chiltern's books re-imported every spring and autumn. Websites in the
 drawer (`NAV_TRAVEL_SITES`, nav-destinations.js; the **Travel** section since 21 Dec 2026) replaced it: they see delays,
 cancellations and today's platforms, which no timetable can, and nobody here keeps them. **The disruption page linked is
-National Rail's**, because it lists every operator and Chiltern's own lists Chiltern alone. Each opens in a new tab and is
-counted on the tap (`train-*` in `pvCountIds()`). `trains.html` stays as a redirect stub to the Calendar, as `overtime.html`
-does, and firebase.json 301s it. The page's own decisions went with it: `git log -- trains.html`.
+National Rail's**, because it lists every operator and Chiltern's own lists Chiltern alone. **Marylebone Board stays National Rail's
+own live page** (owner, 1 Jan 2027): the lighter station-screen board at `realtime.nationalrail.co.uk` was offered in its place and declined. Each opens in a new tab and is
+counted on the tap (`train-*` in `pvCountIds()`). Its address is a 301 to the Calendar in firebase.json, as Overtime's is
+(`RETIRED_REDIRECTS`, scripts/app-pages.mjs). The page's own decisions went with it: `git log -- trains.html`.
 
 ## The Link Designer page removed (owner, 23 Dec 2026)
 
@@ -458,7 +459,7 @@ page, and one app change in six had to edit it.
   are whole in its `record/roster-app/page/`. The last commit here that ran it is `45c27b4d3`.
 - **What stayed:** the three proposals, with the day names and shift kinds the two staff pages read them by, are
   `newlink-proposals.js`. The designs' own folders went on 28 Dec 2026 (`docs/archive/README.md`).
-- **The addresses:** `link-designer.html` is a redirect stub to the Calendar. The Operations reports keep its past visits
+- **The address** is a 301 to the Calendar (`RETIRED_REDIRECTS`, scripts/app-pages.mjs). The Operations reports keep its past visits
   under an "(archived)" name.
 - **What it had saved** (one design, four staffing setups) could go, the owner said on 24 Dec 2026, and its card, rules and
   permission went that day. The data is the owner's to delete (ROADMAP.md).

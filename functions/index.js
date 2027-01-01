@@ -66,7 +66,7 @@ const ADMIN_FUNCTION_ORIGINS = [
 const MAX_FILE_BYTES       = 20 * 1024 * 1024; // decoded file cap — GENERATED from doc-upload.js MAX_UPLOAD_MB
                                                // (npm run generate:copies). The roster form stops lower, for the
                                                // phone's memory (operations-roster-upload.js → MAX_ROSTER_PDF_MB)
-// The request body is that file in base64 (four bytes for three) and its JSON wrapper, so it follows the file cap. The
+// The request body is that file in base64 (four bytes for three), with a megabyte over for the line breaks Power Automate puts in it. The
 // platform has a limit of its own on a request (32 MB): check it before raising MAX_UPLOAD_MB.
 const MAX_RAW_BODY_BYTES   = Math.ceil(MAX_FILE_BYTES / 3) * 4 + 1024 * 1024;
 const MAX_HUDDLE_HTML_CHARS = 200_000;         // converted-DOCX htmlContent cap (ingest path — Admin SDK,
@@ -141,14 +141,17 @@ function pathLine(cellTable, rosterType) {
 
 /**
  * What a failed model call says to the admin.
- * @param {unknown} err @param {boolean} outOfTime  the call's own deadline passed @returns {string}
+ * @param {unknown} err @param {boolean} outOfTime  the call's own deadline passed
+ * @param {boolean} unopened  the PDF reader here could not open the file either @returns {string}
  */
-function modelFailure(err, outOfTime) {
+function modelFailure(err, outOfTime, unopened) {
     if (err instanceof SyntaxError) return 'The AI returned an unreadable response — please try again';
     if (outOfTime) return 'The AI service did not answer in time — please try again in a moment';
     const status = fieldsOf(err).status;
     // A REFUSAL IS NOT AN OUTAGE: a retired model id, a rejected setting or a bad key fails identically every time, so
     // "try again in a moment" cannot work. 408/409/429 are the 4xx the SDK retries.
+    // …and where nothing here could open the file either, the file is what is wrong, and a new copy is the way on.
+    if (status === 400 && unopened) return 'This PDF looks locked or damaged, so it can’t be read. Open it, save or print it as a new PDF, and choose that one.';
     if (typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 500 && ![408, 409, 429].includes(status)) {
         return `The AI service refused the request (HTTP ${status}), so trying again will not help. Tell whoever looks after the app’s code.`;
     }
@@ -160,9 +163,10 @@ function modelFailure(err, outOfTime) {
  * sentence for the admin when there is no answer.
  * @param {string} pdfBase64 @param {string[]} names
  * @param {number} receivedAt  when the request arrived: the deadline counts from there
+ * @param {boolean} unopened  as `modelFailure`
  * @returns {Promise<{ parsed?: any, error?: string }>}  one of the two
  */
-async function askModel(pdfBase64, names, receivedAt) {
+async function askModel(pdfBase64, names, receivedAt, unopened) {
     /** @type {AbortSignal|null} */
     let deadline = null;
     try {
@@ -194,7 +198,7 @@ async function askModel(pdfBase64, names, receivedAt) {
         return { parsed: extractAIJson(responseText) };
     } catch (err) {
         console.error('[parseRosterPDF] Claude AI call failed:', fieldsOf(err).message);
-        return { error: modelFailure(err, !!deadline?.aborted) };
+        return { error: modelFailure(err, !!deadline?.aborted, unopened) };
     }
 }
 
@@ -265,10 +269,10 @@ function gridRead(rows, dates) {
 /**
  * The AI's read of the whole PDF, checked against its own second reads — or the sentence for the admin.
  * @param {string} pdfBase64 @param {string[]} names @param {string[]} dates @param {number} receivedAt
- * @returns {Promise<RosterRead | { error: string }>}
+ * @param {boolean} unopened  as `modelFailure` @returns {Promise<RosterRead | { error: string }>}
  */
-async function modelRead(pdfBase64, names, dates, receivedAt) {
-    const answer = await askModel(pdfBase64, names, receivedAt);
+async function modelRead(pdfBase64, names, dates, receivedAt, unopened) {
+    const answer = await askModel(pdfBase64, names, receivedAt, unopened);
     const error = answer.error ?? answerProblem(answer.parsed, dates);
     if (error !== null) return { error };
     const { parsed } = answer;
@@ -409,7 +413,7 @@ exports.parseRosterPDF = onRequest(
 
         const read = cellTable.usable
             ? gridRead(cellTable.rows, dates)
-            : await modelRead(upload.base64, relevantNames, dates, receivedAt);
+            : await modelRead(upload.base64, relevantNames, dates, receivedAt, geometryEarly.reason === 'unreadable-pdf');
         if ('error' in read) {
             res.status(502).json({ error: read.error });
             return;

@@ -17,7 +17,7 @@
  *     the same `strict`. Its types come from `functions/node_modules` (firebase-admin,
  *     firebase-functions, the Anthropic SDK, and the lockfile's `@types/node`), so it needs that
  *     install as well as the root one. `typecheck-scope.test.mjs` pins what each project covers.
- *   · `scripts/jsconfig.helpers.json` — every script in `scripts/`, and the SHARED test helpers: every `e2e/`
+ *   · `scripts/jsconfig.helpers.json` — every script in `scripts/` but signed-in.mjs, and the SHARED test helpers: every `e2e/`
  *     module that is not a spec, the `test-fixtures/` modules and the helper modules in `test/`, the code dozens
  *     of specs and suites import, where one mistake breaks many tests at once. They run in Node, and
  *     their `page.evaluate` / `addInitScript` callbacks run in the page, so the project has BOTH the

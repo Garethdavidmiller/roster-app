@@ -29,7 +29,7 @@
  */
 
 import { setStatus } from './status-text.js';
-import { isDataEmpty, hasSavedComparison } from './paycalc-format.js';
+import { isDataEmpty, hasSavedComparison, HOURS_LABELS } from './paycalc-format.js';
 
 /**
  * The status line's words for a payslip, and the class that colours them. Pure (paycalc-payslip-saving.js → `updateSaveStatus`).
@@ -44,13 +44,14 @@ import { isDataEmpty, hasSavedComparison } from './paycalc-format.js';
  *     is a figure's own row, whose tap saves every calendar figure. On a payslip nothing priced they were not "counted"
  *     (`counted`). Where the browser will not save at all (`canSave`) no act can keep them, and the hours card says
  *     why.
- * @param {{ failure: string|null, saved: { data: any, error: any }|null, defaultPension: number, unsavedShown?: number,
+ *   - Hours saved here whose record has gone from the calendar since are in the saved entries and not in the £ above: named, with both ways on.
+ * @param {{ failure: string|null, saved: { data: any, error: any }|null, defaultPension: number, unsavedShown?: number, gone?: string[],
  *   counted?: boolean, canSave?: boolean }} a
  *   saved — `parseSavedPeriod`'s answer for what storage holds, null for nothing stored; unsavedShown — how many
- *   calendar figures on screen are not saved; counted — the payslip was priced; canSave — the browser saves at all
+ *   calendar figures on screen are not saved; gone — the rows saved that the calendar no longer has; counted — the payslip was priced; canSave — the browser saves at all
  * @returns {{ text: string, cls: 'failed'|'corrupt'|'saved'|'unsaved' }}
  */
-export function saveStatusWords({ failure, saved, defaultPension, unsavedShown = 0, counted = true, canSave = true }) {
+export function saveStatusWords({ failure, saved, defaultPension, unsavedShown = 0, gone = [], counted = true, canSave = true }) {
   if (failure) return { text: failure, cls: 'failed' };
   if (saved?.error) return { text: "⚠ Couldn’t read this payslip’s saved entries — anything you type will replace them", cls: 'corrupt' };
   const d = saved?.data;
@@ -59,7 +60,15 @@ export function saveStatusWords({ failure, saved, defaultPension, unsavedShown =
     const entries = !!d && !isDataEmpty(d);
     return { text: `${kept && !entries ? `${kept}. ` : ''}${unsavedWords(unsavedShown, entries, counted)}`, cls: 'unsaved' };
   }
+  if (gone.length) return { text: goneWords(gone), cls: 'unsaved' };
   return kept ? { text: kept, cls: 'saved' } : { text: 'No entries saved for this payslip', cls: 'unsaved' };
+}
+
+/** @param {string[]} gone rows, by HM_PAIRS `cat` */
+function goneWords(gone) {
+  const names = gone.map(c => /** @type {Record<string, string>} */ (HOURS_LABELS)[c]), last = names.pop();
+  return `✓ Entries saved, but your calendar no longer has the ${names.length ? `${names.join(', ')} and ` : ''}${last} hours.`
+    + ' Select Replace with calendar values to take them off, or type them in again to keep them.';
 }
 
 /** What storage keeps for the payslip, named for what it is, or null for nothing.

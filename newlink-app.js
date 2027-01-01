@@ -59,16 +59,14 @@ const CARDS = ['nlWeeks', 'nlCommon', 'nlMeans', 'nlPack', 'nlDiffer', 'nlHow'];
 
 /**
  * What the page is and who it is for, on the sign-in card (login-overlay.js → `about`) and on the refusal card, so
- * the two read as one door. It names nobody as deciding anything (newlink-config.js → WHO IS IN CHARGE).
+ * the two read as one door. It names nobody as deciding anything (newlink-config.js → WHO IS IN CHARGE). Read as each is drawn, as the
+ * Links Selector's: a page left open into February went on promising January on the card a lost session brings (1 Jan 2027).
  */
-const ABOUT = Object.freeze({ lines: Object.freeze([pageLine(), ...FOR_WHOM]) });
+const ABOUT = Object.freeze({ get lines() { return [pageLine(), ...FOR_WHOM]; }, footnote: SHARED_SCREEN });
 
 /** Called by newlink-boot.js. Exported so a test can import without running. */
 export function init() {
-    // From the page's own words, so a page served another choice (a test's) says so too; the markup holds the first
-    // paint. The last two words are held together.
-    const line = document.querySelector('main > .sp-page-head .sp-door-line');
-    if (line) line.textContent = ABOUT.lines[0].replace(/ (\S+)$/, '\u00a0$1');
+    drawHeadLine();
     registerServiceWorker();   // BEFORE the sign-in gate: a signed-out view must still take an update
     // Tear down a lingering privileged Firebase identity whose local session has expired. It logs its own failures.
     reconcileExpiredIdentity().catch(() => {});
@@ -76,7 +74,7 @@ export function init() {
     // Decided from the LOCAL session: the auth store is often still initialising, and a role-gated page must not
     // treat "pending" as "allowed". A shared link brings colleagues it is not for, so the refusal keeps the
     // session: a real view, signed in, guarded, counted.
-    startPage({ page: 'newlink', label: 'New CEA Link', about: { ...ABOUT, footnote: SHARED_SCREEN }, refusalKeepsSession: true,
+    startPage({ page: 'newlink', label: 'New CEA Link', about: ABOUT, refusalKeepsSession: true,
         run: (member) => start(member, true),
         refuse: (_decision, { member }) => start(/** @type {string} */ (member), false) });
 }
@@ -267,11 +265,21 @@ let weeksStarted = false;
  */
 let redrawWeeks = null;
 
+/**
+ * The line under the page's name, from the page's own words, so a page served another choice (a test's) says so too; the markup holds the first paint. With the status
+ * card at every new day: “from January 2027” stood over a card that had stopped saying it (1 Jan 2027). Its last two words are held together.
+ */
+function drawHeadLine() {
+    const line = document.querySelector('main > .sp-page-head .sp-door-line'), words = pageLine().replace(/ (\S+)$/, '\u00a0$1');
+    if (line && line.textContent !== words) line.textContent = words;
+}
+
 /** The status card, for today, redrawn only when the day has moved. */
 function drawStatus() {
     const today = formatISO(new Date());
     if (today === statusDay) return;
     statusDay = today;
+    drawHeadLine();
     setHTML('nlStatus', renderStatus({ chosen: WINNER, starts: STARTS, timetable: TIMETABLE_STARTS, today }));
     // The weeks say "not on your roster yet" only while it is true. Redrawn only when that turns, so a return on
     // another day leaves the weeks, and a focused tab, as they were.

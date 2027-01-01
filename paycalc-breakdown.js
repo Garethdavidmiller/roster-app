@@ -112,7 +112,7 @@ export function buildSummaryRows(d) {
  * @param {{ standsIn?: string }|null|undefined} figure @param {string} what "Scottish tax bands aren’t"
  * @param {string} tyLabel
  */
-export function standInNote(figure, what, tyLabel) {
+function standInNote(figure, what, tyLabel) {
     return figure?.standsIn ? `<span class="sum-net-sub">The ${tyLabel} ${what} published yet, so this uses ${figure.standsIn}’s.</span>` : '';
 }
 

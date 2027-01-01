@@ -413,7 +413,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     }
 }
 /* A bar too long for its window WRAPS instead of scrolling, from 641px. The Staff Guide's 11
-   chips need about 1,100px and the Pay Calculator Guide's 9 about 910px. On a phone the row scrolls
+   chips need about 1,250px and the Pay Calculator Guide's 10 about 1,170px (1 Jan 2027). On a phone the row scrolls
    under a thumb, as every guide's does, but on a desktop the bar hides its scrollbar, so a mouse would
    never learn a chip past the edge existed — and a section nobody can discover is the failure the
    guides are for. 641px, not the column's 800: a window snapped to half a laptop screen is 683–768px
@@ -541,7 +541,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     .pill-local, .pill-checked, .rc-cost { border: 0; background: var(--sg-sunken); color: var(--sg-mid); }
     :is(.rc, .rr-card, .rr-no-item, .myb-panel, .gotcha) :is(.pill-local, .pill-checked, .rc-cost, .pill-conflict, .pill-draft) { background: white; }
     .admins-only { border: 0; background: color-mix(in oklab, var(--navy) 8%, white); color: var(--navy); }
-    /* `overflow-wrap: anywhere`: an address in a code chip (`garethdavidmiller.github.io`, `@chilternrailways.co.uk`) is one
+    /* `overflow-wrap: anywhere`: an address in a code chip (`@chilternrailways.co.uk`) is one
        unbreakable word, which runs past a 360px phone under Android's largest text. */
     code { border: 0; border-radius: 6px; background: var(--sg-sunken); overflow-wrap: anywhere; }
     /* A step's number is a quiet chip on every guide, as Settings' are: a solid circle is a control (Satin §4). The

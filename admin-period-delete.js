@@ -28,7 +28,7 @@
 
 import { periodDelete } from './admin-booked-periods.js';
 import { planAlDelete } from './admin-al-week-save.js';
-import { figuresTrust } from './admin-al-projection.js';
+import { figuresTrust, deleteShiftWords } from './admin-al-projection.js';
 import { withClearedDays } from './admin-own-write.js';
 import { DELETE_ANYWAY } from './admin-confirm-bar.js';
 import { deleteFailureLine } from './admin-override-store.js';
@@ -49,14 +49,14 @@ import { scrollMotion } from './card-collapse.js';
  *                 recheck: () => ({ headline: string, detail: string }|null) }) => void,
  *   sessionReady: Promise<any>,
  *   signedIn: () => boolean,
- *   commit: (shown: any[]) => Promise<any>,
+ *   commit: (shown: any[]) => Promise<Set<string>>,
  *   landDelete: (ids: Set<string>, draw: () => void) => void,
  *   afterDelete: () => void,
  *   syncWeek: (rows: any[]) => string[],
  *   offerUndo: (line: HTMLElement|null, landed: import('./admin-undo.js').Landed, said: string) => void,
  * }} deps
  *   `allowance` — what the page knows of the clerks' allowances; `commit` — the checked transaction, sent alone (`sendAlone`),
- *     with its claim retry and slow-save notice; `landDelete` — `landWrite` (admin-override-store.js), given what to draw; `afterDelete` —
+ *     with its claim retry and slow-save notice, answering the ids somebody else had already deleted (`deleteIfUnchanged`); `landDelete` — `landWrite` (admin-override-store.js), given what to draw; `afterDelete` —
  *     redraws Saved Changes and every view of leave and absence; `syncWeek` — admin-own-write.js;
  *     `offerUndo` — says it at the foot of the page, with its Undo (admin-undo.js).
  * @returns {(type: string, memberName: string, start: string, end: string, feedbackEl: HTMLElement|null,
@@ -83,7 +83,8 @@ export function createPeriodDelete(deps) {
         const allForDelete = deps.getOverrides();
         const memberObj = deps.members.find(m => m.name === memberName);
         const fresh = ask.atPress ? null : periodDelete({ overrides: allForDelete, type, memberName, start, end,
-            isRestGap: d => deps.isRestGap(d, memberObj), listedCount });
+            isRestGap: d => deps.isRestGap(d, memberObj), listedCount,
+            moved: ids => (type === 'annual_leave' ? deleteShiftWords({ member: memberObj, overrides: allForDelete, deleted: allForDelete.filter(o => ids.includes(o.id)) }) : '') });
         const listed = new Set(fresh?.ids ?? []);
         const shown = ask.atPress?.shown ?? allForDelete.filter(o => listed.has(o.id));
         const said = ask.atPress?.said ?? fresh?.said ?? '';
@@ -109,7 +110,7 @@ export function createPeriodDelete(deps) {
                 say(feedbackEl, 'error', `⚠ ${SIGNED_OUT_LINE}`);
                 return;
             }
-            await deps.commit(shown);
+            const goneFirst = await deps.commit(shown);
             /** A change staged on a deleted day is cleared, and named below. @type {string[]} */
             const cleared = [];
             // `afterDelete` draws the previews too: a range already picked was drawn over the deleted days.
@@ -117,7 +118,7 @@ export function createPeriodDelete(deps) {
             say(feedbackEl, 'success', withClearedDays(said, cleared), !cleared.length);
             if (!cleared.length) fadeFeedback(feedbackEl, 'feedback', 6000);   // one naming a cleared change stays
             // The inline line can be a screen above the deleted row.
-            deps.offerUndo(feedbackEl, { removed: shown }, said);
+            deps.offerUndo(feedbackEl, { removed: shown.filter(o => !goneFirst.has(o.id)) }, said);
         } catch (err) {
             console.error('[Admin] Period delete failed:', err);
             // Never blamed on the connection when it was a refusal, and never "Couldn't save" (`deleteFailureLine`).

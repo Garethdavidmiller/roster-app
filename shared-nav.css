@@ -528,7 +528,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     body.sp-rail:has(> #navPanel) #stickyTotal { left: calc(50% + (var(--rail-w) + 16px) / 2); width: min(var(--sub-page-max-width), calc(100% - var(--rail-w) - 64px)); }
     body.sp-rail:has(> #navPanel) #slowSaveNotice { left: calc(var(--rail-w) + 40px); right: 24px; }
 }
-/* A SHORT LAPTOP WINDOW, the rail a step denser (laptop polish, 13 Nov 2026, carried to Satin at 2.10): an admin's nine
+/* A SHORT LAPTOP WINDOW, the rail a step denser (laptop polish, 13 Nov 2026, carried to Satin at 2.10): an admin's seven
    pages and the Latest documents put Reference under the rail's fold at 593-650px tall, so the guides gave no sign of
    being there (and under it to 800px). For a mouse alone: a 32px row is a comfortable target there, and a touch tablet on its side is over 1200px too. */
 @media (min-width: 1200px) and (max-height: 799px) and (pointer: fine) {

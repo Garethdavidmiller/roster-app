@@ -113,10 +113,8 @@
 .roster-guard-note {
     font-size: var(--type-small); color: var(--text-mid);
 }
-/* No tick, so no action: a flat label rather than the tappable-looking pills the other rows use —
-   "Will clear" included, which says what the answer does, not a control. "Not recorded" is this
+/* No tick, so no action: a flat label rather than the tappable-looking pills the other rows use. "Not recorded" is this
    label on every row that says it, an unreadable one answered "rest day" too. */
-.roster-change-guarded .act-clear,
 .act-none { color: var(--text-light); }
 
 /* ── A CHANGED DAY: THE NEW VALUE MAY RUN UNDER THE TAG ────────────────────────────────────────

@@ -140,15 +140,15 @@ describe('the Hours card\'s pairs', () => {
         assert.equal($('otM').value, '59');
     });
 
-    test('the peer-training stepper counts from 0 to 10 and saves each step', () => {
+    test('the peer-training stepper counts from 0 to the payslip\'s 28 days and saves each step', () => {
         let saves = 0;
         wireHoursInputs({ autosave: () => { saves++; }, touched: () => {} });
         $('peerVal').textContent = '9';
-        for (let i = 0; i < 3; i++) $('peerPlus').dispatchEvent(new Event('click'));
-        assert.equal($('peerVal').textContent, '10');
-        for (let i = 0; i < 12; i++) $('peerMinus').dispatchEvent(new Event('click'));
+        for (let i = 0; i < 22; i++) $('peerPlus').dispatchEvent(new Event('click'));
+        assert.equal($('peerVal').textContent, '28');   // it can be every shift (owner, 1 Jan 2027); it stopped at 10
+        for (let i = 0; i < 30; i++) $('peerMinus').dispatchEvent(new Event('click'));
         assert.equal($('peerVal').textContent, '0');
-        assert.equal(saves, 15);
+        assert.equal(saves, 52);
     });
 });
 

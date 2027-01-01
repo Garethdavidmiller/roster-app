@@ -1,5 +1,5 @@
 // @ts-check
-// EVERY STATE OF EVERY PAGE, one opener each, signed in as each page needs, on fixture data and a fixed clock.
+// EVERY STATE OF EVERY PAGE, one opener each, signed in as each page needs, on fixture data. A state that depends on the day holds its clock.
 // satin-states.spec.js holds each to "no paper with nothing on it"; experiments/livery photographs them (states.spec.mjs,
 // sizes.spec.mjs). A new page state joins here (SATIN_DESIGN_LANGUAGE.md §0.4).
 import { withRosterRows, withInventedMember, withManagers, withOtherStaff } from './fixtures.js';
@@ -7,7 +7,8 @@ import { alSheetFixture, AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
 import { openInvented, savedPayslips, variedPayslips, savedHours, walkCheck, YTD_18_DEC, YTD_15_JAN } from './paycalc-helpers.js';
 import { lineMoveFixture, MOVE_TODAY } from './line-move-fixture.js';
 import { CONFIG } from '../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview, asMirrorGate } from './helpers.js';
+import { chosenProposal } from '../newlink-config.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const ME = 'G. Miller';
@@ -60,7 +61,7 @@ export const pay = async (/** @type {Page} */ p, now = '2026-11-07T09:00:00Z') =
     await p.clock.setFixedTime(new Date(now)); await seedMemberSession(p, ME); await on(p); await p.goto('/paycalc.html'); await p.waitForTimeout(1800);
     const b = p.locator('#fillFromRosterBtn'); if (await b.isVisible().catch(() => false)) { await b.click(); await p.waitForTimeout(600); }
 };
-export const selector = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(p, ADMIN); await on(p); await p.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await p.locator('.month-year').waitFor(); };
+export const selector = async (/** @type {Page} */ p, code = chosenProposal().code) => { await p.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(p, ADMIN); await on(p); await p.goto(`/links-selector.html?proposal=${code}&line=7`); await p.locator('.month-year').waitFor(); };
 export const newlink = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/newlink.html'); await p.locator('#nlWeeksCard').first().waitFor(); };
 
 /** Tick a day and give it a type. @type {(p: Page, date: string, type: string) => Promise<void>} */
@@ -274,12 +275,14 @@ export const STATES = {
         await tap(p, '#ptPasteGo'); await p.locator('.dialog-overlay.visible').waitFor(); },
     'pay-signin': async p => { await on(p); await p.goto('/paycalc.html'); await p.locator('#loginCard').waitFor(); },
     // ── The Links Selector ──
-    'selector-month': selector,
+    'selector-month': p => selector(p),
+    'selector-other-link': p => selector(p, 'LC-26-T10'),   // an address naming another proposal: the orange note
     'selector-year': async p => { await selector(p); await tap(p, '#selectorViewYear'); },
     'selector-mine': async p => { await selector(p); await tap(p, '#selectorViewMine'); },
     'selector-help': async p => { await selector(p); await tap(p, '.btn-card-tips[data-card="selector"]'); },
     // ── New CEA Link ──
     'newlink': newlink,
+    'newlink-open': async p => { await newlink(p); await p.locator('#nlDifferChevron').click(); await p.locator('#nlHowChevron').click(); await p.waitForTimeout(500); },   // the two that open shut
     'newlink-choice': async p => { await newlink(p); await tap(p, '.nl-tile'); },
     // ── Operations ──
     'ops': async p => { await seedSession(p, ADMIN); await on(p); await stubPerfReads(p); await stubUsageReads(p); await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await p.waitForTimeout(800); },
@@ -296,9 +299,7 @@ export const STATES = {
     'guide-fip': async p => { await on(p); await p.goto('/fip-guide.html'); await p.waitForTimeout(600); },
     'guide-rangers': async p => { await on(p); await p.goto('/rangers-guide.html'); await p.waitForTimeout(600); },
     'guide-paycalc': async p => { await on(p); await p.goto('/paycalc-guide.html'); await p.waitForTimeout(600); },
-    'moved': async p => { await asMirrorGate(p); await p.goto('/moved.html'); await p.waitForTimeout(400); },
     'not-found': async p => { await p.goto('/404.html'); await p.waitForTimeout(400); },
-    'moved-pay': async p => { await p.addInitScript(() => localStorage.setItem('myb_pc_test_hours', '{"x":1}')); await STATES['moved'](p); },
     'guide-railcard': async p => { await on(p); await p.goto('/railcard-guide.html?from=admin.html'); await p.waitForTimeout(600); },
     'guide-staff': async p => { await on(p); await p.goto('/staff-guide.html'); await p.waitForTimeout(600); },
     // ── The harder half: long names, large and negative figures, the other roles, a full import ──

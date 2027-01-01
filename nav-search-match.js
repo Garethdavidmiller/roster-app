@@ -20,6 +20,7 @@
  */
 
 import { foldWords, searchGuideIndex } from './guide-search.js';
+import { stem } from './glossary.js';
 import { getPaydaysAndCutoffs } from './special-days.js';
 import { formatISO } from './date-format.js';
 
@@ -53,18 +54,6 @@ export function readQuery(query) {
     const asksMeaning = ASKS_MEANING.test(text);
     const about = all.filter(w => !FILLER.has(w) && !(asksMeaning && MEANING_WORDS.has(w)));
     return about.length ? { words: about, asksMeaning, onlyFiller: false } : { words: all, asksMeaning, onlyFiller: true };
-}
-
-/** Words whose ending is part of them: "training" is not a train. */
-const WHOLE = new Set(['training', 'meeting', 'morning', 'evening', 'during', 'news']);
-/**
- * A word without its ending, so "swapped" and "swaps" are "swap", and "changed" is "change". Both sides are cut the same
- * way, so what is left need not be a word. @param {string} w
- */
-export function stem(w) {
-    if (WHOLE.has(w) || w.length < 4) return w;
-    const cut = w.replace(/(?<=\w{3})(?:ings?|ed)$/, '').replace(/(?<=[^s]{3})s$/, '');
-    return cut.replace(/(?<=\w{2})([bdglmnprt])\1$/, '$1').replace(/(?<=\w{3})e$/, '');
 }
 
 /**
@@ -210,7 +199,10 @@ export function searchApp({ query, places, index, glossary, today, paid = true }
         };
     };
     const first = run(words);
-    if (first.answer || first.full || first.guides.length) return { ...first, places: first.full ? first.places : [], said: '', active: true };
+    // A guide's small print holding every word does not hide the screen that one word is the name of: “carry leave over” gave one line of the FIP guide and no
+    // Annual Leave (1 Jan 2027).
+    const nearly = (/** @type {ReturnType<typeof run>} */ r) => r.places.filter(p => p.named && p.missed === 1).slice(0, 2);
+    if (first.answer || first.full || first.guides.length) return { ...first, places: first.full ? first.places : nearly(first), said: '', active: true };
     // A word no screen or guide has, in one glossary entry's name: "bilingual".
     const named = glossary.filter(e => { const own = foldWords(`${e.term} ${e.full ?? ''}`); return words.every((w, i) => own.some(o => (typing && i === words.length - 1 ? o.startsWith(w) : o === w))); });
     if (named.length === 1) return { ...none, answer: meaningOf(named[0]), active: true };
@@ -223,7 +215,7 @@ export function searchApp({ query, places, index, glossary, today, paid = true }
     const kept = /** @type {string[]} */ (fixed.filter(Boolean));
     if (kept.length && kept.join() !== words.join()) {
         const again = run(kept);
-        if (again.answer || again.full || again.guides.length) return { ...again, places: again.full ? again.places : [], said: kept.join(' '), active: true };
+        if (again.answer || again.full || again.guides.length) return { ...again, places: again.full ? again.places : nearly(again), said: kept.join(' '), active: true };
     }
     // Words that are each known, but never together: the places two of them are about, else what one of them names.
     const about = kept.length ? kept : words, close = matchPlaces(places, about);

@@ -43,7 +43,8 @@ test('decimalToHM rejects negative / non-finite input', () => {
 });
 
 test('fmtRate: a rate in whole pence reads exactly as fmt; a blended one keeps its real places', () => {
-    // Every grade's rate is whole pence, so every payslip but one kind is unchanged by this.
+    // A CES's rate is whole pence; a CEA's has been £21.486 since the August 2026 award, and is printed whole.
+    assert.equal(fmtRate(21.486), '£21.486');
     for (const r of [21.49, 22.6, 20.06, 0, 64.47]) assert.equal(fmtRate(r), fmt(r));
     // A payslip across a change of grade: 7 days at £21.49 and 21 at £22.60, weighted by days.
     assert.equal(fmtRate((7 * 21.49 + 21 * 22.6) / 28), '£22.3225');

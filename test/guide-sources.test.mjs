@@ -1578,6 +1578,16 @@ test('railcard: every fare figure on the page is one of the figures the register
     for (const f of FIGURES) assert.ok(found.has(f), `premise: the page no longer states ${f} — update this list`);
 });
 
+test('railcard: each card with a minimum fare gives its own, and its own July and August', () => {
+    // The set above passes when two of its figures change places, and a card that says £12 for £13 has a colleague refuse the wrong ticket (rc-minfare).
+    const of = (/** @type {string} */ id) => { const t = rcText(rcCard(id)); return [/(£1[23])\b/.exec(t)?.[1], /waived all July|no July\/August waiver/.exec(t)?.[0]]; };
+    const WAIVED = 'waived all July', NEVER = 'no July/August waiver';
+    assert.deepEqual(Object.fromEntries(['rc-1625', 'rc-2630', 'rc-forces', 'rc-veterans', 'rc-network'].map(id => [id, of(id)])),
+        { 'rc-1625': ['£12', WAIVED], 'rc-2630': ['£12', NEVER], 'rc-forces': ['£12', WAIVED], 'rc-veterans': ['£12', WAIVED], 'rc-network': ['£13', undefined] });
+    const peaks = [...RC_TEXT.matchAll(/16:00[–-](\d\d:\d\d)/g)].map(m => m[1]);   // rc-myb-offpeak: the evening's, in both places
+    assert.deepEqual(peaks, ['19:00', '19:00']);
+});
+
 test('railcard: the Senior class row cites its own source and keeps the retail system as the fallback', () => {
     // Owner's call O2 (16 Dec 2026): the product page lists Standard AND First Class (rc-senior-class). A
     // claim that loosens a restriction keeps "check the retail system" beside it.

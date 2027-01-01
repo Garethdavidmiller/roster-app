@@ -198,15 +198,6 @@ the two that must agree), and `notif.js` remembers the endpoint it last saved
 24-hour throttle. A browser that hands over neither a renewal nor the old key is left alone: the next
 check reads the lapse.
 
-## The Pages mirror takes no notifications
-
-Owner, 19 Dec 2026: off on the GitHub Pages mirror, on at the main address. A push record holds an
-endpoint and keys and nothing about the address it was made at, so the SERVER cannot pick the mirror's
-out. The mirror's own worker gives its subscription up instead (`retireMirrorPush`, `service-worker.js`,
-on activate), and refuses a renewal in `pushsubscriptionchange`; the next send meets 410 and the record
-is deleted as any dead one is. Nothing runs at the main address. Tested in `sw-lifecycle.test.mjs`.
-Both go once Pages is switched off.
-
 ## Voice & tone
 
 - **Calm and factual.** A roster tool earns trust by being quiet and reliable, not by shouting.
@@ -242,7 +233,7 @@ comment there. **A row without one cannot load**: the module refuses it, so ever
 ## Icon, badge, tag
 
 - **`icon`** — always the app icon (`icon-v2-192.png`), resolved against `registration.scope` (not the
-  bare origin — the GitHub Pages sub-path install would 404).
+  bare origin — an app served from a folder would 404).
 - **`badge`** — MUST be a **monochrome silhouette** (`icon-v2-badge.png`, white-on-transparent,
   ~96×96). Android masks the badge to a single colour in the status bar; feeding it the full-colour
   app icon produces a muddy blob. **Never use `icon-v2-192.png` as the badge.**
@@ -258,7 +249,7 @@ both files precached and the badge a different FILE from the icon.
 Every notification deep-links to **its feature's surface within scope**. The Cloud Function hardcodes
 one absolute URL; the service worker takes only the page + query + hash and **re-bases it onto the
 local install's scope** (`SAFE_NOTIFICATION_PAGES` in `service-worker.js`) — never trusting the
-payload's origin (multi-origin: `web.app` vs the `/roster-app/` Pages mirror). Full rationale:
+payload's origin. Full rationale:
 UPLOADS_REFERENCE.md → "Huddle notification tap behaviour".
 
 **This list and `SAFE_NOTIFICATION_PAGES` must match, entry for entry.** A security allowlist is

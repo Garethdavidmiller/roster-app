@@ -24,7 +24,7 @@ import { getBaseShift, getPatternShift, isWorkedShift, CONFIG } from '../roster-
 import { getBankHolidays, isBankHoliday } from '../special-days.js';
 import { inventedAtWorkOn, inventedRow } from '../test-fixtures/invented-members.mjs';
 import { formatISO } from '../date-format.js';
-import { projectAlBooking, projectAlOverage, bookingOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, rangeWorkedSundays, workedSundayWords, projectAbsenceRange, yearShiftWords, alsoNote, sundayShiftWords,
+import { projectAlBooking, projectAlOverage, bookingOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, rangeWorkedSundays, workedSundayWords, projectAbsenceRange, yearShiftWords, deleteShiftWords, alsoNote, sundayShiftWords,
     rangeSkippedDays } from '../admin-al-projection.js';
 import { consumesEntitlement, countedAlDates, entitlementFor, allowanceYearsReached } from '../al-entitlement.js';
 import { isRestShift } from '../override-utils.js';
@@ -953,6 +953,18 @@ describe('booking a Spare week charges at most four days', () => {
         const after = overridesAfterSave(ovs, { memberName: member.name, writes: p.writes });
         assert.equal(countedAlDates({ overrides: after, member, year: 2026 }).size, 3);
         assert.equal(countedAlDates({ overrides: after, member, year: 2027 }).size, 1);
+    });
+
+    // 1 Jan 2027: "✓ Deleted 4 days of Annual Leave", and 2027's figure fell by two with nothing said.
+    test('deleting a Spare week\'s December days is said per year too, where January\'s days then cost; an ordinary delete adds nothing', () => {
+        const member = nyMember(), rows = NY.map(d => ({ ...al(d), memberName: member.name })), december = rows.filter(r => r.date < '2027');
+        const count = (/** @type {any[]} */ list) => [2026, 2027].map(year => countedAlDates({ overrides: list, member, year }).size);
+        const before = count(rows), after = count(rows.filter(r => !december.includes(r)));
+        assert.ok(after[1] > before[1] && after[0] === 0, `premise: 2027 is charged more once December has gone: ${before} → ${after}`);
+        const n = (/** @type {number} */ c) => `${c} day${c === 1 ? '' : 's'}`;
+        assert.equal(deleteShiftWords({ member, overrides: rows, deleted: december }), `${n(before[0])} back to 2026, ${n(after[1] - before[1])} from 2027`);
+        assert.equal(deleteShiftWords({ member, overrides: rows, deleted: rows }), '', 'the whole booking gone costs no year more');
+        assert.equal(deleteShiftWords({ member: M, overrides: WEEK.map(al), deleted: [al(WEEK[0])] }), '');
     });
 
     test('a week inside one year still says the freed day is at no cost, with nothing per year to add', () => {

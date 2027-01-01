@@ -27,7 +27,7 @@ import { fmt, fmtRate } from './paycalc-format.js';
 import { numVal, pctVal, markMoneyKept } from './paycalc-inputs.js';
 import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade, newerSaveAction } from './paycalc-backpay-state.js';
 
-import { _card, _box, _display, noLump, typedLump, workedOutLump } from './paycalc-backpay-draw.js';
+import { _box, _display, noLump, typedLump, workedOutLump } from './paycalc-backpay-draw.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 /** @typedef {import('./paycalc-backpay-draw.js').BpCardState} BpCardState */
 /** @typedef {import('./paycalc-backpay-draw.js').BpResult} BpResult */

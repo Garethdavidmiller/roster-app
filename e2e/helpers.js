@@ -942,21 +942,6 @@ export async function pastDoubleTap(page) {
 }
 
 /**
- * Make this page's mirror-gate.js believe it is at the GitHub Pages mirror (the dev server is localhost). Throws if
- * the gate's host test moved, so a renamed check cannot quietly turn every mirror test into a main-address test.
- * @param {import('@playwright/test').Page} page
- */
-export async function asMirrorGate(page) {
-    await page.route('**/mirror-gate.js', async route => {
-        const res = await route.fetch();
-        const src = await res.text();
-        const host = '/github\\.io$/i.test(loc.hostname)';
-        if (!src.includes(host)) throw new Error('mirror-gate.js: the mirror test moved — update asMirrorGate');
-        await route.fulfill({ response: res, contentType: 'text/javascript', body: src.replace(host, 'true') });
-    });
-}
-
-/**
  * Wait for the frame that draws the end of a movement. WebKit calls a transition finished by the CLOCK, before it has drawn
  * the last frame: asked at once, `getAnimations` was empty and a sheet at rest 20px from the foot measured 13, 16 and 18
  * (CI, 28 Dec 2026). A frame brings the page up to date before its callbacks run.

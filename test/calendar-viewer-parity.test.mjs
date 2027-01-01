@@ -82,8 +82,7 @@ describe('Contract A — the rules grant the retired claim nothing', () => {
 });
 
 describe('Contract B — the PIN is not in the repository', () => {
-    /** Everything served to a browser. `functions/` is excluded: that is where the secret is
-     *  legitimately READ (never stored), which is the whole design. */
+    /** Everything served to a browser. (That no function binds the PIN's secret any more is held on its own, in this file.) */
     const clientFiles = readdirSync(new URL('.', REPO_ROOT_URL))
         .filter(f => /\.(js|mjs|html|css)$/.test(f))
         .filter(f => !f.includes('.test.'));

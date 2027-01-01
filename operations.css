@@ -38,9 +38,9 @@ body:not(.auth-ready) .app-header { display: none; }
 body.auth-ready .container { display: grid; }
 
 /* ── Needs attention strip ─────────────────────────────────────────────────────────────────
-   The shared STATUS STRIP (shared-overlays.css): the band, its line and its green/amber tone are Settings'
+   The shared STATUS STRIP (shared-cards.css): the band, its line and its green/amber tone are Settings'
    summary's (owner, 29 Nov 2026). It holds, when something is wrong, one 44px row a thing to do, each with the same
-   count chip as the card it opens. No author `display:` on the strip: the module toggles `hidden`. */
+   count chip as the card it opens. The module empties it, never `hidden` (operations-attention.js): `:empty`, below, takes its room away. */
 #attentionStrip { margin-bottom: 12px; }
 #attentionStrip .attn-items { display: block; list-style: none; margin: 2px 0 -12px; }
 #attentionStrip .attn-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
@@ -69,7 +69,7 @@ body.auth-ready .container { display: grid; }
    the sunken grey while it is not known. */
 #resetRequestsCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], #errorLogCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], #authSetupCard:has(.auth-gap-ok) .card-header h2 > span[aria-hidden="true"], #lineMoveCard[data-found="done"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
 #resetRequestsCard:has(#resetRequestsCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], #errorLogCard:has(#errorLogCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], #authSetupCard:has(.auth-gap-fix) .card-header h2 > span[aria-hidden="true"], #lineMoveCard[data-found="todo"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); --fill: 16%; --edge: 46%; }
-body:has(.attn-item[href="#reset-requests"] .attn-count--unchecked) #resetRequestsCard .card-header h2 > span[aria-hidden="true"], body:has(.attn-item[href="#error-log"] .attn-count--unchecked) #errorLogCard .card-header h2 > span[aria-hidden="true"], #authSetupCard:has(.auth-gap-unknown) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+body:has(.attn-item[href="#reset-requests"] .attn-count--unchecked) #resetRequestsCard .card-header h2 > span[aria-hidden="true"] , #authSetupCard:has(.auth-gap-unknown) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
 .card-year-chip.ops-status-chip.ops-chip--ok { color: var(--success-text); background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); }
 .card-year-chip.ops-status-chip.ops-chip--warn { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
 /* At Android's largest text "2 not set up · 1 leaver active" was wider than a 320–360px phone's card and ran off

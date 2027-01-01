@@ -62,6 +62,22 @@ describe('a scheduled check that fails says so in an issue', () => {
     const OWN_WAY = ['live-health.yml', 'production-currency.yml'];
     const scheduled = readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && /^ {2}schedule:/m.test(workflow(f)));
     test('the scheduled workflows are found', () => assert.ok(scheduled.length >= 8, scheduled.join(' ')));
+    test('each runs at least every week, and the two that watch the live site all day, every day', () => {
+        for (const file of scheduled) {
+            const crons = [...workflow(file).matchAll(/^ {4}- cron: '(\S+) (\S+) (\S+) (\S+) (\S+)'/gm)];
+            assert.ok(crons.length, `${file}: no schedule read`);
+            for (const [whole, , hour, dayOfMonth, month, weekday] of crons) {
+                assert.deepEqual([dayOfMonth, month], ['*', '*'], `${file}: ${whole.trim()} skips weeks`);
+                if (OWN_WAY.includes(file)) assert.ok(weekday === '*' && /^\*(\/[1-4])?$/.test(hour), `${file}: ${whole.trim()} leaves the site unwatched`);
+            }
+        }
+    });
+    test('a rules deploy that fails is a failed run: nothing after either command, and no step let off', () => {
+        const deploy = deployWorkflow('deploy-rules.yml').jobs.get('deploy') ?? '';
+        assert.deepEqual([...deploy.matchAll(/npx firebase deploy.*/g)].map(m => m[0]),
+            ['npx firebase deploy --only firestore:rules,firestore:indexes --project myb-roster', 'npx firebase deploy --only storage --project myb-roster']);
+        assert.doesNotMatch(deploy, /continue-on-error/);
+    });
     for (const file of scheduled.filter(f => !OWN_WAY.includes(f))) {
         test(`${file}: a failed or timed-out job reaches report-failure.yml`, () => {
             const src = workflow(file);
@@ -73,8 +89,10 @@ describe('a scheduled check that fails says so in an issue', () => {
             assert.equal(own?.[1] ?? cond, "failure() || contains(needs.*.result, 'cancelled')");
             if (own) assert.match(deployWorkflow(file).jobs.get(own[2]) ?? '', new RegExp(`^ {4}outputs:\\n {6}${own[3]}: `, 'm'), `${own[2]} declares no ${own[3]}`);
             assert.match(job, /issues: write/);
-            const needs = /needs: ([\w-]+)/.exec(job)?.[1];
-            assert.match(src, new RegExp(`^ {2}${needs}:$`, 'm'), 'it waits for a job that exists');
+            // EVERY other job, so none can fail with nobody told, but one that says of itself that it only reports (`continue-on-error`).
+            const needs = (/^ {4}needs: \[?([\w, -]+)\]?$/m.exec(job)?.[1] ?? '').split(/, */);
+            const others = [...deployWorkflow(file).jobs].filter(([j, body]) => j !== 'report' && !/^ {4}continue-on-error: true$/m.test(body)).map(([j]) => j);
+            assert.deepEqual(needs.sort(), others.sort(), 'it waits for every job there is');
             const label = /label: ([\w-]+)/.exec(job)?.[1];
             const sharing = scheduled.filter(f => workflow(f).includes(`label: ${label}\n`));
             assert.deepEqual(sharing, [file], 'two checks under one label hide each other');
@@ -199,7 +217,7 @@ describe('workflow-lint reaches composite actions', () => {
 // an outage: there is no way to make a real setup failure happen on demand in CI, which is exactly
 // why the original gap survived review.
 describe('a failed deploy is announced, whenever it fails', () => {
-    const DEPLOY_WORKFLOWS = ['deploy-rules.yml', 'deploy-hosting.yml', 'deploy-functions.yml', 'deploy-mirror.yml'];
+    const DEPLOY_WORKFLOWS = ['deploy-rules.yml', 'deploy-hosting.yml', 'deploy-functions.yml'];
 
     test('the deploy workflows are all present', () => {
         for (const f of DEPLOY_WORKFLOWS) {
@@ -228,7 +246,7 @@ describe('a failed deploy is announced, whenever it fails', () => {
                 + 'and `failure()` alone does not fire when the deploy ran out of time.');
             // Hosting reads its deploy job's own result (10 Nov 2026): its tests run in jobs of their
             // own, and one of those cut off means nothing was uploaded — "did not go out" is then true.
-            assert.match(block, /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'mirror' \|\| )?(?:contains\(needs\.\*\.result, 'cancelled'\)|needs\.deploy\.result == 'cancelled') && 'cancelled' \|\| (?:needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed' \|\| )?'failure' \}\}[ \t]*$/m,
+            assert.match(block, /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'deployed' \|\| )?(?:contains\(needs\.\*\.result, 'cancelled'\)|needs\.deploy\.result == 'cancelled') && 'cancelled' \|\| (?:needs\.deploy\.outputs\.(?:uploaded == 'success' && 'unconfirmed'|begun == '(?:success|failure)' && 'partly') \|\| )?'failure' \}\}[ \t]*$/m,
                 `${file}: report-failure must tell the notice how the deploy ended — a deploy cut off `
                 + 'part-way is not one that "did not go out"');
             // Without issues:write the reporter runs and the API call fails — a notifier that
@@ -259,62 +277,7 @@ describe('a failed deploy is announced, whenever it fails', () => {
         assert.match(deploy, /^ {6}uploaded: \$\{\{ steps\.release\.outcome \}\}/m);
         assert.match(jobBlock('deploy-hosting.yml', 'report-failure').block, /needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed'/);
         // …and a release that went out in a run that failed elsewhere says that, not that it did not.
-        assert.match(jobBlock('deploy-hosting.yml', 'report-failure').block, /result: \$\{\{ needs\.deploy\.result == 'success' && 'mirror' \|\|/);
-    });
-
-    test('the mirror\'s notice names the release its plan chose, not main\'s tip', () => {
-        // 10 Nov 2026 review: the mirror publishes the commit a Hosting run released, while its own
-        // run's commit is main's tip — usually a merge Hosting has not released yet. The reporter
-        // only waited for the deploy job, so it could not see the plan's choice and named the tip.
-        const src = workflow('deploy-mirror.yml');
-        const block = src.slice(src.search(/^ {2}report-failure:[ \t]*$/m));
-        assert.match(block, /^ {4}needs: \[plan, deploy\][ \t]*$/m, 'the reporter must wait for the plan to read its choice');
-        assert.match(block, /^ {10}sha: \$\{\{ needs\.plan\.outputs\.sha \|\| 'none' \}\}[ \t]*$/m,
-            'the reporter must pass on the commit the plan chose, or `none` when it chose nothing');
-        const action = readFileSync('.github/actions/report-deploy-failure/action.yml', 'utf8');
-        assert.match(action, /^ {8}SHA: \$\{\{ inputs\.sha \|\| github\.sha \}\}[ \t]*$/m,
-            'the action must report the commit it is given, and the run\'s own only when given none');
-        assert.match(action, /^ {8}RESULT: \$\{\{ inputs\.result \}\}[ \t]*$/m, 'the action must read how the deploy ended');
-    });
-
-    test('the mirror asks deploy-pages a second time, in the same job, when the first try fails', () => {
-        // 24 Nov 2026: deploy-pages reads the artifact service's own list of this run's uploads, which
-        // can trail the upload by seconds. It came back empty three times, once a second after the
-        // REST list had named the upload, so a wait on the REST list proved nothing. A re-run of the
-        // job cannot recover (it finds both attempts' uploads and refuses), so the retry is in the job.
-        const job = jobBlock('deploy-mirror.yml', 'deploy').block;
-        const step = (name) => {
-            const at = job.indexOf(`- name: ${name}\n`);
-            assert.ok(at > -1, `no step is named "${name}"`);
-            const next = job.slice(at + 1).search(/^ {6}- (name|uses):/m);
-            return { at, body: next < 0 ? job.slice(at) : job.slice(at, at + 1 + next) };
-        };
-        const upload = job.indexOf('uses: actions/upload-pages-artifact@');
-        const first = step('Deploy to GitHub Pages');
-        const pause = step('Pause before asking deploy-pages again');
-        const second = step('Deploy to GitHub Pages, second try');
-        const verify = step('Verify the mirror serves this release');
-        assert.ok(upload > -1 && upload < first.at && first.at < pause.at && pause.at < second.at && second.at < verify.at,
-            'the order must be: upload, first try, pause, second try, then the check that the mirror serves the release');
-        assert.match(first.body, /^ {8}id: deploy-first$/m);
-        assert.match(first.body, /^ {8}continue-on-error: true$/m,
-            'a failed first try must not end the job, or the second try never runs');
-        for (const s of [pause, second]) {
-            assert.match(s.body, /^ {8}if: steps\.deploy-first\.outcome == 'failure'$/m,
-                'the pause and the second try run only when the first try failed');
-        }
-        assert.match(pause.body, /sleep [1-9]\d/, 'the second try must come after a pause long enough for the list to catch up');
-        assert.match(second.body, /^ {8}id: deploy-second$/m);
-        assert.doesNotMatch(second.body, /continue-on-error/, 'a failed second try must fail the job, so the reporter tells the owner');
-        const pins = [...job.matchAll(/uses: actions\/deploy-pages@([0-9a-f]{40})/g)].map(m => m[1]);
-        assert.equal(pins.length, 2, 'exactly two deploy-pages steps');
-        assert.equal(pins[0], pins[1], 'both tries must run the same pinned deploy-pages');
-        assert.doesNotMatch(verify.body, /^ {8}if:/m,
-            'the mirror check must run whenever a try succeeded, and be skipped when both failed');
-        assert.match(job, /url: \$\{\{ steps\.deploy-first\.outputs\.page_url \|\| steps\.deploy-second\.outputs\.page_url \}\}/,
-            'the environment must name the page whichever try published it');
-        assert.doesNotMatch(job, /actions\/runs\/\$GITHUB_RUN_ID\/artifacts/,
-            'do not bring back a wait on the REST list: it is not the list deploy-pages reads');
+        assert.match(jobBlock('deploy-hosting.yml', 'report-failure').block, /result: \$\{\{ needs\.deploy\.result == 'success' && 'deployed' \|\|/);
     });
 
     test('a post-deploy read cannot hang until the job runs out of time', () => {
@@ -331,39 +294,33 @@ describe('a failed deploy is announced, whenever it fails', () => {
     describe('the notice says which commit, and whether the deploy was cut off', () => {
         const script = stepScript(readFileSync('.github/actions/report-deploy-failure/action.yml', 'utf8'),
             'Open or update the deploy-failure issue');
-        const HEAD = '1'.repeat(40), RELEASE = '2'.repeat(40);
+        const HEAD = '1'.repeat(40);
 
         /**
-         * Runs the reporter's script with `gh` and `git` stubbed and returns the issue body it sent.
+         * Runs the reporter's script with `gh` stubbed and returns the issue body it sent.
          * @param {Record<string, string>} env
-         * @param {Record<string, string>} [versions] the APP_VERSION the API holds at each commit
+         * @param {string} [versionFile] what the checked-out app-version.js holds
          */
-        const notice = (env, versions = {}) => {
+        const notice = (env, versionFile = "export const APP_VERSION = '25.64';\n") => {
             const dir = mkdtempSync(join(tmpdir(), 'reporter-'));
             try {
                 const bin = join(dir, 'bin');
                 mkdirSync(bin);
-                writeFileSync(join(bin, 'git'), '#!/usr/bin/env bash\n[ "$1 $2" = "rev-parse HEAD" ] && echo "$STUB_HEAD" && exit 0\nexit 1\n', { mode: 0o755 });
                 writeFileSync(join(bin, 'gh'), `#!/usr/bin/env node
 const { appendFileSync, writeFileSync } = require('node:fs');
 const a = process.argv.slice(2);
 appendFileSync(process.env.GH_LOG, a.join(' ') + '\\n');
-if (a[0] === 'api') {
-    const m = /^repos\\/[^/]+\\/[^/]+\\/contents\\/app-version\\.js\\?ref=(\\w+)$/.exec(a[a.length - 1]);
-    const v = m && JSON.parse(process.env.STUB_VERSIONS)[m[1]];
-    if (!v || !a.includes('Accept: application/vnd.github.raw')) { console.error('gh: HTTP 404'); process.exit(1); }
-    process.stdout.write("export const APP_VERSION = '" + v + "';\\n");
-} else if (a[0] === 'issue' && (a[1] === 'create' || a[1] === 'comment')) {
+if (a[0] === 'issue' && (a[1] === 'create' || a[1] === 'comment')) {
     writeFileSync(process.env.GH_BODY, a[a.indexOf('--body') + 1]);
 }
 `, { mode: 0o755 });
                 writeFileSync(join(dir, 'report.sh'), script);
-                writeFileSync(join(dir, 'app-version.js'), "export const APP_VERSION = '25.64';\n");
+                writeFileSync(join(dir, 'app-version.js'), versionFile);
                 writeFileSync(join(dir, 'calls'), '');
                 writeFileSync(join(dir, 'body'), '');
                 execFileSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', 'report.sh'], { cwd: dir, encoding: 'utf8', stdio: 'pipe',
                     env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_LOG: join(dir, 'calls'), GH_BODY: join(dir, 'body'),
-                        STUB_HEAD: HEAD, STUB_VERSIONS: JSON.stringify(versions), GH_TOKEN: 'stub', GITHUB_REPOSITORY: 'owner/roster-app',
+                        GH_TOKEN: 'stub', GITHUB_REPOSITORY: 'owner/roster-app',
                         TARGET: 'Firebase Hosting', RUN_URL: 'https://example.invalid/run/1', WORKFLOW: 'Deploy Firebase Hosting',
                         SHA: HEAD, RESULT: 'failure', ...env } });
                 return { body: readFileSync(join(dir, 'body'), 'utf8'), calls: readFileSync(join(dir, 'calls'), 'utf8') };
@@ -373,12 +330,11 @@ if (a[0] === 'api') {
         };
 
         test('a failed deploy names its own commit and the version checked out', () => {
-            const { body, calls } = notice({});
+            const { body } = notice({});
             assert.match(body, /\*\*Firebase Hosting did not deploy\.\*\*/);
             assert.match(body, /this commit did \*\*not\*\* go out/);
             assert.ok(body.includes(`| Commit | \`${HEAD}\` |`), body);
             assert.ok(body.includes('| App version at this commit | `v25.64` |'), body);
-            assert.doesNotMatch(calls, /contents\//, 'the checked-out commit needs no API read');
         });
 
         test('a deploy that was cut off says it may have stopped part-way, not that nothing went out', () => {
@@ -397,31 +353,29 @@ if (a[0] === 'api') {
             assert.match(notice({}).calls, /^issue create --title ⚠️ Deploy failed — Firebase Hosting did not update /m, 'CONTROL');
         });
 
-        test('a release that went out says so, and that only the mirror was left behind', () => {
-            const { body, calls } = notice({ RESULT: 'mirror' });
-            assert.match(body, /\*\*Firebase Hosting went out, and the Pages mirror did not\.\*\*/);
+        test('one that failed with its parts going out is never said not to have gone out: Firestore\'s rules go before Storage\'s, each function on its own', () => {
+            const { body, calls } = notice({ RESULT: 'partly', TARGET: 'Firestore/Storage rules' });
+            assert.match(body, /\*\*Firestore\/Storage rules failed part-way through deploying\.\*\*/);
+            assert.doesNotMatch(body, /did not deploy|did \*\*not\*\* go out/);
+            assert.match(calls, /^issue create --title ⚠️ Deploy stopped part-way — Firestore\/Storage rules /m);
+            for (const [file, step, id, when] of /** @type {const} */ ([['deploy-rules.yml', 'Deploy Firestore rules and indexes', 'firestore', 'success'], ['deploy-functions.yml', 'Deploy to Firebase', 'release', 'failure']])) {
+                const { block } = jobBlock(file, 'deploy');
+                assert.ok(block.includes(`- name: ${step}\n        id: ${id}\n`), file);
+                assert.match(block, new RegExp(`^ {6}begun: \\$\\{\\{ steps\\.${id}\\.outcome \\}\\}`, 'm'), file);
+                assert.ok(jobBlock(file, 'report-failure').block.includes(`needs.deploy.outputs.begun == '${when}' && 'partly'`), file);
+            }
+        });
+
+        test('a release that went out in a run that failed elsewhere says so', () => {
+            const { body, calls } = notice({ RESULT: 'deployed' });
+            assert.match(body, /\*\*Firebase Hosting went out, and another job in the run failed\.\*\*/);
             assert.doesNotMatch(body, /did not deploy|did \*\*not\*\* go out|can stay stale|once the live version matches/, 'the advice for a release that did not');
-            assert.match(body, /only the old Pages address was left behind/);
-            assert.match(calls, /^issue create --title ⚠️ The Pages mirror was left behind /m);
-        });
-
-        test('another commit is named with ITS version, read at that commit', () => {
-            // The mirror's case: main's tip checked out (v25.64), the release being published v25.62.
-            const { body, calls } = notice({ TARGET: 'GitHub Pages mirror', SHA: RELEASE }, { [RELEASE]: '25.62' });
-            assert.ok(body.includes(`| Commit | \`${RELEASE}\` |`), body);
-            assert.ok(body.includes('| App version at this commit | `v25.62` |'), `the version of the checked-out tip was reported:\n${body}`);
-            assert.match(calls, new RegExp(`contents/app-version\\.js\\?ref=${RELEASE}`));
-        });
-
-        test('a run that chose nothing says so, and claims no commit or version', () => {
-            const { body } = notice({ TARGET: 'GitHub Pages mirror', SHA: 'none' });
-            assert.match(body, /stopped before choosing what to publish, so nothing went out/);
-            assert.ok(body.includes('| Commit | none — the run stopped before choosing one |'), body);
-            assert.ok(body.includes('| App version at this commit | unknown |'), body);
+            assert.match(body, /Staff have this release, so nothing is urgent/);
+            assert.match(calls, /^issue create --title ⚠️ Firebase Hosting went out, but its run did not pass /m);
         });
 
         test('a version it cannot read is "unknown", not "vunknown"', () => {
-            const { body } = notice({ SHA: RELEASE });
+            const { body } = notice({}, '');
             assert.ok(body.includes('| App version at this commit | unknown |'), body);
         });
     });
@@ -977,7 +931,7 @@ for (const [file, wantGate] of /** @type {[string, string[]][]} */ ([
         test('the notice says "cut off part-way" only when the deploy job itself was', () => {
             // A gate job cut off means nothing was uploaded, which is the plain "did not deploy" notice.
             assert.match(jobs.get('report-failure') ?? '',
-                /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'mirror' \|\| )?needs\.deploy\.result == 'cancelled' && 'cancelled' \|\| (?:needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed' \|\| )?'failure' \}\}[ \t]*$/m,
+                /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'deployed' \|\| )?needs\.deploy\.result == 'cancelled' && 'cancelled' \|\| (?:needs\.deploy\.outputs\.(?:uploaded == 'success' && 'unconfirmed'|begun == '(?:success|failure)' && 'partly') \|\| )?'failure' \}\}[ \t]*$/m,
                 "report-failure must pass the deploy job's own result: a cancelled gate job uploaded nothing");
         });
 
@@ -1092,7 +1046,7 @@ describe('the Hosting deploy skips only what the PR lane proved, on the same tre
         assert.match(job, /actions\/artifacts\?name=tested-tree-\$tree&/,
             'the deploy must look for exactly the name e2e.yml\'s tested job writes');
         assert.match(job, /select\(\.expired == false\)/, 'an expired record has no file and proves nothing');
-        assert.match(job, /\[ "\$made" = "\.github\/workflows\/e2e\.yml \$REPO \$today" \]/,
+        assert.match(job, /if \[ "\$\{made% \*\}" = "\.github\/workflows\/e2e\.yml \$REPO" \] && \[ "\$\(london -d "\$\{made##\* \}"\)" = "\$today" \]; then/,
             'a record counts only if e2e.yml made it, in this repository: a fork\'s pull request runs here too, and can '
             + 'upload an artifact under any name');
         assert.doesNotMatch(job, /actions\/checkout@/, 'the proof check needs no checkout');
@@ -1142,7 +1096,7 @@ describe('each WebKit job runs its own entry', () => {
 //   adding `github.ref`   re-admits the race: `workflow_dispatch` has no branch restriction, and there is one project.
 //   one shared group      serialises three deploys designed to run in parallel: slower, and safer in no respect.
 describe('the deploy workflows serialise rather than race', () => {
-    const DEPLOYS = ['deploy-hosting.yml', 'deploy-functions.yml', 'deploy-rules.yml', 'deploy-mirror.yml'];
+    const DEPLOYS = ['deploy-hosting.yml', 'deploy-functions.yml', 'deploy-rules.yml'];
 
     /** @param {string} file */
     const concurrencyOf = (file) => {
@@ -1177,7 +1131,7 @@ describe('the deploy workflows serialise rather than race', () => {
         });
     }
 
-    test('the four deploys do NOT share one group', () => {
+    test('the three deploys do NOT share one group', () => {
         // They touch different targets and are meant to fire together; CLAUDE.md's backend-first
         // ordering note is written against them running in parallel. A shared "deploy" group would
         // serialise all three on every release and buy nothing.
@@ -1227,23 +1181,14 @@ describe('the deploy workflows serialise rather than race', () => {
 describe('deploy workflows only run from main', () => {
     // Hosting, Functions and Rules: the deploy job's own condition is pinned exactly by "the deploy runs only past a
     // green gate", above. This test used to search the whole FILE for a main-only `if:`, which any other job satisfied
-    // (whole-app check, 18 Dec 2026). The mirror's deploy job reads the `plan` job's answer, so the chain is pinned.
-    test('deploy-mirror.yml gates its deploy job on main, through plan', () => {
-        const job = (/** @type {string} */ name) => jobBlock('deploy-mirror.yml', name).block;
-        assert.match(job('plan'), /^ {4}if: github\.ref == 'refs\/heads\/main'[ \t]*$/m,
-            'deploy-mirror.yml\'s plan job must run only from main — without it a manual dispatch from a branch publishes that branch');
-        assert.match(job('deploy'), /^ {4}needs: plan[ \t]*$/m, 'the mirror\'s deploy must wait for plan');
-        assert.match(job('deploy'), /^ {4}if: needs\.plan\.outputs\.go == 'true'[ \t]*$/m,
-            'the mirror\'s deploy must run only on plan\'s answer (GitHub skips a job whose `needs` was skipped, so a branch run publishes nothing)');
-    });
-
-    for (const wf of ['deploy-hosting.yml', 'deploy-functions.yml', 'deploy-rules.yml', 'deploy-mirror.yml']) {
+    // (whole-app check, 18 Dec 2026).
+    for (const wf of ['deploy-hosting.yml', 'deploy-functions.yml', 'deploy-rules.yml']) {
 
         test(`${wf}: a run from another branch fails and says what to do`, () => {
             const { start, block: job } = jobBlock(wf, 'not-main');
             assert.ok(start > -1, `${wf}: no not-main job, so a branch run that displaced a waiting main deploy goes green`);
             assert.match(job, /^ {4}if: github\.ref != 'refs\/heads\/main'[ \t]*$/m, `${wf}: not-main must run exactly when the deploy does not`);
-            assert.match(job, /::error title=Nothing was (deployed|published)::[^\n]*Run workflow, on main/, `${wf}: not-main must say what to do`);
+            assert.match(job, /::error title=Nothing was deployed::[^\n]*Run workflow, on main/, `${wf}: not-main must say what to do`);
             assert.match(job, /^\s+exit 1[ \t]*$/m, `${wf}: not-main must FAIL the run — a green run that did nothing is the silence it exists to end`);
             assert.match(job, /^ {4}permissions: \{\}[ \t]*$/m, `${wf}: not-main needs no token at all`);
         });
@@ -1306,7 +1251,7 @@ ${gh}
 /**
  * A stand-in for `gh api`, written into `bin`. It answers from the JSON fixture named by $GH_STUB —
  * workflow runs filtered by the query's branch, event, status and per_page the way the API filters
- * them, the Pages build type, and how main compares with a commit — applies `--jq` with the real jq,
+ * them — applies `--jq` with the real jq,
  * and appends every path it is asked for to $GH_LOG. Anything else is an error, so a script that
  * starts asking a new question fails its test instead of being answered by accident.
  * @param {string} bin
@@ -1323,7 +1268,7 @@ const jq = args.includes('--jq') ? args[args.indexOf('--jq') + 1] : '.';
 const fx = JSON.parse(readFileSync(process.env.GH_STUB, 'utf8'));
 const [p, query = ''] = path.split('?');
 const q = new URLSearchParams(query);
-let body, m;
+let body;
 if (/^repos\\/[^/]+\\/[^/]+\\/actions\\/workflows\\/[^/]+\\/runs$/.test(p)) {
     let runs = fx.runs;
     if (q.has('branch')) runs = runs.filter(r => r.head_branch === q.get('branch'));
@@ -1331,10 +1276,6 @@ if (/^repos\\/[^/]+\\/[^/]+\\/actions\\/workflows\\/[^/]+\\/runs$/.test(p)) {
     if (q.has('status')) runs = runs.filter(r => r.conclusion === q.get('status') || r.status === q.get('status'));
     if (q.has('per_page')) runs = runs.slice(0, Number(q.get('per_page')));
     body = { workflow_runs: runs };
-} else if (/^repos\\/[^/]+\\/[^/]+\\/pages$/.test(p)) {
-    body = { build_type: fx.build_type };
-} else if ((m = /^repos\\/[^/]+\\/[^/]+\\/compare\\/(.+)\\.\\.\\.main$/.exec(p)) && m[1] in fx.on_main) {
-    body = { status: fx.on_main[m[1]] };
 } else {
     console.error('gh: HTTP 404: Not Found (' + path + ')');
     process.exit(1);
@@ -1342,172 +1283,6 @@ if (/^repos\\/[^/]+\\/[^/]+\\/actions\\/workflows\\/[^/]+\\/runs$/.test(p)) {
 process.stdout.write(execFileSync('jq', ['-r', jq], { input: JSON.stringify(body) }));
 `, { mode: 0o755 });
 }
-
-// THE MIRROR PUBLISHES ONLY A RELEASE THIS REPOSITORY MADE (whole-app review, 10 Nov 2026)
-// deploy-mirror.yml used to recognise "a commit Hosting released" by three things a stranger can
-// supply: the triggering workflow's NAME, its branch name and its conclusion. A fork's pull request
-// that renames a one-step workflow "Deploy Firebase Hosting" and calls its branch `main` ends
-// `success`, on `main`, at the fork's commit — and once Pages deploys from the workflow, the mirror
-// most staff open would publish it (a manual run picked it too, being the newest "success on main").
-// Nothing is run on GitHub here, so the plan step's own script is run, with `gh` stubbed and a run
-// list in which the stranger's run is the newest of all.
-describe('the Pages mirror publishes only a release this repository made', () => {
-    const script = stepScript(workflow('deploy-mirror.yml'), 'Decide what to publish');
-    const OURS = 1001, THEIRS = 2002;
-    const A = 'a'.repeat(40), B = 'b'.repeat(40), C = 'c'.repeat(40), F = 'f'.repeat(40);
-    const run = (/** @type {object} */ r) => ({ head_branch: 'main', status: 'completed', conclusion: 'success',
-        head_repository: { id: OURS, full_name: 'owner/roster-app' }, ...r });
-    const stranger = { id: THEIRS, full_name: 'stranger/roster-app' };
-    // Newest first, as the API lists them.
-    const RUNS = [
-        run({ run_number: 46, event: 'pull_request', head_sha: F, head_repository: stranger }),
-        run({ run_number: 45, event: 'workflow_dispatch', head_sha: B }),
-        run({ run_number: 44, event: 'push', head_sha: A }),
-        run({ run_number: 43, event: 'push', head_sha: C, conclusion: 'failure' }),
-    ];
-    // How main compares with each commit. `main` itself compares as identical, as it would on GitHub.
-    const ON_MAIN = { [A]: 'ahead', [B]: 'identical', [C]: 'ahead', [F]: 'behind', main: 'identical' };
-
-    /**
-     * Runs the plan step once.
-     * @param {Record<string, string>} env what GitHub would put in the step's env
-     * @param {{ runs?: object[], build_type?: string }} [fixture]
-     */
-    const plan = (env, fixture = {}) => {
-        const dir = mkdtempSync(join(tmpdir(), 'mirror-plan-'));
-        try {
-            const bin = join(dir, 'bin');
-            mkdirSync(bin);
-            writeGhStub(bin);
-            writeFileSync(join(dir, 'plan.sh'), script);
-            writeFileSync(join(dir, 'fixture.json'), JSON.stringify({ runs: RUNS, build_type: 'workflow', on_main: ON_MAIN, ...fixture }));
-            writeFileSync(join(dir, 'out'), '');
-            writeFileSync(join(dir, 'calls'), '');
-            const vars = { PATH: `${bin}:${process.env.PATH}`, GH_STUB: join(dir, 'fixture.json'), GH_LOG: join(dir, 'calls'),
-                GITHUB_OUTPUT: join(dir, 'out'), GITHUB_REPOSITORY: 'owner/roster-app', GH_TOKEN: 'stub', REPO_ID: String(OURS),
-                EVENT: 'workflow_run', ATTEMPT: '1', RUN_CONCLUSION: '', RUN_BRANCH: '', RUN_SHA: '', RUN_EVENT: '',
-                RUN_REPO_ID: '', RUN_REPO: '', ...env };
-            let status = 0, out = '';
-            try {
-                out = execFileSync('bash', ['--noprofile', '--norc', '-e', 'plan.sh'], { cwd: dir, env: vars, encoding: 'utf8', stdio: 'pipe' });
-            } catch (/** @type {any} */ e) {
-                status = e.status;
-                out = `${e.stdout ?? ''}${e.stderr ?? ''}`;
-            }
-            const outputs = Object.fromEntries(readFileSync(join(dir, 'out'), 'utf8').split('\n').filter(Boolean)
-                .map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
-            const calls = readFileSync(join(dir, 'calls'), 'utf8').split('\n').filter(Boolean);
-            return { status, out, outputs, calls };
-        } finally {
-            rmSync(dir, { recursive: true, force: true });
-        }
-    };
-    /** A finished Hosting run, as the workflow_run event describes it. */
-    const finished = (/** @type {Record<string, string>} */ r) => ({ RUN_CONCLUSION: 'success', RUN_BRANCH: 'main',
-        RUN_EVENT: 'push', RUN_REPO_ID: String(OURS), RUN_REPO: 'owner/roster-app', ...r });
-
-    test('a release from a push to main is published, once main is checked to hold it', () => {
-        const r = plan(finished({ RUN_SHA: A }));
-        assert.equal(r.status, 0, r.out);
-        assert.deepEqual(r.outputs, { sha: A, go: 'true' }, r.out);
-        assert.ok(r.calls.some(c => c.startsWith(`repos/owner/roster-app/compare/${A}...main`)),
-            'the plan must ask how main compares with the commit before publishing it');
-    });
-
-    test('so is a release somebody started by hand', () => {
-        const r = plan(finished({ RUN_SHA: B, RUN_EVENT: 'workflow_dispatch' }));
-        assert.deepEqual(r.outputs, { sha: B, go: 'true' }, r.out);
-    });
-
-    test('a fork\'s pull request named like the deploy, on a branch called main, publishes nothing and asks nothing', () => {
-        // The attack itself. It must stand down before any question is asked, so that a stranger's
-        // run can neither publish nor make the plan FAIL — a failure posts on the owner's deploy-failure
-        // thread, and the stranger could repeat it with every push to the pull request.
-        const r = plan(finished({ RUN_SHA: F, RUN_EVENT: 'pull_request', RUN_REPO_ID: String(THEIRS), RUN_REPO: 'stranger/roster-app' }));
-        assert.equal(r.status, 0, r.out);
-        assert.deepEqual(r.outputs, { go: 'false' }, `the stranger's commit was accepted:\n${r.out}`);
-        assert.match(r.out, /::warning::.*pull_request event in stranger\/roster-app/, 'the stand-down must say whose run it was');
-        assert.deepEqual(r.calls, [], 'nothing may be asked about a run nobody here started');
-    });
-
-    test('the event alone is enough to refuse: a pull-request run is never a release, whatever its repository', () => {
-        const r = plan(finished({ RUN_SHA: A, RUN_EVENT: 'pull_request' }));
-        assert.deepEqual(r.outputs, { go: 'false' }, r.out);
-    });
-
-    test('and so is the repository: a push event whose head is another repository is refused', () => {
-        // GitHub does not produce this today; the check must still hold on its own, so that neither
-        // half of the provenance test leans on the other.
-        const r = plan(finished({ RUN_SHA: A, RUN_REPO_ID: String(THEIRS), RUN_REPO: 'stranger/roster-app' }));
-        assert.deepEqual(r.outputs, { go: 'false' }, r.out);
-    });
-
-    test('a run that failed, or released another branch, still publishes nothing', () => {
-        assert.deepEqual(plan(finished({ RUN_SHA: C, RUN_CONCLUSION: 'failure' })).outputs, { go: 'false' });
-        assert.deepEqual(plan(finished({ RUN_SHA: A, RUN_BRANCH: 'claude/feature' })).outputs, { go: 'false' });
-    });
-
-    test('a commit main does not hold is refused, loudly, even from this repository', () => {
-        const r = plan(finished({ RUN_SHA: F }));
-        assert.equal(r.status, 1, `a commit main does not contain was published:\n${r.out}`);
-        assert.match(r.out, /::error::Commit f{40} is not on this repository's main \(main is 'behind' from it\)/);
-        assert.equal(r.outputs.go, undefined, r.out);
-    });
-
-    test('anything but a full commit SHA is refused, even one main "holds"', () => {
-        // The checkout takes `ref:` as given, so `main` would publish main's tip — the tree the gate
-        // may have refused, which is the one thing this workflow exists to stop.
-        const r = plan(finished({ RUN_SHA: 'main' }));
-        assert.equal(r.status, 1, r.out);
-        assert.equal(r.outputs.go, undefined, r.out);
-    });
-
-    test('a manual run publishes the newest release this repository made, never the stranger\'s newer run', () => {
-        // The newest successful run "on main" is the stranger's (46), and the old query asked for
-        // exactly that. Push (44) and hand (45) are asked for separately; the later of the two wins.
-        const r = plan({ EVENT: 'workflow_dispatch' });
-        assert.equal(r.status, 0, r.out);
-        assert.deepEqual(r.outputs, { sha: B, go: 'true' }, `the manual run published the wrong commit:\n${r.out}`);
-        for (const ev of ['push', 'workflow_dispatch']) {
-            assert.ok(r.calls.some(c => /\/actions\/workflows\/deploy-hosting\.yml\/runs\?/.test(c) && c.includes(`event=${ev}`)),
-                `the manual run must ask for ${ev} runs by event, or pull-request runs can fill the page`);
-        }
-    });
-
-    test('a manual run takes a push release when that is the newer one', () => {
-        const r = plan({ EVENT: 'workflow_dispatch' }, { runs: [run({ run_number: 47, event: 'push', head_sha: C }), ...RUNS] });
-        assert.deepEqual(r.outputs, { sha: C, go: 'true' }, r.out);
-    });
-
-    test('a manual run refuses a newest release from another repository, whatever its event says', () => {
-        // GitHub does not produce this today. If it ever did, quietly taking the older release
-        // beneath it would leave the mirror behind Hosting, so the run stops and says so.
-        const r = plan({ EVENT: 'workflow_dispatch' },
-            { runs: [run({ run_number: 48, event: 'workflow_dispatch', head_sha: F, head_repository: stranger }), ...RUNS] });
-        assert.equal(r.status, 1, `a run from another repository was taken:\n${r.out}`);
-        assert.match(r.out, /did not come from this repository/);
-        assert.equal(r.outputs.go, undefined, r.out);
-    });
-
-    test('a manual run with no release to publish fails rather than publishing something', () => {
-        const r = plan({ EVENT: 'workflow_dispatch' }, { runs: [RUNS[0], RUNS[3]] });
-        assert.equal(r.status, 1, r.out);
-        assert.match(r.out, /There is no successful Hosting release on main to publish/);
-    });
-
-    test('a re-run publishes the newest release, not the older one it was first given', () => {
-        // Re-running replays the event: this run was first given A, and B has been released since.
-        const r = plan({ ...finished({ RUN_SHA: A }), ATTEMPT: '2' });
-        assert.deepEqual(r.outputs, { sha: B, go: 'true' }, `a re-run put the mirror back on an older release:\n${r.out}`);
-    });
-
-    test('while Pages builds from the branch, nothing is published and main is not asked', () => {
-        const r = plan(finished({ RUN_SHA: A }), { build_type: 'legacy' });
-        assert.equal(r.status, 0, r.out);
-        assert.deepEqual(r.outputs, { go: 'false' }, r.out);
-        assert.ok(!r.calls.some(c => c.includes('/compare/')), 'standing down must not gain a new way to fail');
-    });
-});
 
 // A RE-RUN NEVER PUTS AN OLDER TREE LIVE (whole-app review, 10 Nov 2026)
 // A re-run replays its run's own commit, up to 30 days later, and the deploy-failure notice used to
@@ -1773,7 +1548,7 @@ describe('the version guard exempts only what cannot go stale', () => {
                          'docs/FILE_INDEX.md', 'CLAUDE.md', 'test/workflow-hygiene.test.mjs', 'test/fake-dom.mjs',
                          'e2e/pages.spec.js', 'scripts/bump-version.mjs',
                          // 10 Nov 2026 review: tooling the app never fetches.
-                         '.gitignore', '.prettierrc', '.firebaserc', '.nojekyll', 'scripts/generate-sri.mjs']) {
+                         '.gitignore', '.prettierrc', '.firebaserc', 'scripts/generate-sri.mjs']) {
             assert.equal(needsBump(f), false,
                 `${f} cannot go stale on a device — the service worker does not cache it — so `
                 + 'demanding a version bump for it is a false alarm, and false alarms are how this '
@@ -1788,7 +1563,7 @@ describe('the version guard exempts only what cannot go stale', () => {
                          // the security rules all change what a device is allowed to do.
                          'firebase.json', 'firestore.rules', 'storage.rules', 'firestore.indexes.json',
                          // A Cloud Function is versioned (CLAUDE.md → Version bumping); a file the app opens
-                         // by URL is served from both origins and kept by the worker.
+                         // by URL is served and kept by the worker.
                          'functions/index.js', 'images/staff.jpg', 'links/sheet.pdf', 'links/pack.zip',
                          // A file INSIDE a dot-directory is served (hosting-ignore-parity measured it):
                          // only a NAME starting with a dot is exempt, never a path beneath one.
@@ -1938,7 +1713,7 @@ describe('the version guard exempts only what cannot go stale', () => {
         };
 
         test('tooling the app never fetches needs no bump', () => {
-            const r = verdict({ '.gitignore': 'x\n', '.prettierrc': '{}\n', '.firebaserc': '{}\n', '.nojekyll': '', 'scripts/generate-sri.mjs': '//\n' });
+            const r = verdict({ '.gitignore': 'x\n', '.prettierrc': '{}\n', '.firebaserc': '{}\n', 'scripts/generate-sri.mjs': '//\n' });
             assert.equal(r.status, 0, `a change to tooling alone failed the guard:\n${r.out}`);
             assert.match(r.out, /No served file changed/);
         });
@@ -2281,23 +2056,12 @@ describe('the currency canary stands down for a deploy in flight', () => {
     test('it keys on the workflow FILE, and that file exists', () => {
         // A display-name match ("Hosting" in r['name']) reads fine and stops working silently the
         // day somebody retitles the deploy. The filename is what the repo keys on everywhere else,
-        // and it is checkable from here — which is the entire reason to prefer it. Both deploys it
-        // waits for: Hosting, and since Oct 2026 the gated Pages mirror that follows it.
-        for (const key of ['HOSTING_WORKFLOW', 'PAGES_WORKFLOW']) {
-            const m = code.match(new RegExp(`${key}:\\s*(\\S+)`));
-            assert.ok(m, `the stand-down must name ${key} by file`);
-            assert.ok(readdirSync(WF_DIR).includes(m[1]),
-                `production-currency.yml stands down for ${m[1]}, which is not in ${WF_DIR}. The `
-                + 'deploy workflow was renamed and the canary now sees no deploy, ever.');
-        }
-    });
-
-    test('the gated-mirror stand-down asks whether Pages really deploys from the workflow', () => {
-        // Without the build_type question, "both origins behind while Hosting runs" would also
-        // excuse a mirror whose BRANCH build is broken — the masking v24.23 removed.
-        assert.match(code, /\/pages"[^\n]*build_type/, 'the second stand-down must read the Pages build_type');
-        assert.match(code, /"\$BUILD_TYPE" = "workflow"/, 'and act only when it is "workflow"');
-        assert.match(code, /\n\s+pages: read/, 'reading the Pages settings needs `pages: read`');
+        // and it is checkable from here — which is the entire reason to prefer it.
+        const m = code.match(/HOSTING_WORKFLOW:\s*(\S+)/);
+        assert.ok(m, 'the stand-down must name HOSTING_WORKFLOW by file');
+        assert.ok(readdirSync(WF_DIR).includes(m[1]),
+            `production-currency.yml stands down for ${m[1]}, which is not in ${WF_DIR}. The `
+            + 'deploy workflow was renamed and the canary now sees no deploy, ever.');
     });
 
     test('the poll cannot outlive the job that runs it, every read hanging', () => {
@@ -2317,33 +2081,31 @@ describe('the currency canary stands down for a deploy in flight', () => {
         const origin = maxTime('version_of'), main = maxTime('expected_on_main');
         assert.ok([window, poll, timeout, origin, main].every(Number.isFinite),
             'the window, the poll, the timeout and both read limits must be read from the script');
-        const loop = code.match(/while \{[^\n]*DEPLOY_WINDOW_S[^\n]*\n([\s\S]*?)\n\s*done\b/);
+        const loop = code.match(/while \[[^\n]*DEPLOY_WINDOW_S[^\n]*\n([\s\S]*?)\n\s*done\b/);
         assert.ok(loop, 'the poll loop must be found');
         const before = code.slice(0, code.indexOf(loop[0]));
         const count = (/** @type {string} */ s, /** @type {RegExp} */ re) => (s.match(re) ?? []).length;
         const firstReads = count(before.slice(before.indexOf('WEB="')), /\$\(version_of /g);
         const passOrigins = count(loop[1], /\$\(version_of /g);
         const passMain = count(loop[1], /^\s*refresh_expected\s*$/gm);
-        assert.ok(firstReads >= 2 && passOrigins >= 2 && passMain === 1, 'the reads are counted where they are made');
+        assert.ok(firstReads === 1 && passOrigins === 1 && passMain === 1, 'the reads are counted where they are made');
         const passes = Math.ceil(window / poll);
         const worst = firstReads * origin + passes * (poll + passOrigins * origin + passMain * main);
         // Five minutes on top: the checkout, the stand-down's own reads and the issue step, which
         // must still RUN after a failure — the whole point of the alert.
         assert.ok(timeout * 60 >= worst + 300,
             `with every read hanging the poll alone takes ${worst}s (${passes} passes of ${poll}s `
-            + `sleep + ${passOrigins} origin reads of ${origin}s + ${passMain} read of main of ${main}s, `
-            + `after ${firstReads} first reads), so timeout-minutes (${timeout}) must be at least `
+            + `sleep + ${passOrigins} read of the site of ${origin}s + ${passMain} read of main of ${main}s, `
+            + `after ${firstReads} first read), so timeout-minutes (${timeout}) must be at least `
             + `${Math.ceil((worst + 300) / 60)}. A cancelled job skips the issue step and tells nobody.`);
     });
 
-    test('a release merging at the end of the window, while Hosting still deploys, is not an alarm', () => {
-        // RUN, NOT READ (6 Nov 2026). Re-reading main fixed one false alarm and made another:
-        // v25.41 merging in the last minute, with Hosting still deploying v25.40 and the mirror on
-        // v25.40, moved EXPECTED past both origins, and neither stand-down matched. A regex cannot
-        // see that, so this runs the compare step's own script, with curl and sleep replaced by
-        // stubs that answer from a simulated clock, through each case the stand-down must tell apart.
+    test('a release still deploying is not an alarm; a stale site, or a stranger\'s run, is', () => {
+        // RUN, NOT READ (6 Nov 2026). Re-reading main fixed one false alarm and made another, which no regex
+        // could see: so this runs the compare step's own script, with curl and sleep replaced by stubs that
+        // answer from a simulated clock, through each case the stand-down must tell apart.
         const lines = src.split('\n');
-        const at = lines.findIndex(l => /- name: Compare every served origin against main/.test(l));
+        const at = lines.findIndex(l => /- name: Compare the live site against main/.test(l));
         assert.ok(at >= 0, 'the compare step must be found');
         const runAt = lines.findIndex((l, i) => i > at && /^\s*run: \|\s*$/.test(l));
         const indent = lines[runAt + 1].match(/^\s*/)[0].length;
@@ -2367,12 +2129,10 @@ describe('the currency canary stands down for a deploy in flight', () => {
                 'pick() { if [ -n "${5:-}" ] && [ "$t" -ge "$4" ]; then echo "$5"; elif [ "$t" -ge "$2" ]; then echo "$3"; else echo "$1"; fi; }',
                 'case "$url" in',
                 '  *contents/app-version.js*) ver "$(pick "$START_V" "$MAIN_AT" "$MAIN_V" "${MAIN2_AT:-}" "${MAIN2_V:-}")" ;;',
-                '  https://myb-roster.web.app/app-version.js) ver "$(pick "$WEB_V0" "$WEB_AT" "$WEB_V1")" ;;',
-                '  https://garethdavidmiller.github.io/roster-app/app-version.js) ver "$(pick "$PAGES_V0" "$PAGES_AT" "$PAGES_V1")" ;;',
+                '  https://myb-roster.web.app/app-version.js) [ -n "${WEB_DOWN:-}" ] && exit 22; ver "$(pick "$WEB_V0" "$WEB_AT" "$WEB_V1")" ;;',
                 // One run of whichever workflow is asked about: by default a push here, and
                 // RUN_EVENT / RUN_REPO_ID make it somebody else's (10 Nov 2026 review).
                 '  */actions/workflows/*/runs*) printf \'{"workflow_runs":[{"status":"%s","event":"%s","head_repository":{"id":%s},"html_url":"https://example.invalid/run/1"}]}\\n\' "$RUN_STATUS" "${RUN_EVENT:-push}" "${RUN_REPO_ID:-1001}" ;;',
-                '  */pages) printf \'{"build_type":"%s"}\\n\' "${BUILD_TYPE:-legacy}" ;;',
                 '  *) exit 22 ;;',
                 'esac',
             ].join('\n') + '\n', { mode: 0o755 });
@@ -2384,7 +2144,7 @@ describe('the currency canary stands down for a deploy in flight', () => {
                 writeFileSync(join(dir, 'out'), '');
                 const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, SIMCLOCK: join(dir, 'clock'),
                     GITHUB_OUTPUT: join(dir, 'out'), GITHUB_TOKEN: 'stub', GITHUB_REPOSITORY: 'owner/repo', REPO_ID: '1001',
-                    HOSTING_WORKFLOW: 'deploy-hosting.yml', PAGES_WORKFLOW: 'deploy-mirror.yml',
+                    HOSTING_WORKFLOW: 'deploy-hosting.yml',
                     ...Object.fromEntries(Object.entries(c).map(([k, v]) => [k, String(v)])) };
                 try {
                     return { status: 0, out: execFileSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', 'compare.sh'], { cwd: dir, env, encoding: 'utf8', stdio: 'pipe' }) };
@@ -2392,64 +2152,47 @@ describe('the currency canary stands down for a deploy in flight', () => {
                     return { status: e.status, out: `${e.stdout ?? ''}${e.stderr ?? ''}` };
                 }
             };
-            // The false alarm itself: main moves in the last minute; Hosting still on 25.39 and deploying.
-            const late = run({ START_V: '25.40', MAIN_V: '25.41', MAIN_AT: 1450, WEB_V0: '25.39', WEB_V1: '25.39', WEB_AT: NEVER,
-                PAGES_V0: '25.40', PAGES_V1: '25.40', PAGES_AT: NEVER, RUN_STATUS: 'in_progress' });
+            const SAME = { START_V: '25.40', MAIN_V: '25.40', MAIN_AT: NEVER };
+            const OLD = { WEB_V0: '25.39', WEB_V1: '25.39', WEB_AT: NEVER };
+            // Main moves in the last minute; Hosting still on 25.39 and deploying.
+            const late = run({ START_V: '25.40', MAIN_V: '25.41', MAIN_AT: 1450, ...OLD, RUN_STATUS: 'in_progress' });
             assert.equal(late.status, 0, `a release merging at the end of the window was reported:\n${late.out}`);
             assert.match(late.out, /Standing down/, 'it must stand down for the deploy in flight, not pass by accident');
-            // The case accepting START must not hide: mid-release when the run begins, then web.app
-            // reaches the new main while the mirror stays on START.
-            const stuck = run({ START_V: '25.40', MAIN_V: '25.41', MAIN_AT: 120, WEB_V0: '25.39', WEB_V1: '25.41', WEB_AT: 600,
-                PAGES_V0: '25.40', PAGES_V1: '25.40', PAGES_AT: NEVER, RUN_STATUS: 'in_progress' });
-            assert.equal(stuck.status, 1, `a mirror stuck a version behind a current web.app went unreported:\n${stuck.out}`);
-            assert.match(stuck.out, /pages:v25\.40/);
             // A stale production with nothing deploying is still the alarm it exists to raise.
-            const stale = run({ START_V: '25.40', MAIN_V: '25.40', MAIN_AT: NEVER, WEB_V0: '25.39', WEB_V1: '25.39', WEB_AT: NEVER,
-                PAGES_V0: '25.40', PAGES_V1: '25.40', PAGES_AT: NEVER, RUN_STATUS: 'completed' });
+            const stale = run({ ...SAME, ...OLD, RUN_STATUS: 'completed' });
             assert.equal(stale.status, 1, `a stale web.app with no deploy running passed:\n${stale.out}`);
             assert.match(stale.out, /web\.app:v25\.39/);
-            // And 6 Nov's first false alarm stays fixed: Hosting mid-deploy when the run began, then
-            // a merge, and the mirror AHEAD of the version the run began with.
-            const ahead = run({ START_V: '25.39', MAIN_V: '25.40', MAIN_AT: 120, WEB_V0: '25.38', WEB_V1: '25.40', WEB_AT: 900,
-                PAGES_V0: '25.39', PAGES_V1: '25.40', PAGES_AT: 180, RUN_STATUS: 'in_progress' });
+            // And 6 Nov's first false alarm stays fixed: Hosting mid-deploy when the run began, then a merge, and the
+            // site AHEAD of the version the run began with.
+            const ahead = run({ START_V: '25.39', MAIN_V: '25.40', MAIN_AT: 120, WEB_V0: '25.38', WEB_V1: '25.40', WEB_AT: 900, RUN_STATUS: 'in_progress' });
             assert.equal(ahead.status, 0, `the 6 Nov case reported again:\n${ahead.out}`);
-            assert.match(ahead.out, /Both origins are serving v25\.40/);
-            // TWO merges inside one wait (7 Nov 2026 review): v25.41 at 600s and v25.42 at 1450s,
-            // with Hosting on 25.40 and deploying, and the mirror on 25.41 — neither START nor the
-            // main of the moment, and a healthy release train reported stale.
+            assert.match(ahead.out, /The live site is serving v25\.40/);
+            // TWO merges inside one wait (7 Nov 2026 review), with Hosting on the first of them and deploying the second.
             const twice = run({ START_V: '25.40', MAIN_V: '25.41', MAIN_AT: 600, MAIN2_V: '25.42', MAIN2_AT: 1450,
-                WEB_V0: '25.39', WEB_V1: '25.40', WEB_AT: 900, PAGES_V0: '25.40', PAGES_V1: '25.41', PAGES_AT: 660,
-                RUN_STATUS: 'in_progress' });
+                WEB_V0: '25.39', WEB_V1: '25.40', WEB_AT: 900, RUN_STATUS: 'in_progress' });
             assert.equal(twice.status, 0, `two merges in one wait were reported:\n${twice.out}`);
             assert.match(twice.out, /Standing down/);
+            // A SITE THAT DOES NOT ANSWER IS REPORTED, whatever is deploying (v24.23): a deploy explains an older version
+            // and nothing else.
+            const down = run({ ...SAME, ...OLD, WEB_DOWN: '1', RUN_STATUS: 'in_progress' });
+            assert.equal(down.status, 1, `a site that did not answer was taken for a deploy in flight:\n${down.out}`);
+            assert.match(down.out, /web\.app:UNREADABLE/);
             // A STRANGER'S RUN IS NOT A DEPLOY IN FLIGHT (10 Nov 2026 review). A fork's pull request
             // can keep a run named like the deploy going, on a branch it called main; asking by
             // branch alone stood the alarm down for it while web.app really was stale.
-            const fork = run({ START_V: '25.40', MAIN_V: '25.40', MAIN_AT: NEVER, WEB_V0: '25.39', WEB_V1: '25.39', WEB_AT: NEVER,
-                PAGES_V0: '25.40', PAGES_V1: '25.40', PAGES_AT: NEVER, RUN_STATUS: 'in_progress', RUN_EVENT: 'pull_request', RUN_REPO_ID: '2002' });
+            const fork = run({ ...SAME, ...OLD, RUN_STATUS: 'in_progress', RUN_EVENT: 'pull_request', RUN_REPO_ID: '2002' });
             assert.equal(fork.status, 1, `a stranger's pull-request run stood the stale-production alarm down:\n${fork.out}`);
             assert.match(fork.out, /web\.app:v25\.39/);
             // …nor one from this repository that a pull request started.
-            const ownPr = run({ START_V: '25.40', MAIN_V: '25.40', MAIN_AT: NEVER, WEB_V0: '25.39', WEB_V1: '25.39', WEB_AT: NEVER,
-                PAGES_V0: '25.40', PAGES_V1: '25.40', PAGES_AT: NEVER, RUN_STATUS: 'in_progress', RUN_EVENT: 'pull_request' });
+            const ownPr = run({ ...SAME, ...OLD, RUN_STATUS: 'in_progress', RUN_EVENT: 'pull_request' });
             assert.equal(ownPr.status, 1, `a pull-request run counted as a deploy in flight:\n${ownPr.out}`);
             // …nor one whose head is another repository, whatever event it claims: each half of the
             // test must hold on its own.
-            const foreign = run({ START_V: '25.40', MAIN_V: '25.40', MAIN_AT: NEVER, WEB_V0: '25.39', WEB_V1: '25.39', WEB_AT: NEVER,
-                PAGES_V0: '25.40', PAGES_V1: '25.40', PAGES_AT: NEVER, RUN_STATUS: 'in_progress', RUN_REPO_ID: '2002' });
+            const foreign = run({ ...SAME, ...OLD, RUN_STATUS: 'in_progress', RUN_REPO_ID: '2002' });
             assert.equal(foreign.status, 1, `another repository's run counted as a deploy in flight:\n${foreign.out}`);
-            // The gated mirror's stand-down asks the same question of the same runs.
-            const forkMirror = run({ START_V: '25.40', MAIN_V: '25.40', MAIN_AT: NEVER, WEB_V0: '25.40', WEB_V1: '25.40', WEB_AT: NEVER,
-                PAGES_V0: '25.39', PAGES_V1: '25.39', PAGES_AT: NEVER, BUILD_TYPE: 'workflow', RUN_STATUS: 'in_progress',
-                RUN_EVENT: 'pull_request', RUN_REPO_ID: '2002' });
-            assert.equal(forkMirror.status, 1, `a stranger's run stood the stale-mirror alarm down:\n${forkMirror.out}`);
-            assert.match(forkMirror.out, /pages:v25\.39/);
-            // And the mirror's OWN deploy — a workflow_run event — still is one: a query narrowed to
-            // pushes would have stopped this stand-down working at all.
-            const mirrorDeploying = run({ START_V: '25.40', MAIN_V: '25.40', MAIN_AT: NEVER, WEB_V0: '25.40', WEB_V1: '25.40', WEB_AT: NEVER,
-                PAGES_V0: '25.39', PAGES_V1: '25.39', PAGES_AT: NEVER, BUILD_TYPE: 'workflow', RUN_STATUS: 'in_progress', RUN_EVENT: 'workflow_run' });
-            assert.equal(mirrorDeploying.status, 0, `the mirror's own deploy in flight was reported:\n${mirrorDeploying.out}`);
-            assert.match(mirrorDeploying.out, /the gated mirror follows Hosting\. Standing down/);
+            // A deploy somebody started by hand is one.
+            const byHand = run({ ...SAME, ...OLD, RUN_STATUS: 'in_progress', RUN_EVENT: 'workflow_dispatch' });
+            assert.equal(byHand.status, 0, `a deploy started by hand was reported as a stale production:\n${byHand.out}`);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -2457,14 +2200,13 @@ describe('the currency canary stands down for a deploy in flight', () => {
 
     test('it re-reads main while it waits, and reports the main it judged against', () => {
         // 6 Nov 2026, the third false alarm, and the first that was not a race with a slow deploy:
-        // the version this run expected was read ONCE, from the commit it checked out. v25.40
-        // merged two minutes into the 25-minute poll, the Pages mirror (built straight from main)
-        // served it a minute later, and the run then reported the mirror stale for being AHEAD.
-        const loop = code.match(/while \{[^\n]*DEPLOY_WINDOW_S[^\n]*\n([\s\S]*?)\n\s*done\b/);
+        // the version this run expected was read ONCE, from the commit it checked out. A release that
+        // merged and went live inside the 25-minute poll was then reported as stale for being AHEAD.
+        const loop = code.match(/while \[[^\n]*DEPLOY_WINDOW_S[^\n]*\n([\s\S]*?)\n\s*done\b/);
         assert.ok(loop, 'the poll loop must be found');
         assert.match(loop[1], /^\s*refresh_expected\s*$/m,
             'the poll must ask main for its version on every pass, or a merge during the window '
-            + 'makes an origin that is AHEAD read as stale');
+            + 'makes a site that is AHEAD read as stale');
         assert.match(code, /contents\/app-version\.js\?ref=main/, 'and it must ask main, through the API');
         const out = 'echo "expected=$EXPECTED" >> "$GITHUB_OUTPUT"';
         assert.equal(code.split(out).length - 1, 1, 'the expected version is written to the step output once');
@@ -2475,7 +2217,7 @@ describe('the currency canary stands down for a deploy in flight', () => {
     test('only a failure of the comparison itself reaches the issue', () => {
         // 7 Nov 2026 review — the same fix live-health.yml took in Oct 2026. A bare `failure()` is
         // true when ANY earlier step failed, so a checkout that could not run filed "staff are not
-        // being served the current version", naming no version, about origins nobody had read.
+        // being served the current version", naming no version, about a site nobody had read.
         const issue = code.match(/- name: Say so, once, in an issue\n([\s\S]*?)\n\s*run: \|/);
         assert.ok(issue, 'the issue step must be found');
         assert.match(issue[1], /^\s*if:\s*failure\(\)\s*&&\s*steps\.compare\.outcome\s*==\s*'failure'\s*$/m,
@@ -2486,7 +2228,7 @@ describe('the currency canary stands down for a deploy in flight', () => {
 
 // The live check looks twice before it tells anybody (6 Nov 2026)
 // live-health.yml reports on the deploy-failure thread, which emails the owner. Three of its four
-// alerts from 6 Oct to 2 Nov were one GitHub Pages 503 in one run, gone by the next, so a failed
+// alerts from 6 Oct to 2 Nov were one 503 in one run, gone by the next, so a failed
 // first look is now followed by a second a minute later, and only a second failure is reported
 // (owner decision). Every assertion below is on a way that design can be present and NOT WORK: a
 // second look that never runs, one that runs at once inside the same blip, one whose failure is
@@ -2497,7 +2239,7 @@ describe('the live check looks twice before it reports', () => {
     const src = readFileSync(LIVE_WF, 'utf8');
     // The script, not its justification: the comments name every identifier while explaining them.
     const code = src.split('\n').map(l => l.replace(/^(\s*)#.*$/, '$1')).join('\n');
-    const step = code.match(/- name: Open the live site on both origins\n([\s\S]*?)(?=\n\s*- name:)/);
+    const step = code.match(/- name: Open the live site\n([\s\S]*?)(?=\n\s*- name:)/);
     const body = step ? step[1] : '';
     const script = (body.match(/run: \|\n([\s\S]*?)\n\s*env:/) || [])[1] || '';
     const lines = script.split('\n').map(l => l.trim()).filter(Boolean);
@@ -2516,7 +2258,7 @@ describe('the live check looks twice before it reports', () => {
 
     test('the site step is found, and keeps the id the alert reads', () => {
         assert.ok(live && report, `${LIVE_WF}: the live job and the alert job (\`report\`) must both be found`);
-        assert.ok(step, `${LIVE_WF}: the "Open the live site on both origins" step was not found`);
+        assert.ok(step, `${LIVE_WF}: the "Open the live site" step was not found`);
         assert.ok(live.includes(step[0]), 'the site step must be a step of the live job');
         assert.match(body, /^\s*id:\s*site\s*$/m, 'the site step must keep `id: site`: the live job hands its outcome to the alert');
         assert.ok(lines.length > 0, 'the site step\'s `run: |` script was not found');
@@ -2565,7 +2307,7 @@ describe('the live check looks twice before it reports', () => {
         const nameOf = (/** @type {string} */ s) => s.match(/- (?:name|uses): (.*)/)?.[1] ?? s.trim().slice(0, 60);
         assert.ok(!steps.some(s => /- name: Say so, once, in an issue/.test(s)),
             'the alert is a step of the live job again: it belongs in its own job, where no install script can reach its token');
-        const others = steps.filter(s => !/- name: Open the live site on both origins/.test(s));
+        const others = steps.filter(s => !/- name: Open the live site/.test(s));
         for (const want of ['actions/checkout', 'actions/setup-node', 'actions/cache', 'npm ci', 'actions/upload-artifact']) {
             assert.ok(others.some(s => s.includes(want)), `the ${want} step must be found among the steps counted`);
         }
@@ -2593,8 +2335,7 @@ describe('the live check looks twice before it reports', () => {
     test('the direct probe takes any HTTP answer as a connection — the page checks judge the status', () => {
         // workflows-9 (10 Nov 2026 review): anything but a 200 from web.app's robots.txt read as "could
         // not reach the internet", so web.app answering 404 or 5xx for everything — the outage this check
-        // exists for — failed all six tests on that assertion before any page opened, the mirror among
-        // them. Only a navigation that THROWS is no connection; an HTTP error is an answer to judge.
+        // exists for — failed every test on that assertion before any page opened. Only a navigation that THROWS is no connection; an HTTP error is an answer to judge.
         const spec = readFileSync('e2e/live.spec.js', 'utf8');
         const probe = spec.slice(spec.indexOf('async function canReachDirectly'), spec.indexOf('function curlFetch'));
         assert.ok(probe.includes('probe.goto('), 'the direct probe was not found in e2e/live.spec.js');
@@ -3062,10 +2803,9 @@ describe('the live-site alert does not send its reader away from an outage', () 
 // A DEPLOY JOB LEAVES NO GIT TOKEN ON DISK (10 Nov 2026 review)
 // The checkout's default keeps the job's token on disk for the whole job, where every dependency's
 // install script can read it — and nothing in a deploy job uses it: the Hosting upload check only
-// lists files, and the re-run check asks the API with the token it is handed. The mirror's deploy
-// job already said `persist-credentials: false`; the other three now do too.
+// lists files, and the re-run check asks the API with the token it is handed.
 describe('a deploy job leaves no git token on disk', () => {
-    for (const wf of ['deploy-hosting.yml', 'deploy-functions.yml', 'deploy-rules.yml', 'deploy-mirror.yml']) {
+    for (const wf of ['deploy-hosting.yml', 'deploy-functions.yml', 'deploy-rules.yml']) {
         test(`${wf}: the deploy job's checkout keeps no credentials`, () => {
             const job = jobBlock(wf, 'deploy').block;
             const at = job.indexOf('uses: actions/checkout@');
@@ -3162,51 +2902,6 @@ describe('no install script runs beside a token it could use', () => {
             assert.deepEqual(mixed, [],
                 `${f}: ${mixed.join(', ')} can write and run dependencies' install scripts in the same job. Off the disk is not enough: an install script can put its own program on a later step's PATH. Move whatever writes into a job of its own that installs nothing (live-health.yml's \`report\` and e2e.yml's \`visual-report\` are the pattern).`);
         });
-    }
-});
-
-// THE MIRROR'S PRECACHE CHECK PASSES ON THIS TREE (Link Designer rename, 27 Nov 2026)
-// deploy-mirror.yml refuses to publish a site missing any file the service worker precaches, reading
-// the lists with a regular expression. An apostrophe in a comment inside one paired with the next quote,
-// the check read nonsense, and the mirror stayed on the old release while every suite here was green. So
-// the step's own script is run, against this tree standing in for the archived site.
-test('deploy-mirror.yml: its precache check passes on this tree', () => {
-    const script = stepScript(workflow('deploy-mirror.yml'), 'Every precached file is in the site');
-    const dir = mkdtempSync(join(tmpdir(), 'mirror-precache-'));
-    try {
-        symlinkSync(realpathSync('.'), join(dir, '_site'));
-        writeFileSync(join(dir, 'check.sh'), script);
-        let out = '';
-        try {
-            out = execFileSync('bash', ['--noprofile', '--norc', 'check.sh'], { cwd: dir, encoding: 'utf8', stdio: 'pipe' });
-        } catch (/** @type {any} */ e) {
-            assert.fail(`the mirror's precache check fails on this tree, so the mirror would not deploy:\n${e.stdout ?? ''}${e.stderr ?? ''}`);
-        }
-        assert.match(out, /All \d+ precached paths are in the site/);
-    } finally {
-        rmSync(dir, { recursive: true, force: true });
-    }
-});
-
-// …AND IT SEES THE APP'S OWN MODULES (whole-app check, Dec 2026). Since the app files became the generated
-// APP_FILES, MANAGED_FILES and CORE_ASSETS only SPREAD it, and the step read neither spread: it counted 63
-// paths, none of them a module, and passed on a site with no calendar-app.js. So the step is run against
-// this tree with one generated module taken out, and must refuse it.
-test('deploy-mirror.yml: its precache check refuses a site missing one of the generated app files', () => {
-    const script = stepScript(workflow('deploy-mirror.yml'), 'Every precached file is in the site');
-    const gone = 'calendar-app.js';
-    assert.match(readFileSync('service-worker.js', 'utf8'), new RegExp(`const APP_FILES = \\[[^\\]]*'${gone}'`),
-        `premise: ${gone} is one of the worker's generated APP_FILES`);
-    const dir = mkdtempSync(join(tmpdir(), 'mirror-precache-'));
-    try {
-        mkdirSync(join(dir, '_site'));
-        for (const f of readdirSync('.')) if (f !== gone) symlinkSync(realpathSync(f), join(dir, '_site', f));
-        writeFileSync(join(dir, 'check.sh'), script);
-        const run = spawnSync('bash', ['--noprofile', '--norc', 'check.sh'], { cwd: dir, encoding: 'utf8' });
-        assert.notEqual(run.status, 0, `the mirror would publish a site without ${gone}:\n${run.stdout}`);
-        assert.match(run.stderr, new RegExp(`APP_FILES: ${gone.replace('.', '\\.')}`));
-    } finally {
-        rmSync(dir, { recursive: true, force: true });
     }
 });
 

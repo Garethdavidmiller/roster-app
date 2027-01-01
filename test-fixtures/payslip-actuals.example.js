@@ -16,10 +16,9 @@
  *
  * The real file is thirteen of a named colleague's actual payslips — Taxable Pay, tax, National
  * Insurance, Student Loan, take-home. `firebase.json` has excluded `test-fixtures/**` since v14.68,
- * but that governs ONE of the app's two origins: the GitHub Pages mirror publishes the repository
- * root with no ignore list, so the file was live there (measured — HTTP 200 on the mirror against a
- * 404 on Firebase Hosting). An ignore list cannot express a decision for an origin that does not
- * read it. A gitignore can, because it keeps the bytes out of the repository both origins serve.
+ * but that governs the staff site alone: the repository is public, and the GitHub Pages copy of it, off since
+ * January 2027, served the file with no ignore list (measured — HTTP 200 there against a 404 on Firebase
+ * Hosting). A gitignore keeps the bytes out of the repository itself.
  *
  * History is deliberately NOT rewritten (owner decision, same day): the figures remain in commits
  * up to v23.71, and in `roster-data.js` before v14.68. Removing them from the tree stops the live

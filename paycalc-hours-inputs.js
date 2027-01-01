@@ -9,11 +9,13 @@
  */
 
 import { parseSmartFloat } from './number-utils.js';
+import { PAYDAY_INTERVAL_DAYS } from './special-days.js';
 import { viewedPeriod } from './paycalc-periods.js';
 import { getEffectiveContr } from './paycalc-settings.js';
 import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, hoursTextToHM } from './paycalc-inputs.js';
 import { setStatus } from './status-text.js';
+import { showPeerDays } from './paycalc-form-data.js';
 
 /**
  * The adjustment's ± sign: the INTENDED sign, kept apart so the box can hold a plain amount. One per page start; the
@@ -75,22 +77,22 @@ function onHhMm(hId, mId, warnId, { cap = true } = {}) {
       if (warn) { setStatus(warn, `⚠ Capped at ${contr} hrs — your contracted maximum for this period`); warn.classList.add('show'); }
       return true;
     } else {
-      if (warn) warn.classList.remove('show');
+      takeDownSatWarn();
     }
   }
   return false;
 }
 
-/** The peer-training count, kept from 0 to 10. @param {number} delta @param {() => void} autosave */
+/** The peer-training count, from 0 to every day a payslip covers: it can be any shift (owner, 1 Jan 2027; it stopped at 10). @param {number} delta @param {() => void} autosave */
 function stepPeer(delta, autosave) {
   const el = /** @type {HTMLElement} */ (document.getElementById('peerVal'));
-  el.textContent = String(Math.max(0, Math.min(10, +el.textContent + delta)));
+  showPeerDays(String(Math.max(0, Math.min(PAYDAY_INTERVAL_DAYS, +el.textContent + delta))));
   autosave();
 }
 
 /** Take Saturday's cap warning down: it is about the payslip that WAS on screen, so a load or a clear starts without
- *  it. */
-export function takeDownSatWarn() { document.getElementById('satWarn')?.classList.remove('show'); }
+ *  it. ITS WORDS GO TOO: both boxes are described by it, and a screen reader reads a description that is hidden (1 Jan 2027). */
+export function takeDownSatWarn() { const warn = document.getElementById('satWarn'); if (!warn) return; warn.classList.remove('show'); warn.textContent = ''; }
 
 /** The rows an edit to one of the card's boxes makes the member's own: its row, or every row for "No special-rate hours".
  *  @param {string} id @returns {string[]} HM_PAIRS `cat`s */

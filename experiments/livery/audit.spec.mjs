@@ -146,9 +146,9 @@ const SURFACES = [
     ['admin-signin', async page => { await switchOn(page); await page.goto('/admin.html'); await page.locator('#loginCard').waitFor(); }],
     ['settings', async page => { await seedMemberSession(page, 'G. Miller'); await switchOn(page); await page.goto('/settings.html'); }],
     ['selector-month', async page => { await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(page, ADMIN); await switchOn(page);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await page.locator('.month-year').waitFor(); }],
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=7'); await page.locator('.month-year').waitFor(); }],
     ['selector-mine', async page => { await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(page, ADMIN); await switchOn(page);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await page.locator('#selectorViewMine').click(); }],
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=7'); await page.locator('#selectorViewMine').click(); }],
     ['newlink', async page => { await seedMemberSession(page, 'G. Miller'); await switchOn(page); await page.goto('/newlink.html');
         await page.locator('#nlWeeksCard').first().waitFor(); }],
     ['guide', async page => { await switchOn(page); await page.goto('/railcard-guide.html?from=admin.html'); }],

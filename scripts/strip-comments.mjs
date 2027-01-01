@@ -118,8 +118,9 @@ function showLine(asked, parse) {
     const m = /^([^/]+\.js):(\d+)/.exec(asked);
     if (!m) { console.error('strip-comments: --line wants a script and a line, as in --line calendar-app.js:120'); process.exit(1); }
     const at = Number(m[2]);
-    stripJs(readFileSync(m[1], 'utf8'), parse, m[1]).split('\n')
-        .forEach((line, i) => { if (Math.abs(i + 1 - at) <= 3) console.log(`${i + 1 === at ? '>' : ' '} ${i + 1}  ${line}`); });
+    const lines = stripJs(readFileSync(m[1], 'utf8'), parse, m[1]).split('\n');
+    if (at < 1 || at > lines.length) { console.error(`strip-comments: ${m[1]} is published with ${lines.length} lines, so it has no line ${at}`); process.exit(1); }
+    lines.forEach((line, i) => { if (Math.abs(i + 1 - at) <= 3) console.log(`${i + 1 === at ? '>' : ' '} ${i + 1}  ${line}`); });
 }
 
 async function main() {

@@ -3,17 +3,13 @@
 <html lang="en-GB">
 <head>
     <meta charset="UTF-8">
-    <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
+    <!-- CSP mirrors the firebase.json header, so the policy travels with the page: through the SW cache, and from a server that sends no headers, as the test servers do. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://myb-roster.firebaseapp.com; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';">
-    <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js),
-         before anything else loads. -->
-    <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#001e3c">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
-         firebase.json, and is the ONLY noindex signal the GitHub Pages mirror gets (it cannot serve
-         headers). Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
+         firebase.json. Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
     <meta name="robots" content="noindex, nofollow">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -236,7 +232,7 @@
             <p>A Chiltern payslip with an Hours column prints its hours as decimals. The <strong>🔢 Decimal Hours Converter</strong> card turns one into hours and minutes — type it as the payslip prints it, for example <strong>7.5</strong> — for when you’re checking a payslip line against what you actually worked. It changes nothing in the calculator — it’s just there so you don’t need a second app.</p>
 
             <h2 id="pg-data-privacy">Data &amp; privacy</h2>
-            <p>Everything you enter here — settings, payslip hours, Year to Date figures, Holiday Pay Premium and back pay — stays in the browser you type it into and is <strong>never uploaded</strong>. That is deliberate: your pay is nobody else’s business. The trade-off is that it doesn’t follow your account, so it won’t appear by itself on a new phone or at a different web address.</p>
+            <p>Everything you enter here — settings, payslip hours, Year to Date figures, Holiday Pay Premium and back pay — stays in the browser you type it into and is <strong>never uploaded</strong>. That is deliberate: your pay is nobody else’s business. The trade-off is that it doesn’t follow your account, so it won’t appear by itself on a new phone or in a different browser.</p>
             <div class="info warn"><strong>On an iPhone or iPad?</strong> Safari and the app on your Home Screen keep <strong>separate copies</strong>, and Safari deletes its copy after about a week without a visit. Use the Pay Calculator from the Home Screen app, and keep a backup (below).</div>
             <p><strong>💾 Move Your Pay Data</strong>, the last card on the calculator, is how you carry it across. Do it <em>before</em> you change phone or clear your browser data:</p>
             <ol class="steps" role="list">

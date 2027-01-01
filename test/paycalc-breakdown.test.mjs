@@ -396,7 +396,7 @@ describe('buildBreakdownRows: every rate printed multiplies out to the amount be
         return buildBreakdownRows({ ...BD_BASE, ...g, rate, r125: rate * RATE_125, r150: rate * RATE_150, r300: rate * RATE_300,
             bhOtHrs: hrs.bhOtHrs, oHrs: hrs.oHrs, rHrs: hrs.rHrs, sHrs: hrs.sHrs, bHrs: hrs.bHrs, peer: 2, LONDON: 286.10 });
     };
-    for (const [what, rate] of /** @type {const} */ ([['a whole-pence grade (£21.49)', 21.49], ['the blend of a change of grade', (7 * 21.49 + 21 * 22.6) / 28]])) {
+    for (const [what, rate] of /** @type {const} */ ([['a whole-pence grade (£21.49)', 21.49], ['a CEA’s £21.486', 21.486], ['the blend of a change of grade', (7 * 21.49 + 21 * 22.6) / 28]])) {
         test(what, () => {
             const html = rows(rate);
             const found = [...html.matchAll(/\((\d+)h(?: (\d+)m)? × £([\d.]+)\)<\/span><span class="b-val">(£[\d,.]+)<\/span>/g)];

@@ -140,6 +140,8 @@ export const CARD_TIPS = {
                 // entry where there is one.
                 { icon: '🗑️', html: 'Select <strong>✕</strong> (Delete), then again to confirm. That day then goes back to its <strong>Weekly roster</strong> entry if it has one, otherwise to the usual pattern.' },
                 UNDO,
+                // admin-undo.js, WHOLE OR NOT OFFERED: an import's record is the admin's to write, so nobody else can put it back.
+                { icon: '📋', html: 'Only the admin can undo the delete of a <strong>Weekly roster</strong> entry.' },
             ]},
             { heading: 'Where a change came from', adminOnly: true, items: [
                 { icon: '📋', html: '<strong>Weekly roster</strong> — from a roster PDF the admin uploaded. A later upload of the same week replaces it, because the PDF is the source for those days: in the admin’s review they arrive already ticked.' },

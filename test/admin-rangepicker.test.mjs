@@ -1,6 +1,6 @@
 // @lane hygiene
 /**
- * Unit tests for the pure date-range maths in admin-rangepicker.js.
+ * Unit tests for admin-rangepicker.js: the date-range maths, and the picker driven whole.
  * Run with: node scripts/run-tests.mjs test/admin-rangepicker.test.mjs
  *
  * getDateRange() feeds the AL and absence save pipelines — an off-by-one

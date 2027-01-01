@@ -202,7 +202,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
         const deleteIds = withManualDuplicates(toDelete);   // or a deleted day's older duplicate resurfaces
         // A re-runnable thunk, so a stale-claim `permission-denied` can be retried: a WriteBatch cannot be committed
         // twice.
-        const { docs: newDocs, dropped } = await commitDays(async (onHeld) => {
+        const { docs: newDocs, dropped, goneFirst } = await commitDays(async (onHeld) => {
             /** @type {any[]} */
             let docs = [];
             /** @type {Set<string>} */
@@ -231,9 +231,9 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
             }); };
             // EVERY DAY IT TOUCHES must still be what its row showed (else what the page has), checked in ONE
             // transaction. Offline, a save that only writes is held unchecked; a removal waits.
-            await commitChecked(fill, { shownFor: (m, d) => (m === memberName && shownDays.has(d) ? shownDays.get(d) : buildMemberDateMap(m).get(d)), line: refusedLine,
+            const { goneFirst } = await commitChecked(fill, { shownFor: (m, d) => (m === memberName && shownDays.has(d) ? shownDays.get(d) : buildMemberDateMap(m).get(d)), line: refusedLine,
                 removed: [...removedRows.map((r, i) => r ?? toDelete[i]), ...deleteIds], holdOffline: !deleteIds.size, onHeld });
-            return { docs, dropped };
+            return { docs, dropped, goneFirst };
         });
 
         // A RECEIPT, NOT A COUNT: a bulk apply on the wrong days produces a perfectly plausible count.
@@ -249,14 +249,13 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
         });
         _showSuccess(receipt.summary, receipt.lines);
 
-        // Only the view this save came from. ASKED AT EACH REDRAW: a navigation can land while a load is waited for.
+        // Only the view this save came from.
         const sameView = () => !!fieldMember?.value && !!fieldDate?.value
             && fieldMember.value === memberName && fieldDate.value === savedDate;
-        // DRAWN AS SAVED AT ONCE, not after that wait: a switched-off row with a saved record reads as a staged
-        // REMOVAL, which the Unsaved bar and the kept-draft check would count.
-        const drawn = landWrite(newDocs, dropped, () => { renderTable(); if (sameView()) renderWeekGrid(); });
-        _offerUndo('formFeedback', { written: newDocs, before: (_m, d) => held.get(d), removed: removedRows }, `✓ ${receipt.summary}`);
-        await drawn;
+        // DRAWN AS SAVED AT ONCE: a switched-off row with a saved record reads as a staged REMOVAL, which the Unsaved bar and
+        // the kept-draft check would count.
+        landWrite(newDocs, dropped, () => { renderTable(); if (sameView()) renderWeekGrid(); });
+        _offerUndo('formFeedback', { written: newDocs, before: (_m, d) => held.get(d), removed: removedRows.filter(r => !goneFirst.has(r?.id ?? '')) }, `✓ ${receipt.summary}`);
         // AFTER the redraw: it asks whether anything is still staged, to forget the kept draft.
         _onAfterSave();
 
@@ -406,7 +405,8 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
             // the caller can say part may have saved. A first-chunk SIGNED_OUT may still land; the write gate
             // (claim-retry.js) refuses a retry until reload.
             if (newDocs.length || deletedIds.size) {
-                await landWrite(newDocs, deletedIds, () => {});   // first, in case the re-read fails, and so it joins no older load
+                landWrite(newDocs, deletedIds, () => {});   // first, in case the re-read fails
+                await whenLoadSettled().catch(() => {});   // …which must join no older load: what was sent after the failure may be missing from it
                 try { await loadOverrides({ everyone: false, member: memberName }); } catch { /* best effort, of the BOOKED member; a capped re-read would not cover them */ }
                 /** @type {{ partialCommit?: boolean }} */ (err).partialCommit = true;
                 /** @type {{ cleared?: ReturnType<typeof syncWeekAfterOwnWrite> }} */ (err).cleared = syncWeekAfterOwnWrite(newDocs);   // the week follows the days that landed
@@ -417,7 +417,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
         res.delIds.forEach(id => deletedIds.add(id));
     }
 
-    await landWrite(newDocs, deletedIds, renderTable);
+    landWrite(newDocs, deletedIds);
     // The week follows the booking: a change staged on a booked day is cleared and named, never saved over the leave.
     const cleared = syncWeekAfterOwnWrite(newDocs);
     return { workingCount: workingDates.length, sundayCount: sundayCorrections.length, cleared,

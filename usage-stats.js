@@ -154,14 +154,14 @@ export function staleDailyKeys(daily, now, keepDays = DAILY_RETENTION_DAYS) {
 
 /**
  * The address a hostname belongs to, as a short STABLE LABEL, never the raw hostname. The Error Log's context records
- * it (error-reporter.js), so a report from the GitHub Pages copy (mirror-gate.js) is told apart.
+ * it (error-reporter.js). A phone that still has the closed GitHub Pages copy reports itself as `pages`, from its own copy of
+ * this file, and the Error Log reads it (operations-errors.js).
  * @param {string} hostname `location.hostname`
- * @returns {'web'|'pages'|'fb'|'other'}
+ * @returns {'web'|'fb'|'other'}
  */
 export function originLabel(hostname) {
     const h = String(hostname || '').toLowerCase();
     if (h === 'myb-roster.web.app')          return 'web';
-    if (h === 'garethdavidmiller.github.io') return 'pages';
     if (h === 'myb-roster.firebaseapp.com')  return 'fb';
     return 'other';
 }

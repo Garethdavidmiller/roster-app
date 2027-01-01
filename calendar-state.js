@@ -13,12 +13,11 @@
 import { CONFIG, linkableDate } from './roster-data.js';
 import { msToNewDay } from './date-format.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
+import { VIEWED_MONTH_AT as VIEWED_AT } from './storage-keys.js';
 
-// Only this module reads or writes these, so they are not in storage-keys.js. The month is 0-indexed; the time is
-// ms.
+// The month is 0-indexed. Only this module reads or writes these two, so they are not in storage-keys.js.
 const VIEWED_MONTH = 'myb_roster_month';
 const VIEWED_YEAR  = 'myb_roster_year';
-const VIEWED_AT    = 'myb_roster_month_at';
 
 /**
  * How long a stored month is kept once the member stops looking at it (owner decision). Opening the roster is for
@@ -73,6 +72,16 @@ export function getLinkedDate()   { return _linkedDate; }
 export function setDisplayMonth(m) { _month = m; }
 /** @param {number} y */
 export function setDisplayYear(y)  { _year  = y; }
+
+/**
+ * A sign-in granted IN PLACE, with no reload to choose the month again: where the sign-in forgot the stored one (`saveSession`: somebody this device was not
+ * holding), the month this page loaded with was the LAST person's, so it goes back to today's. A link's own date stands.
+ */
+export function rebaseMonthOnSignIn() {
+    if (_linkedDate || lsGet(VIEWED_AT) !== null) return;
+    const today = new Date();
+    _month = today.getMonth(); _year = today.getFullYear();
+}
 
 /**
  * Move the display by `delta` months. No DOM side-effect: the page's changeMonth() handles those.

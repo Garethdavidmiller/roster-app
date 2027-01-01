@@ -5,7 +5,7 @@
  *
  * From 2.10 to v31.71 the shared styles held every card, button and pop-up twice: the older look, then a section at the end
  * of shared-cards.css that painted Satin over it; Operations', Admin's and Pay's own files did the same. Changing one meant
- * finding both. A second layer shows as PARTS DRAWN IN MORE THAN ONE FILE (of the shared parts 74 then, 22 now; Operations
+ * finding both. A second layer shows as PARTS DRAWN IN MORE THAN ONE FILE (of the shared parts 74 then, 20 now; Operations
  * 58 and 17, Admin 51 and 16, Pay 87 and 32), so that is what is counted. A list of four parts or more is a look they
  * share, written once, and is not a second home; nor is a page's paper file. What is left is mostly each page's larger
  * screens. (One setting said twice, on any page or guide: stylesheet-ratchet.test.mjs → SAID_TWICE.)
@@ -62,7 +62,7 @@ function drawnTwice(sheets) {
 }
 
 /** How many parts each sheet's files may share between them. It only comes down. */
-const MAX = { 'shared.css': 22, 'index.css': 37, 'admin.css': 16, 'operations.css': 17, 'paycalc.css': 32 };
+const MAX = { 'shared.css': 20, 'index.css': 37, 'admin.css': 16, 'operations.css': 17, 'paycalc.css': 32 };
 
 for (const [sheet, max] of Object.entries(MAX)) test(`${sheet}: no second layer — a part's look, states, larger screens and paper stand in the file named for it`, () => {
     const twice = drawnTwice(Object.fromEntries(STYLESHEET_PARTS[sheet].filter(f => !/-(print|paper)\.css$/.test(f)).map(f => [f, read(f)])));

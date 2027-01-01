@@ -1025,3 +1025,48 @@ test('paycalc: the other tab saving again while the question is open is asked ab
     await expect.poll(saved).toBe(6);
     expect(errors).toHaveLength(0);
 });
+
+// A DEDUCTION KEEPS ITS MINUS through the two roads back to the form that are not a plain load. The box holds the figure without its sign, which is
+// beside it, so a road that brings the one without the other turns £50 off into £50 on.
+test('another tab’s £50 off is still £50 off after this tab’s next edit', async ({ page }) => {
+    const KEY = `${await openInvented(page, { name: 'D. Deductexample', clock: '2026-10-22T09:00:00Z', payday: '2026-10-23', seed: { p57: savedHours() } })}p57`;
+    const stored = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null'), KEY);
+    await page.evaluate(k => localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), otherAdj: -50 })), KEY);
+    await page.locator('#sunH').fill('5');
+    await expect.poll(async () => (await stored())?.sunH).toBe(5);
+    await page.locator('#otH').fill('1');
+    await expect.poll(async () => (await stored())?.otH).toBe(1);
+    expect((await stored()).otherAdj).toBe(-50);
+});
+
+test('£50 off that this device would not keep is £50 off when its payslip is opened again', async ({ page }) => {
+    const pc = await openInvented(page, { name: 'H. Heldexample', clock: '2026-11-07T09:00:00Z', payday: '2026-10-23', seed: { p57: savedHours() } });
+    await page.evaluate(k => { const set = Storage.prototype.setItem, w = /** @type {any} */ (window); w.__refuse = true;
+        Storage.prototype.setItem = function (a, b) { if (w.__refuse && a === k) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, a, b); }; }, `${pc}p57`);
+    await page.locator('#hoursShowMore').click();
+    await page.locator('#otherAdj').fill('50');
+    await page.locator('#adjSignBtn').click();
+    await expect(page.locator('#adjSignBtn')).toHaveText('−');
+    await expect(page.locator('#saveStatus')).toContainText('Not saved');
+    const net = await page.locator('#netDisplay').textContent() ?? '';
+    await page.locator('#nextBtn').click();
+    await page.evaluate(() => { /** @type {any} */ (window).__refuse = false; });
+    await page.locator('#prevBtn').click();
+    await expect(page.locator('#otherAdj')).toHaveValue(/^50/);
+    await expect(page.locator('#adjSignBtn')).toHaveText('−');
+    await expect(page.locator('#netDisplay')).toHaveText(net);
+    await expect.poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? '{}').otherAdj, `${pc}p57`)).toBe(-50);
+});
+
+test('a row typed on one payslip is still filled from the calendar on the next', async ({ page }) => {
+    await openInvented(page, { name: 'T. Touchexample', clock: '2026-11-07T09:00:00Z', payday: '2026-11-20' });
+    const sat = page.locator('#satH');
+    await expect(sat).toHaveClass(/roster-suggested/);
+    const own = await sat.inputValue();
+    await page.locator('#prevBtn').click();
+    await expect(page.locator('#rosterStateBadge')).toHaveText(/Includes recorded changes/);
+    await sat.fill('3');
+    await page.locator('#nextBtn').click();
+    await expect(sat).toHaveValue(own);
+    await expect(sat).toHaveClass(/roster-suggested/);
+});

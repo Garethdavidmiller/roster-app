@@ -27,7 +27,11 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { TYPES } from '../admin-shift-types.js';
 import { shiftWords } from '../shift-words.js';
 import { GLOSSARY } from '../glossary.js';
@@ -361,5 +365,23 @@ describe('wording:lost names the word a plain-English pass took off a page', () 
     test('a word inside a template\'s ${…}, however deep; and code there is not a word', () => {
         assert.deepEqual(lost('x.js', "x = `Paid ${late ? `in ${n} days, after the cut-off` : 'at once'}, ${when(day)} on`;", 'x = `Paid ${n} days later, at once on`;'), ['in', 'after', 'the', 'cut-off']);
         assert.deepEqual(lost('x.js', "const q = /['\"`]/; const a = 'One gateline turn';", "const q = /['\"`]/; const a = 'One turn';"), ['gateline'], 'a quote in a regular expression opens nothing');
+    });
+    // THE COMMAND ITSELF, which the staff-copy rules ask for: git names a renamed file by its new name alone, so its words went unread and it
+    // said “No word has gone from any page” (1 Jan 2027).
+    test('the command names a word lost from a page changed in place, and from one renamed in the same change', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'wording-'));
+        try {
+            const git = (/** @type {string[]} */ ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, encoding: 'utf8' });
+            const page = (/** @type {string} */ word) => `${'<p>The same long page on both sides</p>\n'.repeat(20)}<p>Wait at the ${word}</p>\n`;
+            const run = () => execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/wording-lost.mjs', import.meta.url)), 'HEAD'], { cwd: dir, encoding: 'utf8' });
+            git('init', '-q');
+            writeFileSync(join(dir, 'one.html'), page('gateline'));
+            git('add', '-A'); git('commit', '-q', '-m', 'a');
+            assert.match(run(), /No word has gone/, 'premise: nothing has changed yet');
+            writeFileSync(join(dir, 'one.html'), page('barrier'));
+            assert.match(run(), /one\.html: gateline/);
+            git('mv', 'one.html', 'two.html');
+            assert.match(run(), /one\.html: [^\n]*gateline/);
+        } finally { rmSync(dir, { recursive: true, force: true }); }
     });
 });

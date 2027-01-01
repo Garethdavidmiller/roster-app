@@ -24,7 +24,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { GUIDE_PAGES, REDIRECT_PAGES, RETIRED_REDIRECTS } from '../scripts/app-pages.mjs';
+import { GUIDE_PAGES, RETIRED_REDIRECTS } from '../scripts/app-pages.mjs';
 
 const SW_SRC = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
 const ORIGIN = 'https://myb-roster.web.app';
@@ -124,7 +124,7 @@ function ask(api, network, request, scope = SCOPE) {
  * Send the real worker one navigation. `older` seeds an older release's cache,
  * and `recent` a second, more recent one, created AFTER it (as a device that has been through two releases
  * holds them — so an oldest-first lookup finds `older`'s copy first); `brokenCache` makes THIS release's
- * cache refuse to open. `scope` installs it under another scope (the Pages mirror's sub-path); `unanswered`
+ * cache refuse to open. `scope` installs it under another scope (an app in a folder); `unanswered`
  * allows the worker to leave the request to the browser, reported as `{ answered: false }`.
  * @param {{ cached?: Record<string, string>, older?: Record<string, string>, recent?: Record<string, string>, brokenCache?: boolean,
  *           network: (req: Request, signal?: AbortSignal) => Promise<Response>,
@@ -152,7 +152,7 @@ async function navigate(o) {
         const held = [.../** @type {Map<string, Response>} */ (stores.get(CACHE))].filter(([k]) => !k.endsWith('__precache-complete'));
         return Object.fromEntries(await Promise.all(held.map(async ([k, r]) => [k.slice(new URL(scope).href.length), await r.clone().text()])));
     };
-    return { res, body: await res.clone().text(), fetches, fetchModes, kept };
+    return { res, body: await res.clone().text(), fetches, fetchModes, kept, stored: () => stores.get(CACHE) };
 }
 
 const SDK_VERSION = /const FIREBASE_SDK_VERSION = '([^']+)'/.exec(SW_SRC)?.[1];
@@ -310,6 +310,28 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
         assert.equal(body, '<h1>Settings, whole</h1>');
     });
 
+    // Half a second, because a network that answers at once has its page stored before the older copy is looked for, and the two are then one.
+    test('a page that answers in half a second is the page, never the older copy it raced', async () => {
+        const { body } = await navigate({ path: '/settings.html', older: { './settings.html': '<h1>older settings</h1>' },
+            network: () => after(500 / SPEED, () => new Response('<h1>Settings, this release</h1>', { headers: { 'content-type': 'text/html' } })) });
+        assert.equal(body, '<h1>Settings, this release</h1>');
+    });
+
+    // Firebase answers /index.html with a redirect to /, and a browser refuses a page that says it was redirected when it asked for no redirect to be
+    // followed: the installed app would not open at all. So neither what is served nor what is kept for the next time may say so.
+    test('a page that came by a redirect is served, and kept, as a plain one', async () => {
+        const redirected = (/** @type {Response} */ r) => { const copy = r.clone.bind(r); Object.defineProperty(r, 'redirected', { value: true }); r.clone = () => redirected(copy()); return r; };
+        const r = await navigate({ path: '/index.html', network: async () => redirected(new Response('<h1>Calendar</h1>', { headers: { 'content-type': 'text/html' } })) });
+        assert.equal(r.res.redirected, false, 'served');
+        assert.deepEqual(await r.kept(), { 'index.html': '<h1>Calendar</h1>' });
+        assert.equal(r.stored().get(`${SCOPE}index.html`).redirected, false, 'kept');
+    });
+
+    test('the app’s own address opens from the copy of index.html the release keeps, with nothing asked of the network', async () => {
+        const r = await navigate({ path: '/', cached: { './index.html': '<h1>Calendar</h1>' }, network: () => Promise.reject(new TypeError('Failed to fetch')) });
+        assert.deepEqual([r.body, r.fetches], ['<h1>Calendar</h1>', []]);
+    });
+
     // The path a tap takes when the site is DOWN but the phone is online: the app, not the server's error page.
     test('the server answers 404 or 503 for a navigation, and a copy is held → the held copy, not the server\'s error', async () => {
         for (const status of [404, 503]) {
@@ -384,7 +406,7 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
 // The worker answers an old address with a redirect before reading a cache, online or offline, so an OLDER release's copy of
 // a retired page (whose modules are gone) is never served under it.
 describe('service worker — an old address is redirected to where its page lives now', () => {
-    const OLD = [...REDIRECT_PAGES, ...RETIRED_REDIRECTS];
+    const OLD = RETIRED_REDIRECTS;
     test('premise: the Trains, Overtime and Link Designer addresses are among them', () => {
         for (const f of ['trains.html', 'overtime.html', 'link-designer.html']) assert.ok(OLD.some(p => p.file === f), f);
     });
@@ -400,8 +422,8 @@ describe('service worker — an old address is redirected to where its page live
             assert.deepEqual(fetches, [], 'nothing fetched: the redirect needs no network');
         });
     }
-    test('under the Pages mirror\'s sub-path, the redirect stays inside it', async () => {
-        const scope = 'https://garethdavidmiller.github.io/roster-app/';
+    test('served from a folder, the redirect stays inside it', async () => {
+        const scope = 'https://example.invalid/roster-app/';
         const { res } = await navigate({ path: '/roster-app/trains.html', scope, network: OFFLINE });
         assert.equal(res.headers.get('location'), scope);
     });
@@ -512,21 +534,21 @@ describe('service worker — an icon, font or manifest.json', () => {
 // Documents, not the app: kept for the life of a release, a pack file updated under the same name would stay old on that
 // phone. The PDF viewer's OWN files (pdfjs/<version>/) are app assets and stay with the worker.
 describe('service worker — a document under docs/ or newlink-pack/ is never kept in the app\'s cache', () => {
-    const MIRROR = 'https://garethdavidmiller.github.io/roster-app/';
+    const FOLDER = 'https://example.invalid/roster-app/';
     /** Send the real worker one request; true when it answered rather than leaving it to the browser.
      *  @param {{ path: string, scope?: string, mode?: string, destination?: string }} o */
     const answers = async (o) => (await navigate({ network: async () => pdf('x'), unanswered: true, mode: 'cors', destination: '', ...o })).answered !== false;
 
-    test('on the Pages mirror, a pack PDF — fetched by the viewer, or opened in a new tab — is left to the network', async () => {
-        assert.equal(await answers({ scope: MIRROR, path: '/roster-app/docs/links-26/links-26-rules.pdf' }), false,
+    test('in a folder, a pack PDF — fetched by the viewer, or opened in a new tab — is left to the network', async () => {
+        assert.equal(await answers({ scope: FOLDER, path: '/roster-app/docs/links-26/links-26-rules.pdf' }), false,
             'the viewer\'s fetch of a pack file must reach the network — the worker kept it for a whole release');
-        const r = await navigate({ scope: MIRROR, path: '/roster-app/docs/links-26/links-26-rules.pdf',
+        const r = await navigate({ scope: FOLDER, path: '/roster-app/docs/links-26/links-26-rules.pdf',
             network: async () => pdf('version 1'), unanswered: true });
         assert.equal(r.answered, false, 'the worker answered it, so the next open could come from its cache');
         assert.deepEqual(r.fetches, [], 'and it fetched nothing of its own to store');
     });
 
-    test('so is any other file under docs/, an HTML one included, and on the main address too', async () => {
+    test('so is any other file under docs/, an HTML one included, and at the root too', async () => {
         for (const path of ['/docs/links-26/links-26-rules.pdf', '/docs/links-26/README.md', '/docs/links-26/presentations/', '/docs/links-26/x.html']) {
             const r = await navigate({ path, network: async () => ok('x'), unanswered: true });
             assert.equal(r.answered, false, path);
@@ -535,12 +557,12 @@ describe('service worker — a document under docs/ or newlink-pack/ is never ke
 
     test('nor the pack where it is served, newlink-pack/ — on its own address, and fetched from another', async () => {
         assert.equal(await answers({ path: '/newlink-pack/links-26-rules.pdf' }), false, 'kept for a release, an updated file stays old');
-        assert.equal(await answers({ scope: MIRROR, path: '/roster-app/newlink-pack/presentations/x.pdf' }), false);
+        assert.equal(await answers({ scope: FOLDER, path: '/roster-app/newlink-pack/presentations/x.pdf' }), false);
         assert.equal(await answers({ path: '/newlink-pack-notes.png', destination: 'image' }), true, 'the folder, not the prefix');
     });
 
     test('CONTROL: the app\'s own files are still the worker\'s — the viewer\'s library, the icon, a file merely named docs-', async () => {
-        assert.equal(await answers({ scope: MIRROR, path: '/roster-app/pdfjs/6.5.438/pdf.min.mjs', destination: 'script' }), true);
+        assert.equal(await answers({ scope: FOLDER, path: '/roster-app/pdfjs/6.5.438/pdf.min.mjs', destination: 'script' }), true);
         assert.equal(await answers({ path: '/pdf-viewer.js', destination: 'script' }), true);
         assert.equal(await answers({ path: '/docs-index.png', destination: 'image' }), true, 'only docs/ AT THE SCOPE is a document');
         const { body, fetches } = await navigate({

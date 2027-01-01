@@ -30,8 +30,7 @@
  *      to its emulator explicitly below.
  *   3. Each page keeps its OWN Content-Security-Policy, widened by the emulators' three addresses in
  *      `connect-src` and nothing else (`allowEmulatorsInCsp`). Not Playwright's `bypassCSP`: WebKit
- *      enforces a `<meta>` CSP whatever that switch says, and every page carries one (the Pages mirror
- *      serves no headers). Keeping the policy is also the stricter test — a signed-in journey that
+ *      enforces a `<meta>` CSP whatever that switch says, and every page carries one. Keeping the policy is also the stricter test — a signed-in journey that
  *      reaches an address the real CSP forbids fails here as it would on a phone.
  */
 import { test as base, expect } from '@playwright/test';

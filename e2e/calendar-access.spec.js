@@ -124,6 +124,9 @@ test('after a sign-out the next person opens on their OWN month, not the last pe
         window.__E2E = Object.assign(window.__E2E || {}, { authUser: !sessionStorage.getItem('__e2e_signed_out') });
         if (!localStorage.getItem('myb_roster_selected_member') && !sessionStorage.getItem('__e2e_signed_out')) {
             localStorage.setItem('myb_roster_selected_member', 'G. Miller'); localStorage.setItem('myb_team_view', '1');
+            const on = new Date(new Date().getFullYear(), new Date().getMonth() + 4, 1);   // …and had browsed four months on, a moment ago
+            localStorage.setItem('myb_roster_month', String(on.getMonth())); localStorage.setItem('myb_roster_year', String(on.getFullYear()));
+            localStorage.setItem('myb_roster_month_at', String(Date.now()));
         }
     });
     await page.goto('/index.html');
@@ -136,6 +139,7 @@ test('after a sign-out the next person opens on their OWN month, not the last pe
     await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('#teamMemberSelect option:checked')).toHaveText(next);
     await expect(page.locator('.team-week-text')).toHaveCount(0);
+    await expect(page.locator('.calendar-day.today'), 'the last person\'s browsed month, not this one').toHaveCount(1);
 });
 
 // NO SIGNAL IS NOT A SIGN-OUT (owner, 12 Dec 2026, on a train: "Rather than say no connection, it dropped out to the
@@ -584,6 +588,20 @@ test('the month picker open when access is lost closes with it, and cannot move 
     // A tap already on its way moves nothing.
     await page.evaluate(() => /** @type {HTMLElement|null} */ (document.querySelector('#monthJumpGrid [aria-pressed="false"]'))?.click());
     expect(await stored(), 'a month was moved and kept behind the lock card').toBe(before);
+});
+
+// The name list and Team View's week picker stayed up over the lock card, and a name tapped there was still saved (1 Jan 2027). The sign-in card's own name list stays.
+test('the name list open when access is lost closes with it, and nobody is picked behind the lock card', async ({ page }) => {
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/index.html');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('.sp-sub .fieldpick').click();
+    const list = page.locator('.picker-sheet-overlay.visible');
+    await expect(list, 'premise: the names are up').toBeVisible();
+    const lose = () => page.evaluate(async () => { (await import('./calendar-access.js')).handleAccessLost(); });
+    await lose();
+    await expect(page.locator('#calendarLock')).toBeVisible();
+    await expect(list).toHaveCount(0);
 });
 
 // ONE LOSS SHUTS BOTH GATES, BY EITHER ROUTE (v25.74). Whether access is held is kept once (calendar-access-state.js),

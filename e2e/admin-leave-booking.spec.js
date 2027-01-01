@@ -10,7 +10,7 @@ import { openCardTips, collectFatalErrors, seedSession, seedMember, chooseType, 
 import { isRestShift } from '../override-utils.js';
 import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
 import { fmtPeriodDate } from '../admin-period-dates.js';
-import { inventedCea, serveInventedMember, openAdminOnThisWeek, LEAVE_LIST_DAY, deskAdmin, unfoldBulkBar, drawerAsDialog } from './admin-helpers.js';
+import { inventedCea, serveInventedMember, openAdminOnThisWeek, LEAVE_LIST_DAY, deskAdmin, unfoldBulkBar, drawerAsDialog, setVisibility, reloadPastLeaveSite } from './admin-helpers.js';
 
 // ── THE AL COUNT ACTUALLY SEES THE OVERRIDES (v21.84) ───────────────────────────────────────────
 // The behavioural half of the wiring audit's AL finding. Handing `countedAlDates`/`alPosition` an empty override map
@@ -27,8 +27,7 @@ test('admin: the AL banner counts leave that is already on record', async ({ pag
 
     /**
      * Select the member the leave belongs to, then read the four banner figures. The selection is load-bearing: the
-     * Annual Leave card opens on the FIRST roster member, not whoever is signed in, and the override read is filtered
-     * by that name — so a test that seeds one member's leave and reads another's banner watches a correct zero and
+     * override read is filtered by the name on the card, so a test that seeds one member's leave and reads another's banner watches a correct zero and
      * proves nothing.
      */
     const readBanner = async () => {
@@ -635,42 +634,20 @@ test('admin: a member booking their own leave is not told whose leave it is', as
 
 // Whole-app review, Oct 2026: a timed success line ("Set 6 days — Sunday skipped") hid itself after 7s
 // through `hideFeedback`, which also takes down the over-entitlement bar — so a manager who applied
-// to All 7 and pressed Save had the leave question withdrawn from under them mid-decision.
+// to All 7 and pressed Save had the leave question withdrawn from under them mid-decision. Apply's words have a line of
+// their own since, with no timer, and this test went on without one to outlast (1 Jan 2027): the line that fades now is Restore's.
 test('admin: the over-entitlement question stays up past an earlier success message\'s timer', async ({ page }) => {
     test.setTimeout(45_000);
-    const TAKEN = [];
-    for (const m of ['06', '07']) for (let d = 1; d <= 28; d++) TAKEN.push(`2026-${m}-${String(d).padStart(2, '0')}`);
-    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
-    await seedSession(page, 'G. Miller');
-    await page.addInitScript((dates) => {
-        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = dates.map((date, i) => ({ id: `al-${i}`, memberName: 'G. Miller', date,
-            type: 'annual_leave', value: 'AL', note: '', source: 'manual' }));
-    }, TAKEN);
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
-    await page.locator('#fieldDate').evaluate((el) => {
-        /** @type {HTMLInputElement} */ (el).value = '2026-11-16';
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
-    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
-    await page.locator('#bulkSelAll').click();
-    await page.locator('#bulkTypePills .pill-annual_leave').click();
-    await page.locator('#bulkApplyBtn').click();
-    await expect(page.locator('#bulkFeedback')).toContainText('Sunday skipped');   // beside the bar it was pressed in
-    // Rest days: the warning, accepted (owner, 30 Nov 2026) — each counts, so the week is further over still.
-    for (const btn of await page.locator('.day-row .al-swap-btn').all()) {
-        if (await btn.isVisible()) await clickInView(btn);
-    }
+    await weekOverStaged(page);
+    await setVisibility(page, 'hidden');
+    await reloadPastLeaveSite(page);
+    await page.locator('.dialog-overlay.visible').getByRole('button', { name: 'Restore' }).click();
+    await expect(page.locator('#formFeedback'), 'premise: a line that fades in 7 seconds').toContainText('Your unsaved changes are back');
     await clickInView(page.locator('#saveBtn'));
     const bar = page.locator('#alConfirmBar');
     await expect(bar).toHaveClass(/visible/);
-    // Past the success line's 7-second fade on the PAGE's clock, not by waiting it out (test audit, 7 Nov 2026:
-    // this was a real 7.6s sleep). setFixedTime above installed Playwright's clock, and fastForward
-    // fires every timer that falls due inside the jump — the fade's included — while Date stays
-    // pinned. 7.6s from here is past the fade however long the clicks above took.
+    // Past the fade on the PAGE's clock, not by waiting it out. setFixedTime (weekOverStaged) installed Playwright's clock, and fastForward
+    // fires every timer that falls due inside the jump while Date stays pinned.
     await page.clock.fastForward(7_600);
     await expect(bar, 'the question must wait for an answer, not for a timer').toHaveClass(/visible/);
 });
@@ -680,33 +657,7 @@ test('admin: the over-entitlement question stays up past an earlier success mess
 // now takes down only its own question.
 test('admin: picking a leave range leaves the week grid\'s over-allowance question up', async ({ page }) => {
     test.setTimeout(45_000);
-    const TAKEN = [];
-    for (const m of ['06', '07']) for (let d = 1; d <= 28; d++) TAKEN.push(`2026-${m}-${String(d).padStart(2, '0')}`);
-    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
-    await seedSession(page, 'G. Miller');
-    await page.addInitScript((dates) => {
-        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = dates.map((date, i) => ({ id: `al-${i}`, memberName: 'G. Miller', date,
-            type: 'annual_leave', value: 'AL', note: '', source: 'manual' }));
-    }, TAKEN);
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
-    await page.locator('#fieldDate').evaluate((el) => {
-        /** @type {HTMLInputElement} */ (el).value = '2026-11-16';
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
-    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
-    await page.locator('#bulkSelAll').click();
-    await page.locator('#bulkTypePills .pill-annual_leave').click();
-    await page.locator('#bulkApplyBtn').click();
-    for (const btn of await page.locator('.day-row .al-swap-btn').all()) {   // rest days: the warning, accepted
-        if (await btn.isVisible()) await clickInView(btn);
-    }
-    await clickInView(page.locator('#saveBtn'));
-    const bar = page.locator('#alConfirmBar');
-    await expect(bar).toHaveClass(/visible/);
+    const bar = await weekQuestionUp(page);
     await page.locator('#alToggleHeader').click();
     await page.locator('#alRpNext').click();
     const day = page.locator('#alRpGrid .rp-day[data-iso="2026-09-08"]');
@@ -725,40 +676,15 @@ test('admin: picking a leave range leaves the week grid\'s over-allowance questi
 // the booking still held. It now waits, as the cards' own Save buttons do.
 test('admin: "Save anyway" does not start while a booking is still sending', async ({ page }) => {
     test.setTimeout(45_000);
-    const TAKEN = [];
-    for (const m of ['06', '07']) for (let d = 1; d <= 28; d++) TAKEN.push(`2026-${m}-${String(d).padStart(2, '0')}`);
-    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
-    await seedMemberSession(page, 'G. Miller');   // a real user, so neither write is refused
-    await page.addInitScript((dates) => {
-        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = dates.map((date, i) => ({ id: `al-${i}`, memberName: 'G. Miller', date,
-            type: 'annual_leave', value: 'AL', note: '', source: 'manual' }));
-    }, TAKEN);
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
-    // An absence picked and ready to record (Tue 8 Sep 2026, a working day on his line).
-    await page.locator('#sickToggleHeader').click();
-    await page.locator('#sickRpNext').click();
-    const day = page.locator('#sickRpGrid .rp-day[data-iso="2026-09-08"]');
-    await day.click();
-    await day.click();
-    await expect(page.locator('#sickSaveBtn')).toBeEnabled();
-    // A week's leave over the allowance: the bar asks.
-    await page.locator('#fieldDate').evaluate((el) => {
-        /** @type {HTMLInputElement} */ (el).value = '2026-11-16';
-        el.dispatchEvent(new Event('change', { bubbles: true }));
+    await weekQuestionUp(page, async () => {
+        // An absence picked and ready to record (Tue 8 Sep 2026, a working day on his line).
+        await page.locator('#sickToggleHeader').click();
+        await page.locator('#sickRpNext').click();
+        const day = page.locator('#sickRpGrid .rp-day[data-iso="2026-09-08"]');
+        await day.click();
+        await day.click();
+        await expect(page.locator('#sickSaveBtn')).toBeEnabled();
     });
-    await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
-    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
-    await page.locator('#bulkSelAll').click();
-    await page.locator('#bulkTypePills .pill-annual_leave').click();
-    await page.locator('#bulkApplyBtn').click();
-    for (const btn of await page.locator('.day-row .al-swap-btn').all()) {   // rest days: the warning, accepted
-        if (await btn.isVisible()) await clickInView(btn);
-    }
-    await clickInView(page.locator('#saveBtn'));
-    await expect(page.locator('#alConfirmBar')).toHaveClass(/visible/);
     // The absence starts sending, and is held there…
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.holdCommits = true; });
     await clickInView(page.locator('#sickSaveBtn'));
@@ -773,10 +699,10 @@ test('admin: "Save anyway" does not start while a booking is still sending', asy
 });
 
 /**
- * G. Miller, eight weeks of 2026's leave on record, and the week of 16 Nov staged as leave: Save asks the week grid's
- * over-allowance question. Returns the bar. @param {import('@playwright/test').Page} page
+ * G. Miller, eight weeks of 2026's leave on record, and the week of 16 Nov staged as leave, its rest days' warnings accepted: over the allowance once saved.
+ * @param {import('@playwright/test').Page} page @param {() => Promise<void>} [first] what the test does before the week is chosen
  */
-async function weekQuestionUp(page) {
+async function weekOverStaged(page, first = async () => {}) {
     const TAKEN = [];
     for (const m of ['06', '07']) for (let d = 1; d <= 28; d++) TAKEN.push(`2026-${m}-${String(d).padStart(2, '0')}`);
     await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
@@ -789,6 +715,7 @@ async function weekQuestionUp(page) {
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await page.locator('#fieldMember').selectOption('G. Miller');
+    await first();
     await page.locator('#fieldDate').evaluate((el) => {
         /** @type {HTMLInputElement} */ (el).value = '2026-11-16';
         el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -798,9 +725,14 @@ async function weekQuestionUp(page) {
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
+    await expect(page.locator('#bulkFeedback')).toContainText('Sunday skipped');   // beside the bar it was pressed in
     for (const btn of await page.locator('.day-row .al-swap-btn').all()) {   // rest days: the warning, accepted
         if (await btn.isVisible()) await clickInView(btn);
     }
+}
+/** …and Save asks the week grid's over-allowance question. Returns the bar. @param {import('@playwright/test').Page} page @param {() => Promise<void>} [first] */
+async function weekQuestionUp(page, first) {
+    await weekOverStaged(page, first);
     await clickInView(page.locator('#saveBtn'));
     const bar = page.locator('#alConfirmBar');
     await expect(bar).toHaveClass(/visible/);
@@ -1358,12 +1290,13 @@ for (const w of [320, 360, 390]) {
 // "recorded at no cost" and costed the booking against the allowance before the save, so a member with
 // one day left was booked two and ended a day over with no bar. The entry point, end to end: the
 // records, the picked range, the preview's words and the bar Save raises.
-test('admin: leave over a worked Boxing Day names the day in lieu it takes back, and the bar counts it', async ({ page }) => {
+test('admin: leave over a worked Boxing Day names the day in lieu it takes back, and a year already full still asks', async ({ page }) => {
     test.setTimeout(40_000);
     await page.clock.setFixedTime(new Date('2026-11-03T09:00:00Z'));
     const me = /** @type {any} */ (teamMembers.find(m => m.name === 'G. Miller'));
     const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    // 32 days of 2026 leave already on record; with Boxing Day worked the allowance is 33, so one is left.
+    // All 32 days of 2026's leave already on record: 24 December is the day over. The Boxing Day's day in lieu is 2027's (owner, 15 Nov 2026), so it moves no
+    // figure of this year's; what its loss does to 2027 is admin-al-projection.test.mjs's.
     /** @type {string[]} */ const leave = [];
     for (let d = new Date(2026, 0, 5); leave.length < 32; d.setDate(d.getDate() + 1)) {
         if (d.getDay() !== 0 && /^\d\d:\d\d-/.test(getBaseShift(me, d))) leave.push(iso(d));
@@ -1389,7 +1322,7 @@ test('admin: leave over a worked Boxing Day names the day in lieu it takes back,
     await expect(preview, 'the worked Boxing Day is not "at no cost"').not.toContainText('recorded at no cost');
     await clickInView(page.locator('#alSaveBtn'));
     const bar = page.locator('#alConfirmBar');
-    await expect(bar, 'one day left, and the save takes the day in lieu back: it ends one over').toHaveClass(/visible/);
+    await expect(bar, '24 December is one over').toHaveClass(/visible/);
     await expect(bar).toContainText('1 day over their 2026 annual leave allowance');
     // CANCEL PUTS FOCUS BACK ON THE SAVE THAT ASKED (whole-app check, Nov 2026): it was left on a hidden button.
     await page.locator('#alConfirmCancelBtn').click();
@@ -1398,7 +1331,7 @@ test('admin: leave over a worked Boxing Day names the day in lieu it takes back,
 });
 
 /**
- * The leave card's over-allowance question, raised from the keyboard: the member's records leave one day of
+ * The leave card's over-allowance question, raised from the keyboard: the member's records take the whole of
  * the year's allowance, then a two-day booking (24 December and a worked Boxing Day) takes them over. The same
  * records as the test above; the bar is up with "Save anyway" focused when this returns.
  * @param {import('@playwright/test').Page} page
@@ -1474,30 +1407,7 @@ test('admin: after "Save anyway" on the leave card, focus is on the receipt, not
 
 test('admin: after "Save anyway" on the week grid, focus is on the receipt, not the hidden button', async ({ page }) => {
     test.setTimeout(45_000);
-    const TAKEN = [];
-    for (const m of ['06', '07']) for (let d = 1; d <= 28; d++) TAKEN.push(`2026-${m}-${String(d).padStart(2, '0')}`);
-    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
-    await seedMemberSession(page, 'G. Miller');   // a real user, so the save is not refused
-    await page.addInitScript((dates) => {
-        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = dates.map((date, i) => ({ id: `al-${i}`, memberName: 'G. Miller', date,
-            type: 'annual_leave', value: 'AL', note: '', source: 'manual' }));
-    }, TAKEN);
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldMember').selectOption('G. Miller');
-    await page.locator('#fieldDate').evaluate((el) => {
-        /** @type {HTMLInputElement} */ (el).value = '2026-11-16';
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
-    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
-    await page.locator('#bulkSelAll').click();
-    await page.locator('#bulkTypePills .pill-annual_leave').click();
-    await page.locator('#bulkApplyBtn').click();
-    for (const btn of await page.locator('.day-row .al-swap-btn').all()) {   // rest days: the warning, accepted
-        if (await btn.isVisible()) await clickInView(btn);
-    }
+    await weekOverStaged(page);
     await page.locator('#saveBtn').focus();
     await page.keyboard.press('Enter');
     const bar = page.locator('#alConfirmBar');

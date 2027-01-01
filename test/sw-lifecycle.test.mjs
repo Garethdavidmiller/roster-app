@@ -236,62 +236,16 @@ describe('service worker — install and activate never wait for the precache (v
     });
 });
 
-// THE PAGES MIRROR TAKES NO NOTIFICATIONS (owner, 19 Dec 2026). Its worker gives its own subscription up on
-// activate, and does not take a renewed one; the main address's worker does neither.
-describe('service worker — the Pages mirror gives up its push subscription; the main address keeps its own', () => {
-    const MIRROR = 'https://garethdavidmiller.github.io/roster-app/';
-    /** A push manager holding one live subscription, recording what is done to it. */
-    const pushManager = (failUnsubscribe = false) => {
-        const calls = /** @type {string[]} */ ([]);
-        return {
-            calls,
-            getSubscription: async () => ({ unsubscribe: async () => { calls.push('unsubscribe'); if (failUnsubscribe) throw new Error('no'); return true; } }),
-            subscribe: async () => { calls.push('subscribe'); return {}; },
-        };
-    };
-    const settle = () => new Promise(r => setTimeout(r, 20));
-    const marker = { [CACHE]: { './__precache-complete': '1' } };
-
-    test('on the mirror, activate unsubscribes — and still waits only for the claim', async () => {
-        const pm = pushManager();
-        const w = boot({ seed: marker, network: never, scope: MIRROR, pushManager: pm });
-        const r = await fire(w.listeners.activate);
-        assert.equal(r.settled, true, 'activate must not wait on the unsubscribe');
-        await settle();
-        assert.deepEqual(pm.calls, ['unsubscribe']);
-    });
-
-    test('on the main address, activate leaves the subscription alone', async () => {
-        const pm = pushManager();
-        const w = boot({ seed: marker, network: never, pushManager: pm });
-        await fire(w.listeners.activate);
-        await settle();
-        assert.deepEqual(pm.calls, []);
-    });
-
-    test('a renewed subscription is taken on the main address and refused on the mirror', async () => {
-        const event = () => {
-            const waits = /** @type {Promise<any>[]} */ ([]);
-            return { waits, oldSubscription: { options: { applicationServerKey: new Uint8Array([1]) } }, waitUntil: (/** @type {Promise<any>} */ p) => waits.push(p) };
-        };
-        const main = pushManager();
-        const m = boot({ seed: marker, network: never, pushManager: main });
-        const e1 = event(); m.listeners.pushsubscriptionchange(e1); await Promise.all(e1.waits);
-        assert.deepEqual(main.calls, ['subscribe'], 'premise: the main address re-subscribes');
-        const mirror = pushManager();
-        const w = boot({ seed: marker, network: never, scope: MIRROR, pushManager: mirror });
-        const e2 = event(); w.listeners.pushsubscriptionchange(e2); await Promise.all(e2.waits);
-        assert.deepEqual(mirror.calls, []);
-    });
-
-    test('an unsubscribe that fails is swallowed: the worker still activates', async () => {
-        const pm = pushManager(true);
-        const w = boot({ seed: marker, network: never, scope: MIRROR, pushManager: pm });
-        const r = await fire(w.listeners.activate);
-        assert.equal(r.settled, true);
-        await settle();
-        assert.deepEqual(pm.calls, ['unsubscribe']);
-    });
+// A LAPSED SUBSCRIPTION IS TAKEN UP AGAIN, with the key the old one carried: the worker holds no copy of it.
+test('a subscription the push service rotated is renewed with the old one\'s key', async () => {
+    /** @type {any[]} */ const asked = [];
+    const w = boot({ seed: { [CACHE]: { './__precache-complete': '1' } }, network: never, pushManager: { subscribe: async (/** @type {any} */ o) => { asked.push(o); return {}; } } });
+    const key = new Uint8Array([1]), waits = /** @type {Promise<any>[]} */ ([]);
+    w.listeners.pushsubscriptionchange({ oldSubscription: { options: { applicationServerKey: key } }, waitUntil: (/** @type {Promise<any>} */ p) => waits.push(p) });
+    await Promise.all(waits);
+    assert.equal(asked.length, 1);
+    assert.equal(asked[0].userVisibleOnly, true);
+    assert.equal(asked[0].applicationServerKey, key, 'the old subscription\'s own key');
 });
 
 describe('service worker — a PARTIAL warm-up keeps the fallback and retries (v15.46)', () => {
@@ -303,6 +257,12 @@ describe('service worker — a PARTIAL warm-up keeps the fallback and retries (v
         assert.ok(w.fetched.some(u => u.endsWith('/admin.html')), 'premise: the failing asset was asked for');
         assert.ok(w.stores.has(OLD_CACHE), 'the old cache is the fallback for exactly the files that just failed');
         assert.equal(w.stores.get(CACHE)?.has(MARKER), false, 'a marker now would stop the next wake retrying the gap');
+    });
+
+    test('a file that came by a redirect is kept as a plain one: Firebase answers /index.html with one, and the kept copy is what opens the app', async () => {
+        const w = boot({ seed: { [CACHE]: {} }, network: url => { const r = okAsset(); if (url.endsWith('/index.html')) Object.defineProperty(r, 'redirected', { value: true }); return Promise.resolve(r); } });
+        await warmupDone(w);
+        assert.equal(w.stores.get(CACHE)?.get(`${ORIGIN}/index.html`)?.redirected, false);
     });
 
     test('CONTROL: everything cached — the old cache goes, and the marker is written', async () => {

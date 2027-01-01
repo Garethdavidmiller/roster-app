@@ -53,6 +53,10 @@ test('back in view mid-load: a Calendar that holds access repaints, a locked one
     initInitialFetch({ isTeamViewMode: () => teamView, draw: () => { drawn++; }, refetchTeamView: () => { reread++; } });
     const back = () => { for (const fn of listeners.visibilitychange ?? []) fn(); };
 
+    document.hidden = true;
+    back();
+    assert.equal(drawn, 0, 'put away, not come back: nothing is drawn or read for nobody');
+    document.hidden = false;
     back();
     assert.equal(drawn, 1, 'with access, the mid-load return repaints so the calendar is not blank');
 

@@ -13,7 +13,7 @@ import { SIGNED_OUT_CODE, UNCONFIRMED_CODE } from '../claim-retry.js';
 quietFirebase(mock, { answers: { doc: (/** @type {any} */ _db, /** @type {string} */ c, /** @type {string} */ id) => `${c}/${id}`, serverTimestamp: () => 'server time' } });
 /** @type {(fill: (w: any) => void, how: any) => Promise<any>} */ let commit = async () => ({});
 /** @type {() => string[]} */ let clears = () => [];
-mock.module('../admin-override-store.js', { namedExports: { commitChecked: (/** @type {any} */ fill, /** @type {any} */ how) => commit(fill, how), landWrite: async (/** @type {any} */ _w, /** @type {any} */ _g, /** @type {() => void} */ draw) => { draw(); }, DELETE_REFUSED: 'changed-elsewhere' } });
+mock.module('../admin-override-store.js', { namedExports: { commitChecked: (/** @type {any} */ fill, /** @type {any} */ how) => commit(fill, how), landWrite: (/** @type {any} */ _w, /** @type {any} */ _g, /** @type {() => void} */ draw) => { draw(); }, DELETE_REFUSED: 'changed-elsewhere' } });
 const { undoPlan, undoneWords, undoFailure, createUndo } = await import('../admin-undo.js');
 
 const rec = (/** @type {string} */ date, type = 'annual_leave', value = 'AL', /** @type {any} */ more = {}) =>

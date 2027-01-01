@@ -222,7 +222,7 @@ export function christmasLeaveDates({ member, year, overrides }) {
 
 /**
  * Year → the member's Christmas leave dates, up to `thisYear`: Admin's Recorded Annual Leave list grows a year chip for
- * each, and must not grow one for a Christmas nobody has reached.
+ * each, and must not grow one for a later year than this.
  * @param {{ member: any, overrides: any[], thisYear: number }} args
  * @returns {Record<string, string[]>}
  */

@@ -55,8 +55,8 @@ export STAGED_TREE
 #
 # A leave file names every colleague against their dates of leave (al-leave-file.js). .gitignore
 # keeps one out of `git add` under the names it knows, and leave-file-privacy.test.mjs fails when one
-# is tracked — but that test runs in CI, AFTER the push, and the repository is public: by then the
-# Pages mirror can already be serving it, and git history keeps it. So the commit itself is read, by
+# is tracked — but that test runs in CI, AFTER the push, and the repository is public: by then
+# anybody can have read it, and git history keeps it. So the commit itself is read, by
 # CONTENT, whatever each file is called (a phone renames a download; a person renames anything): a
 # staged file that parses as JSON whose `format` is the module's LEAVE_FILE_FORMAT, or that holds the
 # format marker beside a full 64-character seal (the CI test's own needle, which a plan's example
@@ -90,8 +90,8 @@ for (const p of (process.env.STAGED_FILES || '').split('\n').filter(Boolean)) {
 for (const p of found) process.stderr.write(`  leave-file: ${p} is a leave file, or holds one — it names colleagues against their leave.\n`);
 for (const p of unread) process.stderr.write(`  leave-file: ${p} could not be read as staged, so it was NOT checked for a leave file.\n`);
 if (found.length || unread.length) {
-    process.stderr.write('\n  A leave file is never committed: the repository is public, and the Pages mirror serves every\n'
-        + '  committed file. Unstage it (git restore --staged <file>) and keep it outside the repository.\n');
+    process.stderr.write('\n  A leave file is never committed: the repository is public, and its history\n'
+        + '  keeps every committed file. Unstage it (git restore --staged <file>) and keep it outside the repository.\n');
     process.exit(1);
 }
 NODEEOF

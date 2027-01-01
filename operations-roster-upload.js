@@ -261,6 +261,14 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             fileInput.value           = '';
             return;
         }
+        if (file.size === 0) {   // a cloud file not yet on this device: sent, it came back as "Request body is empty"
+            nameChosenFile(fileNameEl, null);
+            parseBtn.disabled         = true;
+            parseFeedback.textContent = 'That PDF is empty — please choose the original file';
+            parseFeedback.className   = 'huddle-feedback huddle-feedback--err';
+            fileInput.value           = '';
+            return;
+        }
         nameChosenFile(fileNameEl, file.name);
         parseBtn.disabled      = false;
     });
@@ -278,6 +286,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     };
 
     // ── Read roster ──
+    /** Pressed from a review that has just closed ("Read the roster again"), so its place on the page says nothing. */
+    let _againFromReview = false;
     parseBtn.addEventListener('click', async () => {
         if (!(await reviewMayGo())) return;
         const file       = fileInput.files?.[0];
@@ -290,7 +300,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         // Lock the form, so a change mid-parse cannot mismatch the request, which captured the originals above.
         parseFeedback.textContent = '';
         parseFeedback.className   = 'huddle-feedback';
-        const fromReview = reviewSection.classList.contains('visible');   // the button pressed may be screens below this one
+        const fromReview = _againFromReview || reviewSection.classList.contains('visible');   // the button pressed may be screens below this one
+        _againFromReview = false;
         reviewSection.classList.remove('visible');
         // The last Save's receipt goes with the review, or it reads as this read's outcome.
         applyFeedback.textContent = '';
@@ -406,7 +417,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         closeReview();
         applyFeedback.textContent = '';
         applyFeedback.className   = 'huddle-feedback';
-        if (again) { parseBtn.click(); return; }
+        if (again) { _againFromReview = true; parseBtn.click(); return; }
         fileInput.value           = '';
         nameChosenFile(fileNameEl, null);
         parseBtn.disabled         = true;

@@ -35,9 +35,8 @@
  */
 
 import { lsGet, lsSet, lsDel, lsKeys, lsGetChecked, lsKeysChecked } from './ls.js';
-import { onPagesMirror } from './notif.js';
 import { isIOS } from './display-mode.js';
-import { notePayCopySaved, payCopyBegun, payFiguresArrived } from './old-address.js';
+import { payFiguresArrived } from './old-address.js';
 import { pcPrefix, memberSlug } from './paycalc-migrations.js';
 import { getLoggedMember } from './paycalc-settings.js';
 
@@ -67,16 +66,15 @@ const canSend = (f) => typeof navigator.share === 'function' && !!navigator.canS
 /**
  * The buttons and the words this device needs. WHICH BUTTON SENDS IT: an iPhone's Download already opens the share
  * sheet, so it is named for that. Android's download goes to a folder and stops there, so where the phone will share it,
- * Send leads: as TEXT, because Chromium shares .txt files and not .json ones. A computer keeps Download, and so does the
- * OLD ADDRESS: the new app is on the same phone, so the file only has to be saved, never sent.
+ * Send leads: as TEXT, because Chromium shares .txt files and not .json ones. A computer keeps Download.
  * @param {HTMLButtonElement|null} dlBtn @param {HTMLInputElement|null} fileInput
  * @param {(id: string, on: boolean) => void} show
  * @returns {{ ios: boolean, saveLabel: string }} `saveLabel`: what Download is called here, for the lines that name it
  */
 function fitToPhone(dlBtn, fileInput, show) {
-    const ios = isIOS(), old = onPagesMirror();
+    const ios = isIOS();
     const sends = ios ? canSend(new File(['{}'], `${FILE_STEM}.json`, { type: 'application/json' }))
-        : !old && window.matchMedia('(pointer: coarse)').matches && canSend(textFile('{}', `${FILE_STEM}.json`));
+        : window.matchMedia('(pointer: coarse)').matches && canSend(textFile('{}', `${FILE_STEM}.json`));
     if (ios && sends && dlBtn) dlBtn.textContent = 'Send or save a copy';
     if (!ios && sends) {
         show('ptShare', true);
@@ -87,11 +85,6 @@ function fitToPhone(dlBtn, fileInput, show) {
     if (sends) {
         say('ptStepSave', ios ? saveLabel : 'Send a copy');
         say('ptStepHow', 'send it to yourself, by email for example');
-    }
-    if (old) {
-        say('ptStepsTitle', 'Moving to the new app');
-        say('ptStepHow', ios ? 'choose Save to Files' : 'keep the file');
-        say('ptStepWhere', 'In the new app');
     }
     show('ptIphone', ios);
     // An iPhone goes straight to Files with the list; Android greys out a file whose kind a messaging app has changed,
@@ -111,7 +104,6 @@ export function initTransferCard() {
     const saveEl    = document.getElementById('ptSaveStatus');
     const dlBtn     = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptDownload'));
     const copyBtn   = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptCopy'));
-    const gotBtn    = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptGotFile'));
     const restoreBtn= /** @type {HTMLButtonElement|null} */ (document.getElementById('ptRestore'));
     const fileInput = /** @type {HTMLInputElement|null} */ (document.getElementById('ptFile'));
     const shareBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptShare'));
@@ -240,8 +232,7 @@ export function initTransferCard() {
         if (!b) { saveStatus('There is nothing to save yet.', 'warn'); return; }
         if ('unreadable' in b) { saveStatus(b.unreadable, 'warn'); return; }
         navigator.share({ files: [textFile(b.text, b.name)] }).then(
-            () => { notePayCopySaved(onPagesMirror());
-                saveStatus('Handed to the app you chose. Check it has arrived before you clear this phone.', 'ok'); },
+            () => saveStatus('Handed to the app you chose. Check it has arrived before you clear this phone.', 'ok'),
             (err) => saveStatus(err?.name === 'AbortError' ? 'Not sent — you closed the list of apps.'
                 : 'Couldn’t open the list of apps. Use Download backup instead.', 'warn'));
     });
@@ -257,7 +248,7 @@ export function initTransferCard() {
         const file = new File([b.text], b.name, { type: 'application/json' });
         if (ios && canSend(file)) {
             navigator.share({ files: [file] }).then(
-                () => { notePayCopySaved(onPagesMirror()); saveStatus(`Done. If you chose Save to Files, look for ${b.name} in the Files app.`, 'ok'); },
+                () => saveStatus(`Done. If you chose Save to Files, look for ${b.name} in the Files app.`, 'ok'),
                 (err) => saveStatus(err?.name === 'AbortError'
                     ? `Not saved — the share sheet was closed. Select ${saveLabel} again and choose Save to Files, or an app to send it with.`
                     : `Couldn’t open the share sheet. Try ${saveLabel} again, or use Copy as text.`, 'warn'));
@@ -273,25 +264,8 @@ export function initTransferCard() {
         // A MINUTE: a phone that asks "Download?" needs the file still there when the member answers.
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
         // WHAT TO EXPECT, NOT A RESULT: a download's outcome never comes back to the page, so the line is NEUTRAL,
-        // never a green "Saved as …". At the old address the member says so, and only that ends the reminder
-        // (old-address.js).
-        startedCopy();
+        // never a green "Saved as …".
         saveStatus(`Downloading ${b.name}. If you’re asked, choose Download — it goes to your Downloads.`);
-    });
-
-    /** At the old address, a copy is on its way and only the member can say it arrived: note it, and offer the button. */
-    function startedCopy() {
-        notePayCopySaved(onPagesMirror(), 'started');
-        if (gotBtn) gotBtn.hidden = !onPagesMirror();
-    }
-    // Back at the old address after leaving, they can still say so, without making a second copy.
-    if (gotBtn && payCopyBegun(onPagesMirror())) gotBtn.hidden = false;
-
-    gotBtn?.addEventListener('click', () => {
-        notePayCopySaved(onPagesMirror());
-        gotBtn.hidden = true;
-        saveStatus('Good. Now open the new app and restore it there: Pay page, 💾 Move Your Pay Data.', 'ok');
-        saveEl?.focus();
     });
 
     copyBtn?.addEventListener('click', async () => {
@@ -300,10 +274,8 @@ export function initTransferCard() {
         if ('unreadable' in b) { saveStatus(b.unreadable, 'warn'); return; }
         try {
             await navigator.clipboard.writeText(b.text);
-            // NOT YET A COPY KEPT (owner, 24 Dec 2026): the next thing copied replaces it, so the reminder goes on until they say.
-            startedCopy();
             // The clipboard gets the SHARPER warning: history and cross-device sync can keep it long after the paste.
-            saveStatus('Copied. On the phone, Home Screen app or web address you are moving to, look under “Restore a backup”, '
+            saveStatus('Copied. On the phone, Home Screen app or browser you are moving to, look under “Restore a backup”, '
                  + 'select “Copied it as text instead?” and paste it there. Then copy something else — this is your pay data in readable text, and some devices keep what you copy.', 'ok');
         } catch {
             saveStatus(`Couldn’t copy — use ${saveLabel} instead.`, 'warn');

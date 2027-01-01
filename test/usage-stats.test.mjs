@@ -179,7 +179,6 @@ describe('storedCount — the one reading of a forgeable counter (perf-stats.js 
 describe('origin labels', () => {
     test('each served address maps to a short stable label', () => {
         assert.equal(originLabel('myb-roster.web.app'), 'web');
-        assert.equal(originLabel('garethdavidmiller.github.io'), 'pages');
         assert.equal(originLabel('myb-roster.firebaseapp.com'), 'fb');
     });
     test('anything else is "other" — never a raw hostname', () => {

@@ -75,7 +75,7 @@ describe('a real error reaches the Error Log with who, where and which version',
         assert.equal(writes.length, 1);
         const [rec] = writes;
         assert.equal(rec.memberName, 'G. Miller');
-        assert.equal(rec.page, 'admin.html', 'the page is the file name, not the /roster-app/ mirror path');
+        assert.equal(rec.page, 'admin.html', 'the page is the file name, not the folder it is in');
         assert.equal(rec.message, 'cannot read properties of undefined (reading "week")');
         assert.equal(rec.appVersion, '99.99');
         assert.match(rec.stack, /cannot read properties/);

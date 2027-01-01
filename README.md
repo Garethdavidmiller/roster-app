@@ -11,7 +11,7 @@ browser, less its comments. That is a deliberate trade; when it would be revisit
 
 ## Reviewing this repository without installing anything
 
-**The test suite runs on nothing but a Node binary.** From a bare checkout or an unzipped archive,
+**The test suite runs on nothing but Node** (and `bash`, `git` and `jq`, for the tests of the release steps). From a bare checkout or an unzipped archive,
 with no `node_modules` anywhere:
 
 ```
@@ -37,8 +37,8 @@ With a root install and the Functions install, `npm run check` is the full pre-p
 ### Do not substitute `npx tsc`
 
 `npm run typecheck` runs the TypeScript version this project pins against four `strict` projects:
-`jsconfig.json` (the pages), `scripts/jsconfig.sw.json` (the worker), `scripts/jsconfig.helpers.json` (test
-helpers) and `functions/jsconfig.json` (the Functions, on Node). If that compiler or the Functions' own install is
+`jsconfig.json` (the pages), `scripts/jsconfig.sw.json` (the worker), `scripts/jsconfig.helpers.json` (scripts and
+test helpers) and `functions/jsconfig.json` (the Functions, on Node). If that compiler or the Functions' own install is
 missing, the command **refuses and says so** rather than reaching for `npx`: an unpinned compiler on a tree with no
 `node_modules` reports packages that were never installed as errors, which look like application defects and are not.
 
@@ -170,7 +170,7 @@ Shift", "Absent", "Year to Date").
   the checkout. Each page keeps
   its own CSP, widened only by the emulators' addresses. **What it cannot see** is what only
   production has: the API key's allowed sites, the rules as DEPLOYED rather than as committed, Web
-  Push, the service worker (blocked, so every request reaches the routes) and the Pages mirror. Nor
+  Push, the service worker (blocked, so every request reaches the routes). Nor
   a page brought back from the back/forward cache: Playwright launches Chrome with that cache off,
   so Back always loads afresh here. That guard is `page-session.test.mjs` and `e2e/auth.spec.js`,
   which send the restore event themselves.
@@ -180,9 +180,9 @@ Shift", "Absent", "Year to Date").
   `npx firebase setup:emulators:firestore` once first (the script's header says why).
 - **`npm run test:live`** — the deployment health check in `CLAUDE.md`, run against the real site:
   the root and two sub-pages of the main address, asserting served, splash down, something usable and
-  no console errors, and that the closed Pages mirror sends a phone and a computer to "We've moved". Opt-in, and it gates nothing: the network and whatever is deployed right now are not
-  properties of the branch under test. Run it after every deploying merge, once both Deploy Firebase
-  Hosting and the Pages mirror's deploy that follows it have finished, and in a review.
+  no console errors. Opt-in, and it gates nothing: the network and whatever is deployed right now are not
+  properties of the branch under test. Run it after every deploying merge, once Deploy Firebase
+  Hosting has finished, and in a review.
   **It prints its mode per page.** `DIRECT` is the full check;
   `RELAYED` means the browser could not complete TLS to the open internet, so each request was fetched
   with curl and fulfilled into the page — real bytes, real headers, real parsing, but the API-key
@@ -209,9 +209,9 @@ Shift", "Absent", "Year to Date").
   results>` fails on any fault caught before and missed now. Minutes for one script;
   it needs `npm ci`, and is not in CI. A fault nothing catches is a line to READ: some change nothing
   a person could see.
-- **At a later date** — `date-ahead.yml` runs `npm test` and `test:functions` weekly as if at the next New Year
-  and three months on. Locally: `TEST_NOW=2027-01-02T10:00:00Z NODE_OPTIONS=--import=$PWD/scripts/shift-clock.mjs
-  npm test` (the Node clock only; its header lists what it does not move).
+- **At a later date** — `date-ahead.yml` runs `npm test`, `test:functions` and the phone's browser tests weekly as if at the next
+  New Year and three months on, or at a date you give it by hand (Actions → Run workflow). Locally: `TEST_NOW=2027-01-02T10:00:00Z NODE_OPTIONS=--import=$PWD/scripts/shift-clock.mjs
+  npm test`, or `npm run test:e2e` (the pages' clocks move too; its header lists what does not).
 - **`npm run test:offline`** — `e2e/offline.spec.js` under `playwright.offline.mjs`: the service
   worker's offline-first paths with the network cut. Not in `npm test`; `e2e.yml` runs it on every
   change, and it must pass.

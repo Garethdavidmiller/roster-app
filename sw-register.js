@@ -17,8 +17,6 @@ import { backgroundWritesInFlight } from './claim-retry.js';
 import { signInUnderWay } from './unsaved-work.js';   // imports nothing
 import { APP_VERSION } from './app-version.js';
 import { versionNumber } from './perf-stats.js';   // pure
-// Christmas 2026's background pattern, until 31 December (festive.js): every app page loads this module at start-up.
-import './festive.js';
 
 // ── A WRITE NO PAGE STARTED HOLDS EVERY UPDATE RELOAD ──
 //

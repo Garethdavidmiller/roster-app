@@ -2,7 +2,7 @@
 // @lane hygiene
 /**
  * pdf-viewer-core.test.mjs — the in-app PDF viewer's rules (pdf-viewer-core.js): how big a page is drawn, the zoom
- * steps, when a file may be opened outside the app, which clicks the viewer takes, what a failure says, and whether
+ * steps, when a file may be opened outside the app, what a failure says, and whether
  * this browser can run the library at all.
  * The viewer's wiring — the panel, PDF.js, the drawing — is e2e/newlink.spec.js.
  */
@@ -103,33 +103,33 @@ describe('page layout', () => {
 });
 
 describe('opening a file outside the app', () => {
-    const MIRROR_PAGE = 'https://garethdavidmiller.github.io/roster-app/newlink.html';
+    const FOLDER_PAGE = 'https://example.invalid/roster-app/newlink.html';
     const FIREBASE_PAGE = 'https://myb-roster.web.app/newlink.html';
     const PACK_FILE = 'https://myb-roster.firebaseapp.com/newlink-pack/links-26-rules.pdf';   // PACK_BASE since 20 Dec 2026
-    const MIRROR_FILE = 'https://garethdavidmiller.github.io/roster-app/docs/links-26/links-26-rules.pdf';
+    const FOLDER_FILE = 'https://example.invalid/roster-app/docs/links-26/links-26-rules.pdf';
 
     test('THE TRAP: a file inside the app\'s own scope is never offered (the iPhone with no way back)', () => {
-        assert.equal(canOpenOutside({ fileUrl: MIRROR_FILE, pageUrl: MIRROR_PAGE, standalone: true }), false);
+        assert.equal(canOpenOutside({ fileUrl: FOLDER_FILE, pageUrl: FOLDER_PAGE, standalone: true }), false);
     });
     test('installed from Firebase, its second address is outside the app — the phone opens the pack in its own viewer, with Done', () => {
         assert.equal(canOpenOutside({ fileUrl: PACK_FILE, pageUrl: FIREBASE_PAGE, standalone: true }), true);
-        assert.equal(canOpenOutside({ fileUrl: PACK_FILE, pageUrl: MIRROR_PAGE, standalone: true }), true);
+        assert.equal(canOpenOutside({ fileUrl: PACK_FILE, pageUrl: FOLDER_PAGE, standalone: true }), true);
     });
     test('in a browser tab, always — the file gets a tab of its own, and the browser a way back', () => {
-        assert.equal(canOpenOutside({ fileUrl: PACK_FILE, pageUrl: MIRROR_PAGE, standalone: false }), true);
+        assert.equal(canOpenOutside({ fileUrl: PACK_FILE, pageUrl: FOLDER_PAGE, standalone: false }), true);
         assert.equal(canOpenOutside({ fileUrl: PACK_FILE, pageUrl: FIREBASE_PAGE, standalone: false }), true);
     });
-    test('the scope is the folder the pages are in — a sibling repository on the same host is outside it', () => {
-        const other = 'https://garethdavidmiller.github.io/other-repo/file.pdf';
-        assert.equal(canOpenOutside({ fileUrl: other, pageUrl: MIRROR_PAGE, standalone: true }), true);
+    test('the scope is the folder the pages are in — another folder on the same host is outside it', () => {
+        const other = 'https://example.invalid/other-repo/file.pdf';
+        assert.equal(canOpenOutside({ fileUrl: other, pageUrl: FOLDER_PAGE, standalone: true }), true);
         const ownFile = 'https://myb-roster.web.app/docs/links-26/x.pdf';
         assert.equal(canOpenOutside({ fileUrl: ownFile, pageUrl: FIREBASE_PAGE, standalone: true }), false, 'Firebase\'s scope is the whole host');
     });
     test('a relative address is read against the page', () => {
-        assert.equal(canOpenOutside({ fileUrl: 'docs/links-26/x.pdf', pageUrl: MIRROR_PAGE, standalone: true }), false);
+        assert.equal(canOpenOutside({ fileUrl: 'docs/links-26/x.pdf', pageUrl: FOLDER_PAGE, standalone: true }), false);
     });
     test('an address that cannot be read is not one to send a reader to', () => {
-        assert.equal(canOpenOutside({ fileUrl: 'http://[bad', pageUrl: MIRROR_PAGE, standalone: true }), false);
+        assert.equal(canOpenOutside({ fileUrl: 'http://[bad', pageUrl: FOLDER_PAGE, standalone: true }), false);
     });
 });
 

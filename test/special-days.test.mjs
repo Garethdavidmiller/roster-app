@@ -27,6 +27,7 @@ test('the day predicates — bank holiday, Christmas, Easter, payday, cut-off', 
         [isBankHoliday, d(2026, 4, 4), false, 'isBankHoliday: 4 Apr 2026 (Saturday before Easter)'],
         [isChristmasDay, d(2026, 12, 25), true, 'isChristmasDay: 25 Dec'],
         [isChristmasDay, d(2026, 12, 26), false, 'isChristmasDay: 26 Dec'],
+        [isChristmasDay, d(2026, 11, 25), false, 'isChristmasDay: 25 Nov'],
         [isEasterSunday, d(2026, 4, 5), true, 'isEasterSunday: 5 Apr 2026'],
         [isEasterSunday, d(2026, 4, 6), false, 'isEasterSunday: 6 Apr 2026 (Easter Monday)'],
         // FIRST_PAYDAY = 13 Feb 2026, a Friday; its cut-off is 6 days back, Saturday 7 Feb.
@@ -44,7 +45,7 @@ test('the day predicates — bank holiday, Christmas, Easter, payday, cut-off', 
 // Only 2026 was asserted, so the weekend-substitute branches — one of which has been wrong before
 // (calculateBankHolidays's own note) — could move a day with every suite green. The next two are near:
 // Christmas on a Saturday in 2027 (27 and 28 Dec) and New Year on a Saturday in 2028 (3 Jan); a moved
-// day would be marked on the Calendar, counted in a Dispatcher's lieu days and routed by the pay fill.
+// day would be marked on the Calendar and routed by the pay fill.
 // The England & Wales dates by the standing rules: 2024–2026 are the lists gov.uk published, 2027–2030
 // follow the same rules. A one-off announced for any of these years goes in SPECIAL_BANK_HOLIDAYS and
 // here together.

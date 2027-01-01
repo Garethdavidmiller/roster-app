@@ -14,6 +14,7 @@ import { loanAsk, loanHtml } from './paycalc-check-loan.js';
 import { rateAsk, rateHtml, rateNote, sameHoursHtml, paidAt } from './paycalc-check-rate.js';
 import { lookLine, owedHtml, owedLinks, owingHtml, owingNotes, rightedWords, settledHtml, settledLine, sinceWords, whyMore } from './paycalc-check-owed-html.js';
 import { formatWeekdayDate } from './date-format.js';
+import { PAYDAY_INTERVAL_DAYS } from './special-days.js';
 import { lineOf, minsOn, PENCE } from './paycalc-check.js';
 import { nameOf, fullNameOf, PLACE, codePlace, isWeekly, whatOf } from './paycalc-check-names.js';
 
@@ -446,8 +447,8 @@ function basicWhich(use, days, peer) {
   const both = pair(use, act('settings', 'My hours are right', 'So check your grade'));
   return days ? `<p><strong>Did you do ${days}${peer ? ' more' : ''} day${days > 1 ? 's' : ''} of Peer Training?</strong> That’s training a colleague: it’s paid in Basic Pay, and this page has ${peer ? `only ${peer}` : 'none'}.</p>${acts(act('peer', `Yes, add ${days > 1 ? 'them' : 'it'}`))}<p><strong>If not:</strong></p>${both}` : both;
 }
-/** The days of Peer Training that make Basic Pay `by` more, two hours each, or 0. @param {number} by @param {CheckFacts['rates']} rates @param {number} peer the days this page has, of the 10 it can hold */
+/** The days of Peer Training that make Basic Pay `by` more, two hours each, or 0. @param {number} by @param {CheckFacts['rates']} rates @param {number} peer the days this page has, of the payslip's every day (paycalc-hours-inputs.js → stepPeer) */
 export function peerDaysIn(by, rates, peer) {
   const days = rates ? Math.round(by / (2 * rates.rate)) : 0;
-  return rates && days > 0 && days + peer <= 10 && Math.abs(by - days * 2 * rates.rate) <= PENCE ? days : 0;
+  return rates && days > 0 && days + peer <= PAYDAY_INTERVAL_DAYS && Math.abs(by - days * 2 * rates.rate) <= PENCE ? days : 0;
 }

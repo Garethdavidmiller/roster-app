@@ -353,7 +353,7 @@ test('paycalc: after figures that fit, a short-paid payslip still says a refund 
         localStorage.setItem('myb_pc_ns_migrated', '1');
         localStorage.setItem('myb_pc_gmiller_ytd_src_2026_27', '57');
         localStorage.setItem('myb_pc_gmiller_ytd_pay_2026_27', '20000');
-        localStorage.setItem('myb_pc_gmiller_ytd_tax_2026_27', '2451.80');   // exactly what 1257L takes by 23 Oct
+        localStorage.setItem('myb_pc_gmiller_ytd_tax_2026_27', '2451.60');   // exactly what 1257L takes by 23 Oct
         localStorage.setItem('myb_pc_gmiller_p58', JSON.stringify({
             satH: 0, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0,
             rdwH: 0, rdwM: 0, sunH: 0, sunM: 0, boxH: 0, boxM: 0, peer: 0,
@@ -405,9 +405,9 @@ test('paycalc: the take-home asks for the latest Year to Date figures, and stops
     await expect(line).toBeVisible();
     await expect(page.locator('#ytdStatusChip')).toHaveText('not in use');
     await expect(page.locator('#ytdUptoNote')).toContainText('fill in both Taxable Pay and Tax Paid');
-    // Both figures, stamped to the 23 Oct payslip: in use, so the line goes. £1,091.80 is what 1257L
+    // Both figures, stamped to the 23 Oct payslip: in use, so the line goes. £1,091.60 is what 1257L
     // takes on £13,200 by that payslip — figures must fit their code to be used (owner, 15 Nov 2026).
-    await page.fill('#ytdTax', '1091.80');
+    await page.fill('#ytdTax', '1091.60');
     await page.dispatchEvent('#ytdTax', 'input');
     await expect(page.locator('#ytdSrcSelect')).toHaveValue('57');
     await expect(page.locator('#ytdStatusChip')).toHaveText('✓ in use');
@@ -508,7 +508,7 @@ test('paycalc: under a week 1 / month 1 tax code the Year to Date card says its 
         localStorage.setItem('myb_pc_ns_migrated', '1');
         localStorage.setItem('myb_pc_gmiller_ytd_src_2026_27', '57');
         localStorage.setItem('myb_pc_gmiller_ytd_pay_2026_27', '13200');
-        localStorage.setItem('myb_pc_gmiller_ytd_tax_2026_27', '1091.80');   // fits 1257L by 23 Oct
+        localStorage.setItem('myb_pc_gmiller_ytd_tax_2026_27', '1091.60');   // fits 1257L by 23 Oct
     });
     await page.goto('/paycalc.html');
     await expect(page.locator('#pensionAmt')).toBeVisible();

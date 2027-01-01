@@ -707,7 +707,7 @@ test('guides: every guide draws its section headings the same way', async ({ pag
             await page.goto(`/${file}`);
             await page.waitForFunction(() => document.fonts.status === 'loaded');
             seen.push(await page.evaluate(([f, m]) => {
-                // A heading that is not the first in its parent, outside the navy banner: the one that carries a top rule.
+                // A heading that is not the first in its parent, outside the banner: the one that carries a top rule.
                 const h = /** @type {HTMLElement} */ ([...document.querySelectorAll('h2')]
                     .find(el => !el.closest('.guide-header') && el.previousElementSibling));
                 const s = getComputedStyle(h), before = getComputedStyle(h, '::before'), after = getComputedStyle(h, '::after');
@@ -995,8 +995,7 @@ test('guides: a link to a section near the end of a page lights its own chip unt
         .toHaveAttribute('aria-current', 'true');
 });
 
-// The guides carry no in-page links, so a hash changes in place only by hand, or by Back across such a change —
-// where the position comes from history, not from a link. It ends the link's answer, and the bar follows the reader:
+// A hash changed in place by hand, or by Back across such a change, takes its position from history, not from a link. It ends the link's answer, and the bar follows the reader:
 // here, at the bottom of the page, the last chip.
 test('guides: a hash changed in place lets a link\'s chip go', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 1800 });
@@ -1243,8 +1242,7 @@ test('guides: every phone number a guide shows is a link that dials it', async (
 });
 
 // Whole-app review, Nov 2026: every app page names its tab icon, and the guides named none, so a browser
-// fell back to the ORIGIN's /favicon.ico — which neither origin has, and which on the Pages mirror is a
-// different site altogether. Each guide now asks for the app's own icon.
+// fell back to the ORIGIN's /favicon.ico, which the site has not. Each guide now asks for the app's own icon.
 // The icon is LOADED here, not waited for: whether a browser fetches a tab icon at all is its own affair, and
 // CI's headless Chromium and WebKit never do, so a wait for the request timed out (10 Nov 2026). What a browser
 // falls back from is a page that names no icon, or names one that is not there.
@@ -1492,7 +1490,7 @@ test('guides: from 800px the header\'s ‹ and the door\'s ⤓ sit on the conten
 });
 
 // The 760px column held the card guides' 12–14px prose at 110–140 characters a line on a desktop
-// (desktop audit, Nov 2026). From 1024px a paragraph keeps the app's reading measure (css-tokens.md →
+// (desktop audit, Nov 2026). From 600px a paragraph keeps the app's reading measure (css-tokens.md →
 // "Reading measure"; 64ch — the low end of its 64–72ch, because 68ch measured 102 characters on CI's
 // render of one Railcard paragraph); a phone is untouched. Counted in CHARACTERS, by measuring each
 // paragraph's own text in its own font, because "too long" is a count of letters, not of pixels.
@@ -1530,7 +1528,7 @@ test('guides: a paragraph keeps a reading measure on a desktop, and a phone is u
 
 // The FIP guide's rule rows and steps (laptop polish, 13 Nov 2026). Each draws its card's dividers, so a
 // measure on the ROW stopped the dividers ~165px short of the card, and the steps had none at all: 92
-// characters a line, on 23px lines. From 1024px the measure goes on the WORDS. A row keeps the column and
+// characters a line, on 23px lines. From 600px the measure goes on the WORDS. A row keeps the column and
 // takes its measure as padding (the same text width as before); a step's body is a 64ch block with its own
 // 20px lines. 64ch is read off a probe in each element's own font, so a size change moves both sides.
 test('fip: on a desktop a rule row\'s divider spans its card and a step reads at the guide\'s measure', async ({ page }) => {

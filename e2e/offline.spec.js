@@ -79,9 +79,8 @@ test('service worker precaches the app and serves it offline', async ({ page, co
 
     // 7) An OLD address (the retired Trains page) lands on the Calendar, keeping its query. Since 21 Dec 2026 the WORKER
     //    answers it with a redirect before any cache (it used to warm a second copy of the Calendar under it), and this
-    //    proves a real browser FOLLOWS that redirect for a navigation. It is not the guard: the dev server copies
-    //    firebase.json's 301s and the worker's own fetches cannot be intercepted here, so with the worker's redirect
-    //    removed this still passes (mutation, 21 Dec 2026). sw-fetch-doc.test.mjs (8) is the guard.
+    //    proves a real browser FOLLOWS that redirect for a navigation. The dev server has neither the page nor
+    //    a redirect for it, so nothing else could have answered. Every address, and the cache rule: sw-fetch-doc.test.mjs.
     const moved = await page.goto('/trains.html?from=settings.html', { waitUntil: 'commit' });
     expect(moved?.url(), 'the old address was not redirected before a page committed').toMatch(/\/\?from=settings\.html$/);
     expect(moved?.fromServiceWorker(), 'the Calendar under it came from the worker').toBe(true);

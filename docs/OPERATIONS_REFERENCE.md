@@ -9,7 +9,7 @@ an editor. Three companions hold what is needed less often:
 |---|---|
 | **Somebody joins, leaves, changes grade or cannot sign in; the Error Log; leave and the clerks' sheet** | this file |
 | **An upload has gone wrong**, or its code is changing: the Huddle and its Power Automate flow, the roster PDF, the Circular and Newsletter | [`UPLOADS_REFERENCE.md`](UPLOADS_REFERENCE.md) |
-| **Now and then, or once**: replacing every document link, a refused deploy, what gates a release, turning the Pages mirror off, the retired PIN and design | [`OPERATIONS_RARE.md`](OPERATIONS_RARE.md) |
+| **Now and then, or once**: replacing every document link, a refused deploy, what gates a release, the old Pages address, the retired PIN and design | [`OPERATIONS_RARE.md`](OPERATIONS_RARE.md) |
 | **The new CEA link**: its page, its settings, and bringing it into the roster | [`NEW_LINK_START.md`](NEW_LINK_START.md) |
 
 What to do this week, this month and on a date: `OWNER_GUIDE.md`. When something is broken: `RECOVERY_RUNBOOK.md`.
@@ -240,8 +240,8 @@ manager or the admin anyone's. Design and switch (`LEAVE_YEAR_CHOICE`): `leave-y
 (docs/DATA_MODEL.md).
 
 - **Every January, from January 2026** (owner, 15 Nov 2026). The panel lists this year's January and next year's.
-- **A day cannot move to a year with no days left, on the app's own figures.** For January 2026 that is only as good as
-  the 2025 leave recorded: **check the panel's 2025 figure against the depot workbook before moving a day.** The rules
+- **A day cannot move to a year with no days left, on the app's own figures.** That is only as good as the leave
+  recorded for the year before: **check the panel's figure for it against the depot workbook before moving a day.** The rules
   cannot count across records, so a request sent around the app is not checked.
 - **Against the depot workbook:** the app counts moved days in the earlier year, the workbook carries them forward as
   c/f. Next year's remaining agrees; last year's differs by exactly the moved days (AL_WORKBOOK.md §9).

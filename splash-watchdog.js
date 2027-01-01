@@ -235,8 +235,7 @@
      * THIS APP's cache clear: unregister its service worker, delete its caches, clear the reload guard, then reload.
      * Best-effort: always reloads even if a step fails.
      *
-     * SCOPED, not origin-wide: the GitHub Pages mirror's origin can host other apps, and "Reset app" must not take out
-     * their offline data. Both filters fail towards doing LESS: an unreadable scope or unexpected cache name is left
+     * SCOPED, not origin-wide: an origin can host other apps, and "Reset app" must not take out their offline data. Both filters fail towards doing LESS: an unreadable scope or unexpected cache name is left
      * alone, because the alternative to an incomplete reset is deleting somebody else's data.
      *
      * The SW filter matches the SCRIPT, not the scope: a ROOT scope (`/`) is a prefix of `/roster-app/`, so another

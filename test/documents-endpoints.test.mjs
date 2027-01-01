@@ -971,8 +971,10 @@ describe('the create triggers — who notifies, and the halves of the double-pus
         assert.equal(b.sends.length, 2);
         assert.equal(b.sends[0].payload.title, '📰 Latest Weekly Retail Circular');
         assert.equal(b.sends[0].payload.tag, 'circular');
+        assert.equal(b.sends[0].payload.body, 'The latest retail update. Tap to read it.');
         assert.equal(b.sends[1].payload.title, '🗞️ Latest Marylebone Newsletter');
         assert.equal(b.sends[1].payload.tag, 'newsletter');
+        assert.equal(b.sends[1].payload.body, 'News from around Marylebone. Tap to read it.');
     });
 });
 

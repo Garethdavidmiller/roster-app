@@ -4,18 +4,24 @@ name: Tests at a later date (weekly)
 #
 # Date-dependent code and tests break on a day nobody is watching: on 29 Nov 2026 a sweep found a test that would
 # have failed from 1 January 2027 and another from 2028, and dated limits sit in the code (the pay-period table's
-# last payslip, CONFIG.MAX_YEAR). This runs the unit and Functions tests every week as if it were two later dates,
-# with scripts/shift-clock.mjs moving the Node clock:
+# last payslip, CONFIG.MAX_YEAR). This runs the unit, Functions and phone browser tests every week as if it were two later
+# dates, with scripts/shift-clock.mjs moving the clock, each page's included:
 #   · the next New Year (2 January, 10:00 UTC), so a year change is found weeks ahead;
 #   · three months from today, so a dated limit coming up is found while there is time to extend it.
 # A failure here is a date the code or a test is not ready for. GitHub emails a failed scheduled run to the account
-# that last changed this file's schedule, and the report job opens an issue. The browser lanes are not run this way: only the Node clock moves.
+# that last changed this file's schedule, and the report job opens an issue. Desktop Chrome and Safari are not run this way: they
+# run the same tests, which ask the time the same way.
 
 on:
   schedule:
     # Sundays 05:47 UTC: off the hour, and clear of the Monday jobs (04:23 to 07:00).
     - cron: '47 5 * * 0'
   workflow_dispatch:
+    inputs:
+      now:
+        description: 'A date to run as, like 2027-03-29T10:00:00Z. Empty runs the two the schedule does.'
+        required: false
+        default: ''
 
 # Nothing at the top: the job asks for what it uses.
 permissions: {}
@@ -30,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        when: [next-new-year, in-three-months]
+        when: ${{ fromJSON(inputs.now && '["the-date-given"]' || '["next-new-year","in-three-months"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,12 +62,13 @@ jobs:
         id: date
         env:
           WHEN: ${{ matrix.when }}
+          GIVEN: ${{ inputs.now }}
         run: |
-          if [ "$WHEN" = "next-new-year" ]; then
-            echo "now=$(( $(date -u +%Y) + 1 ))-01-02T10:00:00Z" >> "$GITHUB_OUTPUT"
-          else
-            echo "now=$(date -u -d '+3 months' +%Y-%m-%dT10:00:00Z)" >> "$GITHUB_OUTPUT"
-          fi
+          case "$WHEN" in
+            the-date-given) echo "now=$GIVEN" >> "$GITHUB_OUTPUT" ;;
+            next-new-year)  echo "now=$(( $(date -u +%Y) + 1 ))-01-02T10:00:00Z" >> "$GITHUB_OUTPUT" ;;
+            *)              echo "now=$(date -u -d '+3 months' +%Y-%m-%dT10:00:00Z)" >> "$GITHUB_OUTPUT" ;;
+          esac
 
       - name: Unit and hygiene tests at that date
         run: npm test
@@ -76,10 +83,62 @@ jobs:
           TEST_NOW: ${{ steps.date.outputs.now }}
           NODE_OPTIONS: --import ${{ github.workspace }}/scripts/shift-clock.mjs
 
+  # THE PHONE'S BROWSER TESTS, AT THE SAME DATES (1 Jan 2027). A test on the real clock failed in every week whose Monday is a rest day,
+  # thirteen weeks of 2027, and would have held every release from that Sunday: found by reading, because nothing here opened a page.
+  browser:
+    name: phone pages at ${{ matrix.when }}, ${{ matrix.shard }}/3
+    # ubuntu-24.04, not -latest: the visual baselines are drawn on 24.04 (e2e.yml's smoke job says why)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        when: ${{ fromJSON(inputs.now && '["the-date-given"]' || '["next-new-year","in-three-months"]') }}
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the browser ready
+        timeout-minutes: 20
+        uses: ./.github/actions/browser-ready
+        with:
+          browsers: chromium
+
+      - name: Work out the date
+        id: date
+        env:
+          WHEN: ${{ matrix.when }}
+          GIVEN: ${{ inputs.now }}
+        run: |
+          case "$WHEN" in
+            the-date-given) echo "now=$GIVEN" >> "$GITHUB_OUTPUT" ;;
+            next-new-year)  echo "now=$(( $(date -u +%Y) + 1 ))-01-02T10:00:00Z" >> "$GITHUB_OUTPUT" ;;
+            *)              echo "now=$(date -u -d '+3 months' +%Y-%m-%dT10:00:00Z)" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Phone browser tests at that date
+        run: npm run test:e2e -- --project=mobile-chrome --shard=${{ matrix.shard }}/3 --workers=4
+        env:
+          CI: true
+          TEST_NOW: ${{ steps.date.outputs.now }}
+          NODE_OPTIONS: --import ${{ github.workspace }}/scripts/shift-clock.mjs
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.when }}-shard${{ matrix.shard }}
+          path: playwright-report/
+          retention-days: 7
+
   # One issue, on a fresh runner that runs nothing of ours (report-failure.yml says why). `cancelled` too: a job stopped at
   # its time limit is a check that did not happen.
   report:
-    needs: ahead
+    needs: [ahead, browser]
     if: failure() || contains(needs.*.result, 'cancelled')
     permissions:
       contents: read

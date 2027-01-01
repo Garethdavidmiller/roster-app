@@ -25,7 +25,7 @@ const OPEN = 'matrix(1, 0, 0, 1, 0, 0)';
 /**
  * @typedef {{ name: string, panel: string, overlay: string, grab: string, close: string, opener: string, through?: 'Period',
  *   go: (page: import('@playwright/test').Page) => Promise<void> }} Picker
- *   `close` is the one accessible close: the ✕, or the month picker's Cancel; `opener` the control focus returns to, `through` what is
+ *   `close` is the one accessible close: the ✕; `opener` the control focus returns to, `through` what is
  *   pressed after it, where a panel stands between
  */
 /** @type {Picker[]} */
@@ -199,7 +199,7 @@ async function daySheetShape(page) {
 for (const p of PICKERS) {
     test.describe(`picker sheet: ${p.name}`, () => {
         // The handle's strip spans the top of the sheet and stands over what scrolls beneath it, so it took the top of the ✕.
-        if (!p.close.endsWith('Cancel')) test('its ✕ answers from its top edge to its foot, over the handle\'s strip', async ({ page }) => {
+        test('its ✕ answers from its top edge to its foot, over the handle\'s strip', async ({ page }) => {
             await openAt(page, p, PHONE);
             const answers = await page.locator(p.close).evaluate(e => {
                 const r = e.getBoundingClientRect();
@@ -277,7 +277,7 @@ for (const p of PICKERS) {
             await expect(grab).toHaveAttribute('aria-hidden', 'true');
             await expect(grab).toHaveAttribute('tabindex', '-1');
             const tree = await page.locator(p.panel).ariaSnapshot();
-            expect(tree.match(/button "(Close|Cancel)"/g) ?? [], 'the handle is in the accessibility tree').toHaveLength(1);
+            expect(tree.match(/button "Close"/g) ?? [], 'the handle is in the accessibility tree').toHaveLength(1);
             /** @type {Array<'grab' | 'close' | ''>} */ const stops = [];
             for (let i = 0; i < 12; i++) {
                 await page.keyboard.press('Tab');

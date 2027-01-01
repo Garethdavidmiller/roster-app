@@ -36,17 +36,9 @@
  * and the reason `npm run test:csp` exists beside it. There is no emulator equivalent for the
  * ignore list; the live-URL check above is the only proof, and it is a manual one.
  *
- * And it governs ONE of the app's two origins. The GitHub Pages mirror has no ignore list. Built
- * from the branch, it served the whole committed tree — measured the same day,
- * `.claude/settings.json` returned 200 there. Since 10 Nov 2026 it is published by
- * `deploy-mirror.yml`, whose artifact step (`actions/upload-pages-artifact`) leaves out every
- * dot-file and dot-directory, so `.claude` and `.github` are off the mirror too. Everything else in
- * the tree is still served there, `docs/` and the test files included, and if Pages is ever set back
- * to building from the branch, the dot-directories return with it. That is the standing limitation
- * already recorded for the payslip fixture (.claude/rules/paycalc.md → Example payslips) — which is why
- * that file left the repository altogether at v23.71 rather than relying on this list:
- * the exclusion list expresses a decision for Firebase Hosting and cannot express it for the
- * mirror. It goes when the mirror does.
+ * It governs Firebase Hosting, which is the only host the app has: the GitHub Pages mirror, which served the whole committed
+ * tree, `docs/` and the test files included, is no longer published (1 Jan 2027). The repository itself stays public, so
+ * nothing private may rest on this list.
  */
 
 import { test } from 'node:test';
@@ -79,7 +71,7 @@ const ignoredBy = f => hostingIgnore.filter((/** @type {string} */ g) => matches
 // folder, a dot-directory among them, fails here on the commit that adds it. `docs` was once such a folder: its `.md` files
 // were kept off the site by the blanket rule, and the 25 `.json`, `.txt` and `.mjs` files beside them were not.
 test('nothing is published but what the app loads', () => {
-    for (const f of ['.claude/settings.json', '.github/workflows/deploy-hosting.yml', '.nojekyll', 'docs/DECISIONS.md', 'experiments/livery/coverage-items.mjs']) {
+    for (const f of ['.claude/settings.json', '.github/workflows/deploy-hosting.yml', 'docs/DECISIONS.md', 'experiments/livery/coverage-items.mjs']) {
         assert.ok(committed.includes(f), `premise: ${f} is committed`);
     }
     const published = committed.filter(f => !ignoredBy(f).length && !loaded.includes(f));

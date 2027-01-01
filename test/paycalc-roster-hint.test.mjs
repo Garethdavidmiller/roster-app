@@ -757,7 +757,7 @@ test('a suggestion the member emptied comes back gold on the next visit, and is 
     const saved = JSON.stringify({ satH: 0, satM: 0, sunH: 0, sunM: 0 });
     _store.set(periodKey(58), saved);
     recordCalendarFigures(58);
-    const done = refreshFromCalendarInBackground(/** @type {any} */ ({ num: 58 }), 'A', { calculate: () => {}, touchedSinceFetch: () => [], loadWasCorrupt: () => false });
+    const done = refreshFromCalendarInBackground(/** @type {any} */ ({ num: 58 }), 'A', { calculate: () => {}, typed: new Set(), loadWasCorrupt: () => false });
     _resolveFetch('loaded');
     await done;
     assert.deepEqual([_els.satH.value, _els.satM.value, _els.sunH.value], ['16', '50', '17']);
@@ -860,7 +860,7 @@ describe('the background refresh a period change starts', () => {
     /** @type {number} */ let _calcs = 0;
     /** @param {{ touched?: string[], corrupt?: boolean }} [o] */
     const coord = ({ touched = [], corrupt = false } = {}) => ({
-        calculate: () => { _calcs++; }, touchedSinceFetch: () => touched, loadWasCorrupt: () => corrupt });
+        calculate: () => { _calcs++; }, typed: new Set(touched), loadWasCorrupt: () => corrupt });
     beforeEach(() => { _calcs = 0; });
 
     test('the calendar\'s complete "none" takes a stale gold figure off the screen, and the £ is recalculated', async () => {
@@ -1034,6 +1034,31 @@ describe('a payslip whose calendar now has nothing special', () => {
         assert.equal(_els.satH.value, '', 'CONTROL: a Saturday the roster does not give IS cleared');
     });
 
+    // 1 Jan 2027: the last hours cleared off a payslip saved it as all noughts, "Not entered yet", and its whole pay left "This tax year so far".
+    test('a Replace that leaves no hours ticks "No special-rate hours", on the calendar\'s complete "none" and then only', async () => {
+        const after = async (/** @type {{ typed?: Record<string, string>, calendar?: any, saved?: any, state?: string }} */ { typed = {}, calendar = null, saved = null, state = 'loaded' }) => {
+            setupDom(A);
+            for (const id of HM_IDS) _els[id] = input();
+            Object.assign(_els, { rosterHintText: statusLine(), noSpecialCheck: { checked: false } });
+            for (const [id, v] of Object.entries(typed)) _els[id].value = v;
+            _store.delete(periodKey(Number(A))); if (saved) _store.set(periodKey(Number(A)), JSON.stringify(saved));
+            _suggestion = () => calendar;
+            _fetchState = state; _stateByNum.set(Number(A), state);
+            await fillFromRoster(autosave);
+            _store.delete(periodKey(Number(A)));
+            return { ticked: _els.noSpecialCheck.checked, said: _els.rosterHintText.textContent };
+        };
+        const bh = await after({ typed: { bhH: '7' } });
+        assert.match(bh.said, /Cleared Bank Holiday Rostered/, 'premise: the stale bank holiday went');
+        assert.equal(bh.ticked, true);
+        const gone = await after({ saved: { rdwH: 8 } });
+        assert.match(gone.said, /Cleared Rest Day Working — your calendar shows none/, 'emptied on screen already: the save is what takes it off');
+        assert.equal(gone.ticked, true);
+        assert.equal((await after({ typed: { bhH: '7', otH: '3' } })).ticked, false, 'typed overtime stays, so there are hours');
+        assert.equal((await after({ typed: { bhH: '7' }, calendar: { satH: 7, satM: 30, satCount: 1 } })).ticked, false, 'the calendar has hours');
+        assert.equal((await after({})).ticked, false, 'nothing was cleared: the member has not been answered for');
+    });
+
     // "clearZeros only when the calendar data is COMPLETE" (fillFromRoster). The base-only test above gives
     // every row on screen a figure in the answer, so it cannot see a clear. Here the usual pattern has no
     // answer for two rows the calendar filled on an earlier look — the missing record may be exactly those hours.
@@ -1062,6 +1087,26 @@ describe('a payslip whose calendar now has nothing special', () => {
         assert.notEqual(_els.rosterHintBar.style.display, 'none', 'the card hid the only way to clear the stale 7h');
         assert.equal(_els.fillFromRosterBtn.disabled, false, '"Nothing to fill this payslip" locked the button that clears it');
         assert.equal(_els.fillFromRosterBtn.textContent, 'Replace with calendar values');
+    });
+
+    // 1 Jan 2027: a rest day worked, filled, saved, then deleted in Admin. Its box is emptied on screen, and storage keeps it.
+    test('hours saved here that the calendar no longer has keep the card and a live Replace, whatever else the calendar says', () => {
+        for (const calendar of [null, { days: [], satH: 7, satM: 30, satCount: 1 }]) {
+            setupDom(A);
+            for (const id of HM_IDS) _els[id] = input();
+            Object.assign(_els, { rosterHintBar: { style: {} }, rosterRows: { innerHTML: '' }, rosterStateBadge: statusLine(), rosterHintText: { textContent: '' } });
+            if (calendar) { _els.satH.value = '7'; _els.satM.value = '30'; }
+            _suggestion = () => calendar;
+            _stateByNum.set(Number(A), 'loaded');
+            const look = (/** @type {any} */ data) => {
+                _store.set(periodKey(Number(A)), JSON.stringify(data)); updateRosterHint(); _store.delete(periodKey(Number(A)));
+                return { card: _els.rosterHintBar.style.display !== 'none', button: !_els.fillFromRosterBtn.hidden && !_els.fillFromRosterBtn.disabled, says: _els.fillFromRosterBtn.textContent };
+            };
+            const kept = calendar ? { satH: 7, satM: 30 } : {};
+            const quiet = look(kept);
+            assert.equal(quiet.card && quiet.button, false, 'premise: with nothing gone there is no act here');
+            assert.deepEqual(look({ ...kept, rdwH: 8 }), { card: true, button: true, says: 'Replace with calendar values' });
+        }
     });
 
     test('CONTROL: with nothing a Replace could clear, the calendar\'s "none" draws no card at all', () => {

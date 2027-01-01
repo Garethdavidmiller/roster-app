@@ -539,7 +539,7 @@ describe('the "Base roster" column says what the day WAS', () => {
     test('a Christmas day the member was due to work says so on the row (v25.37)', () => {
         // The row's note says this member is on leave there, and that there is nothing to record. The
         // Base roster column says the same since 18 Nov 2026 (the test below); the note says why.
-        // G. Miller's pattern has him on a late turn on both days in 2026.
+        // Q. Dueexample's pattern has a late turn on both days in 2026.
         const rows = buildWeek('Q. Dueexample', '2026-12-25').slice(1);
         const row = (/** @type {string} */ d) => rows.find(r => r.dataset.date === d);
         assert.match(row('2026-12-25').innerHTML,

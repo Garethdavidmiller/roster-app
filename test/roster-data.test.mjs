@@ -106,7 +106,7 @@ test('getALEntitlement: a bilingual contract still yields to a joining year\'s p
 test('getALEntitlement: the two bilingual contracts in the REAL roster are flagged, and each is given 34', () => {
     // Drives the shipped data, not a fixture — the fix is worth nothing if the flag is on nobody.
     // Pinned as a COUNT so adding a third contract fails here and gets read by a person. Not as a list
-    // of names: this is a leave test, and the Pages mirror serves it (payroll-anonymity.test.mjs).
+    // of names: this is a leave test, and the repository is public (payroll-anonymity.test.mjs).
     const flagged = teamMembers.filter(m => m.bilingualContract === true);
     assert.equal(flagged.length, 2, 'a bilingual contract was added or removed — check it against the clerks\' records');
     for (const m of flagged) {
@@ -899,8 +899,8 @@ describe('getBaseShift is the only way a member\'s day is read off the roster pa
 // and at least one is AGREED rather than derived — above the day-count from its start date, because
 // earlier service counted (owner, 6 Sep 2026) — so the app returns each verbatim and never recomputes
 // it. The year after reads the contract of the grade then held. Asserted over the whole roster and
-// selected by shape: a real name beside its allowance would be published by the Pages mirror, which
-// serves this file (payroll-anonymity.test.mjs). A failure names the person and prints no figure.
+// selected by shape: a real name beside its allowance would be published, as the repository is
+// public (payroll-anonymity.test.mjs). A failure names the person and prints no figure.
 test('getALEntitlement: every joining-year figure on the real roster stands as written, and the contract follows it', () => {
     const contract = (/** @type {any} */ m, /** @type {number} */ y) => {
         const role = allowanceRole(m, y);
@@ -1511,7 +1511,7 @@ describe('every mid-year joiner says what their leave should be', () => {
 });
 
 // ── THE MEMBER TABLE SAYS NOTHING ABOUT ANYBODY'S ABSENCE OR HEALTH (whole-app review, 10 Nov 2026) ─
-// roster-member-data.js is served to anyone, from both origins, with no sign-in (its own header). A
+// roster-member-data.js is served to anyone, with no sign-in (its own header). A
 // roster MOVE is public — it is on the station's printed rosters — but whether somebody is away, and
 // why, is not: absences sit behind a claim in Firestore, and their reason is never recorded anywhere.
 // A row's comment once said more than the move, and payroll-anonymity.test.mjs could not see it — it
@@ -1668,16 +1668,13 @@ describe("a member's first day is theirs", () => {
 
 // ── SPARE IS STANDBY, NOT WORK ─────────────────────────────────────────────────────────────────
 // `isWorkedShift` is one expression naming five values, and it is the single source CLAUDE.md's
-// "isWorkedShift: false for RD, OFF, SPARE, AL, SICK" line describes. Two consumers read it and both
+// "isWorkedShift: false for RD, OFF, SPARE, AL, SICK" line describes. What reads it can
 // fail quietly when a value falls out of the set:
 //
 //   THE BOXING DAY DAY IN LIEU is the expensive one (christmas-leave.js → boxingDayLieuDays). Working
 //   Boxing Day when due at work earns a day; counting a standby day as worked credits a day never
 //   earned, and an entitlement one day high is a plausible number, found only when the year runs out
 //   a day early.
-//
-//   THE CALENDAR RENDERER draws a SPARE day for a permanent-shift member as an early or late shift
-//   instead of standby — pinned in calendar-renderer.test.mjs, which consumes the REAL predicate.
 //
 // The entitlement cases drive `entitlementFor`, not the predicate: the rule being right is not the
 // same fact as the count asking it.

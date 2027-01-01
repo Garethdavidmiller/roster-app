@@ -345,7 +345,7 @@ describe('one winner per date', () => {
 // THE OVERRIDES IN HAND, ASKED OF THE REAL CODE (test audit, 24 Nov 2026). Each reader is held by a
 // test that runs the code and reads what a member sees, mutation-checked (the argument emptied, the
 // bound moved) through `scripts/mutate.mjs`:
-//   - admin-al.js `projectAlOverage` — admin-range-booking.test.mjs → "a booking inside one year never raises the bar
+//   - admin-al.js `bookingOverage` — admin-range-booking.test.mjs → "a booking inside one year never raises the bar
 //     about another year that is already over";
 //   - admin-al-banner.js `alPosition` (the banner) and `entitlementNote` (its breakdown), and admin-week-save-flow.js
 //     `planAlWeekSave` (the week grid's bar) — e2e/admin-leave-booking.spec.js → "the AL banner counts leave that is already on record", "leave over a worked Boxing
@@ -1048,6 +1048,9 @@ describe('the grade at the time decides a year\'s allowance', () => {
         assert.equal(entitlementFor(joins, 2028, worked(joins)), null, 'premise: no allowance on record for 2028');
         assert.equal(entitlementFor(joins, 2029, worked(joins)), 33, '32 and the day in lieu');
         assert.equal(entitlementFor(joins, 2029, []), 32, 'CONTROL: not worked, the plain figure');
+        // …and leave after it does not spend it in a year that has no figure to run past.
+        const late = [...worked(joins), { memberName: joins.name, date: '2028-12-28', type: 'annual_leave', value: 'AL', source: 'manual' }];
+        assert.equal(entitlementFor(joins, 2029, late), 33, 'the day in lieu was lost to a year with no allowance');
         // The other way round — a CEA through 2028, Management from 2029: the day is carried into a year with no
         // figure, and the line that explains a figure says nothing beside none.
         const leaves = mk('Management', [{ role: 'CEA', until: until(2028, 12, 31) }]);

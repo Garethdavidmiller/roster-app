@@ -210,8 +210,9 @@ describe('createCalendarHeader', () => {
     test('the name line draws its dot only when it has weeks to part from the name', () => {
         assert.ok(createCalendarHeader(3, 3, 'CEA Week', 0, 2026, 0, true).includes('sp-dot'), 'a week note keeps its dot');
         assert.ok(!createCalendarHeader(3, 3, '', 0, 2026, 0, true).includes('sp-dot'), 'no week note, no dot');
+        // THIS month, or the heading wears "away" and draws no dot whatever the weeks are (1 Jan 2027: it was January 2026, and could not fail).
         _mockRoster = () => ({ weekPrefix: '' });
-        const header = january()._children[0];
+        const now = new Date(), header = buildCalendarContainer(now.getMonth(), now.getFullYear(), {})._children[0];
         assert.ok(header.innerHTML.includes('data-slot="name"'), 'the name still has its place');
         assert.ok(!header.innerHTML.includes('sp-dot'), 'a fixed line\'s heading ends at the name');
     });

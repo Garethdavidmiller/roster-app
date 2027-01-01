@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * paycalc-check-parts.js — "Check Your Payslip", the pieces its two files of words are built from (paycalc-check-html.js, paycalc-check-owed-html.js):
+ * paycalc-check-parts.js — "Check Your Payslip", the pieces its words and its card are built from (paycalc-check-*.js):
  * a button, a box, a question's tile, hours said one way, and one hours line put to the payroll office. No rule of its own.
  */
 

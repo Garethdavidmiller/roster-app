@@ -271,7 +271,7 @@ test('every ALLOWED entry is still needed, and names a sheet that styles it', ()
 // every code word counted as written, every module counted for every sheet, or an affix of '' — would
 // make everything look alive (silent).
 test('the scan reads what it claims to', () => {
-    assert.ok(STYLESHEETS.length >= 15 && PAGES.length >= 15, 'the served file lists look short');
+    assert.ok(STYLESHEETS.length >= 15 && PAGES.length >= 13, 'the served file lists look short');
     assert.ok(Object.values(DEFINED).reduce((n, s) => n + s.size, 0) > 2000, 'too few selector names — the CSS scan is broken');
     for (const sheet of STYLESHEETS) assert.ok(LINKED_BY[sheet]?.length, `no page links ${sheet} — every rule in it is dead`);
     // The reach follows the import graph, and stops at the page.

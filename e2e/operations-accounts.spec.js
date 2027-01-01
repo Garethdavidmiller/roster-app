@@ -1085,6 +1085,14 @@ test('operations: a code is asked for by name, shown once in groups, and only a 
     expect(await axe(), 'axe, the code open').toEqual([]);
     await expect(btn, 'premise: the list has been read again behind it').toHaveText('Code given ✓');
     await expect.poll(() => dialog.evaluate(d => d.contains(document.activeElement)), 'the row took the keyboard back from the code').toBe(true);
+    // COPY COPIES THE CODE, the only one there is: an empty one said “Copied ✓” too (1 Jan 2027). A browser that refuses says so.
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (/** @type {string} */ t) => { /** @type {any} */ (window).__copied = t; } } }));
+    await dialog.getByRole('button', { name: 'Copy code' }).click();
+    await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible();
+    expect(await page.evaluate(() => /** @type {any} */ (window).__copied)).toBe(CODE);
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
+    await dialog.getByRole('button', { name: 'Copied' }).click();
+    await expect(dialog.getByRole('button', { name: 'Couldn’t copy' })).toBeVisible();
     await page.mouse.click(5, 5);
     await expect(dialog.locator('.give-code-value'), 'a tap beside it threw the only copy away').toBeVisible();
     await dialog.getByRole('button', { name: 'Done' }).click();
@@ -1710,7 +1718,7 @@ test('operations: an account setup whose connection drops offers the reload its 
 });
 
 // A TIER TAKEN AWAY, AND A DISABLED LEAVER'S NOTIFICATIONS, ARE REPORTED (sign-in audit D3 and D2, 13 Nov 2026). The
-// server signs a member out of every device when a run takes admin, manager or link designer from them (`demoted`),
+// server signs a member out of every device when a run takes admin or manager from them (`demoted`),
 // and a confirmed sweep switches off the notifications of leavers disabled on an earlier run
 // (`disabledLeaverPushRemoved`; one that could not be is `leaverPushFailed`). A member signed out unasked will ask the admin why, so both reach the result box;
 // a count of nought says nothing.

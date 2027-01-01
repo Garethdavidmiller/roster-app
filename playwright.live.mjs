@@ -1,7 +1,7 @@
 // Playwright config for the DEPLOYMENT HEALTH CHECK (`npm run test:live`, e2e/live.spec.js).
 //
 // The only config in the repo with NO webServer and no baseURL: this suite's subject is the real
-// deployed site on both origins, so there is nothing local to serve. It gates nothing — the network
+// deployed site, so there is nothing local to serve. It gates nothing — the network
 // and whatever is deployed right now are not properties of the branch under test — which is why it
 // sits beside playwright.csp.mjs / .visual.mjs / .offline.mjs as opt-in rather than in the smoke
 // gate, and why playwright.config.mjs testIgnores the spec.
@@ -29,7 +29,7 @@ export default defineConfig({
     forbidOnly: !!process.env.CI,
     reporter: 'list',
     // Serial: the relayed fallback shells out to curl per request, and parallel workers would make
-    // the console output impossible to attribute to an origin.
+    // the console output impossible to attribute to a page.
     workers: 1,
     use: {
         timezoneId,

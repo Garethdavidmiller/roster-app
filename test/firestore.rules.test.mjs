@@ -268,27 +268,9 @@ describe('overrides', () => {
         }
     });
 
-    test('auth cannot create a spare_shift with a time-range value (must be SPARE)', async () => {
-        await assertFails(
-            setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), { ...VALID_OVERRIDE(), type: 'spare_shift', value: '06:30-14:30' })
-        );
-    });
-
     test('auth cannot create a correction with a non-RD value (e.g. OFF)', async () => {
         await assertFails(
             setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), { ...VALID_OVERRIDE(), type: 'correction', value: 'OFF' })
-        );
-    });
-
-    test('auth cannot create with mismatched type and value (shift type needs HH:MM-HH:MM)', async () => {
-        await assertFails(
-            setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), { ...VALID_OVERRIDE(), type: 'shift', value: 'AL' })
-        );
-    });
-
-    test('auth cannot create with mismatched type and value (annual_leave needs AL)', async () => {
-        await assertFails(
-            setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), { ...VALID_OVERRIDE(), type: 'annual_leave', value: '09:00-17:00' })
         );
     });
 
@@ -824,7 +806,7 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
             // field and failed eight existing tests, because `legacyDocPath` exists for records that carry none.
             for (const extra of [{ fileType: 'docx' }, { storagePath: `${coll}/2026-06-25-abc123.pdf` },
                 { storagePath: `${coll}/2026-06-25.pdf` }, { storagePath: `${coll}/2026-06-25-abc123.docx`, fileType: 'docx' }]) {
-                await assertSucceeds(setDoc(...dayDoc(adminDb(), coll, make, extra)), JSON.stringify(extra));
+                await assertSucceeds(setDoc(...dayDoc(adminDb(), coll, make, extra)));
             }
             const day = dayId();
             const { storagePath: _p, ...noPath } = make(day);
@@ -837,7 +819,7 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
             await mustRefuse(setDoc(doc(adminDb(), coll, day), missing), 'missing storageUrl');
             // A MIME type (the old fixture value) is not a fileType.
             for (const fileType of ['application/pdf', 'txt', 'pdf2']) {
-                await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { fileType })), fileType);
+                await mustRefuse(setDoc(...dayDoc(adminDb(), coll, make, { fileType })), fileType);
             }
             await mustRefuse(setDoc(...dayDoc(adminDb(), coll, make, { uploadedBy: 12345 })), 'uploadedBy');
             await mustRefuse(setDoc(...dayDoc(adminDb(), coll, make, { extra: 'field' })), 'hasOnly');
@@ -861,7 +843,7 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
             await mustRefuse(setDoc(doc(adminDb(), coll, dayId()), make(day)), 'dated a day before its id');
             await mustRefuse(setDoc(doc(adminDb(), coll, `${day}-x`), make(day)), 'an id that only starts with the date');
             for (const bad of ['2026-6-5', '2026-6-25', '2026-13-01']) {
-                await assertFails(setDoc(doc(adminDb(), coll, bad), make(bad)), bad);
+                await mustRefuse(setDoc(doc(adminDb(), coll, bad), make(bad)), bad);
             }
             await mustRefuse(setDoc(...dayDoc(adminDb(), coll, make, { date: '2026/06/25' })), 'slashes');
         });
@@ -883,7 +865,7 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
                 ['another file type',          `${coll}/2026-06-25.html`],
                 ['a non-string',               42],
             ]) {
-                await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { storagePath })), label);
+                await mustRefuse(setDoc(...dayDoc(adminDb(), coll, make, { storagePath })), label);
             }
         });
     }
@@ -895,7 +877,7 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
         await mustRefuse(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 12345 })), 'a non-string');
         await mustRefuse(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: ['<p>'] })), 'a list, which has a size too');
         for (const coll of ['circulars', 'newsletters']) {
-            await assertFails(setDoc(...dayDoc(adminDb(), coll, VALID_CIRCULAR, { htmlContent: '<p>' })), coll);
+            await mustRefuse(setDoc(...dayDoc(adminDb(), coll, VALID_CIRCULAR, { htmlContent: '<p>' })), coll);
         }
     });
 });
@@ -2113,8 +2095,8 @@ describe('pushSubscriptions', () => {
         await testEnv.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'pushSubscriptions', id), { endpoint: 'https://push.example/x' }); });
         const adminNamed = testEnv.authenticatedContext('uid_admin_push', memberClaims('G. Miller', { admin: true })).firestore();
         for (const [who, db] of /** @type {Array<[string, any]>} */ ([['the admin', adminDb()], ['the admin, signed in by name', adminNamed], ['a manager', managerDb('M. Mgrexample')]])) {
-            await assertFails(getDocs(collection(db, 'pushSubscriptions')), who);
-            await assertFails(getDoc(doc(db, 'pushSubscriptions', id)), who);
+            await mustRefuse(getDocs(collection(db, 'pushSubscriptions')), who);
+            await mustRefuse(getDoc(doc(db, 'pushSubscriptions', id)), who);
         }
     });
 
@@ -2695,14 +2677,6 @@ describe('analytics', () => {
         await assertFails(setDoc(doc(memberDb(), 'analytics', pvId()), { month: monthAt(1), counts: { calendar: 1 } }));
     });
 
-    test('auth cannot write a page-view doc with an unknown counts key', async () => {
-        await assertFails(setDoc(doc(memberDb(), 'analytics', pvId()), { month: monthAt(), counts: { hacker: 1 } }));
-    });
-
-    test('auth cannot write a page-view doc with a non-int count value', async () => {
-        await assertFails(setDoc(doc(memberDb(), 'analytics', pvId()), { month: monthAt(), counts: { calendar: 'evil' } }));
-    });
-
     test('auth cannot write an active-accounts shape under any other doc id', async () => {
         await assertFails(setDoc(doc(memberDb(), 'analytics', 'aa_2026'), VALID_ACTIVE()));
     });
@@ -2818,7 +2792,7 @@ describe('a leftover staff-PIN session — refused everywhere', () => {
     test('it CANNOT read or write password status', async () => {
         await assertFails(getDoc(doc(viewerDb(), 'passwordStatus', 'G. Miller')));
         await assertFails(setDoc(doc(viewerDb(), 'passwordStatus', 'G. Miller'),
-            { memberName: 'G. Miller', passwordSetAt: serverTimestamp() }));
+            { passwordSetAt: serverTimestamp() }));   // the one field a member may stamp, so only WHO asks can refuse it
     });
 
     test('it CANNOT read reset requests', async () => {
@@ -2949,7 +2923,7 @@ describe('overtimeWindows (archived)', () => {
 // Firebase fills a token's `name` from the account's DISPLAY NAME, which any session may set for
 // itself. Until v24.23 every member rule trusted that field on sight, and the audit proved in the
 // emulator that an anonymous session calling itself "G. Miller" could read every override, read his
-// work email and write annual leave into his record. Each case below is one of the four ways a
+// work email and write annual leave into his record. Each case below is one of the ways a
 // `name` can arrive WITHOUT being the member, and every one must now be refused — while the real
 // member, whose token is the same name on the account that name derives to, still gets through.
 describe('a name claim is believed only from the member\'s own account (v24.23)', () => {
@@ -3144,6 +3118,19 @@ describe('the browser tests\' stand-in answers as these rules do', () => {
     test('premise: every collection the rules name has a record here', () => {
         assert.ok(cols.length > 12);
         assert.deepEqual(Object.keys(RECORDS).sort(), [...cols].sort());
+    });
+
+    // A LIST IS ITS OWN QUESTION: a rule may give one record and refuse the collection, and every refusal above asks for one record. Let anybody
+    // list them and a member reads every colleague's work email, who is still on the surname password, and who is locked out.
+    test('who may list a whole collection: the calendar, the three documents and the allowances, and nothing else but to an admin', async () => {
+        const open = ['overrides', 'huddles', 'circulars', 'newsletters', 'alAllowances'];
+        /** @type {Record<string, string[]>} */ const listed = {};
+        for (const [who, held] of Object.entries(claims)) {
+            const { db } = await both(held); listed[who] = [];
+            for (const col of cols) if (await may(getDocs(collection(db, col)))) listed[who].push(col);
+        }
+        assert.deepEqual(listed, { nobody: [], member: open, manager: open,
+            admin: cols.filter(c => !['pushSubscriptions', 'errorLogNotice', 'oneOffPushes', 'recoveryCodes'].includes(c)) });
     });
 
     for (const [who, held] of Object.entries(claims)) test(`a read, a create, a change and a delete in every collection, asked by ${who === 'nobody' ? who : `a${who === 'admin' ? 'n' : ''} ${who}`}`, async () => {

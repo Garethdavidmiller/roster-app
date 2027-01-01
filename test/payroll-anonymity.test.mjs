@@ -7,7 +7,7 @@
  *
  * It has been cleaned once already. v23.71 removed the thirteen real payslips from the repository
  * because `firebase.json`'s `test-fixtures/**` exclusion governs Firebase Hosting and cannot speak
- * for the GitHub Pages mirror, which publishes the repository root with no ignore list. What that
+ * for the public repository, nor for the GitHub Pages mirror that published the whole of it until January 2027. What that
  * pass moved was the FIGURES. What it left behind was the commentary that attributed them — and an
  * external review found it still there four releases later, naming four colleagues against payslip
  * numbers, a student-loan plan, a pro-rata factor and a pay baseline.
@@ -56,7 +56,7 @@ const PAYROLL = /student\s*loan|\bplan\s*[1245]\b|postgrad|taxable pay|tax paid|
  *
  * Added after an external review found `docs/AL_WORKBOOK.md` publishing roughly fifty dated entries
  * naming colleagues against their days taken, days remaining and — in one line — a reason for
- * absence. `docs/` is inside the Pages mirror, and that file answered HTTP 200 while returning 404
+ * absence. `docs/` was inside the Pages mirror, and that file answered HTTP 200 there while returning 404
  * on Firebase, which is the same asymmetry this suite already exists for.
  *
  * Deliberately NARROWER than `PAYROLL`. The words "annual leave" are everywhere in this app and
@@ -75,7 +75,7 @@ const LEAVE = /over[- ]quota|days remaining|grid days|days taken|\blong[- ]term 
  * clerks transcribed for that person; a test title naming a member beside "gets 32, not 34"; a
  * comment naming another beside the figure a pro-rating bug once credited them; and a fixture that
  * looked a member up by name two lines above "31 recorded days against a 32-day entitlement". The
- * test files are served by the Pages mirror exactly as docs are, so each was a colleague's leave on a
+ * test files were served by the Pages mirror exactly as docs were, so each was a colleague's leave on a
  * public URL. Tests now use invented people, or pick a real row by its SHAPE (role, line, start date)
  * and never write the name down.
  *
@@ -394,7 +394,7 @@ describe('no roster name sits beside a LEAVE FIGURE — an allowance, a joining 
         }
         assert.deepEqual(offences, [],
             'A roster name is beside a LEAVE FIGURE — an allowance, a joining year\'s figure, a day in lieu or '
-            + `a count of AL days — in a file the GitHub Pages mirror serves at HTTP 200:\n\n  ${offences.join('\n  ')}\n\n`
+            + `a count of AL days — in a file of a public repository:\n\n  ${offences.join('\n  ')}\n\n`
             + 'A test checks a RULE with an invented member of the same shape. A test of the REAL roster '
             + 'selects its rows by a property (role, line, start date) and loops; a failure message may name '
             + 'the person only if it prints no figure. A comment says "a member" or "one Dispatcher". The '
@@ -455,7 +455,7 @@ describe('no roster name sits beside a LEAVE BALANCE in the tracked tree', () =>
         }
         assert.deepEqual(offences, [],
             'A roster name is on the same line as a leave balance or a reason for absence, in a file '
-            + `the GitHub Pages mirror serves at HTTP 200:\n\n  ${offences.join('\n  ')}\n\n`
+            + `of a public repository:\n\n  ${offences.join('\n  ')}\n\n`
             + 'Same remedy as the payroll rule above: keep the arithmetic, drop the attribution — '
             + '"a member", "one Dispatcher", "the joining year". A METHOD needs no name. If the '
             + 'per-person record itself is the point, it does not belong in the tree at all: '
@@ -475,8 +475,8 @@ describe('no roster name sits beside a payroll fact in the tracked tree', () => 
             }
         }
         assert.deepEqual(offences, [],
-            'A roster name is on the same line as a payroll term, in a file the GitHub Pages mirror '
-            + `serves at HTTP 200:\n\n  ${offences.join('\n  ')}\n\n`
+            'A roster name is on the same line as a payroll term, in a file of a public '
+            + `repository:\n\n  ${offences.join('\n  ')}\n\n`
             + 'Keep the assertion, drop the attribution — "the reference payslip", "a 20 April '
             + 'joiner", "the developer account". The provenance survives; the name is not needed to '
             + 'make the arithmetic true. If this really is a false positive (a name beside the WORD '

@@ -353,7 +353,6 @@ describe('a re-read that lands while Enable is in flight does not repaint the bu
 });
 
 // ── FOCUS IS NOT DROPPED (owner, 26 Nov 2026) ─────────────────────────────────────────────────────────
-// (The mirror's line went with the mirror: Settings never opens there now, and the bell's is nav-bell.test.mjs's.)
 describe('after Turn on or Turn off, focus goes to the button the card now shows', () => {
     test('focus that fell to the page goes to Turn off, then back to Turn on', async () => {
         await openCard();
