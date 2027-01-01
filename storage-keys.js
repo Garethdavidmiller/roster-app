@@ -58,10 +58,3 @@ export const SELECTOR_WELCOME_SEEN = 'myb_links_selector_welcome_seen';
 /** The Holiday Pay Premium notice's seen-flag, which the Pay page's notice and the Calendar's shorter one both answer. In
  *  paycalc-migrations.js → `_ACTIVE_DEVICE_KEYS` too: undeclared there, it reads as pay data with no owner. */
 export const NOTICE_HPP_KEY = 'myb_pc_hpp_notice_2526_5_shown';
-
-/**
- * A copy of the Pay Calculator's figures was kept ('1'), or only begun ('started': a download, or text copied), AT THE
- * OLD ADDRESS: written there by old-address.js, read there by mirror-gate.js (a classic script, its copy held equal by
- * mirror-gate.test.mjs).
- */
-export const OLD_PAY_SAVED = 'myb_old_pay_saved';

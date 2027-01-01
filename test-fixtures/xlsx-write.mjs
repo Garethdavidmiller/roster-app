@@ -6,7 +6,7 @@
  *
  * `scripts/make-leave-file.mjs` reads the clerks' annual-leave workbook, and the real workbook can
  * never be a fixture: it names every colleague against their leave, `.xlsx` is gitignored, and the
- * Pages mirror serves whatever is committed. So the tests BUILD a workbook at run time, with
+ * repository is public. So the tests BUILD a workbook at run time, with
  * invented people, dates and figures, and drive the real reader (`scripts/xlsx-read.mjs`) at it.
  *
  * A mock that handed the method ready-made cells would prove the method and nothing about the

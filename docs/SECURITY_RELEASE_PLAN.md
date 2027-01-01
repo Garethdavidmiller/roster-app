@@ -124,7 +124,7 @@ never a client timer** (DECISIONS.md → "No password check before admin actions
 Owner-raised (10 Aug 2026), **not scheduled** and given no C-number: if ever committed to, it is C5's successor.
 
 - **A passkey is bound to ONE domain** (the RP ID must be a registrable suffix of the origin). Only `myb-roster.web.app`
-  serves the app since the Pages mirror closed, so this no longer blocks it.
+  serves the app, so this no longer blocks it.
 - **The options**: **A** — Firebase Auth native passkeys: understood not to be generally available; **check current docs for
   ten minutes before anything else**. **B** — WebAuthn + custom token: the real thing, about the size of the PIN project. **C**
   — a passkey only to skip the password at the 60-day expiry: most of B's work for a fraction of its benefit. **D** — nothing,

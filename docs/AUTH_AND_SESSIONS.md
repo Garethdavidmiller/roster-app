@@ -479,8 +479,8 @@ confidential**: shift patterns are printed on the station's own rosters and shar
 
 ### Search engines excluded (E0)
 
-`X-Robots-Tag: noindex, nofollow` on Firebase Hosting, and a mirrored `<meta name="robots">` in every served page, because the
-Pages mirror serves no headers and a `robots.txt` cannot reach it (honoured only at an origin root). `robots.txt` deliberately
+`X-Robots-Tag: noindex, nofollow` on Firebase Hosting, and a mirrored `<meta name="robots">` in every served page, so the page
+says it wherever it is served from. `robots.txt` deliberately
 **permits** crawling: a crawler blocked from fetching can never read the noindex. Guarded by `sw-asset-check.test.mjs`.
 
 ### The two-phase load (E1)

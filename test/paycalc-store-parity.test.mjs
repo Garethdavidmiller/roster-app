@@ -285,8 +285,6 @@ describe('every pay-data write goes through the write gate', () => {
 /** The modules that may name the global, each argued. */
 const LOCALSTORAGE_ALLOWED = {
     'ls.js': 'the wrappers themselves — every access inside its own try/catch',
-    'mirror-gate.js': 'a CLASSIC script that runs before any module (it cannot import ls.js), and its one read '
-        + 'sits inside its own try/catch: an unreadable storage means "nothing here to move"',
 };
 
 describe('no module calls localStorage directly — only ls.js\'s wrappers (iOS private mode throws)', () => {

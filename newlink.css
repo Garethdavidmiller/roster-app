@@ -425,8 +425,8 @@ body[data-app-page="newlink"] .nl-flag { display: inline-flex; align-items: cent
 }
 
 /* ── THE IN-APP PDF VIEWER (pdf-viewer.js) ─────────────────────────────────────────────────────────────────────────
-   The pack's files open here, with a ✕: a sheet over the page, its bar above the document. An app installed
-   from the github.io address opened them in its own window, where an iPhone has no way back (pdf-viewer-core.js). Built on
+   The pack's files open here, with a ✕: a sheet over the page, its bar above the document. An installed app
+   opens them in its own window otherwise, where an iPhone has no way back (pdf-viewer-core.js). Built on
    .lb-overlay for the lifecycle (createLightbox); none of the blur or centring a card lightbox wears. */
 .pdf-viewer {
     align-items: stretch;

@@ -95,7 +95,7 @@ logo and title drew blurred under iOS's blurred status bar.
 ### An iPhone on iOS 16.4–17.3 cannot draw the New CEA Link PDFs in the app
 
 The viewer's PDF.js 6.5.438 (owner, 2 Dec 2026) needs Safari 17.4. Such a phone is told so before anything loads and pointed to "Open the PDF
-on its own", or, installed from the mirror where that link would trap it, to the phone's browser (`libraryCanRun` / `unsupportedText`,
+on its own", or, where that link would trap an installed app, to the phone's browser (`libraryCanRun` / `unsupportedText`,
 `pdf-viewer-core.js`). The rest of the app still supports 16.4.
 
 ### PWA shortcuts — and the manifest `name` — require reinstall to update
@@ -389,8 +389,7 @@ this public repository still holds it**, from before it was kept out.
 
 - **Decision:** scrubbing declined on cost (owner) — a `filter-repo` rewrite changes every SHA on `main`, breaks clones and every
   commit link in these documents, and cannot recall bytes already served.
-- **What would close it:** making the repository private, which also ends the Pages mirror and so waits for Pages to be turned off
-  (OPERATIONS_RARE.md → "The Pages mirror — closed").
+- **What would close it:** making the repository private. Nothing is published from it since GitHub Pages went off (January 2027).
 
 ### No restore has ever been TESTED — and the portable export is still not set up
 
@@ -528,25 +527,6 @@ a false pass, because behind the dev container's proxy the SDK never reached the
 - **If narrowing is retried:** capture the COMPLETE host set from a real-network run (every `blockedURI` in the CI `csp` job), list
   exactly those in `firebase.json` and every page's `<meta>` (`npm run generate:copies`), and confirm the CI `csp` job, not just a
   local run, goes green.
-
-### The Pages mirror turns devices away by a script, not a wall
-
-`mirror-gate.js` sends every device at the mirror to “We’ve moved” (OPERATIONS_RARE.md → "The Pages mirror —
-closed"). It is a courtesy, not access control — nothing at the mirror is secret that the main address protects. **What
-still opens the app there:** a browser with scripts off (which cannot run the app either); and, by design, the Pay
-Calculator through `?keep=pay` for a browser holding figures there. **What ends it:** turning Pages off, due 1 January 2027.
-
-### GitHub Pages mirror — CSP via `<meta>`, with two residual header-only gaps
-
-GitHub Pages serves no custom headers, so every page carries a `<meta>` CSP mirroring `firebase.json`'s (`npm run generate:copies`
-writes them; `e2e/csp.spec.js` proves them), and a `<meta name="robots">` for `X-Robots-Tag` (a `robots.txt` cannot work under
-`/roster-app/`). A new page needs both metas; the guards say which is missing. **Residual gaps on the mirror only — accepted, and gone
-when Pages is turned off:**
-
-1. **`frame-ancestors 'none'` cannot be expressed in a `<meta>`**, and Pages sends no `X-Frame-Options`, so the mirror can be framed.
-   Storage partitioning bounds it: a third-party frame gets empty storage, so the framed app is signed out.
-2. **`Cache-Control: no-cache` is not applied** (Pages sends `max-age=600`); the service worker never rewrites a cached file and
-   fetches a miss `no-cache` (`service-worker.js`).
 
 ### Task #1 — every domain the app is served from must be in the API-key referrer allowlist
 

@@ -91,9 +91,8 @@ These need your Google, Firebase or GitHub account, so Claude cannot do them for
   Missing it breaks every sign-in with no clear error. `CLAUDE.md` → "Project identity".
 - **Secrets** (the Huddle password, the Anthropic key, the notification key) live in Firebase Secret
   Manager. Never paste one into a chat or a file.
-- **Turning off the GitHub Pages address** — one setting, and it is yours: GitHub → the repo → Settings → Pages → the ⋯ beside
-  “Your site is live at” → **Unpublish site**. Nothing publishes or checks that address any more. `OPERATIONS_RARE.md` → "The Pages
-  mirror — closed".
+- **The old GitHub Pages address is off** (January 2027). One small thing is left for you, on or after 20 April 2027: take
+  `garethdavidmiller.github.io/*` off the API key's allowed websites. `OPERATIONS_RARE.md` → "The Pages mirror — closed".
 - **Practise bringing a backup back** (not done yet; about an hour): `RECOVERY_RUNBOOK.md` → "6. The RESTORE DRILL".
 - **Two security settings still to make**, in Google Cloud and Firebase: `ROADMAP.md` → "Two security jobs only the owner can do".
 

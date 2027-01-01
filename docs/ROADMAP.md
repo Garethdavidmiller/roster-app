@@ -142,12 +142,6 @@ email for step 3 · **Design and status of record:** `SECURITY_RELEASE_PLAN.md` 
 
 **Success:** no surname signs anybody in, and somebody who forgets at 04:30 gets back in without waiting for the admin.
 
-### The old web address — closed on 31 December 2026, to be switched off
-**Status:** Committed (owner, 26 Dec 2026) · **Owner:** Gareth · **Steps:** OPERATIONS_RARE.md → "The Pages mirror"
-
-The GitHub Pages mirror has been closed since 17 December: it only sends people on, and lets anybody with Pay figures there save
-them, as a phone that has it still can afterwards. Files and folders (below) waits for it.
-
 ### Two security jobs only the owner can do
 **Status:** Blocked on the owner · **Owner:** Gareth · **Trigger:** none; at the owner's convenience
 

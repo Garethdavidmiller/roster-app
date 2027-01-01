@@ -2922,6 +2922,27 @@ for (const url of ['/admin.html', '/settings.html', '/links-selector.html', '/ne
     });
 }
 
+// STYLED BEFORE ITS SHEETS HAD ARRIVED. Safari starts a transition from that look, where everything shows, so a part that fades its own
+// visibility (Admin's confirm bar) showed through the sheet for as long as its fade: now and then, when the sheets came late (1 Jan 2027).
+// Made certain here: every sheet held back, the page asked how it looks, then let go. The control gives the bar a fade the rule cannot
+// take off, which proves Safari does this; Chromium never has.
+for (const control of [false, true]) test(`satin pages: Admin, styled before its sheets arrived, ${control ? 'would show its confirm bar if it could fade (the control)' : 'shows nothing when they do'}`, async ({ page, browserName }, info) => {
+    onPhone(info);
+    test.skip(control && browserName !== 'webkit', 'what only Safari does');
+    await page.route('**/*.js', route => route.abort());
+    /** @type {() => void} */ let letGo = () => {};
+    const held = new Promise(r => { letGo = () => r(null); });
+    await page.route('**/*.css', async route => { await held; await route.continue(); });
+    await page.goto('/admin.html', { waitUntil: 'commit' });
+    await page.waitForFunction(() => document.getElementById('alConfirmBar'));
+    const bar = () => page.evaluate(() => getComputedStyle(/** @type {HTMLElement} */ (document.getElementById('alConfirmBar'))).visibility);
+    if (control) await page.evaluate(() => document.getElementById('alConfirmBar')?.style.setProperty('transition', 'visibility 0s linear 20s', 'important'));
+    expect(await bar(), 'premise: with no sheet yet, everything shows').toBe('visible');
+    letGo();
+    await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].every(l => /** @type {HTMLLinkElement} */ (l).sheet));
+    expect(await bar()).toBe(control ? 'visible' : 'hidden');
+});
+
 test('satin pages: the loading sheet goes the moment the page says it is drawn', async ({ page }, info) => {
     onPhone(info);
     await page.route('**/*.js', route => route.abort());

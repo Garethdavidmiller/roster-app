@@ -28,15 +28,15 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { APP_PAGES, GUIDE_PAGES, NOTICE_PAGES, REDIRECT_PAGES } from './app-pages.mjs';
+import { APP_PAGES, GUIDE_PAGES, NOTICE_PAGES } from './app-pages.mjs';
 import { stripFile, stripHtml } from './strip-comments.mjs';
 import { filesInLane } from './test-lanes.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 /** The lists a spec can loop over, and the pages each holds. */
-const LISTS = { APP_PAGES, cardPageFiles: APP_PAGES, GUIDE_PAGES, cardGuides: GUIDE_PAGES, NAV_GUIDES: GUIDE_PAGES, REDIRECT_PAGES };
-const PAGES = [...APP_PAGES, ...GUIDE_PAGES, ...NOTICE_PAGES, ...REDIRECT_PAGES].map(p => p.file);
+const LISTS = { APP_PAGES, cardPageFiles: APP_PAGES, GUIDE_PAGES, cardGuides: GUIDE_PAGES, NAV_GUIDES: GUIDE_PAGES };
+const PAGES = [...APP_PAGES, ...GUIDE_PAGES, ...NOTICE_PAGES].map(p => p.file);
 
 /** The lanes with a setup of their own, and what asks for each. A rule file's `paths:` is the area's own list. */
 const EXTRA = [

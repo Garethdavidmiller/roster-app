@@ -22,7 +22,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { pageStylesheets, GUIDE_PAGES, REDIRECT_PAGES, APP_PAGES as APP_PAGE_LIST, appStylesheetFiles, sheetFiles } from '../scripts/app-pages.mjs';
+import { pageStylesheets, GUIDE_PAGES, APP_PAGES as APP_PAGE_LIST, appStylesheetFiles, sheetFiles } from '../scripts/app-pages.mjs';
 import { IS_PAGE, pageBlockComments, blockCommentsOutsideStrings, publicNames } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root.
@@ -45,13 +45,12 @@ const strip = (/** @type {string} */ s) => (IS_PAGE.test(s) ? pageBlockComments(
 // an opener with an ODD number of one kind of quote before it on its line is inside a string, and stays. Wrong only in
 // the loud direction: a comment kept by mistake (an apostrophe earlier on its line) is read as code, never the reverse.
 
-// The guide and redirect families come from scripts/app-pages.mjs (v24.52); the app pages are still
+// The guides come from scripts/app-pages.mjs (v24.52); the app pages are still
 // enumerated from disk, so a page that exists is checked whether or not anybody listed it.
 const GUIDES = new Set(GUIDE_PAGES.map(p => p.file));
-const LEGACY_REDIRECTS = new Set(REDIRECT_PAGES.map(p => p.file));
 
 const APP_PAGES = readdirSync(ROOT)
-    .filter(f => f.endsWith('.html') && !GUIDES.has(f) && !LEGACY_REDIRECTS.has(f))
+    .filter(f => f.endsWith('.html') && !GUIDES.has(f))
     .sort();
 
 /** Every root module the app ships, minus the enhancer itself — `select-sheet.js` calls

@@ -441,7 +441,7 @@ test.describe('new link', () => {
 
     // THE PACK OPENS ON THE PAGE, IN THE APP'S PDF VIEWER (owner, 10 Nov 2026)
     // "The pdfs on the new links page don't have a close button like the huddle pdf does. This is particularly an issue on
-    // iphone": an app installed from the github.io address opened them in its own window, where an iPhone has no way back.
+    // iphone": the installed app opened them in its own window, where an iPhone has no way back.
     // They now open in pdf-viewer.js — drawn by the vendored PDF.js, in a panel with a ✕. The files are served here from
     // the repository itself (the real PDFs), so the test needs no network and reads exactly what Firebase serves.
     const PACK_URL = 'https://myb-roster.firebaseapp.com/newlink-pack/';   // PACK_BASE: Firebase's second address since 20 Dec 2026
@@ -766,7 +766,7 @@ test.describe('new link', () => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         const files = PACK.filter(f => f.design === NAME);
-        // The tap is the viewer's: the link's own default — a tab of its own, which in an app installed from the mirror is
+        // The tap is the viewer's: the link's own default — a tab of its own, which in an installed app is
         // the trap — is CANCELLED. Asked of the click itself, because whether a stray tab has appeared yet is a matter of
         // timing: counting tabs straight after the viewer opened passed with the cancel deleted (mutation, 10 Nov 2026).
         const cancelled = await page.locator(`a.nl-file[data-file="${files[0].path}"]`).evaluate((a) => {

@@ -6,8 +6,7 @@
  *
  * A leave file names every colleague against their dates of leave (al-leave-file.js), and the
  * answers file beside it names the personal exceptions in matching them. The repository is public,
- * and the GitHub Pages mirror serves every committed file at HTTP 200 with no ignore list, so the
- * only rule BOTH origins obey is that the file is never committed. Four locks, each tested here:
+ * so the only rule that keeps the file private is that it is never committed. Four locks, each tested here:
  *
  *   1. `scripts/make-leave-file.mjs` refuses to WRITE inside the repository (`isOutsideRepo`) — also
  *      through a symlinked folder or file, by any path with `..` in it, for a name that merely begins
@@ -60,7 +59,7 @@ test('.gitignore excludes leave files and answers files, as whole lines', () => 
     const lines = readFileSync(join(ROOT, '.gitignore'), 'utf8').split('\n').map(l => l.trim());
     for (const rule of LEAVE_RULES) {
         assert.ok(lines.includes(rule), `the \`${rule}\` rule is gone from .gitignore — it is what keeps a leave file out of the\n`
-            + 'public repository (and so off the Pages mirror) if one is ever copied into the tree. Put it back.');
+            + 'public repository if one is ever copied into the tree. Put it back.');
     }
 });
 
@@ -128,7 +127,7 @@ test('no TRACKED file is a real leave file', () => {
         if (marker.test(text) && seal.test(text)) offenders.push(f);
     }
     assert.deepEqual(offenders, [],
-        'these tracked files are, or contain, a leave file — personal data, which the Pages mirror serves.\n'
+        'these tracked files are, or contain, a leave file — personal data, in a public repository.\n'
         + 'Remove them from git (and from history if they were pushed), and keep leave files outside the repository.');
 });
 

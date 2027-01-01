@@ -461,7 +461,7 @@ describe('roster-member-data.js is world-readable, and so are its comments', () 
 // THE OPERATIONS PAGE'S SERVED FILES NAME NOBODY (5 Dec 2026)
 // The Operations page handles what is NOT public: the clerks' leave file (who is missing from it, whose
 // leave is being added or removed) and the password-reset queue. Its modules and stylesheets are served
-// from both origins like every other file, comments included, so a comment that explains a wrapping fix
+// like every other file, comments included, so a comment that explains a wrapping fix
 // by quoting the colleague's name as it wrapped ("A." / "Surname") records that person beside a leave or
 // reset fact. Four such comments shipped, in a JavaScript module and three stylesheets, and no check read
 // them. The rule is blunt on purpose: the page's own files carry NO roster surname at all, in code,

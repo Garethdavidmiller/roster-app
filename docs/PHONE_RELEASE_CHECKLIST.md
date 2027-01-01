@@ -19,8 +19,7 @@ only worth keeping if an unrun check looks different from a passed one.
 
 ## Before you start
 
-- [ ] Do it on the **live site**, in a **fresh private tab**, at `https://myb-roster.web.app` (the old github.io address shows only
-      "We've moved"). CLAUDE.md's "Deployment health check" says why: an installed app launches from its own cache **even when the
+- [ ] Do it on the **live site**, in a **fresh private tab**, at `https://myb-roster.web.app`. CLAUDE.md's "Deployment health check" says why: an installed app launches from its own cache **even when the
       live site is completely broken**, so "my phone works" is never evidence.
 - [ ] Confirm the deployed version matches `main` (About panel → Version). Checking last week's build tells you about last week.
 

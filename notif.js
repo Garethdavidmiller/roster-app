@@ -11,7 +11,6 @@
  *   disableNotifications()  → unsubscribes, removes the server record
  *   notifOffByChoice()      → the member switched them off on this device (not a lapse)
  *   releaseDevicePush(ms?)  → on SIGN-OUT: drop this device's server record
- *   onPagesMirror()
  * A DELIBERATE OFF IS 'off-default', NOT 'off-lapsed' (to the browser both are granted with no subscription):
  * `USER_OFF_KEY` records the choice; a successful subscribe clears it.
  */
@@ -42,16 +41,6 @@ export function notifOffByChoice() {
  * nothing here was ever on. The accepted cost: a wiped storage plus a lapse reads as off, which still offers Turn on.
  */
 const noSubState = () => (notifOffByChoice() || lsGet(VAPID_VER_KEY) === null ? 'off-default' : 'off-lapsed');
-
-/**
- * On the GitHub Pages mirror rather than the main address? Matched on the host alone: nothing else the app is served
- * from ends in `github.io`. The mirror is closed but still serves `paycalc.html?keep=pay`, so this still decides: never
- * an install or a subscription there, which would pin a member to the address the app has left.
- * @returns {boolean}
- */
-export function onPagesMirror() {
-    return /github\.io$/i.test(window.location.hostname);
-}
 
 /**
  * Can push be used here at all? On iOS, Web Push works only inside a Home Screen PWA; in a Safari tab the APIs are
@@ -237,8 +226,7 @@ let _enabling = null;
 const ASK_LIMIT_MS = 15_000;
 
 /**
- * Turn notifications on: request permission if not yet asked, then subscribe. 'denied' if blocked; 'off-default' on the
- * GitHub Pages mirror (`onPagesMirror`), where nothing is asked.
+ * Turn notifications on: request permission if not yet asked, then subscribe. 'denied' if blocked.
  * THE PERMISSION REQUEST IS MADE BEFORE ANYTHING IS AWAITED: call straight from the tap, with no `await` first. iPhone
  * Safari (and Firefox) honour `requestPermission()` only while the tap's activation lasts. Anything needed before the
  * record is SAVED (Settings' session: `savePushSubscription` names the signed-in owner) goes in `beforeSubscribe`.
@@ -275,12 +263,6 @@ function _announce(state) {
  */
 async function _enableNotifications(beforeSubscribe) {
     if (!notifSupported()) return 'unsupported';
-    // NEVER TURNED ON AT THE PAGES MIRROR (owner decision). A subscription made there belongs to the mirror's origin,
-    // which has closed, and a member subscribed at both addresses gets every broadcast twice. Refused HERE, at the one
-    // function every turn-on goes through, and before the permission request, so the browser is never asked.
-    // 'off-default' (off, nothing changed) needs no failure message. Turning OFF is untouched, so a device subscribed
-    // there earlier can still switch them off.
-    if (onPagesMirror()) return 'off-default';
     try {
         // Synchronous up to here, so the request is still inside the caller's tap.
         const perm = Notification.permission === 'granted'

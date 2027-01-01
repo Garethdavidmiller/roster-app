@@ -46,7 +46,7 @@
     if (!back) return;
 
     // TWO `from`s ARE POSSIBLE: a bookmark made from the menu names its page, and "We've moved" adds its own mark after
-    // it (mirror-gate.js). Each is read for what it says.
+    // it (old-address.js). Each is read for what it says.
     /** @type {string[]} */
     var froms;
     try {

@@ -237,7 +237,7 @@ describe('DOMPurify — the vendored sanitiser is the release it says it is', ()
 
 describe('the fonts we serve keep their licences', () => {
     // Both are under the SIL Open Font License, whose second condition is that every copy carries the copyright notice and the
-    // licence. Noto Emoji's stood beside it from the start; Inter was served from both addresses with none (whole-app check, 27
+    // licence. Noto Emoji's stood beside it from the start; Inter was served with none (whole-app check, 27
     // December 2026). The file is the text of @fontsource-variable/inter 5.2.8, whose inter-latin-wght-normal.woff2 is this
     // font, byte for byte: the digest below is that file's, so a new font is a new source to name here.
     /** @type {[string, string, RegExp][]} */

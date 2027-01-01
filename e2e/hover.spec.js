@@ -210,7 +210,7 @@ for (const [state, acts] of /** @type {[string, string[]][]} */ ([
     ['hard-accounts', ['.email-filter-row > .fieldpick', '.acct-fold:has(.email-set-form) .btn-acct-code']],
     ['ops-account-open', ['.btn-acct-code:visible', '.email-set-btn:visible']],
     ['pay-all-open', ['#gradeSelectTrigger', '#studentLoanTrigger', '#ytdSrcSelectTrigger', '.pt-paste-fold > summary', '#hppBackPayLink']],
-    ['moved', ['.mm-go']], ['moved-pay', ['.mm-go', '.mm-pay-go']], ['pay-check-premium', ['#hppBannerViewLink']],
+    ['pay-check-premium', ['#hppBannerViewLink']],
     ['admin-saved', ['.save-receipt > summary']],
     ['hard-al-sheet', ['.al-sheet-more > summary', '.al-sheet-group-head', '.al-sheet-person-head:not(.al-sheet-person-head--plain)']],
 ])) test(`${state}: ${acts.join(', ')} answer the pointer`, async ({ page }) => {

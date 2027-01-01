@@ -100,40 +100,25 @@ saved copy, so nobody else would notice.
 - **Which page failed:** Cloud Logging, function `watchSite` — `[siteWatch] NOT LOADING:` names each. If no notice comes,
   the same two checks as the Error Log's (OPERATIONS_REFERENCE.md). The rules: `functions/site-watch.js`.
 
-## The Pages mirror — closed, and what it still serves
+## The Pages mirror — closed, and switched off
 
-**Closed after Thursday 17 December 2026** (owner). `mirror-gate.js`, first in the head of every app page and guide,
-sends every device at `https://garethdavidmiller.github.io/roster-app/` to `moved.html` (“We’ve moved”), whose button
-opens the same page at `myb-roster.web.app`, with the steps for that device. The rules: `mirror-gate.js`'s header.
+**The app had a second address**, `https://garethdavidmiller.github.io/roster-app/`, published by GitHub Pages. It closed after 17
+December 2026 (owner): every device there was shown “We’ve moved” instead of the app. It was switched off in January 2027 (owner, 1 Jan
+2027: "I'm ready to switch off the address"), in this order: nothing published it and no check read it (#2385); Pages turned off in
+GitHub's settings; then the code only it used. That code is in git: `git show 205e27fb4:mirror-gate.js`.
 
-**No notifications** (owner, 19 Dec 2026): a device subscribed there is unsubscribed by the mirror's own service worker
-at its next update. `.claude/rules/notifications.md` → "The Pages mirror takes no notifications".
+**A phone that has the old app keeps it.** Its service worker holds a copy, and an address that answers 404 does not take it away
+(tried in Chromium, 1 Jan 2027, against a stand-in for the address): it still opens “We’ve moved”, Pay figures saved there can still be
+saved as a copy, and its button still brings the member here with `from=old`. A browser with no copy gets GitHub's own 404 page.
 
-**What it still serves:**
+**So three things stay until the install notice goes** (its `@removeAfter`, 20 April 2027), and go with it: `old-address.js`, its
+callers and the notice's words for somebody who came in that way (`old`, `install-notice.js`); the address in
+`ADMIN_FUNCTION_ORIGINS` (`functions/index.js`) and the API key's allowlist (`garethdavidmiller.github.io/*`), which Gareth removes in Google
+Cloud; and the Error Log's “GitHub Pages copy” (`operations-errors.js`). **Leave `myb-roster.firebaseapp.com` in the CSP**: the New CEA
+Link PDFs are read from there.
 
-- **The Pay Calculator's one way through.** A browser holding Pay figures at the mirror is told so on `moved.html` and
-  offered `paycalc.html?keep=pay` there, to save a backup (💾 Move Your Pay Data): storage belongs to an address, so
-  those figures would otherwise be stranded.
-- **Who still comes in this way** (owner, 23 Dec 2026). The page's button adds `from=old`, and the Calendar's install notice
-  then opens again, naming what is left behind (`old-address.js`).
-- **Every committed file, `docs/` included** — which nothing in the app reads.
-
-**Turning it off — in this order** (owner, 1 Jan 2027: "I'm ready to switch off the address").
-
-1. **Nothing publishes it, and no check reads it** — done 1 Jan 2027: `deploy-mirror.yml` and `.nojekyll` deleted, and the address
-   taken out of the hourly version check, the live checks and the Hosting deploy. What was last published stays up until step 2.
-2. **Gareth: turn Pages off.** GitHub → the repo → Settings → Pages → the **⋯** beside “Your site is live at” → **Unpublish
-   site**. Never change Source to “Deploy from a branch” there: that publishes the whole app at the old address again.
-3. **Delete what only the mirror used**: `mirror-gate.js` and its tag on every page and guide, `moved.html`,
-   `mirror-moved.css`, `mirror-move-words.js`, `retireMirrorPush` (`service-worker.js`), `onPagesMirror` (`notif.js`) and its
-   callers, and the redirect stubs (`scripts/app-pages.mjs` → `REDIRECT_PAGES`). Then the reasons that only speak of it.
-4. **Leave until the install notice goes** (its `@removeAfter`, 20 April 2027): `old-address.js`, the notice's words for somebody who came in
-   that way, the address in `ADMIN_FUNCTION_ORIGINS` and the API key's allowlist (`garethdavidmiller.github.io/*`). **Leave
-   `myb-roster.firebaseapp.com` in the CSP**: the New CEA Link PDFs are read from there.
-
-**Why step 4 waits: a phone that has the old app keeps it.** Its service worker holds a copy, and an address that answers 404 does not
-take it away (tried in Chromium, 1 Jan 2027, against a stand-in for the address): it still opens “We’ve moved”, its Pay figures can
-still be saved there, and its button still says who came that way. A browser with no copy gets GitHub's own 404 page.
+**To bring the address back**, somebody would have to publish it again: never set Pages' Source to “Deploy from a branch”, which puts
+the whole app there with nothing to send people on.
 
 ## The staff PIN (retired)
 

@@ -8,8 +8,7 @@
  * and nothing about how the route is DECIDED — and its decisive guard, `isStandalone()` (no notice
  * inside the installed app), had no test anywhere: deleting it left every suite green. This file imports
  * the real module under a window it controls, fires the browser's offer at it, and pins the guard where
- * it lives. (Its Pages-mirror guard went with the mirror: from 18 Dec 2026 mirror-gate.js sends every
- * device there to moved.html before the Calendar loads.)
+ * it lives.
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';

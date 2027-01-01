@@ -64,7 +64,6 @@ import { NAV_GUIDES } from '../nav-destinations.js';
  * @property {string} column         the selector of the element whose padding is the content column's
  *                                   text edge, which the header and chip bar line up with from 800px
  */
-/** @typedef {{ file: string, kind: 'redirect', to: string }} RedirectPage */
 
 /** @param {string} file @param {string} id @param {Partial<AppPage>} [more] @returns {AppPage} */
 const app = (file, id, more = {}) => ({
@@ -118,29 +117,10 @@ for (const file of Object.keys(GUIDE_LAYOUT)) {
 export const cardGuides = () => GUIDE_PAGES.filter(p => !p.documentStyle);
 
 /**
- * Pages that are nothing but a redirect to a renamed one, written into the HTML because the GitHub
- * Pages mirror serves no redirect rules. Being one is a DECISION, never an inference — "a page with
- * no script" also describes a page whose module tag somebody deleted by accident.
- *
- * A stub leaves this list when the mirror no longer needs it, and its address is then answered by firebase.json's
- * 301 alone: `RETIRED_REDIRECTS` below names each one, and page-contract-parity holds the 301 to it.
- * @type {ReadonlyArray<RedirectPage>}
- */
-export const REDIRECT_PAGES = Object.freeze([
-    // Overtime, archived 4 Dec 2026: an installed device mid-update fell back to the PREVIOUS release's cached page,
-    // whose modules no longer link, so the old address answers with the Calendar instead.
-    { file: 'overtime.html', kind: 'redirect', to: './' },
-    // Trains, retired 20 Dec 2026 for websites under Travel in the drawer (NAV_TRAVEL_SITES): the same reason.
-    { file: 'trains.html', kind: 'redirect', to: './' },
-    // The Link Designer, moved to a repository of its own on 23 Dec 2026: the same reason.
-    { file: 'link-designer.html', kind: 'redirect', to: './' },
-]);
-
-/**
- * Old addresses whose stub has gone, answered now by a 301 in firebase.json alone. The Pages mirror closed after
- * 17 December 2026 (it sends every device to moved.html), so a stub there redirected nobody, and they went (owner, 16 Dec
- * 2026: remove them after the close). On Firebase Hosting the 301 always answered first — configured redirects come
- * before static files in its order — so bookmarks there land as they did, with their #fragment and ?query.
+ * Addresses a page has moved from, each answered by a 301 in firebase.json, which keeps the #fragment and the ?query, and by
+ * the service worker before any cache (`RETIRED_ADDRESSES`, generated from here): a device updating across a removal would
+ * otherwise open the PREVIOUS release's cached page, whose modules no longer link. Each had a page of its own that
+ * redirected, for the GitHub Pages mirror, which served no redirects; the last went with it (January 2027).
  * @type {ReadonlyArray<{ file: string, to: string }>}
  */
 export const RETIRED_REDIRECTS = Object.freeze([
@@ -148,18 +128,22 @@ export const RETIRED_REDIRECTS = Object.freeze([
     { file: 'fip.html', to: '/fip-guide.html' },
     // the Link Designer's address until v27.10
     { file: 'links.html', to: '/' },
+    // the Link Designer itself, moved to a repository of its own on 23 Dec 2026
+    { file: 'link-designer.html', to: '/' },
+    // Overtime, archived 4 Dec 2026
+    { file: 'overtime.html', to: '/' },
+    // Trains, retired 20 Dec 2026 for websites under Travel in the drawer (NAV_TRAVEL_SITES)
+    { file: 'trains.html', to: '/' },
 ]);
 
 /** @typedef {{ file: string, kind: 'notice' }} NoticePage */
 
 /**
  * Pages that are a MESSAGE, not the app: no drawer, no sign-in, no module.
- * `moved.html` is what every device at the GitHub Pages mirror is sent to instead of any page (mirror-gate.js; owner,
- * 11 Dec 2026); `404.html` is what Firebase Hosting answers with where there is no page. Being one is a decision, like a redirect.
+ * `404.html` is what Firebase Hosting answers with where there is no page. Being one is a decision.
  * @type {ReadonlyArray<NoticePage>}
  */
 export const NOTICE_PAGES = Object.freeze([
-    { file: 'moved.html', kind: 'notice' },
     { file: '404.html', kind: 'notice' },
 ]);
 
@@ -170,8 +154,8 @@ export const NOTICE_PAGES = Object.freeze([
  */
 export const SERVER_ONLY = Object.freeze(['404.html', 'not-found.css']);
 
-/** Every served HTML file, all four kinds. @returns {string[]} */
-export const servedFiles = () => [...APP_PAGES, ...GUIDE_PAGES, ...REDIRECT_PAGES, ...NOTICE_PAGES].map(p => p.file);
+/** Every served HTML file, all three kinds. @returns {string[]} */
+export const servedFiles = () => [...APP_PAGES, ...GUIDE_PAGES, ...NOTICE_PAGES].map(p => p.file);
 
 /** The app pages built from cards — every app page but the calendar. @returns {string[]} */
 export const cardPageFiles = () => APP_PAGES.filter(p => p.cards).map(p => p.file);

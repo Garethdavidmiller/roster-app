@@ -144,7 +144,7 @@ test('install strip: on desktop it leaves the browser its OWN install offer', as
 // What calendar-notices.test.mjs cannot see, because it fakes install-prompt.js: that the REAL
 // detection reads a real phone's browser the way the notice needs, that the browser's real install
 // offer reaches the notice's button, and that the strip really leaves the screen. The rules
-// themselves — the order, the audience, every "how", the mirror — are pinned there.
+// themselves — the order, the audience, every "how" — are pinned there.
 //
 // The user agent is set per describe rather than taken from the project, so both touch engines run
 // both platforms' copy: what decides "Share" or "the menu" is the platform, not the engine.
@@ -237,8 +237,8 @@ test.describe('install notice — on an iPhone', () => {
         await page.goto('/');
         const notice = page.locator('#installNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(notice).toContainText('You came in through the old address, which is closing and could stop working any day.');
-        await expect(notice).toContainText('Are your Pay Calculator figures still at the old address? Open it');
+        await expect(notice).toContainText('You came in through the old address, which has closed.');
+        await expect(notice).toContainText('Are your Pay Calculator figures still there? Your phone keeps a copy of the old app, so it still opens.');
         await expect(notice).toContainText('Add to Home Screen');
         await expect(notice, 'the general lines stand down').not.toContainText(/works better from your home screen|in Safari first|stay behind/);
         expect(new URL(page.url()).search, 'no bookmark or home-screen copy carries it').toBe('');

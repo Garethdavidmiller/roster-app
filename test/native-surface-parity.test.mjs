@@ -102,7 +102,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { REDIRECT_PAGES } from '../scripts/app-pages.mjs';
 import { IS_PAGE, pageBlockComments, blockCommentsOutsideStrings } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root.
@@ -547,13 +546,8 @@ test('::selection, ::placeholder and caret-color are declared for the app AND th
 
 // 12. no dictionary underlines on data
 test('every served page turns spellcheck off at the body', () => {
-    // The legacy redirect stubs (v22.48; the Link Designer's old address since v27.10) carry no
-    // fields at all — they are a <meta refresh> and a link. page-contract-parity gives them their own
-    // contract for the same reason, and the list is REDIRECT_PAGES's, never a copy.
-    const LEGACY = REDIRECT_PAGES.map(p => p.file);
     const offenders = [];
     for (const f of HTML) {
-        if (LEGACY.includes(f)) continue;
         const body = read(f).match(/<body[^>]*>/);
         if (!body) { offenders.push(`${f}: no <body>`); continue; }
         if (!/spellcheck\s*=\s*["']false["']/.test(body[0])) offenders.push(`${f}: ${body[0]}`);

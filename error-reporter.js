@@ -122,7 +122,7 @@ function _report(err, src = '', early = false) {
 
 /**
  * Write one record, every field capped at the rule's size (firestore.rules → clientErrors). Never throws. `context`
- * says where and how the page ran (client-errors.js → errorContext): a fault only on the Pages mirror, or only in the
+ * says where and how the page ran (client-errors.js → errorContext): a fault only at an old address, or only in the
  * home-screen app, otherwise reads like any other.
  * @param {string} message @param {string} stack @param {boolean} [early]
  */
