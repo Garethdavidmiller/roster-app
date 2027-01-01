@@ -56,10 +56,10 @@ const GLOBAL_WAIVERS = [];
 /**
  * Run axe against the current page state and return the violations, most-impactful first.
  * @param {import('@playwright/test').Page} page
- * @param {{ pageWaivers?: string[], exclude?: string[], include?: string[] }} [opts]  `pageWaivers`: extra rule ids to disable
+ * @param {{ pageWaivers?: string[], include?: string[] }} [opts]  `pageWaivers`: extra rule ids to disable
  *   for this page only; `include`: selectors to scan alone, in place of the whole page
  */
-async function scan(page, { pageWaivers = [], exclude = [], include = [] } = {}) {
+async function scan(page, { pageWaivers = [], include = [] } = {}) {
     // ── NEVER SCAN THROUGH THE SPLASH (v21.35) ──
     // The Calendar's splash is a full-screen navy panel with white text, REMOVED from the DOM a frame
     // after the first render. A scan that lands first measures `#splash-title` against the card behind it
@@ -102,7 +102,6 @@ async function scan(page, { pageWaivers = [], exclude = [], include = [] } = {})
         runOnly: { type: 'tag', values: WCAG_TAGS },
         rules: { ...Object.fromEntries(ALSO.map(r => [r, { enabled: true }])), ...Object.fromEntries([...GLOBAL_WAIVERS, ...pageWaivers].map(r => [r, { enabled: false }])) },
     });
-    for (const sel of exclude) builder = builder.exclude(sel);
     for (const sel of include) builder = builder.include(sel);
     const results = await builder.analyze();
     return results.violations;
@@ -204,17 +203,14 @@ function contrastOnPanel(page, panelSel, texts) {
 }
 
 // Tagged @a11y. GREEN + BLOCKING since v17.52 — part of `npm run test:e2e` (a new WCAG A/AA
-// violation fails the suite); `npm run test:a11y` runs it standalone on chromium. Baseline + the one
-// documented exclusion (calendar `.other-month`) are in A11Y_BASELINE.md.
+// violation fails the suite); `npm run test:a11y` runs it standalone on chromium. The baseline
+// is in A11Y_BASELINE.md.
 test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     test('calendar (index.html)', async ({ page }) => {
         await seedMember(page);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
-        // Exclude the adjacent-month day numbers: they are deliberately very faint (the "not this
-        // month" cue) AND `aria-hidden` (never announced), so darkening them to meet AA would defeat
-        // the design for zero screen-reader benefit. Documented in A11Y_BASELINE.md.
-        const v = await scan(page, { exclude: ['.other-month'] });
+        const v = await scan(page);
         expect(v.length, report(v)).toBe(0);
     });
 
@@ -228,7 +224,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         for (const tab of [0, 1, 2]) {
             await page.locator('.pn-tab').nth(tab).click();
             await expect(page.locator('#periodSheetBody')).toHaveAttribute('aria-busy', 'false');
-            const v = await scan(page, { exclude: ['.other-month'] });
+            const v = await scan(page);
             expect(v.length, `tab ${tab} — ${report(v)}`).toBe(0);
         }
     });
@@ -290,7 +286,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             await page.goto('/');
             await expect(page.locator('.calendar-day').first()).toBeVisible();
             await expect(page.locator(chip), 'the sync put its own chip on screen').toBeVisible();
-            const v = await scan(page, { exclude: ['.other-month'] });
+            const v = await scan(page);
             expect(v.length, report(v)).toBe(0);
         });
     }
@@ -351,7 +347,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await page.locator('.calendar-day[data-detail-iso="2026-09-16"]').click();
         await expect(page.locator('#dayDetailTeamBtn')).toBeVisible();
         await expect(page.locator('#dayDetailLightbox')).toHaveClass(/\bopen\b/);
-        let v = await scan(page, { exclude: ['.other-month'] });
+        let v = await scan(page);
         expect(v.length, `day panel — ${report(v)}`).toBe(0);
         await pressInDayPanel(page, 'Team');
         await expect(page.locator('#tvOnWith')).toBeVisible();
@@ -419,6 +415,14 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             await expect(page.locator(`#${body}`), `#${body} opened`).toHaveCSS('visibility', 'visible');
         }
         const v = await scan(page);
+        expect(v.length, report(v)).toBe(0);
+    });
+
+    // …and Check Your Payslip, which shows only round a payday: a question of each kind (1 Jan 2027).
+    for (const state of ['pay-check', 'pay-check-ask', 'pay-check-end']) test(`paycalc: ${state}`, async ({ page }) => {
+        await STATES[state](page);
+        await expect(page.locator('#payCheckBody')).toBeVisible();
+        const v = await scan(page, { include: ['#payCheck'] });
         expect(v.length, report(v)).toBe(0);
     });
 
@@ -735,17 +739,17 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
         // A first visit opens the ? panel by itself: scanned open, then closed for the page beneath it.
         await expect(page.locator('#tipsLightbox')).toBeVisible();
-        let tipsV = await scan(page, { exclude: ['.other-month'] });
+        let tipsV = await scan(page);
         expect(tipsV.length, report(tipsV)).toBe(0);
         await page.locator('#tipsLightboxClose').click();
         await expect(page.locator('#tipsLightbox')).toBeHidden();
         await expect(page.locator('.calendar-day.selector-blank')).toHaveCount(16);
         // The Calendar's documented exclusion (A11Y_BASELINE.md): the faded filler days are aria-hidden decoration.
-        let v = await scan(page, { exclude: ['.other-month'] });
+        let v = await scan(page);
         expect(v.length, report(v)).toBe(0);
         await page.locator('.calendar-day[data-detail-day="Monday 18 January 2027"]').click();
         await expect(page.locator('#dayDetailLightbox')).toBeVisible();
-        v = await scan(page, { exclude: ['.other-month'] });
+        v = await scan(page);
         expect(v.length, report(v)).toBe(0);
     });
 
@@ -896,8 +900,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
             await page.locator('#navPanelBrand').click();
             await expect(page.locator('#iconLightbox .lightbox-badge')).toBeVisible();
-            // The Links Selector draws the Calendar's grid behind the panel, so it takes the Calendar's exclusion (A11Y_BASELINE.md).
-            const v = await scan(page, { exclude: name === 'selector' ? ['.other-month'] : [] });
+            const v = await scan(page);
             expect(v.length, report(v)).toBe(0);
             const badge = await new AxeBuilder({ page }).include('#iconLightbox .lightbox-badge').withRules(['color-contrast']).analyze();
             expect(badge.passes.length + badge.violations.length,
@@ -931,7 +934,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
                 const { showUpdateStatus } = await import('./about-lightbox.js');
                 showUpdateStatus(/** @type {HTMLElement} */ (document.getElementById('lightboxUpdateStatus')), /** @type {any} */ (st));
             }, state);
-            const v = await scan(page, { exclude: ['.other-month'] });
+            const v = await scan(page);
             expect(v.length, `update status "${state}": ${report(v)}`).toBe(0);
         }
     });
@@ -956,7 +959,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         await expect(page.locator('#installNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
         // The fade is waited out by scan() itself, which lets running CSS transitions finish before it measures.
-        const v = await scan(page, { exclude: ['.other-month'] });
+        const v = await scan(page);
         expect(v.length, report(v)).toBe(0);
     });
 
@@ -1004,11 +1007,11 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         await expect(page.locator('#greatCentralNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        let v = await scan(page, { exclude: ['.other-month'] });
+        let v = await scan(page);
         expect(v.length, report(v)).toBe(0);
         await page.locator('#greatCentralNoticeContent .notice-photo-open').click();
         await expect(page.locator('#photoViewerLb')).toHaveClass(/\bopen\b/);
-        v = await scan(page, { exclude: ['.other-month'] });
+        v = await scan(page);
         expect(v.length, report(v)).toBe(0);
         await page.keyboard.press('Escape');
         await page.keyboard.press('Escape');
@@ -1016,7 +1019,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await openReference(page);
         await page.locator('.nav-panel-link--notices').first().click();
         await expect(page.locator('#navNoticesList .notices-item-more').first()).toBeVisible();
-        v = await scan(page, { exclude: ['.other-month'] });
+        v = await scan(page);
         expect(v.length, report(v)).toBe(0);
     });
 
@@ -1057,7 +1060,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
                 window.dispatchEvent(e);
             });
             await expect(page.locator('#installPrompt')).toBeVisible({ timeout: 15_000 });
-            const v = await scan(page, { exclude: ['.other-month'] });
+            const v = await scan(page);
             expect(v.length, report(v)).toBe(0);
         });
     }

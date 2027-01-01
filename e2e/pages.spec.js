@@ -958,8 +958,7 @@ test('keyboard focus is visible on the shared pop-ups: Satin\'s paper, ringed in
 // ✕ and heading, and its only Tab stop was the ✕ — so a keyboard could not reach the list to scroll it, which axe
 // names scrollable-region-focusable. A member's archive holds up to 50, and on a phone far fewer scroll. The static
 // floor (focus-ring-parity) names the ring rule; this proves the keys reach the list, the ring is drawn, and it
-// scrolls. It does NOT guard the list's tabindex: Chromium makes a scroller focusable by itself, so this passes
-// here without one (measured) — WebKit does not. That guard is axe.spec.js → "App Notices open over a light page".
+// scrolls. It guards the list's `tabindex` too (measured, 1 Jan 2027).
 test('App Notices: a long archive is reached and scrolled from the keyboard, with a ring you can see', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedSession(page);
@@ -1542,7 +1541,7 @@ test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
         await expect.poll(() => page.evaluate(() => document.querySelectorAll('[aria-busy="true"]').length),
             { message: `${url} still says it is loading`, timeout: 15_000 }).toBe(0);
         // No wait after opening: `.open` is `display: block`, nothing animates (the 16px sweep above).
-        await page.evaluate(() => { document.querySelectorAll('.card-collapsible-body').forEach(el => el.classList.add('open'));
+        await page.evaluate(() => { document.querySelectorAll('.card-collapsible-body, .collapsible-body, .hours-extra').forEach(el => el.classList.add('open'));   // the last two are Pay's
             document.querySelectorAll('details').forEach(el => { el.open = true; }); });   // Operations' account rows hold their acts in one
         const own = await ownElements(page, 'button, select, summary, [role=button], input[type=checkbox], input[type=radio]');
         expect(own.held === 0 || own.withBox > 0,

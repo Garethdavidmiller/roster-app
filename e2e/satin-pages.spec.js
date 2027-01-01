@@ -434,7 +434,7 @@ test('satin pages: Settings in two equal columns on a computer, Your data under 
 });
 
 // …BUT NOT WHILE YOUR ACCOUNT HAS OPENED ITSELF (the Satin review, 13 Dec 2026; settings-app.js → yourDataUnderAccount):
-// a work email not saved and a surname password open both sections, the left column ran twice the right's length and
+// a work email not saved (until 29 Dec 2026) and a surname password opened both sections, the left column ran twice the right's length and
 // Pay Calculator Data fell below the screen. Your data stays at the foot of the right column, where the markup puts it —
 // and it NEVER LEAVES IT (15 Dec 2026): before both cards had answered it went under Your account and came straight back.
 test('satin pages: Settings keeps Your data in the right column while Password has opened itself', async ({ page }, info) => {
