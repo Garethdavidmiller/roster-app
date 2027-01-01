@@ -97,8 +97,11 @@ describe('each notice in the list', () => {
         test(`${run}: never on a Calendar nobody has signed in to, nor before its day — and neither flags the device`, async () => {
             assert.deepEqual(await shown({ ...reader, name: null, now: firstDay }), []);
             assert.deepEqual(page.flags, []);
-            assert.deepEqual(await shown({ ...reader, now: starts.getTime() - 60_000 }), []);
+            // Its start is LONDON's, on any machine.
+            const near = (/** @type {number} */ min) => lastDay({ lastDay: starts.toDateString() }, starts.getHours(), starts.getMinutes() + min);
+            assert.deepEqual(await shown({ ...reader, now: near(-1) }), []);
             assert.deepEqual(page.flags, []);
+            assert.deepEqual(await shown({ ...reader, now: near(1) }), [id]);
         });
 
         test(`${run}: through the whole of ${notice.lastDay}, then flagged without being shown`, async () => {

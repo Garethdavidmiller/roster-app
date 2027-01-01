@@ -20,6 +20,7 @@
  * storage. It asks the page policy (auth-policy.js), which every roster page loads already.
  */
 
+import { londonNow } from './date-format.js';
 import { gradeForRole, isOtherStaff } from './roster-data.js';
 import { roleOn, rolesInRange } from './roster-roles.js';
 import { PAGE_POLICIES, requirePageAuth } from './auth-policy.js';
@@ -60,7 +61,7 @@ export function heldPricedGrade(member, start, end) {
  * @param {{ periods?: Array<{ start: Date, cutoff: Date }>, today?: Date }} [o]
  * @returns {boolean}
  */
-export function payCalculatorPrices(member, { periods = [], today = new Date() } = {}) {
+export function payCalculatorPrices(member, { periods = [], today = londonNow() } = {}) {
     if (!member) return false;
     if (requirePageAuth({ status: 'named', member: member.name }, PAGE_POLICIES.paycalc,
         { otherStaff: isOtherStaff(member) }).decision === 'forbidden') return false;

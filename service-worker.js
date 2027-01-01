@@ -6,7 +6,7 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '31.85';
+const APP_VERSION = '31.86';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on the live site: assets, notification icons and URLs resolve against it, so the app would work in a folder too.
@@ -445,6 +445,7 @@ const APP_FILES = [
     'shift-words.js',
     'silent-sign-in.js',
     'slow-save.js',
+    'small-save.js',
     'special-days.js',
     'splash-watchdog.js',
     'status-text.js',

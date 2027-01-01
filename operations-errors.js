@@ -11,9 +11,13 @@ import { cardLoadError, relativeTime, PAGE_META, metaFor, keepPlace } from './op
 import { setStatus } from './status-text.js';
 import { isDiagnosticEntry, DIAGNOSTIC_PREFIX, groupClientErrors, groupSeenLine, errorPageId, deviceLabel, parseErrorContext } from './client-errors.js';
 import { attentionBadge } from './operations-attention.js';
-import { unconfirmedWriteLine, failureAdvice } from './claim-retry.js';
-import { withSlowSaveNotice } from './slow-save.js';
+import { writeFailureLine } from './claim-retry.js';
+import { sendEach } from './small-save.js';
 import { focusStillWith } from './two-tap.js';
+
+/** What a failed resolve says: one row's, and "Resolve all shown"'s (claim-retry.js → writeFailureLine). */
+const RESOLVE_WORDS = { failed: 'Couldn’t resolve', what: 'this resolve', whereToCheck: 'the Error Log' };
+const RESOLVE_ALL_WORDS = { ...RESOLVE_WORDS, what: 'this batch of resolves' };
 
 /** A line under a control that says what became of its write. @param {string} text @returns {HTMLSpanElement} */
 function writeLine(text) {
@@ -300,23 +304,22 @@ async function initErrorLog(opts = {}) {
                 // results by index against THAT would blame a neighbour.
                 const batch   = unresolvedShown;
                 const count   = batch.length;
-                const results = await Promise.allSettled(batch.map(e => withSlowSaveNotice(resolveClientError(e.id))));
+                const end = await sendEach(batch, e => resolveClientError(e.id), RESOLVE_ALL_WORDS);
                 // A failure the row's own Resolve has since made good is no failure.
-                const failedItems = batch.filter((e, i) => results[i].status === 'rejected' && unresolvedShown.some(u => u.id === e.id));
+                const failedItems = end.failed.filter(e => unresolvedShown.some(u => u.id === e.id));
                 // An outcome nobody knows is said so, and the button stays off: the write gate would refuse another
                 // press.
-                const unknown = results.map(r => (r.status === 'rejected' ? unconfirmedWriteLine(r.reason, 'this batch of resolves', 'the Error Log') : null)).find(Boolean);
+                const { unknown } = end;
                 if (failedItems.length) {
                     // Retry only the ones that FAILED: re-resolving the others would reset their 90-day retention
                     // clock.
                     const succeeded = count - failedItems.length;
-                    const why = /** @type {PromiseRejectedResult} */ (results.find(r => r.status === 'rejected')).reason;
-                    const line = unknown ?? `${succeeded ? `${succeeded} resolved. ` : ''}${failedItems.length} didn’t resolve — ${failureAdvice(why)}`;
-                    if (superseded()) { await answerOnNewList('toolbar', { landed: succeeded > 0, line, unknown: !!unknown }); return; }
+                    const line = writeFailureLine(end.err, { ...RESOLVE_ALL_WORDS, failed: `${succeeded ? `${succeeded} resolved. ` : ''}${failedItems.length} didn’t resolve` });
+                    if (superseded()) { await answerOnNewList('toolbar', { landed: succeeded > 0, line, unknown }); return; }
                     unresolvedShown = failedItems;
-                    const ok = new Set(batch.filter((_, i) => results[i].status === 'fulfilled').map(e => e.id));
+                    const ok = new Set(end.landed.map(e => e.id));
                     for (const settle of settleOpenRows) settle(ok);
-                    held = !!unknown;
+                    held = unknown;
                     _syncResolveAllBtn();
                     if (unknown) allBtn.textContent = `${failedItems.length} not confirmed`;
                     bar.append(writeLine(line));
@@ -412,12 +415,10 @@ async function initErrorLog(opts = {}) {
                 // The list is taken ONCE: "Resolve all shown", landing during the wait, replaces `g.ids`, and the
                 // answers below are matched by position.
                 const ids = g.ids;
-                const results = await Promise.allSettled(ids.map(id => withSlowSaveNotice(resolveClientError(id))));
-                const okIds = ids.filter((_, i) => results[i].status === 'fulfilled');
+                const { landed: okIds, failed, unknown, err } = await sendEach(ids, resolveClientError, RESOLVE_WORDS);
                 // Prune what landed, or a later "Resolve all shown" re-stamps it (a NEW 90-day clock) and overcounts.
                 unresolvedShown = unresolvedShown.filter(u => !okIds.includes(u.id));
                 _syncResolveAllBtn();
-                const failed = results.filter(r => r.status === 'rejected');
                 const done = resolvedLine({ count: g.count, diagnostic, name: namedMember(g.first) });
                 if (superseded() && !failed.length) {
                     await answerOnNewList(g.first.id, { landed: true });
@@ -435,10 +436,8 @@ async function initErrorLog(opts = {}) {
                 }
                 // An UNKNOWN outcome is not a failure (AUTH_AND_SESSIONS 22): the write may still land, and the write
                 // gate refuses the next one, so Resolve stays off.
-                const reason = /** @type {PromiseRejectedResult} */ (failed[0]).reason;
-                const unknown = unconfirmedWriteLine(reason, 'this resolve', 'the Error Log');
-                const line = unknown ?? `Couldn’t resolve ${failed.length > 1 ? 'these' : 'this'} — ${failureAdvice(reason)}`;
-                if (superseded()) { await answerOnNewList(g.first.id, { landed: okIds.length > 0, line, unknown: !!unknown }); return; }
+                const line = writeFailureLine(err, { ...RESOLVE_WORDS, failed: `Couldn’t resolve ${failed.length > 1 ? 'these' : 'this'}` });
+                if (superseded()) { await answerOnNewList(g.first.id, { landed: okIds.length > 0, line, unknown }); return; }
                 actions.append(writeLine(line));
                 if (unknown) return;
                 g.ids = g.ids.filter(id => !okIds.includes(id));

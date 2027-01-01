@@ -11,8 +11,7 @@
  */
 import { contactEmailProblem, contactEmailProblemWords, workEmailFrom, emailMayBeAnyDomain } from './email-utils.js';
 import { saveStaffContact } from './firebase-client.js';
-import { isUnknownOutcome, writeFailureLine } from './claim-retry.js';
-import { withSlowSaveNotice } from './slow-save.js';
+import { pressSave } from './small-save.js';
 import { setStatus, markFault } from './status-text.js';
 
 /** How many forms this page has opened, for their error lines' ids. */
@@ -25,7 +24,7 @@ export const focusWasHere = (was) => !was || was === document.body || !was.isCon
 /**
  * Where a form is (`data-state`): 'editing' — another form's opening closes it if nothing was typed in it;
  * 'saving' — its save is out, so it stays open and its Cancel is held; 'failed' — REFUSED, so it stays until the admin
- * cancels or tries again; 'unconfirmed' — its OUTCOME IS UNKNOWN (signed out mid-save, `isUnknownOutcome`): nothing may
+ * cancels or tries again; 'unconfirmed' — its OUTCOME IS UNKNOWN (signed out mid-save, small-save.js): nothing may
  * say it did not save, and Save stays off (AUTH_AND_SESSIONS 21/22).
  * @typedef {'editing'|'saving'|'failed'|'unconfirmed'} FormState
  */
@@ -107,24 +106,18 @@ export function createEmailForm(name, { saved = '', onSaving, onSaved, onNotSave
             sayError(contactEmailProblemWords(problem, { empty: 'Enter their work email address, or select Cancel.', whose: 'a' }), input);
             input.focus(); return;
         }
-        const hadFocus = document.activeElement === saveBtn;
         // Held while the save is out: the row is redrawn as it lands, over anything typed meanwhile.
-        saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; sayError(''); input.readOnly = true;
+        sayError(''); input.readOnly = true;
         form.dataset.state = 'saving';
         onSaving();
-        try {
-            await withSlowSaveNotice(saveStaffContact(name, email));
-            onSaved(email);
-        } catch (e) {
-            console.error('[AccountStatus] email save failed', e);
-            // An UNKNOWN outcome keeps Save off: the gate would refuse a second (AUTH_AND_SESSIONS 21/22).
-            const unknown = isUnknownOutcome(e);
-            sayError(writeFailureLine(e, { failed: 'Couldn’t save', what: 'this save', whereToCheck: 'this list' }));
-            saveBtn.disabled = unknown; saveBtn.textContent = 'Save'; input.readOnly = false;
-            form.dataset.state = unknown ? 'unconfirmed' : 'failed';
-            onNotSaved();
-            if (hadFocus && focusWasHere(document.activeElement)) (unknown ? input : saveBtn).focus({ preventScroll: true });
-        }
+        const end = await pressSave(saveBtn, { busy: 'Saving…', send: () => saveStaffContact(name, email),
+            words: { failed: 'Couldn’t save', what: 'this save', whereToCheck: 'this list' } });
+        if (end.ok) { onSaved(email); return; }
+        sayError(end.line);
+        input.readOnly = false;
+        form.dataset.state = end.unknown ? 'unconfirmed' : 'failed';
+        onNotSaved();
+        end.giveBack(end.unknown ? input : saveBtn);
     });
 
     input.addEventListener('keydown', e => {   // isComposing: the Enter that accepts an input method's suggestion must not save half-typed text

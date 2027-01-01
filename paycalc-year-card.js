@@ -17,6 +17,7 @@
  * The fill's RULES live in paycalc-fill-year.js; this module renders and sequences.
  */
 
+import { londonNow } from './date-format.js';
 import { computeYearSoFar } from './paycalc-year-summary.js';
 import { getPeriods, viewedPeriod, CONFIG } from './paycalc-periods.js';
 import { periodsInTaxYear, hppPaidInTaxYear } from './paycalc-hpp-schedule.js';
@@ -231,7 +232,7 @@ export async function runFillForYear({ ty, button = null, onReceipt, onError, af
     const held = new Set();
     try {
         const receipt = await fillYearFromCalendar({
-            periods: _onScreenLast(periodsInTaxYear(ty, getPeriods())), member, now: new Date(),
+            periods: _onScreenLast(periodsInTaxYear(ty, getPeriods())), member, now: londonNow(),
             deps: {
                 timeoutMs: _fetchTimeoutMs,
                 unsaved: (pNum) => !!_page?.unsaved(pNum),

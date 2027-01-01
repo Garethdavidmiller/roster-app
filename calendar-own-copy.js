@@ -21,6 +21,7 @@
  * Everything that reaches Firebase is handed in (`deps`), so this module loads in Node.
  */
 
+import { londonNow } from './date-format.js';
 import { lsGet } from './ls.js';
 import { TEAM_VIEW, SELECTED_MEMBER } from './storage-keys.js';
 import { teamMembers } from './roster-data.js';
@@ -130,7 +131,7 @@ export function createOwnCopy(deps) {
             if (deps.accessType() !== 'named' || !isOwnView(name ?? '') || deps.isTeamViewMode()
                 || deps.currentMemberName() !== name) return;
             const months = ownMonthsToStore(/** @type {string} */ (name), deps.cache,
-                ownCopyWindow(new Date()), knowledgeOf);
+                ownCopyWindow(londonNow()), knowledgeOf);
             // STAMPED WITH WHEN THE SERVER ANSWERED IT, not with this render: else a page left in memory for days
             // re-stamps months nobody has re-read, and MAX_AGE_MS counts from the last save. No answer time, not
             // kept.

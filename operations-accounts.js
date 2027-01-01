@@ -18,7 +18,6 @@ import { escapeHtml } from './html-utils.js';
 import { getAllStaffContacts, deleteStaffContact, getAllPasswordStatus, resetMemberPassword, issueRecoveryCode,
          getResetRequests, clearResetRequest, withClaimRetry } from './firebase-client.js';
 import { isPasswordMigrated } from './auth-identity.js';
-import { isUnknownOutcome, writeFailureLine } from './claim-retry.js';
 import { cardLoadError, relativeTime, keepPlace } from './operations-reports.js';
 import { enhanceSelect } from './select-sheet.js';
 import { resetQuestion, resetFailure, resetOutcome } from './operations-reset.js';
@@ -26,7 +25,7 @@ import { codeQuestion, codeFailure, codeGiven, showCode } from './operations-cod
 import { twoTap, disarmConfirm } from './two-tap.js';
 import { sessionReady } from './session.js';
 import { confirmDialog, confirmWithOption, createLightbox } from './overlay.js';
-import { withSlowSaveNotice } from './slow-save.js';
+import { sendSave, pressSave } from './small-save.js';
 import { createEmailForm, formState, unsavedIn, focusWasHere } from './operations-email-form.js';
 import { createRowLedger, buildAccountRow, nextAct, paintCode, paintRemove, say, sayEmail, REMOVE_WORDS } from './operations-account-row.js';
 import { reportWork } from './unsaved-work.js';
@@ -345,22 +344,19 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
         ledger.setSaid(m.name, { removeError: undefined, removeUnknown: undefined });
         const pressedRow = rowOf(m.name) ?? /** @type {HTMLElement|null} */ (removeBtn.closest('.acct-row'));
         if (pressedRow) paintRemove(pressedRow, m.name, ledger);
-        try {
-            await withSlowSaveNotice(deleteStaffContact(m.name));
-            ledger.setBusy(m.name, 'remove', false);
+        const end = await sendSave(() => deleteStaffContact(m.name), { failed: 'Couldn’t remove', what: 'this removal', whereToCheck: 'this list' });
+        ledger.setBusy(m.name, 'remove', false);
+        if (end.ok) {
             contacts.wrote();
             emailMap.delete(m.name);
             const was = document.activeElement;
             redrawMember(m.name);
             if (focusWasHere(was)) focusEmailBtnOf(m.name);
             catchUp();
-        } catch (e) {
-            console.error('[AccountStatus] email remove failed', e);
-            ledger.setBusy(m.name, 'remove', false);
+        } else {
             // Never silent: KEPT in the ledger, so the row says it whenever it is next drawn.
             const row = rowOf(m.name);
-            tell(m.name, { unseen: !row, removeUnknown: isUnknownOutcome(e),
-                removeError: writeFailureLine(e, { failed: 'Couldn’t remove', what: 'this removal', whereToCheck: 'this list' }) });
+            tell(m.name, { unseen: !row, removeUnknown: end.unknown, removeError: end.line });
             if (row) paintRemove(row, m.name, ledger);
             sayParked();
             catchUp();
@@ -654,25 +650,24 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
             }).join('')}</div>`;
             content.querySelectorAll('.btn-rr-clear').forEach(btn => {
                 btn.addEventListener('click', async () => {
-                    const name = /** @type {HTMLElement} */ (btn).dataset.member || '', hadFocus = document.activeElement === btn;
-                    /** @type {HTMLButtonElement} */ (btn).disabled = true;
+                    const name = /** @type {HTMLElement} */ (btn).dataset.member || '';
                     const row = btn.closest('.rr-row');
                     row?.querySelector('.rr-error')?.remove();
-                    try { await withSlowSaveNotice(clearResetRequest(name)); _rrRefocus = true; initResetRequests(); }
-                    catch (e) {
-                        // An UNKNOWN outcome keeps the button off: the gate would refuse a second.
-                        const unknown = isUnknownOutcome(e);
-                        /** @type {HTMLButtonElement} */ (btn).disabled = unknown;
+                    const end = await pressSave(/** @type {HTMLButtonElement} */ (btn), { send: () => clearResetRequest(name),
+                        words: { failed: 'Couldn’t clear', what: 'this clear', whereToCheck: 'this list' } });
+                    // Off until the list without it is drawn: a second press would delete a request made since.
+                    if (end.ok) { /** @type {HTMLButtonElement} */ (btn).disabled = true; _rrRefocus = true; initResetRequests(); }
+                    else {
                         const msg = document.createElement('span');
                         msg.className = 'rr-error'; msg.setAttribute('role', 'alert');
-                        msg.textContent = writeFailureLine(e, { failed: 'Couldn’t clear', what: 'this clear', whereToCheck: 'this list' });
+                        msg.textContent = end.line;
                         // The list may have been redrawn while the delete was out: report on the row on the page NOW.
                         const live = row?.isConnected ? row
                             : [...content.querySelectorAll('.btn-rr-clear')].find(b => /** @type {HTMLElement} */ (b).dataset.member === name)?.closest('.rr-row');
-                        if (live && live !== row && unknown) /** @type {HTMLButtonElement|null} */ (live.querySelector('.btn-rr-clear'))?.setAttribute('disabled', '');
+                        if (live && live !== row && end.unknown) /** @type {HTMLButtonElement|null} */ (live.querySelector('.btn-rr-clear'))?.setAttribute('disabled', '');
                         live?.querySelector('.rr-error')?.remove();
                         live?.append(msg);
-                        if (hadFocus && !unknown && focusWasHere(document.activeElement)) /** @type {HTMLElement|null|undefined} */ (live?.querySelector('.btn-rr-clear'))?.focus({ preventScroll: true });
+                        if (!end.unknown) end.giveBack(/** @type {HTMLElement|null|undefined} */ (live?.querySelector('.btn-rr-clear')));
                     }
                 });
             });

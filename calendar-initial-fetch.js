@@ -11,7 +11,7 @@ import { _initialFetchInProgress, setInitialFetchInProgress, addFetchedMonths, r
 import { isAccessFailure } from './claim-retry.js';
 import { monthKey, noteKnowledge, knowledgeOf, STALE_MONTH_MS } from './calendar-data-state.js';
 import { getDisplayMonth, getDisplayYear } from './calendar-state.js';
-import { formatISO } from './date-format.js';
+import { formatISO, londonNow } from './date-format.js';
 /** @typedef {import('./calendar-overrides.js').ReadTicket} ReadTicket */
 
 /**
@@ -67,7 +67,7 @@ const CHIP = Object.freeze({
  */
 export function initInitialFetch({ isTeamViewMode, draw, refetchTeamView = draw, repaint = draw,
   authReady = Promise.resolve(), onAccessLost = null }) {
-  const now  = new Date();
+  const now  = londonNow();
   const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 

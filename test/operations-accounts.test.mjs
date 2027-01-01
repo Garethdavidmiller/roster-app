@@ -132,7 +132,7 @@ mock.module('../overlay.js', { namedExports: {
     createLightbox: (/** @type {any} */ o) => ({ open: () => { shown.push(o); } }), arriving: () => {},
 } });
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() } });
-mock.module('../two-tap.js', { namedExports: { twoTap: () => true, disarmConfirm: () => {} } });
+mock.module('../two-tap.js', { namedExports: { twoTap: () => true, disarmConfirm: () => {}, focusStillWith: () => true } });
 mock.module('../slow-save.js', { namedExports: { withSlowSaveNotice: (/** @type {Promise<any>} */ p) => p } });
 // Another card's module: only its failure panel and its clock words are borrowed.
 /** Each redraw: the rows the card held when it asked, and when it put the reader back. @type {number[][]} */
@@ -808,6 +808,21 @@ describe('the reset-request queue', () => {
         await load({ autoOpen: false });
         assert.equal(_place.length, 1, 'a return to the tab took the keyboard off Clear');
         assert.match(content.innerHTML, /class="rr-row" data-row="C\. Ready"/, 'what the row is found again by');
+    });
+
+    // The list is read again over the network, and a Clear live meanwhile sends a second delete: of a request the
+    // colleague has made since, or one that fails and calls a cleared request not cleared (review, 1 Jan 2027).
+    test('a request cleared stays off until the list without it is drawn', async () => {
+        const { document: page } = domFrom('<div id="list"></div>'), again = deferred();
+        content = byId.resetRequestsContent = page.getElementById('list');
+        requestsNext = [{ memberName: 'C. Ready', provisioned: true }];
+        await make()();
+        requestsNext = () => again.promise;
+        const clear = content.querySelector('.btn-rr-clear');
+        clear.click(); await drain();
+        assert.deepEqual([requestReads, clear.isConnected, clear.disabled], [2, true, true]);
+        again.resolve([]); await drain();
+        assert.equal(content.querySelector('.btn-rr-clear'), null);
     });
 
     test('a name is escaped, in the text and in the Clear it targets', async () => {

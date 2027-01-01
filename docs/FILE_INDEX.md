@@ -515,6 +515,7 @@ roster-app/
 ├── purify.es.mjs ← self-hosted DOMPurify v3.5.2; how to upgrade: scripts/generate-sri.mjs
 ├── pdfjs/ ← vendored PDF.js, in a folder named for its version; an upgrade is a NEW folder (steps: dependency-pin-parity.test.mjs)
 ├── service-worker.js ← the one service worker for all pages
+├── small-save.js ← one button, one save: the steps every small form and list button shares.
 ├── manifest.json ← the PWA manifest
 ├── dark-check/ ← TEMPORARY: three pages asking a real Samsung phone which label stops its Dark mode (KNOWN_LIMITATIONS.md)
 ├── 404.html · not-found.css ← what the main address answers with where there is no such page (Firebase Hosting serves it, at any depth)
@@ -637,6 +638,7 @@ roster-app/
 │   ├── payday-cutoff-parity.test.mjs ← the server's cut-off rule agrees with special-days.js
 │   ├── import-graph.test.mjs ← no circular imports among the root modules
 │   ├── slow-save.test.mjs ← the wording never says saved
+│   ├── small-save.test.mjs ← a small button's save: held, ended, and the keyboard given back
 │   ├── typed-since.test.mjs ← a correction typed mid-write is kept
 │   ├── fake-dom.mjs ← THE stand-in DOM for unit tests, drawn from the page's own markup; a helper
 │   ├── fake-dom-ratchet.test.mjs ← the hand-built DOM fakes left, capped; the cap only falls
@@ -1032,6 +1034,7 @@ roster-app/
 │   ├── al-sheet-fixture.js ← a sealed leave file built at test time, on invented people served onto the page’s roster
 │   ├── line-move-fixture.js ← three invented colleagues moving to a new line
 │   ├── settings.spec.js ← Settings
+│   ├── time-zone.spec.js ← a phone on another time zone: London's day, and its midday on payday
 │   ├── guides.spec.js ← the guide pages
 │   ├── glossary.spec.js ← the glossary, from the drawer and a `?` panel
 │   ├── newlink.spec.js ← New CEA Link, including who is sent back
@@ -1307,7 +1310,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `claim-retry.js` — `isClaimRetryable` · `isAccessFailure` · `runWithClaimRetry` · `* from ./write-gate.js` · `* from ./own-writes.js` · `NO_SERVER_CODES` · `saveFailureMessage` · `failureAdvice` · `writeFailureLine` · `abandonOnSignOut` · `runWatchedClaimRetry` · `watchIdentityLoss`
 - `client-errors.js` — `ERROR_CAPS` · `shouldReport` · `CLIENT_ERROR_RETENTION_MS` · `isResolvedErrorExpired` · `expiredResolvedIds` · `orderClientErrors` · `DIAGNOSTIC_PREFIX` · `isDiagnosticEntry` · `capUnresolvedErrors` · `groupClientErrors` · `groupSeenLine` · `isMidLoadUpdateError` · `errorContext` · `parseErrorContext` · `errorPageId` · `deviceLabel`
 - `clock-input.js` — `isClockTime` · `formatClockInput` · `finaliseClockInput` · `noteClockBoxBefore` · `shapeClockBox` · `shapeClockBoxInPlace` · `settleClockBox` · `clockTextStatus` · `readClockBox` · `timePairError` · `composeTimedValue`
-- `date-format.js` — `DAY_NAMES` · `DAY_NAMES_FULL` · `MONTH_ABB` · `MONTH_NAMES` · `NO_DATE` · `formatDayMonth` · `formatDayMonthYear` · `formatWeekdayDate` · `printedStamp` · `londonClock` · `formatClock` · `printedNow` · `londonDate` · `formatISO` · `parseISODate` · `isSunday` · `sundayOf` · `msToNewDay` · `isSameDay`
+- `date-format.js` — `DAY_NAMES` · `DAY_NAMES_FULL` · `MONTH_ABB` · `MONTH_NAMES` · `NO_DATE` · `formatDayMonth` · `formatDayMonthYear` · `formatWeekdayDate` · `printedStamp` · `londonClock` · `formatClock` · `printedNow` · `londonDate` · `londonNow` · `formatISO` · `parseISODate` · `isSunday` · `sundayOf` · `msToNewDay` · `isSameDay`
 - `date-picker.js` — `monthCells` · `openDatePicker` · `initDatePickers`
 - `display-mode.js` — `isStandalone` · `isIOS` · `canInstall`
 - `doc-dates.js` — `DOC_DATE_KEYS` · `recordDocDate` · `noteUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `huddleReplaceQuestion` · `docDate` · `HUDDLE_FORM_KEY` · `recordHuddleForm` · `huddleOpensAsFile` · `docDateLabel` · `checkLatest`
@@ -1522,6 +1525,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `shift-words.js` — `shiftWords` · `shiftExplanation` · `splitShiftLine` · `COVER_WEEK_WORDS` · `SUNDAY_OVERTIME_WORDS` · `CHRISTMAS_LEAVE_WORDS`
 - `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `throttledNote` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
 - `slow-save.js` — `STILL_SAVING_LINE` · `SLOW_SAVE_MS` · `OFFLINE_SAVE_MS` · `SLOW_SAVE_TEXT` · `SLOW_SAVE_TEXT_BATCHED` · `SLOW_SAVE_TEXT_ONLINE` · `SLOW_SAVE_TEXT_BATCHED_ONLINE` · `SLOW_SAVE_TEXT_UNHELD` · `SLOW_SAVE_TEXT_UNHELD_ONLINE` · `slowSaveText` · `SLOW_SAVE_EVENT` · `watchSlowCommit` · `trackHiddenTime` · `trackOwnWritesWaits` · `writesInFlight` · `redrawSlowSaveNotice` · `withSlowSaveNotice`
+- `small-save.js` — `sendSave` · `pressSave` · `sendEach`
 - `special-days.js` — `MIN_YEAR` · `MAX_YEAR` · `FIRST_PAYDAY` · `PAYDAY_INTERVAL_DAYS` · `computeEaster` · `getBankHolidays` · `isBankHoliday` · `isChristmasDay` · `isEasterSunday` · `getPaydaysAndCutoffs` · `paydayForCutoff` · `isPayday` · `isCutoffDate` · `getSpecialDayBadges`
 - `splash-watchdog.js` — none
 - `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `asksReload` · `offerReload` · `speakAfterMount` · `andList` · `markFault` · `setArrowLabel`

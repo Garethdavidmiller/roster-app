@@ -4,6 +4,7 @@
  * Unit tests for usage-stats.js — the pure date-bucketing + aggregation core of the
  * anonymous usage analytics. No DOM, no Firebase, no mocks (runs in test:hygiene).
  */
+import './lib/london-clock.mjs';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {

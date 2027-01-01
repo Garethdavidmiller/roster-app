@@ -85,7 +85,7 @@ export const formatClock = d => (usable(d)
     : NO_DATE);
 
 /** `printedStamp` for this moment, by this device's own clock: every page's own "Printed …". */
-export const printedNow = (now = new Date()) => printedStamp(now, formatClock(now));
+export const printedNow = (now = londonNow()) => printedStamp(now, formatClock(now));
 
 /**
  * An instant's LONDON calendar date, as a local-calendar Date at noon, for the composers above. Noon, not midnight: a
@@ -103,6 +103,29 @@ export function londonDate(at) {
     }).formatToParts(d);
     const get = (/** @type {string} */ type) => Number(parts.find(p => p.type === type)?.value);
     return new Date(get('year'), get('month') - 1, get('day'), 12);
+}
+
+/** Is London an hour ahead of UTC at this instant? From 01:00 UTC on the last Sunday of March to 01:00 UTC on October's. @param {Date} at */
+function summerTime(at) {
+    const lastSunday = (/** @type {number} */ month) => { const d = new Date(Date.UTC(at.getUTCFullYear(), month, 31, 1)); return d.setUTCDate(31 - d.getUTCDay()); };
+    return at.getTime() >= lastSunday(2) && at.getTime() < lastSunday(9);
+}
+
+/**
+ * NOW, AT MARYLEBONE: a Date whose own getters read London's day and time, whatever zone the device is in. The one answer
+ * to "what day is it?", because every shift, payday and last day here is London's. On a device set to UK time it IS
+ * `new Date()`.
+ * THE TIME COMES WITH THE DAY: Pay moves to the next payslip at midday on payday, which a bare day could not say.
+ * WORKED OUT, not asked of `Intl`: every page asks as it starts, and a page's first time-zone formatter is slow on a phone.
+ * NOT AN INSTANT, so never stored, sent, or taken from `Date.now()`: when something HAPPENED is `new Date()`.
+ * @param {Date} [at] @returns {Date}
+ */
+export function londonNow(at = new Date()) {
+    if (!usable(at)) return new Date(NaN);
+    const ahead = summerTime(at) ? 60 : 0;
+    if (at.getTimezoneOffset() === -ahead) return at;   // this device's day and time are London's
+    const l = new Date(at.getTime() + ahead * 60_000);
+    return new Date(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate(), l.getUTCHours(), l.getUTCMinutes(), l.getUTCSeconds(), l.getUTCMilliseconds());
 }
 
 // ── ISO DATES: the machine spelling of a day, "YYYY-MM-DD" ──
@@ -156,9 +179,14 @@ export function sundayOf(dateStr) {
     return formatISO(d);
 }
 
-/** Milliseconds to the next local day, for a page left open past midnight: one second into it, so the date has turned.
- *  @param {Date} [now] */
-export const msToNewDay = (now = new Date()) => Math.max(1000, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1).getTime() - now.getTime());
+/** Milliseconds to London's next day, for a page left open past midnight: one second into it, so the date has turned.
+ *  @param {Date} [at] the moment itself, not `londonNow()` */
+export function msToNewDay(at = new Date()) {
+    const l = londonNow(at), DAY = 86_400_000, HOUR = 3_600_000;
+    const left = DAY + 1000 - ((l.getHours() * 60 + l.getMinutes()) * 60 + l.getSeconds()) * 1000 - l.getMilliseconds();
+    const lands = londonNow(new Date(at.getTime() + left)).getHours();   // a day the clocks change is an hour short, or long
+    return Math.max(1000, left + (lands === 1 ? -HOUR : lands === 23 ? HOUR : 0));
+}
 
 /** By calendar day only. @param {Date} date1 @param {Date} date2 */
 export function isSameDay(date1, date2) {

@@ -23,6 +23,7 @@
 
 import { ERROR_CAPS, orderClientErrors, expiredResolvedIds, capUnresolvedErrors, CLIENT_ERROR_RETENTION_MS } from './client-errors.js';
 import { monthKey, prevMonthKey, sumDailyWindow, orderPageCounts, staleDailyKeys, storedCount } from './usage-stats.js';
+import { londonNow } from './date-format.js';
 import { perfSampleKey, summarisePerf, createPerfBatcher } from './perf-stats.js';
 
 /**
@@ -134,7 +135,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
 
     /** @param {string} pageId - stable page id ('calendar', 'admin', 'paycalc', …) */
     function recordPageView(pageId) {
-        const m = monthKey(new Date());
+        const m = monthKey(londonNow());
         setDoc(
             doc(db, collections.analytics, `pv_${m}`),
             { month: m, counts: { [pageId]: increment(1) } },
@@ -179,7 +180,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
      */
     function recordPerfSample({ page, metric, bucket, mode, device, flush = false }) {
         if (!bucket) return;
-        _perfBatch.add(monthKey(new Date()), perfSampleKey({ version: appVersion, page, metric, bucket, mode, device }));
+        _perfBatch.add(monthKey(londonNow()), perfSampleKey({ version: appVersion, page, metric, bucket, mode, device }));
         // Taken as the page goes: the batcher's own `pagehide` drain has already run, so send it now.
         if (flush) _perfBatch.flush();
     }
@@ -199,7 +200,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
      * @typedef {{ month: string, login: ReturnType<typeof summarisePerf>, fcp: ReturnType<typeof summarisePerf>, pages: ReturnType<typeof summarisePerf>, ready: ReturnType<typeof summarisePerf>, samples: Record<string, number> }} PerfWindow
      */
     async function getPerfStats() {
-        const now = new Date();
+        const now = londonNow();
         const m = monthKey(now);
         const pm = prevMonthKey(now);
         const [thisSnap, lastSnap] = await Promise.all([
@@ -231,7 +232,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
      * @returns {Promise<{ month: string, prevMonth: string, pageCounts: Array<{page: string, count: number}>, prevPageCounts: Array<{page: string, count: number}>, accountsThisMonth: number, accountsLast30: number, monthsHistory: Record<string, number> }>}
      */
     async function getUsageStats() {
-        const now = new Date();   // what the card SHOWS — the prune below never reads it
+        const now = londonNow();   // what the card SHOWS — the prune below never reads it
         const m = monthKey(now);
         const pm = prevMonthKey(now);
         const [pvSnap, pvPrevSnap, aaSnap, serverNow] = await Promise.all([

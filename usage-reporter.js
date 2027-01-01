@@ -23,6 +23,7 @@
  * `loadFollowedRelease` is shared with App Speed because the marker can be consumed only once.
  */
 
+import { londonNow } from './date-format.js';
 import { recordPageView, recordActiveAccount } from './firebase-client.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { monthKey, shouldCountMonth, rollingMove, leftOutOfCounts } from './usage-stats.js';
@@ -42,7 +43,7 @@ export function recordUsage(page, signedIn = null) {
 
     if (!signedIn) return;
     try {
-        const now = new Date();
+        const now = londonNow();
         // Dedup keys, keyed by member name; they never leave the device. Not paycalc-namespaced: they hold no
         // financial data. Shared by every page on purpose: a member who reads the calendar and then opens Settings is
         // one account, counted once.
@@ -61,7 +62,7 @@ export function recordUsage(page, signedIn = null) {
         });
         const undo = [];
         if (monthHit) undo.push(_setFlag(monthStoreKey, monthKey(now)));
-        if (move)     undo.push(_setFlag(rollStoreKey, String(now.getTime())));
+        if (move)     undo.push(_setFlag(rollStoreKey, String(Date.now())));
         _undoIfRefused(written, undo);
     } catch (_e) { /* best-effort — usage tracking must never affect the app */ }
 }
