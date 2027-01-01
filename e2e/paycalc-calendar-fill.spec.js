@@ -1160,3 +1160,13 @@ test('paycalc: Clear all entries while the calendar is still answering stays cle
     for (const id of ['satH', 'sunH', 'rdwH', 'otH']) await expect(page.locator(`#${id}`), id).toHaveValue('');
     expect(errors).toHaveLength(0);
 });
+
+test('after the year is filled, the payslip on screen still has its own recorded changes', async ({ page }) => {
+    await openInvented(page, { name: 'L. Lateexample', clock: '2026-11-07T09:00:00Z', payday: '2026-10-23',
+        docs: [{ id: 'a', memberName: 'L. Lateexample', date: '2026-10-07', type: 'rdw', value: '06:00-14:00', source: 'manual' }] });
+    await expect(page.locator('#rosterStateBadge')).toHaveText(/Includes recorded changes/);
+    await page.locator('#fillYearBtn').click();
+    await expect(page.locator('#ytdYearSoFar .yearso-receipt')).toContainText('Filled');
+    await expect(page.locator('#rosterStateBadge')).toHaveText(/Includes recorded changes/);
+    await expect(page.locator('#rosterRows [data-cat="rdw"]')).toBeVisible();
+});
