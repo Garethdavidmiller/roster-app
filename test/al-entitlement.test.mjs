@@ -345,7 +345,7 @@ describe('one winner per date', () => {
 // THE OVERRIDES IN HAND, ASKED OF THE REAL CODE (test audit, 24 Nov 2026). Each reader is held by a
 // test that runs the code and reads what a member sees, mutation-checked (the argument emptied, the
 // bound moved) through `scripts/mutate.mjs`:
-//   - admin-al.js `projectAlOverage` — admin-range-booking.test.mjs → "a booking inside one year never raises the bar
+//   - admin-al.js `bookingOverage` — admin-range-booking.test.mjs → "a booking inside one year never raises the bar
 //     about another year that is already over";
 //   - admin-al-banner.js `alPosition` (the banner) and `entitlementNote` (its breakdown), and admin-week-save-flow.js
 //     `planAlWeekSave` (the week grid's bar) — e2e/admin-leave-booking.spec.js → "the AL banner counts leave that is already on record", "leave over a worked Boxing

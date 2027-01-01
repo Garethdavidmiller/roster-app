@@ -671,6 +671,18 @@ describe('getRosterSuggestion — only 26 December is Boxing Day', () => {
   });
 });
 
+// A BANK HOLIDAY THAT IS A SATURDAY goes in the bank holiday's row, not Saturday's. Both pay 1.25×, so only the row could be wrong. Christmas Day 2027 is the next one.
+describe('getRosterSuggestion — a bank holiday on a Saturday', () => {
+  test('a shift worked on it is Bank Holiday Rostered, and no Saturday', () => {
+    _addBhDateForTest(2026, '2026-06-06');
+    try {
+      const s = suggestOn('2026-06-06', fixedMember, rec('shift', '10:00-18:00'));
+      assert.ok(s, 'expected a suggestion');
+      assert.deepEqual([s.bhCount, s.bhH, s.satCount], [1, 8, 0]);
+    } finally { _removeBhDateForTest(2026, '2026-06-06'); }
+  });
+});
+
 // A DAY'S BANK HOLIDAYS ARE ITS OWN YEAR'S (1 Jan 2027). One payslip holds December and January, and nothing here had a New Year's Day: read off the year
 // before, it was an ordinary Friday and every test passed.
 describe('getRosterSuggestion — New Year\'s Day, on the payslip that crosses the year', () => {

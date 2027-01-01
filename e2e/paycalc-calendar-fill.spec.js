@@ -358,7 +358,7 @@ test('paycalc: a filled figure whose record has gone — the save line names it,
     await expect(page.locator('#rdwH')).toHaveValue('');
     expect(await saved(), 'looking at a payslip saves nothing').toBe(8);
     const status = page.locator('#saveStatus'), button = page.locator('#fillFromRosterBtn');
-    await expect(status).toHaveText(/^✓ Entries saved, with Rest Day Working hours your calendar no longer has\. Select Replace with calendar values/);
+    await expect(status).toHaveText(/^✓ Entries saved, but your calendar no longer has the Rest Day Working hours\. Select Replace with calendar values/);
     await expect(page.locator('#rosterRows .roster-row--matched').first(), 'premise: every row left matches, which alone hides the button').toBeVisible();
     await expect(button).toHaveText('Replace with calendar values');
     await expect(button).toBeEnabled();

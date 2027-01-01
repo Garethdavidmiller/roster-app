@@ -149,7 +149,7 @@ for (const c of CASES) {
         for (const f of paper.figures) expect(squash(text), `the figure ${f} is on the paper`).toContain(squash(f));
         for (const line of c.lines) expect(text.replace(/\s+/g, ' '), `the paper says ${line}`).toMatch(line);
         expect(screenWords.length, 'premise: the screen controls\' words were read').toBeGreaterThan(1);
-        for (const w of screenWords) expect(text, `"${w.slice(0, 40)}" (a screen control) is not on the paper`).not.toContain(w.split('\n')[0].trim());
+        for (const w of screenWords) expect(squash(text), `"${w.slice(0, 40)}" (a screen control) is not on the paper`).not.toContain(squash(w.split('\n')[0]));   // the sheet's text comes back with spaces of its own
         expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
     });
 }

@@ -243,9 +243,9 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
     test('hours saved here that the calendar no longer has are named, with both ways on; figures to be saved are said first', () => {
         const say = (/** @type {string[]} */ gone, more = {}) => saveStatusWords({ failure: null, saved: saved({ rdwH: 8, otH: 2, satH: 3 }), defaultPension: DEF, gone, ...more });
         assert.deepEqual(say(['rdw']), { cls: 'unsaved',
-            text: '✓ Entries saved, with Rest Day Working hours your calendar no longer has. Select Replace with calendar values to take them off, or type them in again to keep them.' });
-        assert.match(say(['ot', 'rdw']).text, /with Overtime and Rest Day Working hours your/);
-        assert.match(say(['sat', 'ot', 'rdw']).text, /with Rostered Saturday, Overtime and Rest Day Working hours your/);
+            text: '✓ Entries saved, but your calendar no longer has the Rest Day Working hours. Select Replace with calendar values to take them off, or type them in again to keep them.' });
+        assert.match(say(['ot', 'rdw']).text, /no longer has the Overtime and Rest Day Working hours\./);
+        assert.match(say(['sat', 'ot', 'rdw']).text, /no longer has the Rostered Saturday, Overtime and Rest Day Working hours\./);
         assert.match(say(['rdw'], { unsavedShown: 1 }).text, /except 1 figure from your calendar/, 'saving that one takes the other off');
         assert.equal(say(['rdw'], { failure: NOT_SAVED }).text, NOT_SAVED);
         assert.equal(say([]).cls, 'saved');

@@ -67,7 +67,7 @@ export function saveStatusWords({ failure, saved, defaultPension, unsavedShown =
 /** @param {string[]} gone rows, by HM_PAIRS `cat` */
 function goneWords(gone) {
   const names = gone.map(c => /** @type {Record<string, string>} */ (HOURS_LABELS)[c]), last = names.pop();
-  return `✓ Entries saved, with ${names.length ? `${names.join(', ')} and ` : ''}${last} hours your calendar no longer has.`
+  return `✓ Entries saved, but your calendar no longer has the ${names.length ? `${names.join(', ')} and ` : ''}${last} hours.`
     + ' Select Replace with calendar values to take them off, or type them in again to keep them.';
 }
 

@@ -519,14 +519,12 @@ describe('the leave-year choice — what is written', () => {
         assert.ok(!('leaveYear' in _server.get(FIXED)), 'this day stays on its own year');
     });
 
-    test('REFUSED when a colleague has since moved an IMPORTED January day — its import deleted, its fixed id written', async () => {
-        // External review of v26.58: a colleague's move of an imported day deletes the import and writes the day at its
-        // fixed id (`idsReplacedBy`). The sibling check read only the import's id, found it gone — which counts as no
-        // difference — and never read the fixed id, so the second move went ahead and the year went one over.
+    test('REFUSED when a colleague has since moved an IMPORTED January day — written at its fixed id, beside the import', async () => {
+        // External review of v26.58: a colleague's move of an imported day writes the day at its fixed id, the import left
+        // standing (since v31.05). The sibling check read only the import's id, found it unchanged, and never read the fixed id, so the second move went ahead and the year went one over.
         const OTHER = '2027-01-07', OTHER_ID = 'import-sib', OTHER_FIXED = 'm_2027-01-07_G.%20Miller';
         seed([leave(), leave({ id: OTHER_ID, date: OTHER, source: 'roster_import' })]);
-        _server.delete(OTHER_ID);   // the colleague's move: the import gone…
-        _server.set(OTHER_FIXED, { ...leave({ date: OTHER }), leaveYear: 2026, changedBy: 'S. Manager' });   // …the day at its fixed id
+        _server.set(OTHER_FIXED, { ...leave({ date: OTHER }), leaveYear: 2026, changedBy: 'S. Manager' });   // the colleague's move: the day at its fixed id
         delete _server.get(OTHER_FIXED).id;
         // NAMED: "This day has changed" is untrue of the day pressed, and sends the reader looking at the wrong one.
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),

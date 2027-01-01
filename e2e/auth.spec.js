@@ -626,6 +626,10 @@ test('reset request link: a network/transient failure does NOT push the reset ro
     await page.clock.runFor(22_500);
     await expect(page.locator('#loginError')).toBeVisible();
     await expect(page.locator('#loginError')).toContainText('Couldn’t complete sign-in');
+    // Twice: the second failed password is what brings the link forward (login-overlay.js), so one attempt proves nothing.
+    await signInThroughOverlay(page, 'G. Miller');
+    await page.clock.runFor(30_500);
+    await expect(page.locator('#loginError')).toContainText('Couldn’t complete sign-in');
     await expect(page.locator('#loginResetRequest')).not.toHaveClass(/login-reset-request--prompted/);
 });
 

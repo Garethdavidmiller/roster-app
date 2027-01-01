@@ -259,6 +259,7 @@ const PAGE_IDS = ['overrideTableBody', 'bulkDeleteBtn', 'listFeedback', 'selectA
  * properties are cleared rather than the objects replaced.
  */
 /** What each delete handed the week grid (`onOwnWrite`, admin-own-write.js), in order. @type {any[][]} */
+/** What each delete handed to Undo. @type {any[]} */ let _undos = [];
 let _ownWrites = [];
 /** The order the week grid and `onAfterSave` heard about a delete. @type {string[]} */
 let _order = [];
@@ -294,13 +295,14 @@ function setup(roles = {}) {
     // Called EVERY time, not only the first. The module applies its deps on every call and guards
     // only the WIRING (`_wired`), which is what lets a test run the same listeners under a
     // different identity — and the identity is the subject of block 4.
-    _ownWrites = []; _order = []; _clears = () => []; _edits = [];
+    _ownWrites = []; _order = []; _clears = () => []; _edits = []; _undos = [];
     _overage = null; _planned = []; _bars = []; _figures.state = 'loaded'; _figures.held = true; /** @type {any} */ (fakeDocument).activeElement = null;
     initSavedChanges({
         currentIsAdmin: roles.isAdmin ?? true, currentIsManager: roles.isManager ?? false,
         onEditRow: (/** @type {any} */ e) => { _edits.push(e); }, onAfterSave: () => { _order.push('afterSave'); },
         // RECORDED, not discarded: what a delete hands the week grid is the claim block 16 checks.
         onOwnWrite: (/** @type {any[]} */ rows) => { _ownWrites.push(rows); _order.push('week'); return _clears(rows); },
+        offerUndo: (/** @type {any} */ landed) => { _undos.push(landed); },
         formatDate: roles.formatDate ?? ((/** @type {string} */ s) => s),
         showALConfirm: (/** @type {any} */ q) => { _bars.push(q); },
         sendAlone: roles.sendAlone ?? ((/** @type {() => Promise<any>} */ write) => write()),
@@ -349,6 +351,8 @@ describe('0. signed out (v24.38)', () => {
 describe('1. stuck after SUCCESS — the shipped defect', () => {
     test('the button is usable again after a delete that worked', async () => {
         await bulkDelete(['a', 'b', 'c']);
+        assert.deepEqual(_undos, [{ removed: _ownWrites.at(-1) }], 'Undo is handed every row that went, or it would put back only some');
+        assert.equal(_undos[0].removed.length, 3);
         const btn = el('bulkDeleteBtn');
         assert.equal(btn.disabled, false,
             'one successful bulk delete left the button disabled for the rest of the page life');
@@ -1218,8 +1222,8 @@ describe('17. a delete that would leave somebody over their allowance raises the
 
     // The answer is to the question ASKED: what was on screen at the first press, so a colleague's
     // change that reached this page while the bar was open is compared against, and refused, rather
-    // than silently becoming what "Save anyway" deletes (review, 21 Nov 2026).
-    test('"Save anyway" compares the server with the row as it was ASKED about, from both controls', async () => {
+    // than silently becoming what "Delete anyway" deletes (review, 21 Nov 2026).
+    test('"Delete anyway" compares the server with the row as it was ASKED about, from both controls', async () => {
         const later = { ...worked, value: '07:00-15:00' };
         _rows = [worked]; _overage = OVER;
         await rowDelete('bx');

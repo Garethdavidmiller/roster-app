@@ -203,7 +203,10 @@ describe('the back-pay row', () => {
         }
         assert.deepEqual(bpRows(JUL31, { bp: bp({ amount: 0 }) }), [], '£0');
         assert.deepEqual(bpRows(JUL31, { bp: bp({ paidIn: null }) }), [], 'no paid-in payslip');
-        assert.deepEqual(bpRows(slip(50, '2026-04-10'), { bp: bp({ pNum: 45, paidIn: slip(45, '2025-11-21') }) }), [], 'a lump from outside the award year');
+        assert.deepEqual(bpRows(JUL31, { bp: bp({ pNum: 56 }) }), [], 'a paid-in payslip that is not the one the lump is on');
+        // Outside the award year at each end, with every other gate passed: the payslip just before it, its payday to come.
+        const MAR12 = slip(62, '2027-03-12'), APR9 = slip(63, '2027-04-09'), early = new Date(2027, 2, 1);
+        assert.deepEqual(rows(MAR12, { now: early, bp: bp({ pNum: 63, paidIn: APR9 }) }), [], 'a lump paid after the award year');
     });
 });
 

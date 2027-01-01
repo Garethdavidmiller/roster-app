@@ -741,7 +741,7 @@ async function openNewYearSpareDelete(page, o = {}) {
 }
 const deletedCount = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => (/** @type {any} */ (window).__E2E?.deletedPaths || []).length);
 
-test('admin: a Recorded dates delete that leaves next year over its allowance asks first, and deletes on "Save anyway"', async ({ page }) => {
+test('admin: a Recorded dates delete that leaves next year over its allowance asks first, and deletes on "Delete anyway"', async ({ page }) => {
     const { who, btn } = await openNewYearSpareDelete(page);
     const bar = page.locator('#alConfirmBar');
     await expect(bar).toHaveClass(/visible/);
@@ -765,7 +765,7 @@ test('admin: Cancel on a Recorded dates delete\'s question deletes nothing, and 
     await expect(btn).toHaveText('✕');
 });
 
-test('admin: "Save anyway" on a Recorded dates delete still refuses a day a colleague has changed since', async ({ page }) => {
+test('admin: "Delete anyway" on a Recorded dates delete still refuses a day a colleague has changed since', async ({ page }) => {
     // The server's 29 December is a worked rest day now: the answer deletes what was on screen at the tap, or nothing.
     await openNewYearSpareDelete(page, { server: rows => rows.map(r => r.date === '2026-12-29' ? { ...r, type: 'rdw', value: '09:00-17:00' } : r) });
     await expect(page.locator('#alConfirmBar')).toHaveClass(/visible/);

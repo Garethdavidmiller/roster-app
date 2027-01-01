@@ -463,7 +463,7 @@ describe('the CALLER passes the added sum, not the available one', () => {
         assert.equal(inputs({ backPay: { pNum: 55, amount: LUMP, included: false }, premium: { amount: HPP, included: false } }).pricing.gross, 3000);
     });
 
-    test('4 — every banner the page paints goes through this module', () => {
+    test('4 — every banner painted has a copy builder of this module\'s', () => {
         // A fourth banner hand-rolled beside these two would carry no copy builder and none of the
         // rules above. The module owns the surface, so the surface has to be enumerable.
         const paints = [...CODE.matchAll(/\bpaintBanner\s*\(/g)].length;
