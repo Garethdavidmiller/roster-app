@@ -144,7 +144,7 @@ function harness(opts = {}) {
         ref: (_s, path) => ({ path }),
         uploadBytes: async (r, data) => { objects.add(r.path); uploaded.push(r.path); uploadedBodies.push(data); },
         getDownloadURL: async (r) => `https://example.invalid/${r.path}`,
-        deleteObject: async (r) => { objects.delete(r.path); deleted.push(r.path); },
+        deleteObject: async (r) => { deleted.push(r.path); if (opts.deleteFails) throw new Error('storage refused the delete'); objects.delete(r.path); },
     };
 
     const client = buildDocumentClient({
@@ -163,7 +163,7 @@ function harness(opts = {}) {
         // for the unreadable branch went on passing while asserting the behaviour that branch was
         // fixed to stop doing. A test may replace it to drive one verdict; it may not re-implement it.
         resolveUploadCommit: opts.resolveUploadCommit || resolveUploadCommit,
-        pruneOldDocs: async () => { log.push('pruned'); },
+        pruneOldDocs: async () => { log.push('pruned'); if (opts.deleteFails) throw new Error('the clear-out failed'); },
         // The real client waits 2 s before re-reading after an ambiguous write; that pause proves
         // nothing here and cost two seconds per ambiguous-commit case (v24.28 review).
         sleep: async () => {},
@@ -249,6 +249,20 @@ describe('a live document must never point at a file that is not there', () => {
         assert.deepEqual(h.deleted, ['newsletters/2026-09-01-old.pdf']);
         const live = h.store.get('newsletters/2026-09-01');
         assert.ok(h.objects.has(live.storagePath), 'the new file is still there');
+    });
+
+    // A rejection nobody handles fails the test that raised it, and on the page is written to the Error Log as a fault.
+    test('a tidy-up that fails, after a commit or a rollback, changes nothing that is said and is not left unhandled', async () => {
+        const old = { docs: [['newsletters/2026-09-01', { storagePath: 'newsletters/2026-09-01-old.pdf', fileType: 'pdf' }]], objects: ['newsletters/2026-09-01-old.pdf'], deleteFails: true };
+        const warn = console.warn; console.warn = () => {};
+        try {
+            const done = harness(old);
+            await done.client.uploadNewsletter('2026-09-01', fakeFile(PDF_BYTES), 'G. Miller');
+            const refused = harness({ ...old, setDocFails: () => 'permission-denied' });
+            await assert.rejects(() => refused.client.uploadNewsletter('2026-09-01', fakeFile(PDF_BYTES), 'G. Miller'), /boom/);
+            await new Promise(r => setImmediate(r));
+            assert.deepEqual([done.deleted.length, refused.deleted.length], [1, 1], 'premise: both tried to tidy up');
+        } finally { console.warn = warn; }
     });
 
     test('a PDF→DOCX swap still finds the old file, whose path carries the OLD extension', async () => {

@@ -240,6 +240,7 @@ describe('an answer that lands while the grade filter hides the member is said w
         const pressed = rowOf().querySelector('.email-set-btn--remove').fire('click');
         await drain();
         assert.equal(rowOf().querySelector('.email-set-btn--remove').textContent, 'Removing…', 'premise: the removal is out');
+        assert.ok(workHeld().some(w => w.name === 'a work email being removed' && w.state === 'saving'), 'a menu link would leave mid-Remove without asking, and its failure go unseen');
         await chooseGrade(OTHER_GRADE);
         removeNext.reject(Object.assign(new Error('signed out'), { code: 'auth/signed-out-during-request' }));
         await pressed; await drain();
