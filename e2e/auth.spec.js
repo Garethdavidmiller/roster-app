@@ -1855,7 +1855,10 @@ test('signed out: nothing behind the sign-in card can be reached, on any page', 
 // on that device for sixty days (1 Jan 2027).
 test('sign out: the session has gone while the page still waits for this device’s notification record', async ({ page, context }) => {
     await context.grantPermissions(['notifications']);
-    await page.addInitScript(() => { Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' });
+    // Safari has neither of these in a tab, only in an installed app, which this stands for.
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.Notification ??= class {}; w.PushManager ??= class {};
+        Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => true });
+        Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' });
         Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: new Promise(() => {}), controller: null, addEventListener() {}, register: () => new Promise(() => {}), getRegistration: async () => undefined } }); });
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/settings.html');
