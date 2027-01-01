@@ -13,6 +13,7 @@
  * download, so it goes through Microsoft's Office Online viewer (officeViewerUrl).
  */
 import { createLightbox, registerPopInterceptor } from './overlay.js';
+import { lockCardId } from './calendar-lock-slot.js';
 import { savedCopyNote, signInButton, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
 import { getLatestCircular, getLatestNewsletter, isSafeStorageUrl, resolveDocumentOpenUrl, fetchSignedDocumentUrl } from './firebase-client.js';
 import { recordOpen } from './usage-reporter.js';
@@ -203,7 +204,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         // LOCKED: no read is attempted, not even from the cache, which the rules cannot see.
         if (!docAccess.has()) {
             _pendingKey = key; _pendingFromLoad = fromLoad;
-            if (_decided) showLocked(d);
+            if (_decided || lockCardId() === 'calendarLock') showLocked(d);   // …or they went to the sign-in card themselves
             else { _waitingSeq = seq; showMessage('Loading…', 'doc-viewer-loading'); }
             lb.open();
             return;

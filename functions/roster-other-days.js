@@ -79,8 +79,8 @@ function timedOtherDay(s, workedRange) {
     const time = s.match(/(?<!\d)(\d{1,2})[:.]?(\d{2})[\s\-–]+(\d{1,2})[:.]?(\d{2})(?!\d)/);
     if (!time || !workedRange(time[1], time[2], time[3], time[4])) return null;
     const left = s.replace(time[0], ' ').replace(/\s+/g, ' ').trim();
-    // TWO NUMBERS WITH ONLY A SPACE BETWEEN are its times only where the day's own word is all else there is: “Assessment Room 210 09:30” is a room and a start.
-    if (!/[-–]/.test(time[0]) && !BARE_OTHER_DAY.test(left)) return null;
+    // A ROOM OR DUTY NUMBER IS NOT A START: three digits and no colon (“Assessment Room 210 09:30”), unless the other half is written so too, with a dash between (“930-1730”).
+    if (/(?<!\d)\d{3}(?!\d)/.test(time[0]) && (/[:.]/.test(time[0]) || !/[-–]/.test(time[0]))) return null;
     const day = untimedOtherDay(left);
     return day && `${day} ${time[1].padStart(2, '0')}:${time[2]}-${time[3].padStart(2, '0')}:${time[4]}`;
 }

@@ -90,6 +90,9 @@ for (const kind of KINDS) {
         assert.equal(store.get(KEY_OF[kind]), '', 'an unreadable date replaced "none"');
         noteUploaded(kind, '2026-11-10');
         assert.equal(docDate(kind), '2026-11-10', 'after "none", the first upload is the latest');
+        // The evening's Huddle, known here as tomorrow's, replaced by an upload: the server says this one is the newest now.
+        noteUploaded(kind, '2026-11-09', true);
+        assert.equal(docDate(kind), '2026-11-09', 'the newest there is did not stand');
     });
 }
 

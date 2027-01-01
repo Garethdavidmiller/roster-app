@@ -56,6 +56,10 @@ export function unreadListHtml(failed, everyone = false) {
           + '<div class="skeleton-row" aria-hidden="true"></div>'.repeat(3);
 }
 
+/** Over a list the page already held, whose re-read failed: nothing said it might be old. @param {boolean} everyone as `unreadListHtml` */
+export const staleListHtml = (everyone) =>
+    `<div class="override-state" role="status">Couldn’t check for newer changes, so this list may be out of date.<br>${retryButtonHtml(`data-retry="${everyone ? 'everyone' : 'member'}"`)}</div>`;
+
 /**
  * Nothing to list. A month filter never empties the list: it offers only the months the rows fall in
  * (`_rebuildMonthFilter`, admin-saved-changes.js).

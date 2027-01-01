@@ -126,9 +126,6 @@ test('figures the device refused are held while another payslip is open, then pu
 
 /** Try again, beside a line that says something could not be read. */ const tryAgain = () => /** @type {HTMLElement} */ (doc.getElementById('saveRetryBtn')).click();
 
-// The version a held figure is compared with is the one it was TYPED over. Compared with what is stored now, another tab's
-// figure looks like this tab's own starting point and is written over with no question.
-// @guards pay-held-figure-version
 test('a row emptied by hand while the device refused it comes back emptied, and the tick stays theirs to give', () => {
     type({ rdwH: '8' });
     refuse.write.add(periodKey(OCT));
@@ -139,6 +136,20 @@ test('a row emptied by hand while the device refused it comes back emptied, and 
     assert.deepEqual([Number(kept(OCT, 'rdwH')), kept(OCT, 'noSpecialHours')], [0, 'false']);
 });
 
+// A row the CALENDAR emptied is not one they emptied: held and brought back, the payslip lost its last hours with no tick, and left the year so far (1 Jan 2027).
+test('a row the calendar emptied, held while the device refused it, is not taken for one they emptied', () => {
+    type({ rdwH: '8' }); typed.clear();
+    refuse.write.add(periodKey(OCT));
+    type({ rdwH: '' });
+    show(NOV); typed.clear();
+    refuse.write.clear();
+    show(OCT);
+    assert.equal(typed.has('rdw'), false, 'the calendar’s emptying was put down to them');
+});
+
+// The version a held figure is compared with is the one it was TYPED over. Compared with what is stored now, another tab's
+// figure looks like this tab's own starting point and is written over with no question.
+// @guards pay-held-figure-version
 test('a refused figure brought back over another tab’s newer one asks, and writes over nothing', () => {
     type({ satH: '7' });
     refuse.write.add(periodKey(OCT));

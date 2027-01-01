@@ -34,7 +34,7 @@ import { sameOverrideRecord, overrideFromSnapshot } from './override-compare.js'
 import { unconfirmedWriteLine, failureAdvice, NO_SERVER_CODES as NO_SERVER } from './claim-retry.js';
 import { emptyCoverage, withMember, withAll, hasAuthorityFor, coversEveryone, replaceMemberSlice, mergeCappedRead } from './admin-override-coverage.js';
 import { ADMIN_YEARS } from './al-allowance-read.js';
-import { unreadListHtml } from './admin-saved-changes-render.js';
+import { unreadListHtml, staleListHtml } from './admin-saved-changes-render.js';
 import { asksReload } from './status-text.js';
 import { readAllowances, allowanceState, allowanceHeld, whenAllowanceKnown, onAllowanceSettled, scopeKey } from './al-allowance-state.js';
 
@@ -560,7 +560,7 @@ function drawListFailed(tableBody, failed, everyone, member) {
     // RETRY, NOT RELOAD, which re-runs sign-in and every card and discards staged edits. It asks again for what THIS read
     // asked for: a capped "All staff" read never covers a member, and would fail for ever.
     if (!held) tableBody.innerHTML = unreadListHtml(failed, everyone);
-    if (failed !== 'offline') return;
+    if (failed !== 'offline') { if (held) tableBody.insertAdjacentHTML('afterbegin', staleListHtml(everyone)); return; }
     // Back online, it tries again by itself. ONE retry waits, the latest, not one per failed load.
     if (_onlineRetry) window.removeEventListener('online', _onlineRetry);
     _onlineRetry = () => { _onlineRetry = null; loadOverrides({ everyone }); };

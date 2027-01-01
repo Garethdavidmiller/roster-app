@@ -32,6 +32,7 @@ import { subscribeToLatestHuddle, resolveDocumentOpenUrl, fetchSignedDocumentUrl
 import {
     lockBodyScroll, _pushOverlayState, dismissOverlay, trapFocus, holdPageBehind, _isTopOverlay, registerPopInterceptor,
 } from './overlay.js';
+import { lockCardId } from './calendar-lock-slot.js';
 import { savedCopyNote, signInButton, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
 import { recordOpen } from './usage-reporter.js';
 import { startDocTiming, NO_DOC_TIMING } from './perf-reporter.js';
@@ -461,6 +462,18 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         signIn.focus();
     }
 
+    /** A tap before access has an answer: still opening, or no signal. Never "Loading…", which would have no end; the tap stays armed, as it says. */
+    function showNotOpenYet() {
+        const words = 'Your roster hasn’t opened yet. The Daily Huddle will open when it does.';
+        _settleTiming('cancel');
+        _loadingSeq = ++_bodySeq;   // a refusal may take its place
+        _disarmOnClose = false;
+        body.innerHTML = `<div class="huddle-open-prompt"><p>${words}</p></div>`;
+        say(words);
+        openViewer();
+        close?.focus();
+    }
+
     /** Whether closing the viewer should drop the pending tap — see closeViewer. */
     let _disarmOnClose = false;
     /**
@@ -488,7 +501,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     }
 
     /**
-     * A TAP MADE BEFORE THE FIRST ANSWER IS ANSWERED TOO: "Loading…", with a real end (`_armDeadline`) once access itself has been answered. Closing it
+     * A TAP MADE BEFORE THE FIRST ANSWER IS ANSWERED TOO: "Loading…", with a real end (`_armDeadline`). Closing it
      * gives up the tap, as closing a message does.
      */
     function showLoading() {
@@ -571,9 +584,9 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
             _openCountPending = true;
             _docTiming.cancel();
             _docTiming = startDocTiming('huddle', getSession()?.name ?? null);
-            // Locked: say so, and keep `_autoOpen` armed so the grant that follows finishes the tap. With NO ANSWER yet the
-            // card behind says they are still signed in, so it waits and never asks for a sign-in (CALENDAR_DATA.md 11).
-            if (!docAccess.has()) { if (_decided) showLockedMessage(); else showLoading(); return; }
+            // Locked: say so, and keep `_autoOpen` armed so the grant that follows finishes the tap. With NO ANSWER yet no
+            // sign-in is asked for (CALENDAR_DATA.md 11), unless the member has gone to the sign-in card themselves.
+            if (!docAccess.has()) { if (_decided || lockCardId() === 'calendarLock') showLockedMessage(); else showNotOpenYet(); return; }
             // Put away since that answer, a kept app is a COLD START: what it holds is a saved copy, so ask again.
             const putAway = _awaySinceAnswer && _huddleState === 'ready' && !_huddleFromCache;
             if (putAway) _huddleFromCache = true;
@@ -694,7 +707,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
             _carriedTap = false; _coldTap = false;
             if (!_autoOpen || _autoOpened || docAccess.has()) return;   // nothing waiting, or the grant has it
             if (carried) { _autoOpen = false; _openCountPending = false; return; }
-            // A tap still waiting on "Loading…", or the cold one: a message closed to reach the sign-in form must not come
+            // A tap still waiting in the viewer, or the cold one: a message closed to reach the sign-in form must not come
             // back over that form.
             if (_viewerOpen ? _loadingSeq === _bodySeq : cold) showLockedMessage();
         });

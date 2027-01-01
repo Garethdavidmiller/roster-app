@@ -221,7 +221,7 @@ function tapHuddle() {
 }
 
 const flush = async (n = 8) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
-const LOCKED = 'Sign in to read the Daily Huddle.';
+const LOCKED = 'Sign in to read the Daily Huddle.', WAITING = 'Your roster hasn’t opened yet. The Daily Huddle will open when it does.';
 const READY  = 'The latest Daily Huddle is ready.';
 /** A PDF Huddle: no `htmlContent`, so the viewer draws its "Open Huddle" prompt (no sanitiser needed). */
 const huddle = (/** @type {string} */ n) => ({ storageUrl: `https://firebasestorage.googleapis.com/v0/b/x/o/${n}.pdf`, storagePath: `huddles/${n}.pdf`, fileType: 'pdf' });
@@ -1174,7 +1174,7 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         assert.equal(opens.length, 1, 'counted once');
     });
 
-    test('a tap in the open page before access is answered: "Loading…", never "Sign in"; a refusal then says what unlocks it', async (t) => {
+    test('a tap in the open page before access is answered: said to be waiting, never "Loading…" for ever nor "Sign in"; a refusal then says what unlocks it', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         const { initHuddleViewer } = await freshViewer();
         /** @type {(v?: any) => void} */ let decide = () => {};
@@ -1182,11 +1182,25 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         await settle();
         tapHuddle();
         await settle();
-        assert.ok(viewer.classList.contains('visible') && body.innerHTML.includes('Loading…'), body.innerHTML);
+        assert.ok(viewer.classList.contains('visible') && body.innerHTML.includes(WAITING), body.innerHTML);
         t.mock.timers.tick(60_000); await settle();
-        assert.ok(body.innerHTML.includes('Loading…'), 'no answer is not a failure: it goes on waiting');
+        assert.ok(body.innerHTML.includes(WAITING), 'no answer is not a failure: it goes on waiting');
         decide(); await settle();
-        assert.ok(body.innerHTML.includes(LOCKED), 'the refusal left it on "Loading…"');
+        assert.ok(body.innerHTML.includes(LOCKED), 'the refusal left it waiting');
+    });
+
+    test('…and closed, it still opens when the roster does, as it says', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { initHuddleViewer } = await freshViewer();
+        const gate = makeGate(false);
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(() => {}) });
+        await settle();
+        tapHuddle(); closeTap();
+        gate.set(true);
+        await settle();
+        listeners[0].onData(huddle('monday'), false);
+        await settle();
+        assert.ok(body.innerHTML.includes(READY), body.innerHTML);
     });
 
     test('decided GRANTED: the locked message never appears, and the Huddle opens', async (t) => {
@@ -1251,7 +1265,7 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(false), accessDecided: new Promise(r => { decide = r; }) });
         await settle();
         tapHuddle();                                             // …and one made on the page, before the decision
-        assert.ok(body.innerHTML.includes('Loading…'), 'asked to sign in before anybody knew they must');
+        assert.ok(body.innerHTML.includes(WAITING), 'asked to sign in before anybody knew they must');
         closeTap();                                              // closed, to reach the sign-in form
         decide();
         await settle();

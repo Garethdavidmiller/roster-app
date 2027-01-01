@@ -142,11 +142,13 @@ describe('the month chooser', () => {
 
     // A start day moved out of January left January and "This month" on offer in the Links Selector; each closed the chooser and moved nothing (1 Jan 2027).
     test('…and a year that is not whole: a month outside it is not offered, and a press on it goes nowhere', () => {
+        mock.timers.setTime(new Date(2027, 0, 8, 12).getTime());   // in the month that is not offered
         /** @type {number[][]} */ const moved = [];
         const theirs = /** @type {any} */ (initMonthJump({ ...deps, month: { get: () => ({ year: 2027, month: 1 }), set: (y, m) => moved.push([y, m]), firstYear: 2027, lastYear: 2028, covers: (y, m) => y > 2027 || m >= 1 } }));
         theirs.open();
         const tile = (/** @type {number} */ m) => lightboxOpts.content.querySelector(`[data-month="${m}"]`);
         assert.deepEqual([tile(0).getAttribute('aria-disabled'), tile(1).getAttribute('aria-disabled')], ['true', null]);
+        assert.equal($('monthJumpNow').disabled, true, '“This month” goes where a press on its tile would not');
         tile(0).click();
         assert.deepEqual(moved, []);
         tile(1).click();

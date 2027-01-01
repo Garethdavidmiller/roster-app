@@ -395,11 +395,23 @@ test('no connection: no document in the menu asks for a sign-in, and a Huddle ta
     await expect(page.locator('#navInfoLightbox')).toContainText('Your roster hasn’t opened yet. Try the Weekly Retail Circular again once it has.');
     await page.locator('#navInfoLightbox .lb-close').click();
     await page.evaluate(() => { location.hash = '#huddle'; });
-    await expect(page.locator('#huddleViewerBody')).toContainText('Loading');
+    await expect(page.locator('#huddleViewerBody')).toHaveText('Your roster hasn’t opened yet. The Daily Huddle will open when it does.');
     expect(await docReads(page), 'a Calendar with no answer read a document').toBe(0);
     await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; });
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await expect(page.locator('#huddleViewerBody')).toContainText('No Daily Huddle', { timeout: 20_000 });
+});
+
+// …but once they have gone to the sign-in card themselves, that is what they are told: "Loading…" stood over it for ever.
+for (const [what, body] of /** @type {const} */ ([['huddle', '#huddleViewerBody'], ['circular', '#docViewerBody']])) test(`no connection, then “Sign in instead”: a ${what} link says to sign in`, async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await seedMember(page, 'G. Miller');
+    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { failSignIn: true, failSignInCode: 'auth/network-request-failed' }); });
+    await page.goto('/');
+    await page.locator('#calNoConnSignIn').click();
+    await expect(page.locator('#calendarLock')).toBeVisible();
+    await page.evaluate(h => { location.hash = h; }, `#${what}`);
+    await expect(page.locator(body)).toContainText('Sign in to read the');
 });
 
 // …nor while the page is still finding out, with the member's stored roster up or the empty month in its place.

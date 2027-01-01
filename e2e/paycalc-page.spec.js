@@ -642,9 +642,10 @@ test('the calendar is read again after more than five minutes away', async ({ pa
 });
 
 test('a page left open past its payday offers the way to the payslip being earned now', async ({ page }) => {
-    await openInvented(page, { name: 'D. Dayexample', clock: '2026-12-17T09:00:00Z', payday: '2026-12-18' });
+    await openInvented(page, { name: 'D. Dayexample', clock: '2026-12-10T09:00:00Z', payday: '2026-12-18' });
     await expect(page.locator('#todayPeriodBtn')).toBeHidden();
     const offered = () => page.locator('#ytdSrcSelect option').evaluateAll(all => all.map(o => o.textContent).filter(w => /18 Dec/.test(w ?? '')).length);
+    expect(await offered(), 'premise: not before its cut-off').toBe(0);
     await backAt(page, '2026-12-19T09:00:00Z');
     await expect(page.locator('#todayPeriodBtn')).toBeVisible();
     expect(await offered(), 'the payslip paid since is not in “From which payslip?”').toBe(1);
