@@ -975,6 +975,7 @@ roster-app/
 │   ├── paycalc-page.spec.js ← sign-in, the period picker, desktop workspace
 │   ├── paycalc-calendar-fill.spec.js ← figures from the calendar: gold, Fill, Replace
 │   ├── paycalc-entries.spec.js ← entered hours, settings, Clear all entries
+│   ├── paycalc-random-steps.spec.js ← steps nobody chose: every row stays whose it is, and a payslip opened again pays the same
 │   ├── paycalc-saving.spec.js ← what "Entries saved" promises; two tabs
 │   ├── paycalc-unread.spec.js ← a payslip that could not be read, and Try again
 │   ├── paycalc-ytd.spec.js ← the payslip check and Year to Date
