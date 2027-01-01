@@ -21,7 +21,7 @@ import {
 import { lsGet, lsSet, lsSetVerified, lsSetBothVerified, lsGetChecked } from './ls.js';
 import { paySetVerified, unreadNow } from './paycalc-store.js';
 import { fdShort } from './paycalc-format.js';
-import { MONTH_NAMES } from './date-format.js';
+import { MONTH_NAMES, londonNow } from './date-format.js';
 import { setStatus } from './status-text.js';
 import { pensionToStore } from './paycalc-form-data.js';
 import { notSavedWhileUnread } from './paycalc-unread.js';
@@ -154,7 +154,7 @@ export function updateRateForPeriod(ty, p) {
   // "current rate" only where it IS the member's rate today: today's tax year once its rise has been paid, or a year
   // with no rise on record.
   const _todayP = periodByNum(todaysPeriodNum());
-  const _isNow  = !!_todayP && taxYearForPeriod(_todayP)?.label === ty.label && (!from || from <= new Date());
+  const _isNow  = !!_todayP && taxYearForPeriod(_todayP)?.label === ty.label && (!from || from <= londonNow());
   const lbl = document.getElementById('rateYearLabel');
   if (lbl) lbl.textContent = `${ty.label} · ${rate == null ? 'no rate' : preAward ? 'pre-rise rate'
     : preUnknown || (from && !_isNow) ? 'post-rise rate' : 'current rate'}`;
@@ -171,7 +171,7 @@ export function updateRateForPeriod(ty, p) {
         : !from && !ty.rateUnconfirmed && rate != null
           ? `There’s no pay rise on record for ${ty.label} yet, so this uses the rate you’re on now. It updates automatically once a rise reaches your payslip.`
           : '';
-    const split = gradeSplitLine({ parts, rateOf: g => getRateForPeriod(p, g, ty.label, settledRate(g, ty)), end: p.cutoff, today: new Date() });
+    const split = gradeSplitLine({ parts, rateOf: g => getRateForPeriod(p, g, ty.label, settledRate(g, ty)), end: p.cutoff, today: londonNow() });
     const other = otherGradeLine({ setting: getGradeSetting(), parts, payday: payslipWords });
     note.textContent = rate == null ? unpricedLineFor(p) : [step, split, other].filter(Boolean).join(' ');
     note.hidden = !note.textContent;

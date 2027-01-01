@@ -15,6 +15,7 @@
  * Selector's copy of the markup is the same.
  */
 
+import { londonNow } from './date-format.js';
 import { CONFIG, MONTH_NAMES } from './roster-data.js';
 import { createLightbox } from './overlay.js';
 import { onCalendarAccess } from './calendar-access-state.js';
@@ -54,7 +55,7 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
     let stop = 0;   // the month holding the grid's one Tab stop, as the date picker's days do
 
     function draw() {
-        const shown = source.get(), today = new Date();
+        const shown = source.get(), today = londonNow();
         yearEl.textContent = String(year);
         // `aria-disabled`, never `disabled`: that would drop the keyboard's place as the last year is reached.
         for (const [btn, step] of arrows) btn.setAttribute('aria-disabled', String(!covered(year + step)));
@@ -108,7 +109,7 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
         const chosen = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.month-jump-month'));
         if (chosen) go(year, Number(chosen.dataset.month));
     });
-    nowBtn.addEventListener('click', () => { const today = new Date(); go(today.getFullYear(), today.getMonth()); });
+    nowBtn.addEventListener('click', () => { const today = londonNow(); go(today.getFullYear(), today.getMonth()); });
     for (const [btn, step] of arrows) btn.addEventListener('click', () => {
         if (!covered(year + step)) return;
         year += step;

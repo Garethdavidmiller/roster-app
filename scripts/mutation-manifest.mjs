@@ -52,6 +52,21 @@ import { withGuardCommands } from './mutation-guards.mjs';
 const ENTRIES = [
     // ── WHAT AN UNDO WRITES, AND A FIGURE HELD FOR ITS PAYSLIP (test audit, 29 Dec 2026) ───────
     {
+        id: 'london-now', file: 'date-format.js',
+        find: 'if (at.getTimezoneOffset() === -ahead) return at;', replace: 'return at;',
+        breaks: 'a phone on another time zone marks the wrong day as today, and offers the wrong payslip',
+    },
+    {
+        id: 'small-save-unknown-stays-off', file: 'small-save.js',
+        find: 'hold(end.unknown);', replace: 'hold(false);',
+        breaks: 'a save nobody can confirm gives its button back, and the next press is refused or sends it twice',
+    },
+    {
+        id: 'small-save-every-failure', file: 'small-save.js',
+        find: 'ends.find(e => e.unknown) ?? ends.find(e => !e.ok)', replace: 'ends.find(e => !e.ok)',
+        breaks: 'of several records, an outcome nobody knows is called a failure because another one failed first',
+    },
+    {
         id: 'undo-checks-the-day',
         file: 'admin-undo.js',
         find: "shownFor: (m, d) => own(on.get(`${m}|${d}`)?.now)",

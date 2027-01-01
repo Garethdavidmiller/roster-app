@@ -15,6 +15,7 @@
  *   roster-data.js       — mocked (no Firebase transitive deps); ls.js is the real one, over memory storage
  *   paycalc-calc.js / paycalc-migrations.js / paycalc-hpp-schedule.js — imported real (pure)
  */
+import './lib/london-clock.mjs';
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { RATE_125, RATE_150, RATE_300, awardRatesFor, getRateForPeriod as _rateForPeriod, isPreAwardPeriod as _preAward, taxYearForPeriod as _tyOf } from '../paycalc-calc.js';

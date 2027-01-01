@@ -49,7 +49,7 @@ row to the code. “Its header” is the comment at the top of the owner's file,
 
 | Question | Decided in | Asked by | Caught by | Why |
 |---|---|---|---|---|
-| Did the save happen, fail, or is it unknown, and what is somebody told then? | `write-gate.js` → `runGatedWrite`, `isUnknownOutcome`, `unconfirmedWriteLine` | every write, through `firebase-client.js`; `operations-accounts.js`, `settings-email-card.js` | `claim-retry` | `AUTH_AND_SESSIONS.md` 22 |
+| Did the save happen, fail, or is it unknown, and what is somebody told then? | `write-gate.js` → `runGatedWrite`, `isUnknownOutcome`, `unconfirmedWriteLine` | every write, through `firebase-client.js`; a small button's, `small-save.js` | `claim-retry` | `AUTH_AND_SESSIONS.md` 22 |
 | Has the day changed since it was shown? | `override-compare.js` → `sameOverrideRecord` | `admin-override-store.js`, `roster-import-save.js` | `override-utils`, `admin-override-store` | its header |
 | Have this member's saved changes been read? | `admin-override-coverage.js` → `hasAuthorityFor`, `unreadLine` | `admin-override-store.js`, `admin-range-booking.js`, `admin-week-save-flow.js` | `admin-override-coverage` | its header |
 | Is a shift too long, the rest too short, or the run of days too long? | `admin-shift-rules.js` → `checkShiftRules`, `checkDaysInARow` | `admin-overrides.js` | `admin-shift-rules` | its header |

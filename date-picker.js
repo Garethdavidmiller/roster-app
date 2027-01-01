@@ -19,7 +19,7 @@
  */
 
 import { DAY_NAMES, MONTH_NAMES } from './roster-data.js';
-import { formatWeekdayDate, formatISO, parseISODate, sundayOf } from './date-format.js';
+import { formatWeekdayDate, formatISO, parseISODate, sundayOf, londonNow } from './date-format.js';
 import { createLightbox } from './overlay.js';
 import { wireSheetDrag } from './sheet-drag.js';
 
@@ -137,8 +137,8 @@ function _ensurePicker() {
     /** Week mode for the pending open, and for the open in progress (see openDatePicker). */
     let _pendingWeek = false;
     let _week = false;
-    let _yr = new Date().getFullYear();
-    let _mo = new Date().getMonth();
+    let _yr = londonNow().getFullYear();
+    let _mo = londonNow().getMonth();
     let _min = '';   // ISO lower bound (inclusive) or '' for none
     let _max = '';   // ISO upper bound (inclusive) or '' for none
     let _focusIso = '';   // the day holding the grid's one Tab stop, once the arrow keys have moved it
@@ -151,7 +151,7 @@ function _ensurePicker() {
     function _render() {
         monthEl.textContent = `${MONTH_NAMES[_mo]} ${_yr}`;
         const selISO   = _input && _input.value ? _input.value : '';
-        const todayISO = formatISO(new Date());
+        const todayISO = formatISO(londonNow());
         const selWeek  = _week && selISO ? sundayOf(selISO) : '';
         const lastDay  = new Date(_yr, _mo + 1, 0).getDate();
         gridEl.classList.toggle('dp-week', _week);
@@ -201,7 +201,7 @@ function _ensurePicker() {
         const kind = !_input || _input.dataset.dpQuick === 'none' ? '' : (_week ? 'week' : 'day');
         quickEl.hidden = !kind;
         if (!kind) { quickEl.replaceChildren(); return; }
-        const from = (/** @type {number} */ days) => { const d = new Date(); d.setDate(d.getDate() + days); return formatISO(d); };
+        const from = (/** @type {number} */ days) => { const d = londonNow(); d.setDate(d.getDate() + days); return formatISO(d); };
         /** @type {Array<[string, string]>} */
         const choices = kind === 'week' ? [['This week', from(0)], ['Next week', from(7)]]
             : [['Today', from(0)], _max && !_outOfBounds(from(1)) ? ['Tomorrow', from(1)] : ['Yesterday', from(-1)]];
@@ -293,7 +293,7 @@ function _ensurePicker() {
             _min = input.min || '';
             _max = input.max || '';
             _focusIso = '';   // each open starts on the chosen day, not where the arrows last left off
-            const cur = input.value ? parseISODate(input.value) : new Date();
+            const cur = input.value ? parseISODate(input.value) : londonNow();
             _yr = cur.getFullYear();
             _mo = cur.getMonth();
             titleEl.textContent = _pendingTitle || _nameOf(input) || 'Choose a date';

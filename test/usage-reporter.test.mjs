@@ -12,6 +12,7 @@
  *
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/usage-reporter.test.mjs
  */
+import './lib/london-clock.mjs';
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

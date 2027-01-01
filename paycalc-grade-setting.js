@@ -22,7 +22,7 @@ import {
 import { lsGet, lsSet, lsDel, lsGetChecked } from './ls.js';
 import { paySetVerified, payDelVerified } from './paycalc-store.js';
 import { setStatus } from './status-text.js';
-import { formatDayMonthYear } from './date-format.js';
+import { formatDayMonthYear, londonNow } from './date-format.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
 // ── THE GRADE SETTING, AND A PAYSLIP'S GRADE DAYS ──
@@ -211,7 +211,7 @@ function rosterRolesOnScreen(num) {
   const m = getLoggedMember();
   if (!m) return undefined;
   const p = periodByNum(num);
-  return p ? rolesInRange(m, p.start, p.cutoff).map(r => r.role) : [roleOn(m, new Date())];
+  return p ? rolesInRange(m, p.start, p.cutoff).map(r => r.role) : [roleOn(m, londonNow())];
 }
 
 /**
@@ -371,7 +371,7 @@ function renderGradeNote(mayShow = true) {
   if (!box?.dataset || box.dataset.answered) return;
   const m = getLoggedMember();
   const note = (m && gradeForRole(m.role) && getGradeSetting().grade === FROM_ROSTER)
-    ? gradeChangeNote(rosterStretchesOnScreen(), new Date())
+    ? gradeChangeNote(rosterStretchesOnScreen(), londonNow())
     : null;
   if (!note || lsGet(SK.gradeNote) === note.key) { box.hidden = true; return; }
   if (!mayShow && box.hidden) return;

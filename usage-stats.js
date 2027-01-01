@@ -8,7 +8,7 @@
  */
 
 import { CONFIG } from './roster-data.js';
-import { formatISO } from './date-format.js';
+import { formatISO, londonNow } from './date-format.js';
 
 /**
  * Is this load left out of every count? The master admin's always: they test the app. Another admin's on Operations alone:
@@ -88,7 +88,7 @@ export function shouldCountMonth(lastCountedMonth, now) {
 export function rollingMove(lastCountedMs, now, windowDays = ROLLING_WINDOW_DAYS) {
     const add = dayKey(now);
     if (!lastCountedMs || Number.isNaN(lastCountedMs)) return { add, remove: null };
-    const last = dayKey(new Date(lastCountedMs));
+    const last = dayKey(londonNow(new Date(lastCountedMs)));
     if (last === add) return null;
     return { add, remove: recentDayKeys(now, windowDays).includes(last) ? last : null };
 }

@@ -16,7 +16,7 @@
  * unread — and a refused read here makes the page unread (`becomeUnread`) before anything is priced.
  */
 
-import { formatISO } from './date-format.js';
+import { formatISO, londonNow } from './date-format.js';
 import { parseAmountOrNull } from './number-utils.js';
 import { RATE_125, RATE_150, RATE_300, taxYearForPeriod, getThresholds, payslipGross, pricePayslip, takeHomeInputs } from './paycalc-calc.js';
 import { lsGetChecked } from './ls.js';
@@ -62,7 +62,7 @@ function _comingFacts(p, card, greenNote) {
   const ty = card?.leadTy ?? null;
   const bp = bpState();
   return comingRowsHtml(lumpsComing({
-    p, now: new Date(), greenNote,
+    p, now: londonNow(), greenNote,
     hpp: ty ? { ty, carrier: hppPayslipForTaxYear(ty, getPeriods()), visible: isTaxYearVisible(ty),
       still: premiumStillToEstimate(ty), figure: card?.lead ?? null } : null,
     bp: { ...bp, awardTy: viewedAwardTaxYear(), paidIn: periodByNum(bp.pNum) ?? null },

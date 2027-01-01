@@ -17,7 +17,7 @@ import { fdShort, fdLong, fdList, fmt, fmtRate, unpricedLeftOut } from './paycal
 import { skippedAdvice } from './paycalc-unread.js';
 import { setHtml } from './paycalc-inputs.js';
 import { setStatus } from './status-text.js';
-import { formatISO } from './date-format.js';
+import { formatISO, londonNow } from './date-format.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
 /** What the card shows: a figure worked out ('computed') or typed ('manual'), or why there is none.
@@ -92,7 +92,7 @@ function _computedBasis(est, allLocked, r) {
  */
 export function bpStoryHtml(o) {
   const apr  = `1 April ${String(o.label).slice(0, 4)}`;
-  const past = o.inHand ?? !!(o.payday && o.payday < (o.now || new Date()));
+  const past = o.inHand ?? !!(o.payday && o.payday < (o.now || londonNow()));
   const joined = o.state === 'joined-after';
   const slip = o.payday ? `${joined ? 'the' : 'your'} <strong>${fdLong(o.payday)} payslip</strong> (P${o.pNum})` : 'one payslip';
   let s1;

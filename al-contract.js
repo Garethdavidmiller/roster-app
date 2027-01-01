@@ -44,6 +44,7 @@
  * stored figures (DECISIONS.md → "Allowances from the clerks' sheet").
  */
 
+import { londonNow } from './date-format.js';
 import { roleOn, rolesInRange } from './roster-roles.js';
 import { storedAllowance } from './al-allowance-figures.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
@@ -108,7 +109,7 @@ export function gradeAllowance(member, year) {
  *   grade they held that year has a figure here, or the year ended before they joined. Callers must TEST for
  *   it and refuse to render: `null - taken - booked` is a plausible NUMBER, not NaN, and invents a balance.
  */
-export function getALEntitlement(member, year = new Date().getFullYear()) {
+export function getALEntitlement(member, year = londonNow().getFullYear()) {
     const code = codeALEntitlement(member, year);
     // The clerks' figure replaces the code's, but never where the code has none (header).
     if (code === null) return null;

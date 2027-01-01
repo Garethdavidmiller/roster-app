@@ -36,7 +36,7 @@
 import { leaveYearChoiceEnabled } from './leave-year.js';
 import { leaveYearChoices } from './al-entitlement.js';
 import { fmtPeriodDate } from './admin-period-dates.js';
-import { formatISO } from './date-format.js';
+import { formatISO, londonNow } from './date-format.js';
 import { saveFailureMessage } from './claim-retry.js';
 import { withClearedDays } from './admin-own-write.js';
 import { offerReload, setStatus } from './status-text.js';
@@ -111,7 +111,7 @@ export function leaveYearPanelHtml(groups, { busyDate = null, unchecked = false 
 export function initLeaveYearPanel(given) {
     const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
     const deps = {
-        todayStr: () => formatISO(new Date()), failureMessage: saveFailureMessage, ...given,
+        todayStr: () => formatISO(londonNow()), failureMessage: saveFailureMessage, ...given,
         root: given.root ?? byId('alLeaveYear'), body: given.body ?? byId('alLeaveYearBody'),
         feedback: given.feedback ?? byId('alLeaveYearFeedback'),
     };

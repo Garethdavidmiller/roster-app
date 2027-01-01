@@ -22,16 +22,16 @@
 import { ROTATING_LINES, proposalDisplayName } from './newlink-proposals.js';
 import { startDate, preferenceAsk, WEEK_WHY } from './links-selector-core.js';
 import { STARTS, linkStarted, startQualifier, chosenProposal } from './newlink-config.js';
-import { formatISO, formatDayMonthYear, DAY_NAMES_FULL } from './date-format.js';
+import { formatISO, formatDayMonthYear, DAY_NAMES_FULL, londonNow } from './date-format.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 
 const START = startDate();
 const START_WORDS = `${DAY_NAMES_FULL[START.getDay()]} ${formatDayMonthYear(START)}`;
 
-/** The panel's words on a day. @param {Date} now */
-function selectorTips(now) {
-    const started = linkStarted(STARTS, formatISO(now));
-    const ask = preferenceAsk(now);   // '' after its last day
+/** The panel's words today. */
+function selectorTips() {
+    const started = linkStarted(STARTS, formatISO(londonNow()));
+    const ask = preferenceAsk();   // '' after its last day
     return {
         title: 'How to read the Links Selector',
         icon: '🗓️',
@@ -75,4 +75,4 @@ function selectorTips(now) {
 }
 
 /** Rule 6. */
-export const CARD_TIPS = Object.freeze({ get selector() { return selectorTips(new Date()); } });
+export const CARD_TIPS = Object.freeze({ get selector() { return selectorTips(); } });
