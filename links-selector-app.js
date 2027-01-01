@@ -56,7 +56,7 @@ import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { CARD_TIPS } from './links-selector-tips.js';
 import { formatISO, formatDayMonth, formatDayMonthYear, printedNow } from './date-format.js';
 import { proposalDisplayName } from './newlink-proposals.js';
-import { STARTS, linkStarted, chosenProposal, startQualifier, refusalWords } from './newlink-config.js';
+import { STARTS, linkStarted, chosenProposal, startQualifier, refusalWords, weekToStart, weeksDecided } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
 import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, stepMonth, shiftTypesInMonth, hasBlankDays, initialChoice, choiceQuery, lineOptions, startDate,
     lineOn, ignoredWords, rosterDayOn, mineName, movedOn, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, MINE_VIEW, WEEK_WHY, preferenceAsk } from './links-selector-core.js';
@@ -79,7 +79,8 @@ const ABOUT = {
     get lines() {
         return [`The new CEA link, ${proposalDisplayName(WINNER)}, shown month by month as the Calendar shows your roster.`,
             ...(startedNow() ? ['Choose any week to see its months.', 'The new link has started. Your own shifts are on the Calendar.']
-                : ['Choose the week you would start on.', 'Not on your roster yet: your own roster carries on as it is until the new link starts.'])];
+                : weeksDecided() ? ['Choose any week to see its months.', 'Your own roster carries on as it is until the new link starts.']
+                    : ['Choose the week you would start on.', 'Not on your roster yet: your own roster carries on as it is until the new link starts.'])];
     },
     footnote: SHARED_SCREEN,
 };
@@ -172,9 +173,10 @@ function showSelectorBar() {
  * THE DAY PANEL — the Calendar's, with what a day of the new link has. On a phone a bottom sheet, as the Calendar's
  * (owner decision). Every word is read from the cell (links-selector-render.js writes them).
  * @param {(id: string) => HTMLElement} el
+ * @param {() => string} itsPlace what the new link is to this reader, after its name
  * @returns {(cell: HTMLElement) => void} opens the panel for a day cell; a day before the start opens nothing
  */
-function wireDayPanel(el) {
+function wireDayPanel(el, itsPlace) {
     /** @type {HTMLElement|null} */
     let openCell = null;
     const dayLb = createLightbox({
@@ -221,7 +223,7 @@ function wireDayPanel(el) {
         }));
         extras.hidden = !markers.length;
         liftDayAboveSheet(cell, el('dayDetailLightbox'), el('dayDetailContent'));
-        el('selectorDayNote').textContent = startedNow() ? 'The new link.' : 'The new link, not on your roster yet.';
+        el('selectorDayNote').textContent = `The new link${itsPlace()}.`;
         openCell?.classList.remove('dd-open-day');
         openCell = cell;
         cell.classList.add('dd-open-day');
@@ -238,11 +240,12 @@ function wireDayPanel(el) {
  * @param {Date} startDay the Sunday the new link starts
  * @param {boolean} started from `startedNow`
  * @param {string} mine from `mineName`
+ * @param {number|null} own from `weekToStart`
  * @returns {Record<string, [string, string]>} the view → its bold lead and the rest
  */
-function notesFor(startDay, started, mine) {
+function notesFor(startDay, started, mine, own) {
     const name = proposalDisplayName(WINNER);
-    const about = started ? `, from ${formatDayMonthYear(startDay)}.` : `, from ${formatDayMonthYear(startDay)}${startQualifier()}. Not on your roster yet.`;
+    const about = started ? `, from ${formatDayMonthYear(startDay)}.` : own ? `, on your roster from ${formatDayMonthYear(startDay)}. You start on week ${own}.` : `, from ${formatDayMonthYear(startDay)}${startQualifier()}. Not on your roster yet.`;
     return {
         [MONTH_VIEW]: [name, about],
         [YEAR_VIEW]: [name, about],
@@ -284,13 +287,14 @@ function runSelector(member, tips) {
     // The real arrows in the month on screen, copies beside it (calendar-month-head.js).
     initMonthHeads({ prev: document.getElementById('prevMonth'), next: document.getElementById('nextMonth') });
 
-    const choice = initialChoice(location.search, storedChoice(), WINNER);
-    const proposal = WINNER;
-    let line = choice.line;
     // The reader's own roster line, for With mine; without one the button is not offered. A MANAGER'S ROW IS NOT A
     // ROSTER: a `managerOnly` row's pattern fields are placeholders (roster-member-data.js), and would draw a manager
     // the main link's first week as theirs.
     const myRow = teamMembers.find(m => m.name === member && !isOtherStaff(m) && !m.hidden && !m.managerOnly) ?? null;
+    const ownWeek = () => weekToStart(myRow);
+    const choice = initialChoice(location.search, storedChoice(), WINNER, ownWeek());
+    const proposal = WINNER;
+    let line = choice.line;
     const ignored = [...choice.ignored];
     if (choice.view === MINE_VIEW && !myRow) ignored.push('view');
     /** @type {string} */
@@ -301,14 +305,14 @@ function runSelector(member, tips) {
     // Selected as the option is made, so the picker is never told one value and shown another.
     lineSel.replaceChildren(...lineOptions(proposal).map(o => new Option(o.label, o.value, false, o.value === String(line))));
     const paintLine = enhanceSelect(lineSel, { title: 'Which week do you start on?', placeholder: 'Choose a week', searchLabel: 'Search weeks', createLightbox,
-        get subtitle() { return startedNow() ? 'Any week shows its own months.' : 'Who starts on which week is decided later, so try a few.'; },   // read as the sheet opens
+        get subtitle() { const own = ownWeek(); return own ? `You start on week ${own}. Any week shows its own months.` : startedNow() || weeksDecided() ? 'Any week shows its own months.' : 'Who starts on which week is decided later, so try a few.'; },   // read as the sheet opens
         // "Week 21 · cover" holds one line; the list and the spoken name keep the whole words.
         face: (label) => ({ shown: label.replace(/ week$/, ''), spoken: label }) });
 
     const startDay = startDate();
     const note = el('selectorNote');
     const writeNote = () => {
-        const NOTES = notesFor(startDay, startedNow(), mineName(myRow));
+        const NOTES = notesFor(startDay, startedNow(), mineName(myRow), ownWeek());
         const [lead, rest] = NOTES[view] ?? NOTES[MONTH_VIEW] ?? ['', ''];
         note.replaceChildren(Object.assign(document.createElement('strong'), { textContent: lead }), rest);
         // The ask goes once its last day is over: on a page left open too.
@@ -324,7 +328,7 @@ function runSelector(member, tips) {
     // Named for what it does: it goes to the MONTH the new link starts.
     el('selectorStartBtn').setAttribute('aria-label', `${formatDayMonth(startDay)}: go to the month the new link starts`);
 
-    const openPanel = wireDayPanel(el);
+    const openPanel = wireDayPanel(el, () => (startedNow() ? '' : ownWeek() ? `, on your roster from ${formatDayMonthYear(startDay)}` : ', not on your roster yet'));
     let monthJustOpened = false;   // from the Year view: a double tap's second tap lands on the day now under it
     const openDayDetail = (/** @type {HTMLElement} */ cell) => { if (!monthJustOpened) openPanel(cell); };
 
@@ -358,7 +362,7 @@ function runSelector(member, tips) {
     /** The printed masthead's words (links-selector.html → #selectorPrintChoice). */
     function stampPrint() {
         const what = view === YEAR_VIEW ? `${caption()} (${proposal.ref}), the year ${year}` : `${caption()} (${proposal.ref})`;
-        const not = startedNow() ? 'the new link' : view === MINE_VIEW ? 'the new link is not on your roster yet' : 'the new link, not on your roster yet';
+        const not = startedNow() ? 'the new link' : ownWeek() ? 'the new link, on your roster from then' : view === MINE_VIEW ? 'the new link is not on your roster yet' : 'the new link, not on your roster yet';
         el('selectorPrintChoice').textContent = `${what} · starting in week ${line}${startedNow() ? '' : `, from ${formatDayMonthYear(startDay)}${startQualifier()}`} · ${not} · ${printedNow()}`;
         refreshPrintMasthead();   // told now, not a frame later
     }

@@ -22,7 +22,7 @@
  * (newlink-boundary.test.mjs). Not secret: served to anyone. It names one person, CONTACT, on the owner's
  * instruction; nothing a stranger should not read belongs here.
  */
-import { MONTH_NAMES } from './roster-data.js';
+import { MONTH_NAMES, teamMembers } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { PROPOSALS, proposalDisplayName } from './newlink-proposals.js';
 
@@ -65,6 +65,21 @@ export const linkStarted = (starts, today) => /^\d{4}-\d{2}-\d{2}$/.test(starts 
  */
 export const startQualifier = (confirmed = START_DAY_CONFIRMED, today = formatISO(new Date())) =>
     (confirmed ? '' : today >= START_DAY ? ' (start day not agreed yet)' : ' (date not final)');
+
+/** THE MOVES ARE RELEASED BEFORE THE START DAY (docs/NEW_LINK_START.md), and a mover's Calendar draws the new link from that day at once: both pages went on saying
+ *  “not on your roster yet” and “who starts on which week is decided later” (1 Jan 2027).
+ *  @param {{ rosterChanges?: ReadonlyArray<{ from: Date, rosterType?: string, currentWeek?: number }> }|null|undefined} member */
+const _ontoNewLink = (member) => member?.rosterChanges?.find(c => c.rosterType === 'cea2027');
+
+/** The week somebody starts on, while their move is in the app and still to come; else null.
+ *  @param {Parameters<typeof _ontoNewLink>[0]} member @param {string} [today] 'YYYY-MM-DD' @returns {number|null} */
+export function weekToStart(member, today = formatISO(new Date())) {
+    const move = _ontoNewLink(member);
+    return move?.currentWeek && formatISO(move.from) > today ? move.currentWeek : null;
+}
+
+/** Is who starts on which week decided: is anybody's move in the app? @param {ReadonlyArray<any>} [members] */
+export const weeksDecided = (members = teamMembers) => members.some(m => !!_ontoNewLink(m));
 
 /** When the new TIMETABLE starts, 'YYYY-MM-DD': the status line changes tense on it. */
 export const TIMETABLE_STARTS = '2026-12-13';
