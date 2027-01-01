@@ -584,7 +584,7 @@ export function updateSaveBtn() {
 
     // The save's own plan, asked ONCE, so the bar and the preview count from one answer.
     const memberName = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value ?? '';
-    const planned = total > 0 && memberName ? previewChanges(rows, memberName, weekGrid, buildMemberDateMap(memberName)) : null;
+    const planned = total > 0 && memberName ? previewChanges(rows, memberName, weekGrid, buildMemberDateMap(memberName), whose()) : null;
     const { changes, leftAlone, waiting = [] } = planned ?? { changes: new Map(), leftAlone: [] };
     const counts = { saveCount, delCount, leftAlone: leftAlone.length, waiting: waiting.length };
     syncStagedBar(total, stagedCountWords(counts));

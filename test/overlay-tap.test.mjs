@@ -13,7 +13,7 @@ globalThis.document = /** @type {any} */ ({
     addEventListener: (/** @type {string} */ t, /** @type {Function} */ f, /** @type {any} */ o) => heard.push([t, f, o]),
     body: { classList: { add: (/** @type {string} */ c) => body.add(c), remove: (/** @type {string} */ c) => body.delete(c), contains: (/** @type {string} */ c) => body.has(c) } },
 });
-const { noteOpened, notePress, isSameGesture, arriving, isPlainClick, closeOnBackdropTap, ONE_GESTURE_MS } = await import('../overlay-tap.js');
+const { noteOpened, notePress, isSameGesture, arriving, isPlainClick, closeOnBackdropTap, ONE_GESTURE_MS, dropHeldEnter } = await import('../overlay-tap.js');
 
 /** A tap `ms` into the test's own clock, at (x, y). */
 const tap = (/** @type {number} */ ms, x = 20, y = 30, detail = 1) => ({ detail, timeStamp: ms, clientX: x, clientY: y });
@@ -159,4 +159,12 @@ test('a plain click follows its link here; a key for a new tab, or another butto
     assert.equal(plain({}), true, 'a click made in code carries no button');
     assert.equal(plain({ button: 1 }), false, 'the middle button opens a tab');
     for (const key of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey']) assert.equal(plain({ button: 0, [key]: true }), false, key);
+});
+
+test('Enter held down presses a button once: its repeats are dropped, on a button and nowhere else', () => {
+    const dropped = (/** @type {any} */ e, on = true) => { let n = 0; dropHeldEnter(/** @type {any} */ ({ target: { closest: () => (on ? {} : null) }, preventDefault: () => { n++; }, ...e })); return n; };
+    assert.equal(dropped({ key: 'Enter', repeat: true }), 1);
+    assert.equal(dropped({ key: 'Enter', repeat: false }), 0, 'the press itself');
+    assert.equal(dropped({ key: 'Tab', repeat: true }), 0, 'a held Tab moves on');
+    assert.equal(dropped({ key: 'Enter', repeat: true }, false), 0, 'new lines in a text box');
 });

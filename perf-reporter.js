@@ -12,7 +12,7 @@
  *   rosterSnapshot  — the Calendar painting a member's own stored roster before the sign-in check
  *   loginTotal      — from pressing "Sign in" until the page was usable (page id 'login')
  *   leftBeforeReady — a watched open LEFT before it was usable (`_armLeftBeforeReady`)
- *   docOpen / docFailed / docLeft — a document tap, but never one the ☰ menu opens as a file, itself (page id = the document): on screen, "Couldn't load", or closed or
+ *   docOpen / docFailed / docLeft — a document tap, but never on one the ☰ menu opens as a file (page id = the document): on screen, "Couldn't load", or closed or
  *   left before either (`startDocTiming`)
  *
  * ── A SAMPLE IS TIME SOMEBODY SPENT WAITING, AND NOTHING ELSE ──

@@ -370,7 +370,7 @@ test('no connection: a cold Circular link is not told to sign in, and opens when
     });
     await page.goto('/index.html#circular');
     await expect(page.locator('#calendarNoConnection')).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator('#docViewerBody')).toContainText('Loading');
+    await expect(page.locator('#docViewerBody')).toContainText('Your roster hasn’t opened yet. The Weekly Retail Circular will open here when it does.');
     await pageTimePasses(page, 1500);   // the boot has ended; a viewer settled by its end says "Sign in" here
     await expect(page.locator('#docViewerBody'), 'a dropped signal told the member to sign in').not.toContainText('Sign in');
     expect(await docReads(page), 'a Calendar with no answer read the Circular').toBe(0);
@@ -395,7 +395,7 @@ test('no connection: no document in the menu asks for a sign-in, and a Huddle ta
     await expect(page.locator('#navInfoLightbox')).toContainText('Your roster hasn’t opened yet. Try the Weekly Retail Circular again once it has.');
     await page.locator('#navInfoLightbox .lb-close').click();
     await page.evaluate(() => { location.hash = '#huddle'; });
-    await expect(page.locator('#huddleViewerBody')).toHaveText('Your roster hasn’t opened yet. The Daily Huddle will open when it does.');
+    await expect(page.locator('#huddleViewerBody')).toHaveText('Your roster hasn’t opened yet. The Daily Huddle will open here when it does.');
     expect(await docReads(page), 'a Calendar with no answer read a document').toBe(0);
     await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; });
     await page.evaluate(() => window.dispatchEvent(new Event('online')));

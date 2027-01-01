@@ -474,8 +474,8 @@ export function init() {
     // Pay data is localStorage-only and evictable until asked otherwise (ls.js).
     requestPersistentStorage(pcPrefix());
     initYearCard({
-      // Reload the visible form ONLY if the fill wrote it: its rows are the calendar's again, as after its own Fill.
-      wrote: (r) => { if ([...r.filled, ...r.checked].some((/** @type {any} */ p) => p.num === currentPeriodNum())) { _typedRows.clear(); _saving.load(currentPeriodNum()); } },
+      // Reload the visible form ONLY if the fill wrote it: its rows are the calendar's again, as after its own Fill, unless they have moved to it since.
+      wrote: (r) => { if ([...r.filled, ...r.checked].some((/** @type {any} */ p) => p.num === currentPeriodNum())) { if (r.began === currentPeriodNum()) _typedRows.clear(); _saving.load(currentPeriodNum()); } },
       readCalendar: _readCalendarAgain,
       unsaved: _saving.onScreenOnly,
       afterFill: () => {

@@ -103,6 +103,17 @@ describe('fillFromRoster — the period on screen when the fetch returns is the 
         assert.equal(_autosaves, 0);
     });
 
+    // A ROW LEFT BLANK IS THE CALENDAR'S AGAIN ONLY ON ITS COMPLETE ANSWER: on the usual pattern alone "nothing was changed", and a row they had emptied came back when the calendar answered.
+    for (const [answer, still] of /** @type {const} */ ([['loaded', false], ['base-only', true]])) test(`a row they emptied, then a Fill answered “${answer}”: ${still ? 'still theirs' : 'the calendar’s again'}`, async () => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        _suggestion = () => ({ satH: 8, satM: 0 });
+        const typed = new Set(['rdw', 'sat']), run = fillFromRoster(autosave, typed);
+        _resolveFetch(answer);
+        await run;
+        assert.deepEqual([typed.has('rdw'), typed.has('sat')], [still, false]);
+    });
+
     // Newer than the tap: the calendar's 16h went over 3h 15m typed, and saved, while it loaded (audit, 26 Dec 2026).
     for (const answer of ['loaded', 'base-only']) test(`a row typed in while the fill waited (${answer}) stays, and the receipt names it`, async (t) => {
         setupDom(A);

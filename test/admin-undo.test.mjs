@@ -113,7 +113,6 @@ test('what an Undo writes: the added day goes, the old day comes back whole, and
     assert.equal(drawn.length, 2, 'filled twice, each day is drawn once');
 });
 
-// The week card's line is left unheard by a save, which the foot says (admin-feedback.js); a refused Undo is said ONLY there.
 // The admin's Undo of a deleted roster PDF entry puts it back as ITSELF: under another id the next upload of that week would add a second copy.
 test('a deleted roster PDF entry goes back under its own id', async (t) => {
     let now = 0;
@@ -130,6 +129,7 @@ test('a deleted roster PDF entry goes back under its own id', async (t) => {
     assert.deepEqual(wrote, [['overrides/pdf', 'roster_import']]);
 });
 
+// The week card's line is left unheard by a save, which the foot says (admin-feedback.js); a refused Undo is said ONLY there.
 test('a screen reader hears an Undo once, from the foot, and a refused one from the card, which alone says it', async (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     let now = 0;

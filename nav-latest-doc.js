@@ -63,7 +63,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         if (!canReadDocuments()) {
             // The viewers' own words (calendar-doc-viewer.js). Until access is ANSWERED (the boot's skeleton, the member's stored copy, the no-connection card) no sign-in is
             // asked for: no answer is not a refusal (CALENDAR_DATA.md 11).
-            _docFailureFallback(triggerEl, document.querySelector('#calendarBooting, #calendarSnapshot, #calendarNoConnection') && !document.querySelector('#calendarLock')
+            _docFailureFallback(triggerEl, document.querySelector('#calendarBooting, #calendarSnapshot, #calendarNoConnection')
                 ? `Your roster hasn’t opened yet. Try the ${triggerEl.dataset.infoTitle} again once it has.`
                 : `Sign in to read the ${triggerEl.dataset.infoTitle}.`, false);
             return;

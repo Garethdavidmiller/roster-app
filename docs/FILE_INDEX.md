@@ -1407,7 +1407,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `overlay-focus.js` — `trapFocus` · `_zOf` · `_highestOpenLayer` · `_guardFocus` · `letGoOfTheGone` · `holdPageBehind`
 - `overlay-history.js` — `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf`
 - `overlay-panel-scroll.js` — `watchScrollFade` · `pinCloseButton`
-- `overlay-tap.js` — `ONE_GESTURE_MS` · `noteOpened` · `notePress` · `isSameGesture` · `isPlainClick` · `arriving` · `closeOnBackdropTap`
+- `overlay-tap.js` — `ONE_GESTURE_MS` · `noteOpened` · `notePress` · `isSameGesture` · `dropHeldEnter` · `isPlainClick` · `arriving` · `closeOnBackdropTap`
 - `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `openPlaceHere` · `placeOnPage` · `hasPlace` · `bringsPlace` · `landOnPlace` · `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `holdPageBehind` · `letGoOfTheGone` · `closeOnBackdropTap` · `noteOpened` · `arriving` · `isPlainClick` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
 - `override-compare.js` — `sameOverrideRecord` · `keptRecord` · `sameKeptRecord` · `overrideFromSnapshot`
 - `override-id.js` — `manualOverrideId`

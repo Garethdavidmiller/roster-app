@@ -192,6 +192,13 @@ test('leave staged on Christmas Day is left alone, and the preview says so inste
         Object.assign(dataset, { type: 'sick' });
         const absent = previewChanges([row], member.name, /** @type {any} */ ({ querySelector: () => row, querySelectorAll: () => [] }), new Map());
         assert.deepEqual([[...absent.changes], absent.leftAlone], [[['2026-12-25', 'An absence cannot be recorded on Christmas Day']], ['2026-12-25']]);
+        // Said of whose it is, as Save says it.
+        const early = /** @type {any} */ ({ ...member, name: 'S. Startexample', startDate: new Date(2027, 1, 1) });
+        teamMembers.push(early);
+        const before = (/** @type {'your'|undefined} */ whose) => previewChanges([row], early.name, /** @type {any} */ ({ querySelector: () => row, querySelectorAll: () => [] }), new Map(), whose).changes.get('2026-12-25');
+        assert.match(before('your') ?? '', /^Before your start date/);
+        assert.match(before(undefined) ?? '', /^Before their start date/);
+        teamMembers.splice(teamMembers.indexOf(early), 1);
     } finally { teamMembers.splice(teamMembers.indexOf(member), 1); }
 });
 

@@ -560,7 +560,7 @@ function drawListFailed(tableBody, failed, everyone, member) {
     // RETRY, NOT RELOAD, which re-runs sign-in and every card and discards staged edits. It asks again for what THIS read
     // asked for: a capped "All staff" read never covers a member, and would fail for ever.
     if (!held) tableBody.innerHTML = unreadListHtml(failed, everyone);
-    if (failed !== 'offline') { if (held) tableBody.insertAdjacentHTML('afterbegin', staleListHtml(everyone)); return; }
+    if (failed !== 'offline') { if (held && everyone) tableBody.insertAdjacentHTML('afterbegin', staleListHtml(true)); return; }   // one member's: `renderTable` says it
     // Back online, it tries again by itself. ONE retry waits, the latest, not one per failed load.
     if (_onlineRetry) window.removeEventListener('online', _onlineRetry);
     _onlineRetry = () => { _onlineRetry = null; loadOverrides({ everyone }); };
@@ -572,6 +572,7 @@ function drawListFailed(tableBody, failed, everyone, member) {
  *  nothing had been pressed (1 Jan 2027). @param {boolean} everyone @param {string} member */
 function askedAgain(everyone, member) {
     if (everyone || !_loadFailedFor.delete(member)) return;
+    if (_held(everyone, member)) _renderTable();
     if (!_holdsWork()) _renderWeekGrid();
     _onAfterLoad();
 }

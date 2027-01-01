@@ -221,7 +221,7 @@ function tapHuddle() {
 }
 
 const flush = async (n = 8) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
-const LOCKED = 'Sign in to read the Daily Huddle.', WAITING = 'Your roster hasn’t opened yet. The Daily Huddle will open when it does.';
+const LOCKED = 'Sign in to read the Daily Huddle.', WAITING = 'Your roster hasn’t opened yet. The Daily Huddle will open here when it does.';
 const READY  = 'The latest Daily Huddle is ready.';
 /** A PDF Huddle: no `htmlContent`, so the viewer draws its "Open Huddle" prompt (no sanitiser needed). */
 const huddle = (/** @type {string} */ n) => ({ storageUrl: `https://firebasestorage.googleapis.com/v0/b/x/o/${n}.pdf`, storagePath: `huddles/${n}.pdf`, fileType: 'pdf' });
@@ -1189,7 +1189,7 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         assert.ok(body.innerHTML.includes(LOCKED), 'the refusal left it waiting');
     });
 
-    test('…and closed, it still opens when the roster does, as it says', async (t) => {
+    test('…and closed, it is given up, as the other two documents’ is: the grant opens nothing over what they went back to', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         const { initHuddleViewer } = await freshViewer();
         const gate = makeGate(false);
@@ -1200,7 +1200,7 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         await settle();
         listeners[0].onData(huddle('monday'), false);
         await settle();
-        assert.ok(body.innerHTML.includes(READY), body.innerHTML);
+        assert.equal(viewer.classList.contains('visible'), false);
     });
 
     test('decided GRANTED: the locked message never appears, and the Huddle opens', async (t) => {

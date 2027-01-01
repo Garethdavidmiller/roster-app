@@ -744,7 +744,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await page.locator('#tipsLightboxClose').click();
         await expect(page.locator('#tipsLightbox')).toBeHidden();
         await expect(page.locator('.calendar-day.selector-blank')).toHaveCount(16);
-        // The Calendar's documented exclusion (A11Y_BASELINE.md): the faded filler days are aria-hidden decoration.
         let v = await scan(page);
         expect(v.length, report(v)).toBe(0);
         await page.locator('.calendar-day[data-detail-day="Monday 18 January 2027"]').click();

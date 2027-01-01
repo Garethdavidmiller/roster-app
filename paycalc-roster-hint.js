@@ -494,8 +494,8 @@ export async function fillFromRoster(autosave, typed = new Set()) {
   const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));
   if (tick && complete && s.none && cleared.length && !HM_PAIRS.some(({ cat }) => _hasEntry(cat))) tick.checked = true;
   autosave();
-  // Every row but one holding their own figure, or touched while it was asked: after Clear all seven were theirs, and a row left blank took no shift recorded later.
-  for (const { cat } of HM_PAIRS) if (written.includes(cat) || (!_hasEntry(cat) && !since.includes(cat))) typed.delete(cat);
+  // On its complete answer, every blank row too, but one touched while it was asked: after Clear all seven were theirs, and a row left blank took no shift recorded later.
+  for (const { cat } of HM_PAIRS) if (written.includes(cat) || (complete && !_hasEntry(cat) && !since.includes(cat))) typed.delete(cat);
   // Row states first: the receipt below replaces the hint's words.
   updateRosterHint();
   const hint = document.getElementById('rosterHintText');

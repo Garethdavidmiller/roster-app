@@ -661,13 +661,18 @@ describe('4 · the screen says something untrue', () => {
             const drawn = calls.table;
             answer(); await again;
             assert.deepEqual([body.innerHTML, calls.table > drawn, listeners.length], ['THE ROWS', true, 1]);
-            // Any other failure is not tried again by itself, so the list says it may be old, with a way to ask.
+            // Any other failure is not tried again by itself: one member's list says so as it is drawn (admin-saved-changes.test.mjs), All staff's here.
             /** @type {string[]} */ const over = [];
             body.insertAdjacentHTML = (/** @type {string} */ at, /** @type {string} */ html) => { over.push(at, html); };
             _handler = async () => { throw new Error('down'); };
             await store.loadOverrides({ everyone: false, member: 'A. One' });
-            assert.deepEqual([body.innerHTML, over[0]], ['THE ROWS', 'afterbegin']);
-            assert.match(over[1], /may be out of date.*data-retry="member"/s);
+            assert.deepEqual([body.innerHTML, over, store.loadFailedFor('A. One')], ['THE ROWS', [], 'error']);
+            _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+            await store.loadOverrides({ everyone: true });
+            body.innerHTML = 'THE ROWS'; _handler = async () => { throw new Error('down'); };
+            await store.loadOverrides({ everyone: true });
+            assert.equal(over[0], 'afterbegin');
+            assert.match(over[1], /may be out of date.*data-retry="everyone"/s);
         });
 
         test('Try again says “Loading…” at once, in the list and in the week, not “Couldn’t load” until the answer', async () => {

@@ -462,12 +462,12 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         signIn.focus();
     }
 
-    /** A tap before access has an answer: still opening, or no signal. Never "Loading…", which would have no end; the tap stays armed, as it says. */
+    /** A tap before access has an answer: still opening, or no signal. Never "Loading…", which would have no end. Closed, the tap is given up, as the other two documents'. */
     function showNotOpenYet() {
-        const words = 'Your roster hasn’t opened yet. The Daily Huddle will open when it does.';
+        const words = 'Your roster hasn’t opened yet. The Daily Huddle will open here when it does.';
         _settleTiming('cancel');
         _loadingSeq = ++_bodySeq;   // a refusal may take its place
-        _disarmOnClose = false;
+        _disarmOnClose = true;
         body.innerHTML = `<div class="huddle-open-prompt"><p>${words}</p></div>`;
         say(words);
         openViewer();

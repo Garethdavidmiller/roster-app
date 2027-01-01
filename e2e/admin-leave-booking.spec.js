@@ -1334,9 +1334,9 @@ test('admin: leave over a worked Boxing Day names the day in lieu it takes back,
  * The leave card's over-allowance question, raised from the keyboard: the member's records take the whole of
  * the year's allowance, then a two-day booking (24 December and a worked Boxing Day) takes them over. The same
  * records as the test above; the bar is up with "Save anyway" focused when this returns.
- * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Page} page @param {() => Promise<void>} [press] how Record is pressed
  */
-async function askOverAllowanceFromKeyboard(page) {
+async function askOverAllowanceFromKeyboard(page, press = () => page.keyboard.press('Enter')) {
     await page.clock.setFixedTime(new Date('2026-11-03T09:00:00Z'));
     const me = /** @type {any} */ (teamMembers.find(m => m.name === 'G. Miller'));
     const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1360,7 +1360,7 @@ async function askOverAllowanceFromKeyboard(page) {
     await page.locator('#alRpGrid .rp-day[data-iso="2026-12-26"]').click();
     await expect(page.locator('#alSaveBtn')).toBeEnabled({ timeout: 8_000 });
     await page.locator('#alSaveBtn').focus();
-    await page.keyboard.press('Enter');
+    await press();
     const bar = page.locator('#alConfirmBar');
     await expect(bar, 'premise: the booking ends a day over, so the question is asked').toHaveClass(/visible/);
     await expect(page.locator('#alConfirmSaveBtn'), 'premise: the question has the keyboard').toBeFocused();
@@ -1403,6 +1403,17 @@ test('admin: after "Save anyway" on the leave card, focus is on the receipt, not
     await expect(page.locator('#alFeedback'), 'the line saying what happened has the keyboard').toBeFocused();
     expect(await page.evaluate(() => !!document.activeElement?.closest('#alConfirmBar')),
         'focus was left inside the hidden bar').toBe(false);
+});
+
+// THE KEY THAT ASKED IS STILL DOWN: the bar takes the keyboard, and a held Enter's repeats answered it unread (1 Jan 2027; overlay-tap.js → `dropHeldEnter`).
+test('admin: Enter held on Record brings the over-allowance question up, and never answers it', async ({ page }) => {
+    test.setTimeout(40_000);
+    const bar = await askOverAllowanceFromKeyboard(page, async () => {
+        for (let i = 0; i < 15; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(100); }
+        await page.keyboard.up('Enter');
+    });
+    await expect(bar).toHaveClass(/visible/);
+    await expect(page.locator('#alFeedback')).not.toContainText('Recorded');
 });
 
 test('admin: after "Save anyway" on the week grid, focus is on the receipt, not the hidden button', async ({ page }) => {

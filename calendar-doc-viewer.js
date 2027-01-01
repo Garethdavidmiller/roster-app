@@ -205,7 +205,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         if (!docAccess.has()) {
             _pendingKey = key; _pendingFromLoad = fromLoad;
             if (_decided || lockCardId() === 'calendarLock') showLocked(d);   // …or they went to the sign-in card themselves
-            else { _waitingSeq = seq; showMessage('Loading…', 'doc-viewer-loading'); }
+            else { _waitingSeq = seq; showMessage(`Your roster hasn’t opened yet. The ${d.label} will open here when it does.`, 'doc-viewer-empty'); }   // not "Loading…": with no signal it has no end
             lb.open();
             return;
         }
@@ -318,7 +318,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     // A CARRIED TAP IS FOR THE SIGN-IN'S RELOAD ALONE. `pagehide` cannot tell `finishSignIn`'s reload from a manual
     // one, so the record is written on every unload while the lock holds a tap; the NEXT load tells them apart. After
     // a sign-in it is granted, and the grant opens the document (`onChange`); still locked, the tap is dropped without
-    // a word. So a carried tap is HELD, not shown, until the decision. A tap made on THIS load, still on "Loading…"
+    // a word. So a carried tap is HELD, not shown, until the decision. A tap made on THIS load, still waiting
     // when the answer comes, now says what unlocks it.
     Promise.resolve(accessDecided).catch(() => {}).then(() => {
         _decided = true;

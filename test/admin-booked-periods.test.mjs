@@ -581,6 +581,9 @@ describe('periodDelete — what a row\'s ✕ deletes, and the line that says so'
             assert.deepEqual([r.ids.sort(), r.said], [['mon', 'sat'], '✓ Deleted 2 days of Annual Leave for Q. Example']);
             const own = ask([of('ps', SUN, 'correction', 'RD', pdf), of('sat', SAT, 'annual_leave', 'AL', pdf), of('mon', MON, 'annual_leave', 'AL', pdf)], SAT, MON, 2);
             assert.deepEqual(own.ids.sort(), ['mon', 'ps', 'sat']);
+            // Their own rest day over the PDF's goes, and the day still shows Rest: it is not "back on the roster".
+            const over = ask([of('ps', SUN, 'correction', 'RD', pdf), of('sun', SUN, 'correction', 'RD', { createdAt: { seconds: 1_785_000_000 } }), of('sat', SAT, 'annual_leave', 'AL'), of('mon', MON, 'annual_leave', 'AL')], SAT, MON, 2);
+            assert.deepEqual([over.ids.sort(), over.said], [['mon', 'sat', 'sun'], '✓ Deleted 2 days of Annual Leave for Q. Example']);
         });
 
         it('a rest day the PDF printed under hand-made Sunday work is neither taken nor said to be back', () => {
