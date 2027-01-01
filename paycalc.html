@@ -293,7 +293,7 @@
          browser that saved them: on an iPhone, Safari and the Home Screen app keep separate copies,
          and Safari clears its own after about a week without a visit. So this line shows only while
          THIS member has nothing saved here — the top privacy note's rule, in paycalc-app.js — and
-         never where the browser will not save (paycalc.css), since a restore could not land. The
+         never where the browser will not save (paycalc-hours.css), since a restore could not land. The
          link opens the card rather than jumping to its closed header (paycalc-transfer-card.js). -->
     <p id="setupRestore" hidden>Used the Pay Calculator before? Restore your figures from <a href="#payTransferCard" class="setup-restore-link"><span aria-hidden="true">💾</span> Move Your Pay Data</a>.</p>
   </div>
@@ -529,7 +529,7 @@
         <h2 aria-level="3"><span aria-hidden="true">⏱️</span> Your Hours This Period</h2>
         <!-- The promise is only made where it is kept (the iPhone audit, 7 Nov 2026): a browser that
              will not save gets the warning instead — `body.storage-blocked`, set from ls.js's
-             `lsAvailable()` by paycalc-app.js, and swapped in paycalc.css. -->
+             `lsAvailable()` by paycalc-app.js, and swapped in paycalc-hours.css. -->
         <span class="hint">Only hours paid at a different rate, or on top of basic pay. <span class="hours-save-ok">Saved as you type.</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.</span></span>
 
       </div>
@@ -741,7 +741,7 @@
           <button type="button" id="peerMinus" aria-label="Decrease peer-training days">−</button>
           <div class="stepper-val" id="peerVal" role="status" aria-live="polite" aria-label="Peer-training days">0</div>
           <button type="button" id="peerPlus"  aria-label="Increase peer-training days">+</button>
-          <span class="stepper-unit" aria-hidden="true">days</span>
+          <span class="stepper-unit" id="peerUnit" aria-hidden="true">days</span>
         </div>
       </div>
 
@@ -802,7 +802,7 @@
       <!-- A payslip worked under a role with no confirmed rates (owner, 16 Nov 2026): the member is
            admitted by the role AT THE TIME, and THIS payslip says why it has no figure instead of
            one. Written on every calculate() run (renderUnpricedPayslip); body.payslip-unpriced
-           hides what a figure would have fed (paycalc.css). -->
+           hides what a figure would have fed (paycalc-fields.css). -->
       <p class="net-unpriced" id="unpricedPayslipNote" hidden></p>
       <!-- What fed THIS number: cumulative tax, a back pay or premium added, hours filled from the calendar. Written by
            calculate() via buildProvChips; empty, and so invisible, on a normal payslip. -->

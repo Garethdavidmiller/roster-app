@@ -28,7 +28,7 @@
 
 import { periodDelete } from './admin-booked-periods.js';
 import { planAlDelete } from './admin-al-week-save.js';
-import { figuresTrust } from './admin-al-projection.js';
+import { figuresTrust, deleteShiftWords } from './admin-al-projection.js';
 import { withClearedDays } from './admin-own-write.js';
 import { DELETE_ANYWAY } from './admin-confirm-bar.js';
 import { deleteFailureLine } from './admin-override-store.js';
@@ -86,7 +86,8 @@ export function createPeriodDelete(deps) {
             isRestGap: d => deps.isRestGap(d, memberObj), listedCount });
         const listed = new Set(fresh?.ids ?? []);
         const shown = ask.atPress?.shown ?? allForDelete.filter(o => listed.has(o.id));
-        const said = ask.atPress?.said ?? fresh?.said ?? '';
+        const shift = fresh && type === 'annual_leave' ? deleteShiftWords({ member: memberObj, overrides: allForDelete, deleted: shown }) : '';
+        const said = ask.atPress?.said ?? `${fresh?.said ?? ''}${shift ? ` — ${shift}` : ''}`;
         // The button's idle state is admin-booked-periods.js's to restore.
         if (!shown.length) return;
         // On the figures held NOW, so the same question is the bar's re-check.

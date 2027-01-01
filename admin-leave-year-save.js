@@ -23,9 +23,8 @@ import { db, doc, serverTimestamp, writeWithClaimRetry, COLLECTIONS } from './fi
 import { buildOverrideWrite, buildOverrideCacheRecord, nextReplacedType } from './override-utils.js';
 import { manualOverrideId } from './override-id.js';
 import { isValidLeaveYear, canChooseLeaveYear } from './leave-year.js';
-import { idsReplacedBy, landWrite, commitIfUnchanged, LEAVE_YEAR_CHANGED_LINE } from './admin-override-store.js';
+import { idsReplacedBy, landNow, commitIfUnchanged, LEAVE_YEAR_CHANGED_LINE } from './admin-override-store.js';
 import { buildMemberDateMap, writeBlock, refusedLine } from './admin-overrides.js';
-import { renderTable } from './admin-saved-changes.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
 import { withSlowSaveNotice } from './slow-save.js';
 
@@ -88,7 +87,7 @@ export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
     const saved = done ? latest.get(fixedId) : null;   // already there: the server's own copy
     const moved = saved ? buildOverrideCacheRecord(fixedId, saved, saved.createdAt) : buildOverrideCacheRecord(fixedId, fields, new Date());
 
-    await landWrite([moved], dropped, renderTable);
+    landNow([moved], dropped);
     // The week follows the move: a change staged on this day is cleared, never saved over the moved leave
     // (admin-own-write.js).
     return syncWeekAfterOwnWrite([moved]);

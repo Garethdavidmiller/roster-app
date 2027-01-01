@@ -13,7 +13,9 @@
  *    invariant 11), so the calendar's figures are counted in the £ and kept nowhere: this is how the member can tell.
  * 2. ONE DERIVATION for the paint, the save line's count and the calendar row's "suggested, not saved". Never count
  *    `.roster-suggested` alone: a figure the member filled or saved stays gold.
- * 3. AN EMPTY BOX IS NEVER COUNTED, even where storage still holds a figure the calendar no longer gives.
+ * 3. AN EMPTY BOX IS NEVER COUNTED AS A FIGURE, and is never silent either. Where storage still holds one the calendar no longer gives (a
+ *    record deleted after a fill), the row is `gone`: the £ above leaves it out while the year so far, the premium and back pay count what is
+ *    saved, so the save line names it and the Replace button stays (1 Jan 2027: "✓ Entries saved", every row ticked, and no button).
  * 4. A FIGURE IS A PAIR. The count is of hours-and-minutes pairs, so "2 figures" is two rows; where either box differs,
  *    every gold box of the two that holds something takes the edge: "8" unsaved beside "00" saved is not a figure.
  * 5. A READ STORAGE REFUSED SAYS NOTHING. It is not "nothing saved": nothing is counted, and the edges stay as the last
@@ -36,18 +38,22 @@ const _num = (s) => Number(String(s).trim());
  * The calendar figures on screen that storage does not hold (rules 1, 3, 4, 5). Pure.
  * @param {{ boxes: Record<string, { value: string, gold: boolean }|undefined>, saved: { data: any, error?: boolean, unread?: boolean }|null }} a
  *   boxes — each hours box by its id; saved — `readSavedPeriod`'s answer for the payslip on screen
- * @returns {{ ids: string[], cats: string[] }} the boxes to edge, and the rows (one per figure) they belong to
+ * @returns {{ ids: string[], cats: string[], gone: string[] }} the boxes to edge, the rows (one per figure) they belong to, and the rows saved but
+ *   emptied on screen
  */
 export function unsavedCalendarFigures({ boxes, saved }) {
-  if (saved?.unread) return { ids: [], cats: [] };   // rule 5
+  if (saved?.unread) return { ids: [], cats: [], gone: [] };   // rule 5
   const data = saved && !saved.error ? saved.data : null;
   /** @type {string[]} */ const ids = [];
   /** @type {string[]} */ const cats = [];
+  /** @type {string[]} */ const gone = [];
   for (const { cat, hId, mId } of HM_PAIRS) {
     const mine = [hId, mId].filter(id => boxes[id]?.gold && String(boxes[id].value).trim() !== '');
     if (mine.some(id => !data || _num(boxes[id]?.value ?? '') !== (Number(data[id]) || 0))) { ids.push(...mine); cats.push(cat); }
+    const empty = [hId, mId].every(id => boxes[id] && String(boxes[id]?.value).trim() === '');
+    if (empty && data && (Number(data[hId]) > 0 || Number(data[mId]) > 0)) gone.push(cat);
   }
-  return { ids, cats };
+  return { ids, cats, gone };
 }
 
 /** The hours boxes as the derivation reads them. @returns {Record<string, { value: string, gold: boolean }|undefined>} */
@@ -63,27 +69,28 @@ function _boxesOnScreen() {
 }
 
 /**
- * Which rows' figures on screen are the calendar's and not saved, for payslip `pNum` (rule 2).
- * @param {number} pNum @returns {Set<string>} the HM_PAIRS `cat`s
+ * Which rows' figures on screen are the calendar's and not saved, for payslip `pNum` (rule 2), and which are saved and gone from it (rule 3).
+ * @param {number} pNum @returns {{ unsaved: Set<string>, gone: string[] }} the HM_PAIRS `cat`s
  */
 export function unsavedCalendarCats(pNum) {
-  return new Set(unsavedCalendarFigures({ boxes: _boxesOnScreen(), saved: readSavedPeriod(pNum) }).cats);
+  const { cats, gone } = unsavedCalendarFigures({ boxes: _boxesOnScreen(), saved: readSavedPeriod(pNum) });
+  return { unsaved: new Set(cats), gone };
 }
 
 /**
  * Paint the dashed edge on every unsaved calendar box of payslip `pNum`, and take it off every other. Run at the end of
  * every calculate(), where every path that changes a box or storage ends.
- * @param {number} pNum @returns {number} the count, for the save line
+ * @param {number} pNum @returns {{ unsaved: number, gone: string[] }} how many, and the rows gone from the calendar (rule 3), for the save line
  */
 export function markUnsavedCalendarFigures(pNum) {
   const saved = readSavedPeriod(pNum);
-  if (saved.unread) return 0;   // rule 5
-  const { ids, cats } = unsavedCalendarFigures({ boxes: _boxesOnScreen(), saved });
+  if (saved.unread) return { unsaved: 0, gone: [] };   // rule 5
+  const { ids, cats, gone } = unsavedCalendarFigures({ boxes: _boxesOnScreen(), saved });
   const edged = new Set(ids);
   for (const { hId, mId } of HM_PAIRS) {
     for (const id of [hId, mId]) document.getElementById(id)?.classList.toggle(UNSAVED_CLASS, edged.has(id));
   }
-  return cats.length;
+  return { unsaved: cats.length, gone };
 }
 
 /** A take-home as the result card shows one ("£3,003.16"), or null. @param {string|null|undefined} s */

@@ -1587,7 +1587,7 @@ describe('Year to Date figures must fit the tax code before the cumulative metho
 });
 
 // ── ONE READER OF A TAX CODE ───────────────────────────────────────────────────────
-// computeTax and the Year to Date rules (paycalc-periods.js) each kept a regex for a week 1 / month 1
+// computeTax and the Year to Date rules (now paycalc-ytd-source.js) each kept a regex for a week 1 / month 1
 // code, and both knew only W1, M1 and X. Payslips also print Wk1, Mth1 and "Week 1/Month 1", which
 // read as UNRECOGNISED codes: priced on the standard allowance with the figures still applied.
 describe('readTaxCode — every way a payslip prints a week 1 / month 1 code', () => {
@@ -1866,7 +1866,7 @@ describe('getPensionForPeriod', () => {
 // Math.round on the 0.5-day offset always gives the correct calendar count.
 
 describe('calcProRateFactor', () => {
-  // Build P51 dates exactly as getPeriods() does in paycalc.js
+  // Build P51 dates exactly as getPeriods() does in paycalc-periods.js
   const anchor  = new Date(2026, 1, 13, 12, 0, 0);          // Feb 13 2026, noon local
   const p51pay  = new Date(anchor); p51pay.setDate(p51pay.getDate() + 3 * 28);
   const p51cut  = new Date(p51pay); p51cut.setDate(p51cut.getDate() - 6);

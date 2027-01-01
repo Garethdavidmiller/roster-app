@@ -11,7 +11,7 @@ browser, less its comments. That is a deliberate trade; when it would be revisit
 
 ## Reviewing this repository without installing anything
 
-**The test suite runs on nothing but a Node binary.** From a bare checkout or an unzipped archive,
+**The test suite runs on nothing but Node** (and `bash`, `git` and `jq`, for the tests of the release steps). From a bare checkout or an unzipped archive,
 with no `node_modules` anywhere:
 
 ```
@@ -37,8 +37,8 @@ With a root install and the Functions install, `npm run check` is the full pre-p
 ### Do not substitute `npx tsc`
 
 `npm run typecheck` runs the TypeScript version this project pins against four `strict` projects:
-`jsconfig.json` (the pages), `scripts/jsconfig.sw.json` (the worker), `scripts/jsconfig.helpers.json` (test
-helpers) and `functions/jsconfig.json` (the Functions, on Node). If that compiler or the Functions' own install is
+`jsconfig.json` (the pages), `scripts/jsconfig.sw.json` (the worker), `scripts/jsconfig.helpers.json` (scripts and
+test helpers) and `functions/jsconfig.json` (the Functions, on Node). If that compiler or the Functions' own install is
 missing, the command **refuses and says so** rather than reaching for `npx`: an unpinned compiler on a tree with no
 `node_modules` reports packages that were never installed as errors, which look like application defects and are not.
 

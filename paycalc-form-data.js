@@ -165,9 +165,10 @@ export function planSettingWrite({ diskRaw, baseRaw, formNow, fields }) {
 }
 
 /** The peer-training days. It is a line that SPEAKS when it is written, so only a new count is. @param {string} days */
-function showPeerDays(days) {
-    const el = document.getElementById('peerVal');
+export function showPeerDays(days) {
+    const el = document.getElementById('peerVal'), unit = document.getElementById('peerUnit');
     if (el && el.textContent !== days) el.textContent = days;
+    if (unit) unit.textContent = days === '1' ? 'day' : 'days';   // on paper only
 }
 
 /**

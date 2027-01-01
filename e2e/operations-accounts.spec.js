@@ -1710,7 +1710,7 @@ test('operations: an account setup whose connection drops offers the reload its 
 });
 
 // A TIER TAKEN AWAY, AND A DISABLED LEAVER'S NOTIFICATIONS, ARE REPORTED (sign-in audit D3 and D2, 13 Nov 2026). The
-// server signs a member out of every device when a run takes admin, manager or link designer from them (`demoted`),
+// server signs a member out of every device when a run takes admin or manager from them (`demoted`),
 // and a confirmed sweep switches off the notifications of leavers disabled on an earlier run
 // (`disabledLeaverPushRemoved`; one that could not be is `leaverPushFailed`). A member signed out unasked will ask the admin why, so both reach the result box;
 // a count of nought says nothing.

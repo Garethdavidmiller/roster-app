@@ -48,7 +48,7 @@
     // ── Scrollspy ──
     // On a page read top to bottom, the current section is the LAST chipped section whose top has scrolled past the
     // sticky header + chip bar. Above the first section the first chip wins (it covers the intro); at the bottom of the
-    // page the last does (a short final section may never reach the line). A section headed inside a navy banner (the
+    // page the last does (a short final section may never reach the line). A section headed inside a banner (the
     // Staff Guide's "Admin Guide") starts where its BANNER starts, where a jump puts it.
     //
     // TWO COLUMNS HAVE NO CURRENT SECTION: which of two is being read is up to the reader's eye. So the rule runs only
@@ -279,7 +279,7 @@
         bar.style.top = hdrH + 'px';
         var stickyH = hdrH + bar.offsetHeight + 8;
         document.documentElement.style.setProperty('--guide-stack', stickyH + 'px');   // for what has no id (guide-shell.css)
-        // EVERY id, not a list of card classes: anything with an id can be linked to. A heading inside a navy banner
+        // EVERY id, not a list of card classes: anything with an id can be linked to. A heading inside a banner
         // (guide-doc.css's `.guide-header`) lands with its BANNER clear of the stack.
         document.querySelectorAll('main [id]').forEach(function (el) {
             var banner = el.closest('.guide-header');

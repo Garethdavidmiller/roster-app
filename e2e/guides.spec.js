@@ -707,7 +707,7 @@ test('guides: every guide draws its section headings the same way', async ({ pag
             await page.goto(`/${file}`);
             await page.waitForFunction(() => document.fonts.status === 'loaded');
             seen.push(await page.evaluate(([f, m]) => {
-                // A heading that is not the first in its parent, outside the navy banner: the one that carries a top rule.
+                // A heading that is not the first in its parent, outside the banner: the one that carries a top rule.
                 const h = /** @type {HTMLElement} */ ([...document.querySelectorAll('h2')]
                     .find(el => !el.closest('.guide-header') && el.previousElementSibling));
                 const s = getComputedStyle(h), before = getComputedStyle(h, '::before'), after = getComputedStyle(h, '::after');
@@ -1492,7 +1492,7 @@ test('guides: from 800px the header\'s ‹ and the door\'s ⤓ sit on the conten
 });
 
 // The 760px column held the card guides' 12–14px prose at 110–140 characters a line on a desktop
-// (desktop audit, Nov 2026). From 1024px a paragraph keeps the app's reading measure (css-tokens.md →
+// (desktop audit, Nov 2026). From 600px a paragraph keeps the app's reading measure (css-tokens.md →
 // "Reading measure"; 64ch — the low end of its 64–72ch, because 68ch measured 102 characters on CI's
 // render of one Railcard paragraph); a phone is untouched. Counted in CHARACTERS, by measuring each
 // paragraph's own text in its own font, because "too long" is a count of letters, not of pixels.
@@ -1530,7 +1530,7 @@ test('guides: a paragraph keeps a reading measure on a desktop, and a phone is u
 
 // The FIP guide's rule rows and steps (laptop polish, 13 Nov 2026). Each draws its card's dividers, so a
 // measure on the ROW stopped the dividers ~165px short of the card, and the steps had none at all: 92
-// characters a line, on 23px lines. From 1024px the measure goes on the WORDS. A row keeps the column and
+// characters a line, on 23px lines. From 600px the measure goes on the WORDS. A row keeps the column and
 // takes its measure as padding (the same text width as before); a step's body is a 64ch block with its own
 // 20px lines. 64ch is read off a probe in each element's own font, so a size change moves both sides.
 test('fip: on a desktop a rule row\'s divider spans its card and a step reads at the guide\'s measure', async ({ page }) => {

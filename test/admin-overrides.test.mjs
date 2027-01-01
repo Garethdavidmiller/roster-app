@@ -2091,3 +2091,34 @@ describe('an Undo of a delete, as it reaches the server', () => {
         assert.ok(button, 'and it can be pressed again');
     });
 });
+
+// 1 Jan 2027: with "All staff" still being read on a slow signal, a booking the server had went on saying "Saving…", held every other save and had no Undo.
+describe('a booking, and a leave-year move, answer as soon as they are saved, whatever else is being read', () => {
+    const NAME = 'Q. Fixedexample';
+    const settled = async (/** @type {Promise<any>} */ p) => {
+        let done = false;
+        p.then(() => { done = true; }, () => { done = true; });
+        for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r));
+        return done;
+    };
+    beforeEach(() => { /** @type {any} */ (auth).currentUser = { uid: 'u1' }; });
+    for (const [what, seed, save, holds] of /** @type {[string, any[], () => Promise<any>, (o: any) => boolean][]} */ ([
+        ['a range booking', [], () => recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: NAME, dates: ['2027-02-09'], changedBy: 'X' }),
+            (o) => o.date === '2027-02-09' && o.type === 'annual_leave'],
+        ['a January day moved to last year’s allowance', [{ id: 'j1', memberName: NAME, date: '2027-01-12', type: 'annual_leave', value: 'AL', source: 'manual' }],
+            () => setLeaveYear({ memberName: NAME, date: '2027-01-12', leaveYear: 2026, changedBy: 'X' }), (o) => o.date === '2027-01-12' && o.leaveYear === 2026],
+    ])) test(what, async () => {
+        setAllOverrides(seed);
+        const older = seed.map(r => ({ ...r }));
+        const gate = openGetDocsGate();
+        const reading = loadOverrides({ everyone: true });
+        const commits = fs.commits.length;
+        const saving = save();
+        assert.equal(await settled(saving), true, 'still waiting for a read that has nothing to do with it');
+        assert.equal(fs.commits.length, commits + 1, 'premise: and it was saved');
+        assert.ok(getAllOverrides().some(holds), 'the page has it');
+        gate.resolve(older);
+        await reading; await settled(Promise.resolve());
+        assert.ok(getAllOverrides().some(holds), 'the older answer took it off the page');
+    });
+});

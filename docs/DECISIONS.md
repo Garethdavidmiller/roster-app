@@ -5,7 +5,8 @@
 **Every entry here is CLOSED.** The roadmap answers *what should we build next*; this file answers *what did we already
 decide*. Each entry is the decision, who took it and when, and what would reopen it. **The full argument behind each —
 the measurements, the options weighed, the incidents — is in git: `git show 7823f9953:docs/archive/DECISIONS.md`**,
-under the same heading or bold title (the record as it stood on 1 Dec 2026; read it before re-arguing one).
+under the same heading or bold title (the record as it stood on 1 Dec 2026; read it before re-arguing one). “Not a valid
+object” means a session's shallow copy, not a lost record: `docs/archive/README.md` has the command that fetches the rest.
 
 **A closed decision may still carry a TRIGGER.** The decision stands until that evidence arrives. **If something here
 reopens, MOVE it back to `ROADMAP.md` rather than copying it.** A new entry goes at the end, rule first, in a few lines;

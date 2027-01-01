@@ -170,8 +170,6 @@ function writtenRecord(memberName, w, existing) {
         leaveYear: nextLeaveYear(existing, w.type, w.date) };
 }
 
-
-
 /**
  * What a booking does to each year when a Spare week over New Year moves two of them: "1 day from 2026, 1 day back to
  * 2027". '' when no year gets a day back, since the headline's figure is then the whole story.
@@ -182,6 +180,20 @@ export function yearShiftWords(byYear) {
     if (!Array.isArray(byYear) || !byYear.some(y => y.charged < 0)) return '';
     const n = (/** @type {number} */ c) => `${c} day${c === 1 ? '' : 's'}`;
     return byYear.map(y => y.charged > 0 ? `${n(y.charged)} from ${y.year}` : `${n(-y.charged)} back to ${y.year}`).join(', ');
+}
+
+/**
+ * …and what DELETING leave does: take four December days out of a Spare week over New Year and its January days, free until then, cost the new year. "4 days back
+ * to 2026, 2 days from 2027", or the January figure falls with nothing said (1 Jan 2027). '' when no year is charged more.
+ * @param {{ member: any, overrides: any[], deleted: any[] }} a deleted — the records that go
+ * @returns {string}
+ */
+export function deleteShiftWords({ member, overrides, deleted }) {
+    const ids = new Set(deleted.map(o => o.id)), after = overrides.filter(o => !ids.has(o.id));
+    const years = [...new Set(deleted.flatMap(o => [-1, 0, 1].map(n => Number(String(o.date).slice(0, 4)) + n)))].sort();
+    const count = (/** @type {any[]} */ list, /** @type {number} */ year) => countedAlDates({ overrides: list, member, year }).size;
+    const byYear = years.map(year => ({ year, charged: count(after, year) - count(overrides, year) })).filter(y => y.charged);
+    return byYear.some(y => y.charged > 0) ? yearShiftWords(byYear) : '';
 }
 
 /**

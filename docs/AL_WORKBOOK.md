@@ -522,8 +522,8 @@ numbers are cited from code, so they never move.
 2. ~~The initial mismatches (§7)~~ **[owner]: the same people.**
 3. **Duplicate rows** — is one of each pair authoritative, or is that just untidiness to be ignored?
 4. ~~Dispatcher allowance~~ **[owner]: it includes the days in lieu the clerks credit** (§9).
-5. ~~**Carry-forward**~~ **[owner]:** the app models it per day (§9); a January 2026 day can come out of 2025's allowance
-   until 31 December 2026. On the 2026 sheet such a day reads `carried` while column C covers it, `other-year` beyond
+5. ~~**Carry-forward**~~ **[owner]:** the app models it per day (§9); a January day can come out of the year before's allowance
+   until that December ends. On the 2026 sheet such a day reads `carried` while column C covers it, `other-year` beyond
    (`al-leave-compare.js`). A January day a Save adds has the choice on the card, one the app holds in Admin.
 6. **`Marylebone Block`** — what is the Week 1–4 grid for?
 7. **Column E** — is "granted when the quota was full" the right description, and is the pre-June lump a separate, deliberate

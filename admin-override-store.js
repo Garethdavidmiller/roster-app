@@ -148,6 +148,20 @@ export async function landWrite(written, gone, draw) {
         draw();
     } catch (err) { console.error('[Admin] Redrawing after a load failed:', err); }
 }
+/**
+ * `landWrite` for a writer that ANSWERS AT ONCE: a range booking, a leave-year move. They waited for its second pass, so with the "All staff" list still being
+ * read on a slow signal a booking the server had showed "Saving…", held every other save and had no Undo (1 Jan 2027). That load draws its older snapshot, so the
+ * second pass brings the week and the leave figures back into line too.
+ * @param {any[]} written @param {Iterable<string>} gone
+ */
+export function landNow(written, gone) {
+    let first = true;
+    void landWrite(written, gone, () => {
+        _renderTable();
+        if (!first) { if (!_holdsWork()) _renderWeekGrid(); _onAfterLoad(); }
+        first = false;
+    });
+}
 /** @param {{ date?: string }} a @param {{ date?: string }} b */
 const _newestDayFirst = (a, b) => String(b.date ?? '').localeCompare(String(a.date ?? ''));
 

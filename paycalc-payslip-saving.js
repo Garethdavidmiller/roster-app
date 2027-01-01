@@ -74,6 +74,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   /** How many calendar figures on screen are not saved, and whether the last `calculate` priced the payslip, so
    *  they were counted in an estimate. */
   let _unsavedShown = 0, _priced = false;
+  /** The rows saved on this payslip whose hours have gone from the calendar since. */ let _gone = /** @type {string[]} */ ([]);
   // The saved blob was CORRUPT: only typing (as the warning says) or "Fill from calendar" may replace it, so the
   // background fetch must not autosave a suggestion over it.
   let _periodLoadWasCorrupt = false;
@@ -358,7 +359,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     const raw = read && (read.ok ? read.value : _base.raw);   // refused: the copy last read or written
     const { text, cls } = saveStatusWords({ failure: _line.text, saved: raw ? parseSavedPeriod(raw) : null,
       defaultPension: periodDefaultPension(periodByNum(pNum)),
-      unsavedShown: _unsavedShown, counted: _priced, canSave: _unsavedShown === 0 || lsAvailable() });   // the probe WRITES
+      unsavedShown: _unsavedShown, gone: _gone, counted: _priced, canSave: _unsavedShown === 0 || lsAvailable() });   // the probe WRITES
     setStatus(el, text);
     el.className = `save-status ${cls}`;
     // Nothing saved and no calendar figure on screen: nothing to clear, so no red act beside the words that say so.
@@ -428,8 +429,8 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     onScreenOnly: _onScreenOnly, loadWasCorrupt: () => _periodLoadWasCorrupt, ytdRead: () => _ytdRead, disarmClear: () => _clearConfirm.reset(),
     /** Are the calendar's hours in the estimate on screen, though not saved? */
     countsCalendar: () => _priced && _unsavedShown > 0,
-    /** The status line after a pass. @param {{ priced: boolean, unsaved: number }} pass  it priced the payslip; the calendar figures on screen that are not saved */
-    passed: ({ priced, unsaved }) => { _priced = priced; _unsavedShown = unsaved;
+    /** The status line after a pass. @param {{ priced: boolean, unsaved: number, gone: string[] }} pass  it priced the payslip; the calendar figures on screen that are not saved; the rows saved that the calendar no longer has */
+    passed: ({ priced, unsaved, gone }) => { _priced = priced; _unsavedShown = unsaved; _gone = gone;
       _paintSaveStatus(/** @type {HTMLElement} */ (document.getElementById('saveStatus')), currentPeriodNum()); },
   };
 }

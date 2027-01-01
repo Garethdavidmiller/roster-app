@@ -103,7 +103,7 @@ let _payBusy = () => false;
  */
 function _showUnsupportedRole(member) {
     // A BODY CLASS, never `hidden`: `.pc-side` is `display: contents` on mobile and both are `flex` on desktop,
-    // which out-specify `hidden`, so the calculator would render in full. See paycalc.css.
+    // which out-specify `hidden`, so the calculator would render in full. See paycalc-fields.css.
     document.body.classList.add('role-unsupported');
     document.getElementById('unsupportedGradeBanner')?.classList.remove('hidden');
     paintRoleCard(member);   // the words differ by who is reading — paycalc-role-card.js
@@ -298,7 +298,7 @@ export function init() {
     // decision; paycalc-calendar-figures.js), and the welcome's list, which names what Settings shows.
     const calculate = () => { for (const { hId, mId } of HM_PAIRS) { paintHoursWarning(hId); paintHoursWarning(mId, minutesTextReads, MINUTES_UNREADABLE); }
       const priced = _priceAndPaint(); for (const id of MONEY_BOXES) paintMoneyWarning(id);
-      _saving.passed({ priced, unsaved: markUnsavedCalendarFigures(currentPeriodNum()) }); paintWelcomeFor(viewedPeriod()); };
+      _saving.passed({ priced, ...markUnsavedCalendarFigures(currentPeriodNum()) }); paintWelcomeFor(viewedPeriod()); };
 
     // ── INIT ──
     runMigrations({ getPeriods, getLoggedMember, getPensionDefault });

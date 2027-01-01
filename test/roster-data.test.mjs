@@ -1668,16 +1668,13 @@ describe("a member's first day is theirs", () => {
 
 // ── SPARE IS STANDBY, NOT WORK ─────────────────────────────────────────────────────────────────
 // `isWorkedShift` is one expression naming five values, and it is the single source CLAUDE.md's
-// "isWorkedShift: false for RD, OFF, SPARE, AL, SICK" line describes. Two consumers read it and both
+// "isWorkedShift: false for RD, OFF, SPARE, AL, SICK" line describes. What reads it can
 // fail quietly when a value falls out of the set:
 //
 //   THE BOXING DAY DAY IN LIEU is the expensive one (christmas-leave.js → boxingDayLieuDays). Working
 //   Boxing Day when due at work earns a day; counting a standby day as worked credits a day never
 //   earned, and an entitlement one day high is a plausible number, found only when the year runs out
 //   a day early.
-//
-//   THE CALENDAR RENDERER draws a SPARE day for a permanent-shift member as an early or late shift
-//   instead of standby — pinned in calendar-renderer.test.mjs, which consumes the REAL predicate.
 //
 // The entitlement cases drive `entitlementFor`, not the predicate: the rule being right is not the
 // same fact as the count asking it.

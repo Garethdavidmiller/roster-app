@@ -55,8 +55,7 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
     /** The address to save from what is typed. @param {string} v */
     const full  = v => (anyDomain ? v.trim() : workEmailFrom(v));
 
-    // The domain, beside the field rather than appended in silence on blur. Removed, not hidden, for an address
-    // on any domain, so the field is the row's last child and takes back its own right corners.
+    // The domain, beside the field rather than appended in silence on blur. Removed for an address on any domain.
     const domainEl = document.getElementById('workEmailDomain');
     if (domainEl && anyDomain) { domainEl.remove(); emailInput.removeAttribute('aria-describedby'); }
     else if (domainEl) domainEl.textContent = '@' + CONFIG.WORK_EMAIL_DOMAIN;

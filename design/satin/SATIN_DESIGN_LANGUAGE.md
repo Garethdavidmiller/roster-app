@@ -197,7 +197,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | A link out of a pop-up | go to a page that says more | an act (§0.1) through **`followLinkOutOf(lightbox, click)`** ([`overlay.js`](../../overlay.js)), or Back lands on a closed pop-up; the page's tile leads it, `.sp-ptile` with `data-page` | the leave panel's Pay link ([`calendar-al-lightbox.js`](../../calendar-al-lightbox.js)) |
 | **A count of one kind** ("7 Early") | how many, among several | the kind's Tile (§3.3): its emoji and the figure, 18px / 700 in its ink, over its word at 12px; Rest is an outline; nought keeps its tile | the Links Selector's totals, `.sel-total` ([`links-selector.css`](../../links-selector.css)) |
 | **A list of things** | people, uploads, saved changes | §6.16 | Operations' accounts, `.acct-status-list` |
-| A page's one line at the top | is anything waiting here? | `.status-strip` with `data-tone` `todo` or `all-set` ([`shared-overlays.css`](../../shared-overlays.css)) | Settings' summary |
+| A page's one line at the top | is anything waiting here? | `.status-strip` with `data-tone` `todo` or `all-set` ([`shared-cards.css`](../../shared-cards.css)) | Settings' summary |
 | A table, a bar | figures compared | §6.16 | New CEA Link's `.nl-fig`, Usage's `.usage-bar-row` |
 | The page head, menu, About | every page | the page's own `.sp-page-head` markup; [`page-shell.js`](../../page-shell.js), which starts itself from `<body data-app-page="…">`; `initNavPanel` ([`nav-panel.js`](../../nav-panel.js)); `initAboutLightbox` ([`about-lightbox.js`](../../about-lightbox.js)) | any card page |
 
@@ -999,7 +999,7 @@ table is for figures compared ACROSS as well as down.
 | Part | Is |
 |---|---|
 | A table's head | a sunken row, 11px / 700 navy, never navy-filled; "today" in it takes gold ink (New CEA Link's figures) |
-| Its cells | 14px, `tabular-nums`, figures to the right and words to the left; hairline rows, no stripes, no column lines |
+| Its cells | 14px, `tabular-nums`, figures to the right (a comparison's, centred) and words to the left; hairline rows, no stripes, no column lines |
 | On a phone | it scrolls sideways inside its own box, never the page's, with its name column held; it is never squeezed until figures wrap |
 | A bar (a share, a comparison) | one line of colour on the sunken track, 8px tall, round-ended, **its figure beside it in words**: a bar is never read alone |
 | Its colour | what the thing means (§3.4): a page its menu colour, a kind of day its own, a verdict its tone. Bars that only compare sizes are all navy |
@@ -1064,7 +1064,7 @@ finish. The tokens are in `shared.css`; never a literal time or curve.
 | A colour changing: under the pointer, chosen, ticked | fades | `--dur-fast`, `--dur-med` |
 | A pop-up | fades in and settles to its size | the fade `--dur-base`, the settling `--dur-slow` and `--ease-spring` (`.lb-content` has both) |
 | A sheet, and the menu | slides in from its own edge, and follows a finger that drags it | `--dur-slow`; a sheet `--ease-emphasized` (`.lb-sheet`), the menu `--ease-standard` |
-| An arrow turning as its part opens | turns | `--dur-slow` |
+| An arrow turning as its part opens | turns | `--dur-base` |
 | A part unfolding inside a section (Pay's "Show breakdown") | opens downward. **A whole section opens at once** | `--dur-slower` |
 | The page going to something off the screen | scrolls to it | `scrollIntoView({ behavior: scrollMotion() })` ([`card-collapse.js`](../../card-collapse.js)) |
 | Waiting | a ring turning, a soft shimmer: the **only** things that move by themselves and keep moving | — |
@@ -1194,7 +1194,7 @@ FOR is on its first screen.
 
 | Between, or inside | Space | Set by |
 |---|---|---|
-| a section's description and the first thing under it | **12–14px**, on every card page (owner, 10 Dec 2026); a box or a control counts from its edge, words from their top | `.card-header-toggle + .card-explainer`, once |
+| a section's description and the first thing under it | **12–14px**, on every card page (owner, 10 Dec 2026); a box or a control counts from its edge, words from their top | `.card-collapsible-body` (`shared-cards.css`) |
 | one section and the next | a hairline: **12px** over it (a guide's section 16; a section that never folds 18) and the title **12px** under it | the section's own foot and head |
 | lines that belong together (a heading and its facts, a fact and its act) | 2–12px | — |
 | a note box and the words around it | its own 10px padding on top of the gap above — which is the box, not a gap | `.note-box` |

@@ -324,6 +324,10 @@ describe('the sheet\'s own week — read from its printed heading, never guessed
         assert.equal(c.message, 'This roster is for the week ending Saturday 5 September 2026, but you chose the week ending '
             + 'Saturday 12 September 2026. Choose the week this roster is for, then select Read roster again.');
         assert.equal(c.sheetWeek, '2026-09-05');
+        // Over the New Year (1 Jan 2027): a sheet headed with last January's date is no Saturday, and the week after is another week, by name.
+        assert.equal(checkSheetWeek(geo('2027-01-02'), '2027-01-02').status, 'match');
+        assert.deepEqual(weekEndingsOnPage([run('Week Ending: 02/01/2026', 600, 540)]), [{ printed: '02/01/2026', iso: null }]);
+        assert.match(checkSheetWeek(geo('2026-12-26'), '2027-01-02').message ?? '', /week ending Saturday 26 December 2026, but you chose the week ending Saturday 2 January 2027/);
         const two = checkSheetWeek(geo('2026-09-05', '2026-09-12'), '2026-09-12');
         assert.equal(two.status, 'mismatch', 'a PDF holding two weeks is refused, even when one is the week chosen');
         assert.match(two.message ?? '', /more than one week — the weeks ending Saturday 5 September 2026 and Saturday 12 September 2026/);

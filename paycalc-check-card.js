@@ -551,7 +551,13 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly }) {
   /** Which payslip theirs is, asked once: every answer stands, as each was given for a figure. @param {'hours'|'plain'} which */
   function theirKind(which) { kind = which; settle(); forgetting(keepAsk); draw(NEXT); }
   /** An Hours row, as typing it would be. @param {string} k @param {number} mins */
-  function setHours(k, mins) { const { hId, mId } = hoursFields(k); boxOf(mId).value = mins % 60 ? minutesFieldText(mins % 60) : ''; type(hId, mins ? String(Math.floor(mins / 60)) : ''); }
+  function setHours(k, mins) {
+    const { hId, mId } = hoursFields(k);
+    boxOf(mId).value = mins % 60 ? minutesFieldText(mins % 60) : '';
+    // ITS LAST HOURS TAKEN OFF, it is still entered, with none: the page's own tick says so, or it is "Not entered yet" and its pay leaves "This tax year so far" (1 Jan 2027). Hours put back untick it.
+    if (!mins && HM_PAIRS.every(p => p.cat === k || !ownMins(p.cat))) boxOf('noSpecialCheck').checked = true;
+    type(hId, mins ? String(Math.floor(mins / 60)) : '');
+  }
   /** What "Any other payslip adjustment" holds, whatever lines it is for. */
   const inTheBox = () => /** @type {CheckPass} */ (pass).figuresOn({}).money.other;
   /** Put `v` in it, with what is moved onto other lines still in it. A line ASLEEP is let go: the box is given a new use here, and woken beside it the two would be counted in one sum. @param {number} v */

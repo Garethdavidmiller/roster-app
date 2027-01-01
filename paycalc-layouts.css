@@ -32,7 +32,7 @@
       }
 
       /* The refusal card is the ONLY thing on the page when it shows (everything else is hidden with
-         it — role-unsupported, below), so it has no edges to share. It spans the band and the panel
+         it — role-unsupported, paycalc-fields.css), so it has no edges to share. It spans the band and the panel
          recipe's `margin: auto` centres it, as the sign-in card is centred. */
       #unsupportedGradeBanner  { grid-column: 1 / -1; grid-row: 1; }
 

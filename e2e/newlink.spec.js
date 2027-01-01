@@ -54,8 +54,7 @@ test.describe('new link', () => {
 
     // The page passes TODAY to the status line (test audit, 7 Nov 2026): the tenses are renderStatus's unit tests, and what
     // only a browser shows — that the page hands it the real date AS IT LOADS — is read in the tests below, each on its own
-    // day: 20 December ("comes back on a later day", and "which design was chosen"), January ("left open past midnight")
-    // and February (its second half).
+    // day: 20 December ("comes back on a later day", and "which design was chosen") and January ("left open past midnight"). February's words are newlink-render.test.mjs's.
 
     // AN INSTALLED APP IS NOT RELOADED WHEN IT IS REOPENED (iPhone audit, Nov 2026): iOS keeps it resident for days, and
     // the status was worked out once, at load. It is drawn again whenever the page comes back — and only when the day

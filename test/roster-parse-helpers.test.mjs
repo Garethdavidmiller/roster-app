@@ -425,6 +425,10 @@ describe('buildWeekDates', () => {
         assert.equal(dates[0], '2026-04-26'); // Sunday in April
         assert.equal(dates[6], '2026-05-02');
     });
+    test('works across the year end, and a leap day', () => {
+        assert.deepEqual(buildWeekDates('2027-01-02'), ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+        assert.deepEqual(buildWeekDates('2028-03-04').slice(0, 4), ['2028-02-27', '2028-02-28', '2028-02-29', '2028-03-01']);
+    });
 });
 
 // ── extractAIJson ─────────────────────────────────────────────────────────────

@@ -11,7 +11,7 @@
  * `isClockTime` ACCEPTS; `formatClockInput` and `finaliseClockInput` SHAPE, never widening what the guard admits.
  *
  * **A screen asks a box ONE question when it is left: `readClockBox`** — a time, empty, or a refusal with its reason,
- * never a string to judge itself. `clockBoxCallers` in clock-input.test.mjs holds every caller to it.
+ * never a string to judge itself. clock-input.test.mjs holds every caller to it (“every screen reports what the box held”).
  */
 
 /**

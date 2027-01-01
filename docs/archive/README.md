@@ -5,7 +5,8 @@ superseded decision or a spent experiment is **deleted**: git keeps every text, 
 nobody keeps true. If you find a rule that is only in a text below, it has been lost: put it back in the live document
 that owns its subject.
 
-Read one with `git show <commit>:<path>`:
+Read one with `git show <commit>:<path>`. **A session's copy is shallow**, so that can say “not a valid object”; fetch the older
+history first, which takes seconds: `git fetch --unshallow --filter=blob:none origin main`.
 
 | Deleted | Commit | Path |
 |---|---|---|

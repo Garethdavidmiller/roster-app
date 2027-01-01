@@ -5,7 +5,7 @@
  * Owns: the ONE question "does this parsed week belong to the days it claims?", per member and across the read, and the
  * week the upload form offers before anybody picks one (`defaultWeekEnding`: the only way a read lands a whole WEEK
  * out). Not the parse (functions/roster-parse-helpers.js), the review states (roster-review-states.js) or the markup
- * (operations-roster-upload.js). Read first: `.claude/rules/roster-import.md`.
+ * (roster-review-table.js, roster-review-rows.js). Read first: `.claude/rules/roster-import.md`.
  *
  * WHY IT MUST EXIST: the row read, the Sunday scan and the column scan all come from ONE model call on ONE PDF, so a
  * collapsed blank Sunday repeated across all three makes every server check agree with the wrong answer: a whole week
