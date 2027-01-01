@@ -101,6 +101,12 @@ test('hours the calendar took off the screen go at the next save; the last of th
     type({ satH: '' }); type({ rdwH: '8', satH: '' }); gone(); typed.add('sat');
     type({ pensionAmt: '171' });
     assert.deepEqual([Number(kept(OCT, 'rdwH')), kept(OCT, 'noSpecialHours')], [0, 'true'], 'all noughts and no tick is “Not entered yet”: its whole pay leaves the year so far');
+    for (const zero of [{ otH: '0' }, { satM: '00' }]) {   // a nought left in a box is no hours, and hid the tick
+        tick.checked = false; type({ rdwH: '8' }); gone();
+        type(/** @type {Record<string, string>} */ (zero));
+        assert.equal(kept(OCT, 'noSpecialHours'), 'true', JSON.stringify(zero));
+        type({ otH: '', satM: '' });
+    }
     tick.checked = false; type({ rdwH: '8' }); typed.add('rdw'); box('rdwH').value = ''; type({ pensionAmt: '172' });
     assert.equal(tick.checked, false, 'emptied by hand, the tick is theirs to give');
 });
@@ -123,6 +129,16 @@ test('figures the device refused are held while another payslip is open, then pu
 // The version a held figure is compared with is the one it was TYPED over. Compared with what is stored now, another tab's
 // figure looks like this tab's own starting point and is written over with no question.
 // @guards pay-held-figure-version
+test('a row emptied by hand while the device refused it comes back emptied, and the tick stays theirs to give', () => {
+    type({ rdwH: '8' });
+    refuse.write.add(periodKey(OCT));
+    typed.add('rdw'); type({ rdwH: '' });
+    show(NOV); typed.clear();
+    refuse.write.clear();
+    show(OCT);
+    assert.deepEqual([Number(kept(OCT, 'rdwH')), kept(OCT, 'noSpecialHours')], [0, 'false']);
+});
+
 test('a refused figure brought back over another tab’s newer one asks, and writes over nothing', () => {
     type({ satH: '7' });
     refuse.write.add(periodKey(OCT));
