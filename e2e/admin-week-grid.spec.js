@@ -7,7 +7,7 @@
  */
 import { test, expect, withInventedMember, withSecondAdmin, withManagers } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { seedSession, seedMember, chooseType, clickInView, isTouchProject } from './helpers.js';
+import { seedSession, seedMember, chooseType, clickInView, isTouchProject, pastDoubleTap } from './helpers.js';
 import { SUNDAY_FORBIDDEN_TYPES, isRestShift } from '../override-utils.js';
 import { getBaseShift, CONFIG } from '../roster-data.js';
 import { parseISODate } from '../date-format.js';
@@ -1752,6 +1752,32 @@ for (const [name, seat] of /** @type {const} */ ([['a colleague', withInventedMe
     await expect(page.locator('#formFeedback')).toContainText(`ask ${CONFIG.MASTER_ADMIN} to save it`);
     await expect(page.locator('#alConfirmBar')).not.toHaveClass(/visible/);
     expect(await writes()).toBe(0);
+});
+
+// THE LINE BESIDE SAVE READS THE DAYS ROUND THE WEEK, so a day put right outside it turns the line, with no day on screen touched
+// (review, 2 Jan 2027: it said "Not ready to save… ask G. Miller" until the next edit).
+test('admin: too little rest after last Saturday, put right in Saved Changes, and the line beside Save says so at once', async ({ page }) => {
+    const me = await withInventedMember(page, { name: 'Q. Example', currentWeek: 3 });
+    await page.addInitScript((m) => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true,
+        docs: [{ id: 'sat', memberName: m, date: '2026-09-05', type: 'rdw', value: '14:00-22:00', note: '', source: 'manual' }] }; }, me);
+    await seedSession(page, me);
+    await page.goto('/admin.html?date=2026-09-08');
+    const sunday = page.locator('.day-row[data-date="2026-09-06"]'), line = page.locator('#gridPreview'), count = page.locator('#stagedCount');
+    await sunday.locator('.day-cb').click();
+    await chooseType(sunday, 'rdw');
+    await sunday.locator('.day-start').fill('07:00');
+    await sunday.locator('.day-end').fill('15:00');
+    await sunday.locator('.day-end').blur();
+    await expect(line).toContainText('Not ready to save for Q. Example');
+    await expect(line).toContainText('Only 9 hours’ rest after the 5 September 2026 shift');
+    const gone = page.locator('#overrideTableBody .btn-delete[data-id="sat"]');
+    if (!await gone.isVisible()) await page.locator('.card', { has: page.locator('#overrideTableBody') }).locator('.card-header-toggle').click();
+    await gone.click();
+    await pastDoubleTap(page);
+    await gone.click();
+    await expect(line).toContainText('You’re about to change 1 day for Q. Example');
+    await expect(line).not.toHaveClass(/needs-you/);
+    await expect(count).toHaveText(/^1\sday$/);
 });
 
 // THE NIGHT THE CLOCKS GO BACK (owner, 25 Dec 2026: "Yes, the override button should work for that night too"). 19:00 to 07:00

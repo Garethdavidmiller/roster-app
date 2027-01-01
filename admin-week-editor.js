@@ -31,7 +31,7 @@ import { restrictDayPills } from './admin-day-pills.js';
 import { hasOverrideAuthorityFor, loadFailedFor, loadOverrides, getAllOverrides, withManualDuplicates } from './admin-override-store.js';
 // Appearance rules, in admin-week-row-state.js.
 import { _syncOtherRdwWarn, _syncOtherSpareMode, _activateRow, _syncOverwriteBadge, _deactivateRow, isStagedRow, prefillRow,
-         rosteredWords, askRow } from './admin-week-row-state.js';
+         rosteredWords, askRow, warnRestDay } from './admin-week-row-state.js';
 import { initBulkBar, updateBulkSelCount, resetBulkPills } from './admin-bulk-bar.js';
 import { initTimeInputs } from './admin-time-inputs.js';
 import { previewChanges, stagedWords, nowShows } from './admin-day-change.js';
@@ -47,15 +47,13 @@ const NOT_ON_ROSTER_LINE = 'Your account is no longer on the roster — please c
 
 let _canPickMember = false;   // admin or manager
 /** May the reader save past a broken rule? @type {() => boolean} */ let _mayOverride = () => false;
-/** Whose day it is, to the reader: their colleague's, or their own. */
-const whose = () => (_canPickMember ? 'their' : 'your');
+/** Whose day it is, to the reader: their colleague's, or their own. */ const whose = () => (_canPickMember ? 'their' : 'your');
 /** @type {() => void} */              let _markChanged  = () => {};
 /** @type {() => void} */              let _clearRefusal = () => {};
 /** @type {(sending: import('./admin-discard-question.js').Sending) => void} */ let _onSending = () => {};
 /** @type {(m: string) => Map<string, any>} */ let buildMemberDateMap = () => new Map();
 
-/** Delegated listeners are attached once per page life. */
-let _wired = false;
+/** Delegated listeners are attached once per page life. */ let _wired = false;
 
 
 /**
@@ -587,8 +585,10 @@ export function updateSaveBtn() {
     _onSending({ saving: _saveInFlight, week: _weekHeld });
 
     const memberName = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value ?? '';
-    const said = stagedWords({ saveCount, delCount, memberName }, total && memberName ? previewChanges(rows, memberName, weekGrid, buildMemberDateMap(memberName),
-        { overrides: getAllOverrides(), withCopies: withManualDuplicates, whose: whose(), mayOverride: _mayOverride() }) : null);
+    const plan = total && memberName ? previewChanges(rows, memberName, weekGrid, buildMemberDateMap(memberName),
+        { overrides: getAllOverrides(), withCopies: withManualDuplicates, whose: whose(), mayOverride: _mayOverride() }) : null;
+    rows.filter(r => plan?.waiting.includes(r.dataset.date ?? '')).forEach(warnRestDay);
+    const said = stagedWords({ saveCount, delCount, memberName }, plan);
     syncStagedBar(total, said.bar);
     const previewShown = syncPreview(said.preview);
 

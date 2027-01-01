@@ -324,10 +324,10 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
 
     // A DAY SAVE WILL REFUSE IS NOT A CHANGE IT MAKES: leave on a rest day whose warning is not accepted said
     // "You're about to change 2 days" over a Save that then refused one of them.
-    test('a rest day waiting for “Use a leave day” is not counted as a change, and the count says it waits', () => {
+    test('a rest day waiting for “Use a leave day” holds the whole week, and the count says it waits', () => {
         _waiting = ['2026-12-05'];
         try { saveEnabledFor([row({ type: 'annual_leave' }), row({ type: 'rdw' })]); } finally { _waiting = []; }
-        assert.match(byId.get('gridPreview').innerHTML, /You’re about to change <strong>1 day<\/strong> for <strong>G\. Miller<\/strong> \(1 waiting for “Use a leave day”\)\./);
+        assert.match(byId.get('gridPreview').innerHTML, /Nothing will be recorded for <strong>G\. Miller<\/strong> \(1 waiting for “Use a leave day”\)\./, 'Save refuses the day beside it too');
         assert.equal(byId.get('stagedCount').textContent, '2\u00a0days,\n1 to answer');
         _waiting = ['2026-12-05'];
         try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _waiting = []; }

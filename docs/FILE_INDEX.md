@@ -1029,6 +1029,7 @@ roster-app/
 │   ├── operations-accounts.spec.js ← Account status, Reset, reset requests, login accounts
 │   ├── operations-error-log.spec.js ← the Error Log
 │   ├── operations-roster.spec.js ← the weekly roster upload, read to Save
+│   ├── operations-roster-random-steps.spec.js ← steps nobody chose in that review: Save writes what each row showed, and never over what changed since
 │   ├── operations-al-sheet.spec.js ← the Annual Leave sheet's check
 │   ├── operations-al-save.spec.js ← its Save and Undo
 │   ├── operations-helpers.js ← shared by the two leave-sheet specs
@@ -1247,7 +1248,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-week-editor.js` — `initWeekEditor` · `_hasStagedEdits` · `openAskedDay` · `shortWeekLabel` · `updateWeekNavLabel` · `buildWeekGridInto` · `renderWeekGrid` · `setSaveInFlight` · `keepSending` · `isSaveInFlight` · `sendAlone` · `sendingDays` · `updateSaveBtn`
 - `admin-week-head.js` — `initWeekHead` · `foldBulkBar`
 - `admin-week-plan.js` — `shiftsAround` · `weekPlan`
-- `admin-week-row-state.js` — `drawnRecords` · `drawnDays` · `rosteredWords` · `_syncOtherRdwWarn` · `_syncOtherSpareMode` · `_activateRow` · `_syncAlSwap` · `_syncOverwriteBadge` · `prefillRow` · `askRow` · `_deactivateRow` · `isStagedRow` · `readRowDraft` · `applyRowDraft` · `readWeekDraft` · `sendingEntries` · `keptWeekDraft` · `unsavedWeekDraft` · `applyWeekDraft`
+- `admin-week-row-state.js` — `drawnRecords` · `drawnDays` · `rosteredWords` · `_syncOtherRdwWarn` · `_syncOtherSpareMode` · `_activateRow` · `_syncAlSwap` · `warnRestDay` · `_syncOverwriteBadge` · `prefillRow` · `askRow` · `_deactivateRow` · `isStagedRow` · `readRowDraft` · `applyRowDraft` · `readWeekDraft` · `sendingEntries` · `keptWeekDraft` · `unsavedWeekDraft` · `applyWeekDraft`
 - `admin-week-save-flow.js` — `createWeekSave`
 - `admin-week-swipe.js` — `initAdminWeekSwipe`
 - `al-allowance-figures.js` — `ALLOWANCE_YEARS` · `ALLOWANCE_MAX` · `allowanceDocId` · `LEAVE_SHEET` · `allowanceRow` · `storedAllowance` · `setAllowanceFigures` · `withStoredAllowance` · `allowanceEntry` · `parseAllowanceEntry` · `undoAllowanceStep` · `clearAllowanceFigures`

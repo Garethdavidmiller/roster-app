@@ -109,10 +109,7 @@ test('an absence on a rest day with nothing contracted under it says what the Ca
     assert.match(changes.get('2026-12-03') ?? '', /^RDW 13:30–21:00 → Rest day; the absence is saved/);
 });
 
-// ── THE PREVIEW IS THE SAVE'S OWN PLAN ───────────────────────────────────────────────────────────
-// Leave on a rest day is written only once the row's warning is ACCEPTED (owner, 30 Nov 2026), and then it
-// uses a leave day. The preview asks the same collector and planner the save does, so an accepted day is the
-// change it makes, and an unaccepted one — which the save refuses — says what it is waiting for, in the refusal's words.
+// ── LEAVE ON A REST DAY: written only once its warning is ACCEPTED, and then it uses a leave day (owner, 30 Nov 2026). Unaccepted, Save refuses it.
 test('the preview says an accepted rest day becomes leave, and what an unaccepted one waits for, as the save does', async () => {
     const { teamMembers, getBaseShift } = await import('../roster-data.js');
     const { parseISODate } = await import('../date-format.js');
@@ -248,8 +245,7 @@ test('the Unsaved bar counts what is staged, and says how many of it Save will r
 });
 
 // ── NOTHING IS PROMISED THAT SAVE WILL REFUSE ────────────────────────────────────────────────
-// One plan, read by Save and by this (admin-week-plan.js, 1 Jan 2027). Before it, a shift Save refused for want of rest read "You’re about
-// to change 1 day", and leave already saved on a rest day made every other change that week read "Nothing will be recorded".
+// 1 Jan 2027: a shift Save refused read "You’re about to change 1 day", and leave long saved on a rest day made every other change "Nothing…".
 describe('the preview of a week Save would refuse, or ask about', () => {
     const name = 'P. Previewexample', WED = '2026-12-09', THU = '2026-12-10', SAT = '2026-12-12';
     /** A day's row as the grid holds it, with the times in its boxes. @param {string} date @param {Record<string, string>} data @param {[string, string]} [times] */
@@ -283,6 +279,16 @@ describe('the preview of a week Save would refuse, or ask about', () => {
         const { bar, needsYou, said } = say([row(WED, { type: 'rdw' }, ['07:00', '']), row(THU, { type: 'sick' })]);
         assert.deepEqual([bar, needsYou], ['2 days not ready', false]);
         assert.match(said, /^🗓️ Not ready to save for P\. Previewexample: • 9 December 2026: [A-Z]/);
+    });
+    test('times that cannot be right are a mistake, never only half typed', () => {
+        for (const [times, calm] of /** @type {[[string, string], boolean][]} */ ([[['07:00', ''], true], [['22:3', '06:00'], true], [['07:00', '07:00'], false], [['29:00', '15:00'], false]]))
+            assert.equal(say([row(WED, { type: 'rdw' }, times)]).needsYou, !calm, times.join('–'));
+    });
+    test('a rest day waiting for its answer holds the days beside it: nothing is promised, and only it has a line', () => {
+        const { said, bar } = say([row(WED, { type: 'rdw' }, ['07:00', '15:00']), row(SAT, { type: 'annual_leave', alSwapAsk: '1' })], { records: [LATE], mayOverride: true });
+        assert.equal(bar, '2 days, 1 to answer');
+        assert.match(said, /^⚠️ Nothing will be recorded for P\. Previewexample \(1 waiting for “Use a leave day”\): • 9 December 2026: .*9 hours’ rest.* • 12 December 2026: A rest day — select “Use a leave day” to record leave on it$/);
+        assert.doesNotMatch(say([row(THU, { type: 'sick' }), row(SAT, { type: 'annual_leave', alSwapAsk: '1' })]).said, /about to change|10 December/);
     });
     test('leave already saved on a rest day has no part in another day\'s change', () => {
         const saved = row(SAT, { type: 'annual_leave', alSwapAsk: '1' }, ['', ''], true), records = [{ date: SAT, id: 'old', type: 'annual_leave', value: 'AL' }];

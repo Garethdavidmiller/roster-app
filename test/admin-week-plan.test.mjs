@@ -4,9 +4,8 @@
  * admin-week-plan.test.mjs — what one press of Change a Shift's Save would do, decided once (admin-week-plan.js).
  * Run with: node scripts/run-tests.mjs test/admin-week-plan.test.mjs   (part of test:unit)
  *
- * The rules it puts together have suites of their own (admin-shift-rules, admin-al-week-save, admin-week-collect). Here: that each is asked of
- * the right days and records, and that the answer says which days stop the save. The preview's words are admin-day-change.test.mjs's, Save's own
- * order admin-week-save-flow.test.mjs's, and the two held to each other e2e/admin-random-steps.spec.js's. Names are invented.
+ * The rules it puts together have suites of their own. Here: that each is asked of the right days and records, and which days stop the save.
+ * Save and the preview held to each other: e2e/admin-random-steps.spec.js. Names are invented.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,8 +51,7 @@ describe('what is worked either side of the save', () => {
         assert.equal(shiftsAround({ memberName: FIXED, toSave: [], removed: ['del-me'], overrides }).before('2026-06-15'), '20:00-04:00');
     });
 
-    // The rest and days-in-a-row rules ask what is WORKED (27 Dec 2026): an old Other day on Boxing Day refused the turn next
-    // to it for want of rest nobody was losing, and old leave on a Sunday hid the turn the pattern works there.
+    // 27 Dec 2026: an old Other day on Boxing Day refused the turn next to it, and old leave on a Sunday hid the turn worked there.
     test('a record the Calendar does not draw is not what the day holds', () => {
         const memberName = 'S. Siexample', member = teamMembers.find(m => m.name === memberName), baseOf = (/** @type {Date} */ d) => getBaseShift(member, d);
         const other = { memberName, type: 'other', value: 'TRG 14:00-22:00' };
@@ -129,6 +127,8 @@ describe('which days stop the save, and which Save asks about', () => {
         for (const o of more) assert.equal(plan(LATE, { ...SHORT, ...o }).theAdminMay, false);
         assert.equal(plan([...LATE, shift('2026-06-20', '06:00-19:00')], SHORT).theAdminMay, false, 'a shift too long is nobody\'s to override');
         assert.equal(plan([shift('2026-06-15', '12:00-20:00')], SHORT).theAdminMay, false, 'and nothing stops this one');
+        const early = plan([shift('2026-06-16', '07:00-15:00')], { memberName: 'N. Newexample', overrides: [held('2026-06-15', '14:00-22:00', 'N. Newexample')] });
+        assert.deepEqual([early.rules.broken, early.theAdminMay], [['rest'], false], 'nor is a day before they started, short of rest or not');
     });
 
     test('a day before the start date, or an absence on Christmas Day, stops it and says so of whose it is', () => {

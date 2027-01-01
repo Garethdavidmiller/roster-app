@@ -140,7 +140,11 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
         const notOnSunday = sunday ? sundayRefusal(picked, flavour) : '';
         if (notOnSunday) return refuse({ why: notOnSunday });
         const day = dayRecord(row, picked, flavour);
-        if (day.error !== undefined) return refuse({ why: day.error, unfinished: true });
+        if (day.error !== undefined) {
+            // Still being typed, or its kind not chosen: not the same as two times that cannot be right.
+            const halfTyped = [...row.querySelectorAll('.day-start, .day-end')].some(b => /** @type {HTMLInputElement} */ (b).value.length < 5);
+            return refuse({ why: day.error, unfinished: halfTyped || (picked === 'other' && !flavour) });
+        }
 
         // `swapped` is a WRITE INSTRUCTION, not a field: admin-overrides.js strips it, as the rules' `hasOnly()`
         // would refuse it. No `existingId`: the save re-reads the day's record as it writes (`executeSave`).

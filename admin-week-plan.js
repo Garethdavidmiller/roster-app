@@ -103,5 +103,5 @@ export function weekPlan({ asked, memberName, formatDate, ovByDate, overrides, r
     }
     return { days, rules, leave, stops, asks, waiting: [...waiting].sort(), changed: leave.changedUnder,
         unfinished: asked.refused.filter(r => r.unfinished).map(r => r.date),
-        theAdminMay: may && past === stops && !waiting.size && [...stops.keys()].every(d => rules.failedDates.includes(d)) };
+        theAdminMay: may && past === stops && !waiting.size && !days.failedDates.length && [...stops.keys()].every(d => rules.failedDates.includes(d)) };
 }

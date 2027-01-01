@@ -5,18 +5,12 @@
  * real handler with the modules it calls mocked.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/admin-week-save-flow.test.mjs   (part of test:unit)
  *
- * WHAT ONLY THIS FILE CAN SEE: the ORDER the handler runs in. The batch is collected from the rows BEFORE the
- * waits for the records and the clerks' allowance figures (the second can take seconds), and the save that lands
- * redraws every row. So the week must be held still from the press, not only from the commit: a day unpicked or
- * edited during "Checking the allowance…" was written as collected, and the edit lost.
+ * WHAT ONLY THIS FILE CAN SEE: the ORDER the handler runs in. The batch is collected from the rows BEFORE the waits for the records and the clerks'
+ * figures, and the save that lands redraws every row, so the week is held still from the press: a day edited during "Checking the allowance…" was lost.
  *
- * Real: the handler, and the day rules (admin-shift-rules.js). Mocked: what the rows ask (admin-week-collect.js),
- * the plan round those rules (admin-week-plan.js, held by its own suite, and by the preview's), the cache and the commit (admin-overrides.js), whose
- * `setSaveInFlight` here keeps the real one's contract — the week is inert while a save in flight says `grid`
- * (admin-week-editor.test.mjs pins that half). Names are invented.
- *
- * EVERY FAKE ANSWERS FOR THE MEMBER CHOSEN AND NOBODY ELSE, and records what it is asked. Answering whoever was asked,
- * they let the handler ask about the wrong person, or about nobody, with this file green.
+ * Real: the handler, and the day rules. Mocked: what the rows ask, the plan round those rules (admin-week-plan.test.mjs), the cache and the commit,
+ * whose `setSaveInFlight` keeps the real one's contract (admin-week-editor.test.mjs). Every fake answers for the member chosen and nobody else, and
+ * records what it is asked, or the handler could ask about the wrong person with this file green. Names are invented.
  */
 
 import { describe, it, beforeEach, mock } from 'node:test';
@@ -92,7 +86,7 @@ mock.module('../admin-override-store.js', {
         withManualDuplicates: (/** @type {string[]} */ ids) => new Set(ids.flatMap(id => (id === 'a' ? ['a', 'a-older'] : [id]))),
     },
 });
-mock.module('../admin-week-row-state.js', { namedExports: { _syncAlSwap: (/** @type {any} */ row) => { warned.push(row); } } });
+mock.module('../admin-week-row-state.js', { namedExports: { warnRestDay: (/** @type {any} */ row) => { warned.push(row); } } });
 mock.module('../admin-week-collect.js', {
     namedExports: {
         collectWeekRows: (/** @type {any} */ a) => (collectCalls.push(a), { toSave: collected, toDelete: collectedDeletes, errors: collectedErrors, swapAnswers: SWAP_ANSWERS }),
@@ -430,10 +424,7 @@ describe('the days the plan leaves alone are handed to the commit and to the ove
     });
 });
 
-// ── WHAT THE HARNESS COULD NOT SEE (test audit, 22 Dec 2026) ─────────────────────────────────────────────────────────
-// The collector here always answered "nothing to remove, nothing refused", the planner "every rest day answered", and
-// a member was always chosen — so the removal could be dropped from the rules' call, the planner's and the commit's,
-// and four refusals deleted, with this file green. The browser lane reaches most; these hold them in a second.
+// ── A REMOVAL, and the four refusals: dropped from any one of these calls, this file once stayed green (test audit, 22 Dec 2026) ──
 describe('a saved record the rows ask to remove travels the whole way', () => {
     it('reaches the plan and the commit — with nothing to write beside it', async () => {
         collected = []; collectedDeletes = ['m_2026-12-08_Q.%20Tester'];
@@ -492,7 +483,6 @@ describe('Save refuses, says why, and writes nothing', () => {
         await save();
         assert.deepEqual(errors, ['refused 2026-12-12']);
         assert.deepEqual(marked(), ['2026-12-12']);
-        assert.equal(rows[1].dataset.alSwapAsk, '1');
         assert.deepEqual(warned, [rows[1]], 'the warning the refusal names is put on the row, where it was not drawn');
         assert.equal(committed.length, 0, 'the batch was written past an open question');
         assert.equal(asked.length, 0);

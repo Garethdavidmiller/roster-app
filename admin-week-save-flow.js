@@ -23,7 +23,7 @@ import { executeSave, formatDisplay, setSaveInFlight, whenOverridesReady, hasOve
     buildMemberDateMap, getAllOverrides, refusedLine } from './admin-overrides.js';
 import { allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, loadFailedFor, withManualDuplicates } from './admin-override-store.js';
 import { unreadLine } from './admin-override-coverage.js';
-import { _syncAlSwap } from './admin-week-row-state.js';
+import { warnRestDay } from './admin-week-row-state.js';
 import { canOverride, overrideHeadline, ifItIsRight } from './admin-shift-rules.js';
 import { collectWeekRows, restDayRefusal } from './admin-week-collect.js';
 import { weekPlan } from './admin-week-plan.js';
@@ -95,16 +95,13 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         // ANNUAL LEAVE (admin-al-week-save.js). The day map makes a SWAPPED-IN day on record cost a day: its `shift` override is
         // still there, the leave not yet written.
         const alPlan = plan.leave;
-        // Ordinarily the collector has already refused; this is reached when its input was stale. The rest-day
-        // warning is PUT on each row: it was drawn before the record that settled it went, so the refusal would name
-        // a warning nobody could see.
+        // Ordinarily the collector has already refused; this is reached when its input was stale.
         if (alPlan.unanswered.length) {
             alPlan.unanswered.forEach(d => {
                 const row = /** @type {HTMLElement|null} */ (doc.querySelector(`.day-row[data-date="${d}"]`));
                 if (!row) return;
                 row.classList.add('row-error');
-                row.dataset.alSwapAsk = '1';
-                _syncAlSwap(row);
+                warnRestDay(row);
             });
             return showError(alPlan.unanswered.map(d => restDayRefusal(formatDisplay(d))).join(' · '));
         }

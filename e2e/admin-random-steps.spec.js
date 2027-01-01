@@ -182,6 +182,9 @@ async function walkOn({ walk, load, steps, state, me }) {
             await STEP[kind](); await tick(10);
             if (named) { const other = rows().find(r => !named.includes(dayOf(r)) && see(r) !== was.get(dayOf(r))); if (other) wrong = `${dayOf(other)} changed from "${was.get(dayOf(other))}" to "${see(other)}"`; }
             wrong ||= wrongNow();
+            // Rule 7 between steps: nothing has to be edited before the line is true again, whatever changed it, a saved day outside this week included.
+            const line = $('gridPreview').textContent, count = $('stagedCount').textContent; editor.updateSaveBtn();
+            if (!wrong && ($('gridPreview').textContent !== line || $('stagedCount').textContent !== count)) wrong = `the line beside Save still said "${line}" (${count}), and should say "${$('gridPreview').textContent}" (${$('stagedCount').textContent})`;
         }
         // LEFT WITH WORK UNFINISHED, four times in five: leave, and its rest-day question answered, as often as not.
         if (!wrong && rnd() < .8) { const r = pick(open()), al = r.querySelector('.pill-annual_leave:not([disabled])'); if (al && !pressed(r, '.pill-annual_leave')) { trail.push(`${dayOf(r)} annual_leave, and not saved`); al.click(); touched.add(dayOf(r)); mend(); } }

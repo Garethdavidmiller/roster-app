@@ -24,7 +24,7 @@ export const TYPES = {
     // VALID: pay then uses the base shift on a rostered day, 8h RDW on a rest day. Value composed at save: FLAVOUR["
     // RDW"][" HH:MM-HH:MM"].
     // `timesOptional` is read by the pill handler (no focus on the time box, whose keyboard would cover the flavour
-    // chips); the collector, validateShiftRules and the prefill branch on type === 'other'.
+    // chips); the collector, the shift rules and the prefill branch on type === 'other'.
     other:        { label: 'Other',            pill: 'Other',    fixed: false, timesOptional: true },
     // No rows for `allocated`, `overtime` or `swap`: no record is of those types. The names live on only as a
     // historic `replacedType` (LEGACY_OVERRIDE_TYPES, override-utils.js).

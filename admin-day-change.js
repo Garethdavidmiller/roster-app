@@ -159,7 +159,7 @@ export function stagedCountWords({ saveCount, delCount, leftAlone = 0, waiting =
  * THE COUNT IS WHAT THE SAVE WRITES, not what is staged: a day left alone must not read as "change 1 day" over a
  * receipt saying "Nothing to record", and a day WAITING for “Use a leave day” is said as waiting.
  *
- * NOTHING IS PROMISED WHILE A DAY STOPS THE SAVE: Save refuses the whole week for one day, so it is not ready, and each
+ * NOTHING IS PROMISED WHILE A DAY STOPS THE SAVE, or waits for an answer: Save refuses the whole week for one day, and that
  * day's line says why. The one person who may save past a broken rule is told they will be asked.
  * @param {{ saveCount: number, delCount: number, memberName: string, changes: Map<string, string>, leftAlone?: number, waiting?: number,
  *   stops?: number, asks?: number, askAdmin?: boolean, needsYou?: boolean }} args `saveCount` the staged rows; `leftAlone` how many of them the save's plan leaves alone;
@@ -176,7 +176,7 @@ export function gridPreviewHtml({ saveCount, delCount, memberName, changes, left
     const who = `<strong>${escapeHtml(memberName)}</strong>`;
     const held = waiting ? ` (${waiting} waiting for “${USE_A_LEAVE_DAY}”)` : '';
     const lead = stops ? `Not ready to save for ${who}${dayLines ? ':' : '.'}`
-        : bits.length ? `You’re about to ${bits.join(' and ')} for ${who}${held}.${asks ? ' Save will ask if you want to override.' : ''}`
+        : bits.length && !waiting ? `You’re about to ${bits.join(' and ')} for ${who}.${asks ? ' Save will ask if you want to override.' : ''}`
         : `Nothing will be recorded for ${who}${held}${dayLines ? ':' : '.'}`;
     // The wrapper is a <div>: a list inside a <span> is invalid HTML.
     return { sig: `${writes}|${delCount}|${waiting}|${stops}|${asks}|${askAdmin}|${needsYou}|${memberName}|${dayLines}`, needsYou,
@@ -194,7 +194,8 @@ export function stagedWords({ saveCount, delCount, memberName }, plan) {
     if (!plan) return { bar: stagedCountWords({ saveCount, delCount }), preview: null };
     const { changes, leftAlone, waiting, stops, asks, askAdmin, needsYou } = plan;
     const counts = { saveCount, delCount, leftAlone: leftAlone.length, waiting: waiting.length, stops: stops.length };
-    // A line for every day only for a few; of more, the days it is not simply writing.
-    const told = new Set([...leftAlone, ...waiting, ...stops, ...asks]), lines = saveCount <= 4 ? changes : new Map([...changes].filter(([d]) => told.has(d)));
+    // While something holds it up, only what does; else a line for every day of a few, and of more, the days it is not simply writing.
+    const holds = [...stops, ...waiting], told = new Set([...asks, ...(holds.length ? holds : leftAlone)]);
+    const lines = !holds.length && saveCount <= 4 ? changes : new Map([...changes].filter(([d]) => told.has(d)));
     return { bar: stagedCountWords(counts), preview: gridPreviewHtml({ ...counts, asks: asks.length, askAdmin, needsYou, memberName, changes: lines }) };
 }

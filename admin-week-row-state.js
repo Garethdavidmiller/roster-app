@@ -175,6 +175,13 @@ export function _syncAlSwap(row) {
     row.querySelectorAll('.al-swap-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
 }
 
+/** Put the warning up on a day found to be a rest day only since its row was drawn (the record that settled it has gone), or the line
+ *  beside Save, and Save, would name a button nobody could see. @param {HTMLElement} row */
+export function warnRestDay(row) {
+    row.dataset.alSwapAsk = '1';
+    _syncAlSwap(row);
+}
+
 /**
  * The rest-day Shift hint follows the row on EVERY path, as the warning above does (owner decision). Shown for a
  * STAGED Shift on a base rest day; a prefilled row is not being changed, so it is not hinted.
