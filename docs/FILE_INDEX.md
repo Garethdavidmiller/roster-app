@@ -64,7 +64,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | Firebase init and the Firestore helpers | `firebase-client.js` |
 | Admin: wiring, sign-in | `admin-app.js` + `admin.html` |
 | Change a Shift | `admin-week-editor.js` (the grid) · `admin-bulk-bar.js` · `admin-shift-types.js` (`PILL_TYPES`) · `admin-day-change.js` (before → after) |
-| One press of Save on Change a Shift | `admin-week-save-flow.js` (the order) · `admin-week-collect.js` (what is asked) · `admin-overrides.js` (the write) |
+| One press of Save on Change a Shift | `admin-week-save-flow.js` (the order) · `admin-week-collect.js` (what is asked) · `admin-week-plan.js` (what it comes to, the preview's answer too) · `admin-overrides.js` (the write) |
 | A save or delete must not overwrite a colleague's newer edit | `admin-override-store.js` (`commitIfUnchanged`) · `override-compare.js` · `admin-week-row-state.js` · `admin-own-write.js` · the roster import's: `roster-import-save.js` |
 | Booking annual leave / absence | `admin-al.js` / `admin-sick.js`, over `admin-range-booking.js` · the dates `admin-rangepicker.js` · the AL banner `admin-al-banner.js` |
 | Which leave days count (a Spare week's four days too), and what is left | `al-entitlement.js` (the whole allowance: `entitlementFor`; the Spare week: `pastSpareWeekCap`) · the clerks' figures `al-allowance-state.js` |
@@ -291,6 +291,7 @@ roster-app/
 ├── admin-bulk-bar.js ← the week card's bulk bar (Sunday layer 2)
 ├── admin-time-inputs.js ← the week grid's time boxes. Its re-entry guard is load-bearing on iOS
 ├── admin-week-collect.js ← what one press of the week grid's Save asks to write (Sunday layer 6)
+├── admin-week-plan.js    ← what one press of Save would do, decided once: read by Save and by the preview beside it
 ├── admin-week-save-flow.js ← that press, in order: collect, refuse, wait, plan, commit
 ├── admin-al-week-save.js ← what a week-grid save or delete does about annual leave
 ├── al-swapped-days.js ← which rest days a leave booking must settle
@@ -694,6 +695,7 @@ roster-app/
 │   ├── admin-deep-link.test.mjs ← where a hash lands; never throws
 │   ├── admin-shift-rules.test.mjs ← both checks at their boundaries
 │   ├── admin-week-collect.test.mjs ← what one Save would write
+│   ├── admin-week-plan.test.mjs ← what one press of Save would do, and which days stop it
 │   ├── admin-week-save-flow.test.mjs ← one press through the real handler
 │   ├── operations-account-setup.test.mjs ← never a false all-clear
 │   ├── admin-overrides.test.mjs ← its helpers and Sunday rules; admin-leave-year-save.js too
@@ -1216,7 +1218,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-bulk-apply.js` — `bulkApplyWaitingFor` · `bulkAppliedLine`
 - `admin-bulk-bar.js` — `updateBulkSelCount` · `bulkWorkOnScreen` · `resetBulkPills` · `initBulkBar`
 - `admin-confirm-bar.js` — `DELETE_ANYWAY` · `createConfirmBar`
-- `admin-day-change.js` — `shownValue` · `nowShows` · `stagedDayChanges` · `previewChanges` · `stagedCountWords` · `gridPreviewHtml`
+- `admin-day-change.js` — `shownValue` · `nowShows` · `stagedDayChanges` · `previewChanges` · `stagedCountWords` · `gridPreviewHtml` · `stagedWords`
 - `admin-day-pills.js` — `restrictDayPills`
 - `admin-deep-link.js` — `NESTED_DEEP_LINKS` · `resolveDeepLink` · `createDayArrival` · `CARD_SCROLL_IN_FLIGHT_MS` · `createDeepLinkLanding`
 - `admin-discard-question.js` — `createDiscardQuestion`
@@ -1226,7 +1228,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-notice.js` — `LEAVE_NOTICE` · `showLeaveNotice`
 - `admin-override-coverage.js` — `emptyCoverage` · `withMember` · `withAll` · `hasAuthorityFor` · `coversEveryone` · `replaceMemberSlice` · `mergeCappedRead` · `unreadLine`
 - `admin-override-store.js` — `allowanceFiguresState` · `allowanceFiguresHeld` · `whenAllowanceFigures` · `onAllowanceFiguresSettled` · `initOverrideStore` · `whenOverridesReady` · `isOverrideCacheLoaded` · `hasOverrideAuthorityFor` · `OVERRIDES_QUERY_CAP` · `getAllOverrides` · `landWrite` · `coversAllStaff` · `loadFailedFor` · `isTruncated` · `setAllOverrides` · `idsReplacedBy` · `withManualDuplicates` · `deleteChunks` · `whenLoadSettled` · `loadOverrides` · `CHANGED_ELSEWHERE_LINE` · `UNCHECKED_DELETE_LINE` · `staleDeleteVerdict` · `DELETE_REFUSED` · `deleteFailureLine` · `asShown` · `commitIfUnchanged` · `deleteIfUnchanged` · `commitChecked` · `LEAVE_YEAR_CHANGED_LINE` · `ensureMemberLoaded`
-- `admin-overrides.js` — `PILL_TYPES` · `renderTable` · `resetTableMemberFilter` · `renderWeekGrid` · `updateWeekNavLabel` · `updateSaveBtn` · `resetBulkPills` · `_hasStagedEdits` · `setSaveInFlight` · `isSaveInFlight` · `sendAlone` · `sendingDays` · `getAllOverrides` · `whenOverridesReady` · `hasOverrideAuthorityFor` · `loadOverrides` · `ensureMemberLoaded` · `buildMemberDateMap` · `initOverrides` · `writeBlock` · `refusedLine` · `executeSave` · `getEffectiveShift` · `validateShiftRules` · `recordRangeOverrides` · `formatDisplay`
+- `admin-overrides.js` — `PILL_TYPES` · `renderTable` · `resetTableMemberFilter` · `renderWeekGrid` · `updateWeekNavLabel` · `updateSaveBtn` · `resetBulkPills` · `_hasStagedEdits` · `setSaveInFlight` · `isSaveInFlight` · `sendAlone` · `sendingDays` · `getAllOverrides` · `whenOverridesReady` · `hasOverrideAuthorityFor` · `loadOverrides` · `ensureMemberLoaded` · `buildMemberDateMap` · `initOverrides` · `writeBlock` · `refusedLine` · `executeSave` · `recordRangeOverrides` · `formatDisplay`
 - `admin-own-write.js` — `initOwnWrite` · `ownWriteRowAction` · `syncWeekAfterOwnWrite` · `clearedDaysLine` · `withClearedDays`
 - `admin-period-dates.js` — `addDays` · `isRestGap` · `fmtPeriodDate` · `fmtPeriodRange` · `formatDisplay` · `namedDays` · `keepWholeParts` · `keepWholeHtml` · `tuckStops` · `retryButtonHtml` · `receiptListNode`
 - `admin-period-delete.js` — `createPeriodDelete`
@@ -1235,7 +1237,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-save-receipt.js` — `dayWords` · `changeWords` · `hiddenAbsenceWords` · `leftAloneWords` · `buildSaveReceipt`
 - `admin-saved-changes-render.js` — `savedChangeCardHtml` · `unreadListHtml` · `staleListHtml` · `emptyListHtml` · `nobodyChosenHtml` · `listCountText` · `monthLabel`
 - `admin-saved-changes.js` — `initSavedChanges` · `resetTableMemberFilter` · `renderTable`
-- `admin-shift-rules.js` — `MAX_SHIFT_MINS` · `LIMIT_WORDS` · `canOverride` · `parseMinutes` · `effectiveEndMins` · `constrainingTime` · `checkShiftRules` · `checkDaysInARow` · `overrideHeadline` · `weekStepTarget` · `weekStepAllowed` · `weekSunday` · `sameWeek` · `checkDayRules`
+- `admin-shift-rules.js` — `MAX_SHIFT_MINS` · `LIMIT_WORDS` · `canOverride` · `parseMinutes` · `effectiveEndMins` · `constrainingTime` · `checkShiftRules` · `checkDaysInARow` · `overrideHeadline` · `ifItIsRight` · `weekStepTarget` · `weekStepAllowed` · `weekSunday` · `sameWeek` · `checkDayRules`
 - `admin-shift-types.js` — `TYPES` · `PILL_TYPES` · `pillName` · `typePillHtml` · `WORKED_OVERRIDE_TYPES` · `rowValueText`
 - `admin-sick.js` — `initSickSection`
 - `admin-time-inputs.js` — `initTimeInputs`
@@ -1244,6 +1246,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-week-collect.js` — `USE_A_LEAVE_DAY` · `restDayWarning` · `REST_DAY_WAITING` · `restDayRefusal` · `collectWeekRows`
 - `admin-week-editor.js` — `initWeekEditor` · `_hasStagedEdits` · `openAskedDay` · `shortWeekLabel` · `updateWeekNavLabel` · `buildWeekGridInto` · `renderWeekGrid` · `setSaveInFlight` · `keepSending` · `isSaveInFlight` · `sendAlone` · `sendingDays` · `updateSaveBtn`
 - `admin-week-head.js` — `initWeekHead` · `foldBulkBar`
+- `admin-week-plan.js` — `shiftsAround` · `weekPlan`
 - `admin-week-row-state.js` — `drawnRecords` · `drawnDays` · `rosteredWords` · `_syncOtherRdwWarn` · `_syncOtherSpareMode` · `_activateRow` · `_syncAlSwap` · `_syncOverwriteBadge` · `prefillRow` · `askRow` · `_deactivateRow` · `isStagedRow` · `readRowDraft` · `applyRowDraft` · `readWeekDraft` · `sendingEntries` · `keptWeekDraft` · `unsavedWeekDraft` · `applyWeekDraft`
 - `admin-week-save-flow.js` — `createWeekSave`
 - `admin-week-swipe.js` — `initAdminWeekSwipe`

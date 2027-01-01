@@ -1713,11 +1713,15 @@ async function shortRestSaved(page, who, by) {
     await day.locator('.day-start').fill('07:00');
     await day.locator('.day-end').fill('15:00');
     await day.locator('.day-end').blur();   // as the 12-hour test above
+    // What the page promises before Save is pressed: held to what Save then does in each test below.
+    const [line, count] = await Promise.all(['#gridPreview', '#stagedCount'].map(async id => (await page.locator(id).innerText()).replace(/\s+/g, ' ')));
     await page.locator('#saveBtn').click();
-    return { day, writes: () => page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length) };
+    return { day, line, count, writes: () => page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length) };
 }
 test('admin: too little rest and 17 days in a row — the admin is asked, Cancel keeps the warning, and Override and save saves it', async ({ page }) => {
-    const { writes } = await shortRestSaved(page, 'G. Miller', 'G. Miller');
+    const { writes, line, count } = await shortRestSaved(page, 'G. Miller', 'G. Miller');
+    expect(line).toMatch(/You’re about to change 1 day for G\. Miller\. Save will ask if you want to override\.\s+17 September 2026: .*; only 8 hours’ rest after the 16 September 2026 shift[^]*; 17 days at work in a row/);
+    expect(count).toBe('1 day');
     const bar = page.locator('#alConfirmBar'), yes = page.locator('#alConfirmSaveBtn');
     await expect(bar).toHaveClass(/visible/);
     await expect(bar).toHaveAccessibleName('Override these rules for G. Miller?');
@@ -1739,7 +1743,11 @@ test('admin: too little rest and 17 days in a row — the admin is asked, Cancel
 // ANOTHER ADMIN IS REFUSED TOO (owner, 24 Dec 2026: "I remain master admin"): theirs is every member's week, and not this.
 for (const [name, seat] of /** @type {const} */ ([['a colleague', withInventedMember], ['another admin', withSecondAdmin]])) test(`admin: ${name} is refused the same save, offered no override, and told who can`, async ({ page }) => {
     const by = await seat(page);
-    const { writes } = await shortRestSaved(page, seat === withSecondAdmin ? 'G. Miller' : by, by);
+    const { writes, line, count } = await shortRestSaved(page, seat === withSecondAdmin ? 'G. Miller' : by, by);
+    // The line beside Save had already said so (1 Jan 2027: it had promised the change, and Save then refused it).
+    expect(line).toMatch(/Not ready to save for [^]*17 September 2026: Only 8 hours’ rest after the 16 September 2026 shift[^]*If it’s right, ask G\. Miller to save it\./);
+    expect(line).not.toContain('about to change');
+    expect(count).toBe('1 day not ready');
     await expect(page.locator('#formFeedback')).toContainText('only 8 hours’ rest after the 16 September 2026 shift');
     await expect(page.locator('#formFeedback')).toContainText(`ask ${CONFIG.MASTER_ADMIN} to save it`);
     await expect(page.locator('#alConfirmBar')).not.toHaveClass(/visible/);
@@ -1797,7 +1805,7 @@ test('admin: a time typed short is counted beside Save as it is shown — while 
     await end.fill('');
     await end.pressSequentially('945');
     await expect(end, 'three digits whose first is 3–9 take their zero as typed').toHaveValue('09:45');
-    await expect(line, 'the day is in the line with the time it shows').toHaveText([/06:00–09:45$/]);
+    await expect(line, 'the day is in the line with the time it shows').toHaveText([/→\s06:00–09:45/]);
 
     await start.fill('');
     await start.pressSequentially('1800');
@@ -1806,7 +1814,7 @@ test('admin: a time typed short is counted beside Save as it is shown — while 
     await expect(end, 'still typing: it may yet be 2400').toHaveValue('24:0');
     await start.focus();   // leave the box: three digits settle as a dropped zero
     await expect(end).toHaveValue('02:40');
-    await expect(line, 'the settled time is counted, not left out until the next edit').toHaveText([/18:00–02:40$/]);
+    await expect(line, 'the settled time is counted, not left out until the next edit').toHaveText([/→\s18:00–02:40/]);
 });
 
 // WHOSE WEEK ADMIN OPENS ON (owner, 25 Dec 2026). A sign-in now clears the last person's pick, so an admin signing in here has

@@ -89,10 +89,17 @@ function dayRecord(row, type, flavour) {
 }
 
 /**
+ * A day whose row cannot be saved as it is, and why. `waits`: for “Use a leave day”; `unfinished`: its times, or its kind of Other day, are not
+ * all there yet.
+ * @typedef {{ date: string, why: string, waits?: boolean, unfinished?: boolean }} Refused
+ */
+
+/**
  * What the week grid's Save would write, from its rows.
  * @param {{ rows: Iterable<HTMLElement>|ArrayLike<HTMLElement>, memberName: string, formatDate: (iso: string) => string }} args
  *   `rows` are the grid's `.day-row`s (anything with their `dataset`, `classList` and `querySelector`)
- * @returns {{ toSave: any[], toDelete: string[], errors: string[], swapAnswers: Map<string, boolean> }}
+ * @returns {{ toSave: any[], toDelete: string[], errors: string[], refused: Refused[], swapAnswers: Map<string, boolean> }}
+ *   `errors` — why it cannot be saved, a sentence a day; `refused` — the same, as data
  */
 export function collectWeekRows({ rows, memberName, formatDate }) {
     /** @type {any[]} */
@@ -103,6 +110,8 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
     const toDelete = [];
     /** @type {any[]} */
     const errors = [];
+    /** @type {Refused[]} */
+    const refused = [];
 
     Array.from(rows).forEach(row => {
         if (!row.dataset.type) {
@@ -113,8 +122,8 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
         // Pre-filled and unchanged: nothing to save.
         if (row.classList.contains('prefilled-existing')) return;
 
-        const refuse = (/** @type {string} */ why) => { row.classList.add('row-error'); errors.push(why); };
         const date   = row.dataset.date || '';
+        const refuse = (/** @type {Omit<Refused, 'date'>} */ r, said = `${formatDate(date)}: ${r.why}`) => { row.classList.add('row-error'); refused.push({ date, ...r }); errors.push(said); };
         const sunday = isSunday(date);
         // A worked Sunday is always RDW. The Shift pill is off on Sunday rows; promoted here too, so a legacy or
         // time-edited Sunday shift is never written as a plain shift, which the pay estimate's Sunday-overtime
@@ -124,18 +133,19 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
         // LEAVE ON A REST DAY IS SAVED ONLY ONCE ITS WARNING IS ACCEPTED (owner decision). Accepted, it is written as
         // counting (`swapped`); unaccepted, the day is refused and named.
         const isLeave = picked === 'annual_leave', accepted = isLeave && row.dataset.alSwap === 'yes';
-        if (isLeave && row.dataset.alSwapAsk === '1' && !accepted) return refuse(restDayRefusal(formatDate(date)));
+        if (isLeave && row.dataset.alSwapAsk === '1' && !accepted) return refuse({ why: REST_DAY_WAITING, waits: true }, restDayRefusal(formatDate(date)));
         if (accepted) swapAnswers.set(date, true);
 
         const flavour = (/** @type {HTMLElement|null} */ (row.querySelector('.other-flavour-btn.active')))?.dataset.flavour;
         const notOnSunday = sunday ? sundayRefusal(picked, flavour) : '';
-        const day = notOnSunday ? { error: notOnSunday } : dayRecord(row, picked, flavour);
-        if (day.error !== undefined) return refuse(`${formatDate(date)}: ${day.error}`);
+        if (notOnSunday) return refuse({ why: notOnSunday });
+        const day = dayRecord(row, picked, flavour);
+        if (day.error !== undefined) return refuse({ why: day.error, unfinished: true });
 
         // `swapped` is a WRITE INSTRUCTION, not a field: admin-overrides.js strips it, as the rules' `hasOnly()`
         // would refuse it. No `existingId`: the save re-reads the day's record as it writes (`executeSave`).
         toSave.push({ memberName, date, type: day.type, value: day.value, ...(accepted ? { swapped: true } : {}) });
     });
 
-    return { toSave, toDelete, errors, swapAnswers };
+    return { toSave, toDelete, errors, refused, swapAnswers };
 }

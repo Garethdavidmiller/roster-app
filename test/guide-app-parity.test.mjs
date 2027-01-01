@@ -262,7 +262,7 @@ test('7. every control the Staff Guide names is still drawn under that name', ()
         'notif-card-core.js': ['Blocked', 'Off'],
         'admin.html': ['Change a Shift', 'Record Annual Leave', 'Record Absence', 'Saved Changes', 'Recording for', 'All staff', 'Save changes',
             'Apply to multiple days at once', 'Tick days', 'Choose type', 'Mon–Fri', 'Working days', 'All 7', 'Apply to ticked days'],
-        'admin-day-change.js': ['You’re about to'],
+        'admin-day-change.js': ['You’re about to', 'Not ready to save'],
         'admin-week-collect.js': ['Use a leave day'],
         'admin-week-row-state.js': ['✓ Saved', '⚠ Updating', '⚠ Removing'],
         'admin-week-editor.js': ['Pay as Rest Day Working (RDW)'],

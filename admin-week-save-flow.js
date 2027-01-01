@@ -3,8 +3,8 @@
  * admin-week-save-flow.js — what one press of Change a Shift's Save does: collect the week's rows, refuse what may
  * not be written and say why, wait for the reads the checks need, plan the leave, then commit.
  *
- * It decides none of it: the rows are admin-week-collect.js's, the days that take no change admin-shift-rules.js's,
- * the leave admin-al-week-save.js's, the write admin-overrides.js's. Here are the order they run in and the DOM half.
+ * It decides none of it: the rows are admin-week-collect.js's, what they come to admin-week-plan.js's (the SAME plan the
+ * preview beside Save reads, so the two cannot disagree), the write admin-overrides.js's. Here are the order and the DOM half.
  *
  * THE ORDER IS THE CONTRACT. The rest-gap and allowance checks read the cache, so Save is set IN FLIGHT before the
  * waits, not merely disabled, or a keystroke re-arms it; and the week grid is held still (`grid`), because the batch
@@ -18,15 +18,15 @@
  * those asks again, so nothing unread is ever overridden, and leave over the allowance is still its own question.
  */
 
-import { teamMembers, CONFIG } from './roster-data.js';
-import { executeSave, validateShiftRules, formatDisplay, setSaveInFlight, whenOverridesReady, hasOverrideAuthorityFor,
+import { CONFIG } from './roster-data.js';
+import { executeSave, formatDisplay, setSaveInFlight, whenOverridesReady, hasOverrideAuthorityFor,
     buildMemberDateMap, getAllOverrides, refusedLine } from './admin-overrides.js';
 import { allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, loadFailedFor, withManualDuplicates } from './admin-override-store.js';
 import { unreadLine } from './admin-override-coverage.js';
 import { _syncAlSwap } from './admin-week-row-state.js';
-import { checkDayRules, canOverride, overrideHeadline } from './admin-shift-rules.js';
+import { canOverride, overrideHeadline, ifItIsRight } from './admin-shift-rules.js';
 import { collectWeekRows, restDayRefusal } from './admin-week-collect.js';
-import { planAlWeekSave } from './admin-al-week-save.js';
+import { weekPlan } from './admin-week-plan.js';
 import { figuresTrust } from './admin-al-projection.js';
 import { asksReload } from './status-text.js';
 
@@ -56,7 +56,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         const collected = collectWeekRows({ rows: /** @type {NodeListOf<HTMLElement>} */ (weekGrid.querySelectorAll('.day-row')),
             memberName, formatDate: formatDisplay });
         let toSave = collected.toSave;
-        const { toDelete, errors, swapAnswers } = collected;
+        const { toDelete, errors } = collected;
 
         if (errors.length)                    return showError("Can’t save — " + errors.join(' · '));
         if (!toSave.length && !toDelete.length) return showError('No changes to save.');
@@ -70,19 +70,20 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
 
         // Before the start date; an Other day, a Spare turn or an absence on Christmas Day or Boxing Day
         // (admin-shift-rules.js). Here, because an absence there turns on the saved records.
-        const dayRules = checkDayRules({ toSave, member: teamMembers.find(m => m.name === memberName), formatDate: formatDisplay,
-            ovByDate: buildMemberDateMap(memberName), whose: whose() });
-        dayRules.failedDates.forEach(d => weekGrid.querySelector(`.day-row[data-date="${d}"]`)?.classList.add('row-error'));
-        if (dayRules.errors.length)           return showError("Can’t save — " + dayRules.errors.join(' · '));
+        const judge = () => weekPlan({ asked: collected, memberName, formatDate: formatDisplay, ovByDate: buildMemberDateMap(memberName), overrides: getAllOverrides(),
+            removed: [...withManualDuplicates(toDelete)], whose: whose(), figures: figuresTrust({ state: allowanceFiguresState, held: allowanceFiguresHeld }) });
+        const mark = (/** @type {string} */ d) => weekGrid.querySelector(`.day-row[data-date="${d}"]`)?.classList.add('row-error');
+        const plan = judge();
+        plan.days.failedDates.forEach(mark);
+        if (plan.days.errors.length)          return showError("Can’t save — " + plan.days.errors.join(' · '));
 
         // THE SHIFT RULES: the longest shift, the shortest rest between two, the most days in a row (admin-shift-rules.js).
-        // A removed day's older hand-made copies go with it (executeSave), so neither check may read one as what it still holds.
-        const removed = () => [...withManualDuplicates(toDelete)];
-        const rules = validateShiftRules(toSave, memberName, removed());
+        const { rules } = plan;
+        rules.failedDates.forEach(mark);
         if (rules.errors.some(e => !read.includes(e))) {
             const words = rules.errors.join(' · ');
             if (!canOverride(rules.broken)) return showError(words);
-            if (!mayOverride()) return showError(`${words}. If it’s right, ask ${CONFIG.MASTER_ADMIN} to save it.`);
+            if (!mayOverride()) return showError(`${words}. ${ifItIsRight(CONFIG.MASTER_ADMIN)}`);
             // A line each: the bar keeps the breaks (admin-grid.css).
             return askOverride({ msg: overrideHeadline(memberName, rules.broken), sub: rules.errors.map(e => (rules.errors.length > 1 ? `• ${e}` : e)).join('\n'),
                 resume: () => save(rules.errors),
@@ -91,16 +92,9 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         // Overridden: the days are no longer refused.
         if (rules.errors.length) weekGrid.querySelectorAll('.day-row.row-error').forEach(r => r.classList.remove('row-error'));
 
-        // ANNUAL LEAVE (admin-al-week-save.js). `buildMemberDateMap` makes a SWAPPED-IN day on record cost a day: its
-        // `shift` override is still there, the leave not yet written.
-        const asked = toSave;   // a re-check plans it again from the same rows
-        const planNow = () => planAlWeekSave({
-            member: /** @type {import('./roster-data.js').TeamMember} */ (teamMembers.find(m => m.name === memberName)),
-            memberName, toSave: asked, toDelete: removed(),
-            ovByDate: buildMemberDateMap(memberName), swapAnswers, overrides: getAllOverrides(),
-            ...figuresTrust({ state: allowanceFiguresState, held: allowanceFiguresHeld }),
-        });
-        const alPlan = planNow();
+        // ANNUAL LEAVE (admin-al-week-save.js). The day map makes a SWAPPED-IN day on record cost a day: its `shift` override is
+        // still there, the leave not yet written.
+        const alPlan = plan.leave;
         // Ordinarily the collector has already refused; this is reached when its input was stale. The rest-day
         // warning is PUT on each row: it was drawn before the record that settled it went, so the refusal would name
         // a warning nobody could see.
@@ -116,7 +110,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         }
         // …and a day answered about a record that has changed since, refused in the words of the commit's own check.
         if (alPlan.changedUnder.length) {
-            alPlan.changedUnder.forEach(d => weekGrid.querySelector(`.day-row[data-date="${d}"]`)?.classList.add('row-error'));
+            alPlan.changedUnder.forEach(mark);
             return showError(refusedLine(alPlan.changedUnder));
         }
         toSave = alPlan.toSave;
@@ -125,7 +119,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         const skipped = alPlan.skipped, kept = alPlan.keptLeave;
         if (alPlan.overage) {
             askOverAllowance({ msg: alPlan.overage.headline, sub: alPlan.overage.detail, batch: { toSave, toDelete, skipped, kept },
-                recheck: () => planNow().overage });   // asked again when the clerks' allowances land
+                recheck: () => judge().leave.overage });   // asked again when the clerks' allowances land
             return;
         }
 

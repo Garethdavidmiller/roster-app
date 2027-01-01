@@ -165,6 +165,7 @@ const APP_FILES = [
     'admin-week-collect.js',
     'admin-week-editor.js',
     'admin-week-head.js',
+    'admin-week-plan.js',
     'admin-week-row-state.js',
     'admin-week-save-flow.js',
     'admin-week-swipe.js',

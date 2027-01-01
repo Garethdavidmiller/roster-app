@@ -90,11 +90,15 @@ globalThis.document = {
 let _authority = true;
 let _failed    = false;
 const _loadCalls = [];
+/** Every record the page holds: the preview's rules read the days round the week from these. */
+const EVERY_RECORD = [{ id: 'x' }];
 mock.module('../admin-override-store.js', {
     namedExports: {
         hasOverrideAuthorityFor: name => (name === onPage() ? _authority : !_authority),
         loadFailedFor:           name => (name === onPage() ? _failed : !_failed),
         loadOverrides:           (...a) => { _loadCalls.push(a); },
+        getAllOverrides:         () => EVERY_RECORD,
+        withManualDuplicates:    ids => ids.flatMap(id => [id, `${id}-older`]),
     },
 });
 
@@ -104,10 +108,13 @@ let _previewLines = new Map();
 let _leftAlone = [];
 /** The days of rest-day leave whose warning is not accepted yet, which Save refuses. @type {string[]} */
 let _waiting = [];
+/** What the plan was asked about besides the week: every record, whose it is, and may the reader override. @type {any} */
+let _askedWith = null;
+/** Is something to be put right before, or as, it is saved? */ let _needsYou = false;
 const _realDayChange = await import('../admin-day-change.js');
 mock.module('../admin-day-change.js', {
-    namedExports: { ..._realDayChange, previewChanges: (_rows, name, _grid, ovByDate) => (name === onPage() && ovByDate === _dateMap
-        ? { changes: _previewLines, leftAlone: _leftAlone, waiting: _waiting } : { changes: new Map(), leftAlone: [], waiting: [] }) },
+    namedExports: { ..._realDayChange, previewChanges: (_rows, name, _grid, ovByDate, o) => { const right = name === onPage() && ovByDate === _dateMap; _askedWith = o;
+        return { changes: right ? _previewLines : new Map(), leftAlone: right ? _leftAlone : [], waiting: right ? _waiting : [], stops: [], asks: [], askAdmin: false, needsYou: _needsYou }; } },
 });
 
 const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initWeekEditor }
@@ -239,6 +246,23 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
                 + 'unsaved work — one of them is about to discard it or block on nothing');
         });
     }
+
+    test('the plan is asked with every record held, each delete\'s copies, whose days they are and whether the reader may override', () => {
+        const as = (/** @type {any} */ o) => initWeekEditor({ canPickMember: true, markChanged: () => { _changed.push(1); }, memberDateMap, onSending: s => sent.push(s), ...o });
+        as({ canPickMember: false, mayOverride: () => true });
+        try { saveEnabledFor([row({ type: 'rdw' })]); } finally { as({}); }
+        assert.deepEqual([_askedWith.overrides, _askedWith.withCopies(['a']), _askedWith.whose, _askedWith.mayOverride], [EVERY_RECORD, ['a', 'a-older'], 'your', true]);
+        saveEnabledFor([row({ type: 'rdw' })]);
+        assert.deepEqual([_askedWith.whose, _askedWith.mayOverride], ['their', false], 'and nobody may unless the page says so');
+    });
+
+    test('the preview wears orange while something is to be put right, and only then', () => {
+        const orange = () => byId.get('gridPreview').classList.contains('needs-you');
+        _needsYou = true;
+        try { saveEnabledFor([row({ type: 'rdw' })]); assert.equal(orange(), true); } finally { _needsYou = false; }
+        saveEnabledFor([row({ type: 'rdw' })]);
+        assert.equal(orange(), false);
+    });
 
     test('the staged bar states both halves separately', () => {
         saveEnabledFor([row({ type: 'rdw' }), row({ type: 'shift' }), row({ existingId: 'ov1' })]);

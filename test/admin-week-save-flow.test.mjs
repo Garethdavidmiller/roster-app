@@ -11,7 +11,7 @@
  * edited during "Checking the allowance…" was written as collected, and the edit lost.
  *
  * Real: the handler, and the day rules (admin-shift-rules.js). Mocked: what the rows ask (admin-week-collect.js),
- * the planner (admin-al-week-save.js, held by its own suite), the cache and the commit (admin-overrides.js), whose
+ * the plan round those rules (admin-week-plan.js, held by its own suite, and by the preview's), the cache and the commit (admin-overrides.js), whose
  * `setSaveInFlight` here keeps the real one's contract — the week is inert while a save in flight says `grid`
  * (admin-week-editor.test.mjs pins that half). Names are invented.
  *
@@ -49,8 +49,6 @@ const SWAP_ANSWERS = new Map([['2026-12-08', true]]);
 /** @type {string[]} */ let broken = [];
 /** Is this the admin? */ let isAdmin = false;
 /** The override question, as the bar was handed it. @type {any[]} */ let overrides = [];
-/** The rules mark the days they refuse, each time they are asked. @type {(() => void)|null} */ let ruleMarks = null;
-/** @type {any[][]} */ let ruleCalls = [];
 /** What the rows collect. @type {any[]} */ let collected;
 /** The saved records the rows ask to REMOVE, and what the rows refuse. Both were fixed at "none" until the test audit
  *  (22 Dec 2026), so nothing here could see a removal dropped on its way to the rules, the planner or the commit. */
@@ -72,7 +70,6 @@ function held() {
 mock.module('../admin-overrides.js', {
     namedExports: {
         executeSave: async (/** @type {any[]} */ ...args) => { order.push('commit'); committed.push(args); },
-        validateShiftRules: (/** @type {any[]} */ ...a) => { ruleCalls.push(a); order.push('rules'); ruleMarks?.(); return { errors: ruleErrors, broken }; },
         formatDisplay: (/** @type {string} */ s) => s,
         setSaveInFlight: (/** @type {boolean} */ on, { grid = false } = {}) => {
             page.inFlight = !!on; page.weekHeld = !!on && grid;
@@ -102,9 +99,14 @@ mock.module('../admin-week-collect.js', {
         restDayRefusal: (/** @type {string} */ d) => `refused ${d}`,
     },
 });
-mock.module('../admin-al-week-save.js', {
+const { checkDayRules } = await import('../admin-shift-rules.js');
+mock.module('../admin-week-plan.js', {
     namedExports: {
-        planAlWeekSave: (/** @type {any} */ a) => (planned.push(a), { toSave: a.toSave, ...plan, unanswered, changedUnder }),
+        weekPlan: (/** @type {any} */ a) => { planned.push(a); order.push('planned');
+            const { toSave } = a.asked;
+            return { days: checkDayRules({ toSave, member: ROW, formatDate: a.formatDate, ovByDate: a.ovByDate, whose: a.whose }),
+                rules: { errors: ruleErrors, broken, failedDates: ruleErrors.length ? toSave.map((/** @type {any} */ e) => e.date) : [] },
+                leave: { toSave, ...plan, unanswered, changedUnder } }; },
     },
 });
 
@@ -134,10 +136,10 @@ function build(/** @type {string[]} */ dates = []) {
 let reader = /** @type {'their'|'your'} */ ('their');
 
 beforeEach(() => {
-    reader = 'their'; ruleMarks = null;
+    reader = 'their';
     broken = []; isAdmin = false; overrides = []; loadFailed = false;
     order = []; committed = []; figures = held(); authority = true; planned = []; figState = 'checking';
-    ruleErrors = []; ruleCalls = []; changedUnder = []; plan = { skipped: [], keptLeave: [], overage: null }; asked = [];
+    ruleErrors = []; changedUnder = []; plan = { skipped: [], keptLeave: [], overage: null }; asked = [];
     collected = [{ memberName: WHO, date: '2026-12-08', type: 'annual_leave', value: 'AL' }];
     page.inFlight = false; page.weekHeld = false;
     collectedDeletes = []; collectedErrors = []; unanswered = []; chosen = WHO;
@@ -192,16 +194,15 @@ describe('the leave planner is handed what the page knows', () => {
         await build().save();
         assert.ok(planned.length >= 1, 'the batch was planned');
         assert.equal(planned[0].ovByDate, DAY_MAP, 'the member\'s own day map, so a swapped-in shift costs a day');
-        assert.equal(planned[0].swapAnswers, SWAP_ANSWERS, 'the answers the rows gave, or an accepted rest day is refused');
+        assert.equal(planned[0].asked.swapAnswers, SWAP_ANSWERS, 'the answers the rows gave, or an accepted rest day is refused');
         assert.equal(planned[0].memberName, WHO);
     });
 
-    it('the member\'s own roster row, every record the page holds, and whether the figures are only held from before', async () => {
+    it('every record the page holds, and whether the figures are only held from before', async () => {
         figures.release('loaded'); figState = 'loaded'; figuresHeld = true;
         await build().save();
-        assert.equal(planned[0].member, ROW, 'the grade, the pattern and the start date are read off this row');
-        assert.equal(planned[0].overrides, ALL_RECORDS, 'the year\'s leave is counted from these: none reads as no leave taken');
-        assert.equal(planned[0].figuresLastChecked, true);
+        assert.equal(planned[0].overrides, ALL_RECORDS, 'the year\'s leave, and the days round the week, are read from these: none reads as no leave taken');
+        assert.equal(planned[0].figures.figuresLastChecked, true);
     });
 
     it('the rows are collected for the member chosen: that name is what every record is written under', async () => {
@@ -216,21 +217,22 @@ describe('the leave planner is handed what the page knows', () => {
         for (const [state, unchecked] of /** @type {const} */ ([['loaded', false], ['stale', true], ['unchecked', true], ['checking', true]])) {
             planned = []; figures = held(); figures.release(state); figState = state;
             await build().save();
-            assert.equal(planned[0]?.figuresUnchecked, unchecked, state);
+            assert.equal(planned[0]?.figures.figuresUnchecked, unchecked, state);
         }
     });
 });
 
-// THE RULE TESTED, THE WIRING NOT (audit, 16 Dec 2026): `checkShiftRules` and `validateShiftRules` are held by their
+// THE RULE TESTED, THE WIRING NOT (audit, 16 Dec 2026): the rules and the plan round them are held by their
 // own suites, but deleting the line that turns their answer into a refusal left every lane green. These go through
 // the real handler: the rules' answer stops the save, is said, and nothing is planned or written.
+// @guards week-save-rules-refuse
 describe('Save refuses what the 12-hour rules refuse', () => {
     const SHIFT = { memberName: WHO, date: '2026-12-08', type: 'shift', value: '06:00-19:00' };
     for (const [rule, line, kind, tail = ''] of [
         ['the longest shift', '2026-12-08: shift is 13 hours long — the longest allowed is 12 hours', 'length'],
-        ['the shortest rest', '2026-12-08: only 9 hours’ rest after the 2026-12-07 shift — there must be at least 12 hours’ rest', 'rest', '. If it’s right, ask G. Miller to save it.'],
-        ['the October night', '2027-10-30: shift is 13 hours long, as the clocks go back — the longest allowed is 12 hours', 'clocks', '. If it’s right, ask G. Miller to save it.'],
-        ['the most days in a row', '2026-12-01 to 2026-12-14: 14 days at work in a row — the most allowed is 13', 'run', '. If it’s right, ask G. Miller to save it.'],
+        ['the shortest rest', '2026-12-08: only 9 hours’ rest after the 2026-12-07 shift — there must be at least 12 hours’ rest', 'rest', '. If it’s right, ask G.\u00a0Miller to save it.'],
+        ['the October night', '2027-10-30: shift is 13 hours long, as the clocks go back — the longest allowed is 12 hours', 'clocks', '. If it’s right, ask G.\u00a0Miller to save it.'],
+        ['the most days in a row', '2026-12-01 to 2026-12-14: 14 days at work in a row — the most allowed is 13', 'run', '. If it’s right, ask G.\u00a0Miller to save it.'],
     ]) {
         it(`${rule}: refused at Save, said, and nothing written`, async () => {
             collected = [SHIFT];
@@ -241,7 +243,6 @@ describe('Save refuses what the 12-hour rules refuse', () => {
             assert.deepEqual(errors, [line + tail], 'the rule’s own words, and who can save it, are what the page says');
             assert.equal(overrides.length, 0, 'nobody but the admin is offered an override');
             assert.equal(committed.length, 0, 'nothing written');
-            assert.equal(planned.length, 0, 'nothing planned past the refusal');
             assert.equal(page.inFlight, false, 'and the page is given back');
         });
     }
@@ -250,10 +251,10 @@ describe('Save refuses what the 12-hour rules refuse', () => {
         collected = [SHIFT];
         figures.release('loaded'); figState = 'loaded';
         await build().save();
-        assert.equal(ruleCalls.length, 1);
-        assert.equal(ruleCalls[0][0], collected, 'the collected batch itself');
-        assert.equal(ruleCalls[0][1], WHO);
-        assert.ok(order.indexOf('records ready') < order.indexOf('rules'), order.join(' → '));
+        assert.equal(planned.length, 1);
+        assert.equal(planned[0].asked.toSave, collected, 'the collected batch itself');
+        assert.equal(planned[0].memberName, WHO);
+        assert.ok(order.indexOf('records ready') < order.indexOf('planned'), order.join(' → '));
         assert.equal(committed.length, 1, 'no refusal: written');
     });
 });
@@ -267,8 +268,7 @@ describe('the admin is asked, and an override runs the whole save again', () => 
     it('asked, nothing written; the override writes what the rows hold then', async () => {
         ruleErrors = [REST]; broken = ['rest'];
         const { errors, rows, marked } = await press();
-        ruleMarks = () => { rows[0].classList.add('row-error'); };
-        assert.deepEqual([errors, committed.length, planned.length, page.inFlight], [[], 0, 0, false]);
+        assert.deepEqual([errors, committed.length, page.inFlight, marked()], [[], 0, false, [rows[0].dataset.date]]);
         assert.deepEqual([overrides[0].msg, overrides[0].sub], ['Override this rule for Q.\u00a0Tester?', REST], 'the usual words');
         overrides[0].onCancel();
         assert.deepEqual(errors.splice(0), [REST], 'and a Cancel leaves them on the page, beside the day it marked');
@@ -326,7 +326,7 @@ describe('Save refuses an absence on Christmas Day or Boxing Day (owner, 16 Dec 
             assert.equal(errors.length, 1);
             assert.match(errors[0], /^Can’t save — .*an absence cannot be recorded on (Christmas|Boxing) Day$/);
             assert.equal(committed.length, 0);
-            assert.ok(order.indexOf('records ready') !== -1 && !order.includes('rules') && order.at(-1) === 'released', order.join(', '));
+            assert.ok(order.indexOf('records ready') !== -1 && order.at(-1) === 'released', order.join(', '));
         });
     }
 
@@ -425,8 +425,8 @@ describe('the days the plan leaves alone are handed to the commit and to the ove
         await build().save();
         figState = 'loaded'; plan = { ...plan, overage: null };   // the figures landed, and the leave fits after all
         assert.equal(asked[0].recheck(), null);
-        assert.equal(planned.at(-1).figuresUnchecked, false, 'planned afresh, on the figures as they are now');
-        assert.equal(planned.at(-1).toSave, collected);
+        assert.equal(planned.at(-1).figures.figuresUnchecked, false, 'planned afresh, on the figures as they are now');
+        assert.equal(planned.at(-1).asked.toSave, collected);
     });
 });
 
@@ -435,25 +435,23 @@ describe('the days the plan leaves alone are handed to the commit and to the ove
 // a member was always chosen — so the removal could be dropped from the rules' call, the planner's and the commit's,
 // and four refusals deleted, with this file green. The browser lane reaches most; these hold them in a second.
 describe('a saved record the rows ask to remove travels the whole way', () => {
-    it('reaches the rules, the planner and the commit — with nothing to write beside it', async () => {
+    it('reaches the plan and the commit — with nothing to write beside it', async () => {
         collected = []; collectedDeletes = ['m_2026-12-08_Q.%20Tester'];
         figures.release('loaded'); figState = 'loaded';
         const { save, errors } = build();
         await save();
         assert.deepEqual(errors, [], 'a removal alone is a change: never "No changes to save"');
-        assert.deepEqual(ruleCalls[0]?.[2], ['m_2026-12-08_Q.%20Tester'], 'the rest-gap rules must not measure against a shift being removed');
-        assert.deepEqual(planned[0]?.toDelete, ['m_2026-12-08_Q.%20Tester'], 'the planner gives back the leave day a removed booking frees');
+        assert.deepEqual(planned[0]?.removed, ['m_2026-12-08_Q.%20Tester'], 'the rest rule must not measure against a shift being removed, and the leave day it frees is given back');
         assert.deepEqual(committed, [[[], ['m_2026-12-08_Q.%20Tester'], [], []]]);
     });
 
     // Left out, the older copy counted as what the day still held: a shift the save removes refused the one beside it, and
     // leave it gives back was still charged (27 Dec 2026).
-    it('and so does its older copy, to both checks — the save widens its own list', async () => {
+    it('and so does its older copy — the save widens its own list', async () => {
         collected = []; collectedDeletes = ['a'];
         figures.release('loaded'); figState = 'loaded';
         await build().save();
-        assert.deepEqual(ruleCalls[0]?.[2], ['a', 'a-older']);
-        assert.deepEqual(planned[0]?.toDelete, ['a', 'a-older']);
+        assert.deepEqual(planned[0]?.removed, ['a', 'a-older']);
         assert.deepEqual(committed, [[[], ['a'], [], []]]);
     });
 });

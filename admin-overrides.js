@@ -2,26 +2,23 @@
 /**
  * admin-overrides.js — Change a Shift section of the admin portal.
  *
- * Owns: the two save paths (executeSave, recordRangeOverrides), the shift-rule glue and buildMemberDateMap;
- * re-exports the grid, list, cache and type table for one import site.
+ * Owns: the two save paths (executeSave, recordRangeOverrides) and buildMemberDateMap; re-exports the grid, list, cache and type table for one import site.
  * Does NOT own: the grid (admin-week-editor.js), the list (admin-saved-changes.js), the cache
- * (admin-override-store.js), the rules (admin-shift-rules.js), login, or the AL and absence cards.
+ * (admin-override-store.js), the rules (admin-shift-rules.js, put together by admin-week-plan.js), login, or the AL and absence cards.
  */
 
-import { teamMembers, getBaseShift } from './roster-data.js';
-import { isSunday, parseISODate } from './date-format.js';
-import { winnersByDate, buildOverrideWrite, buildOverrideCacheRecord, nextLeaveYear, chunkByWrites, isOverrideDisplaySuppressed, isChristmasOrBoxingDay } from './override-utils.js';
+import { teamMembers } from './roster-data.js';
+import { winnersByDate, buildOverrideWrite, buildOverrideCacheRecord, nextLeaveYear, chunkByWrites } from './override-utils.js';
 import { manualOverrideId } from './override-id.js';
 import { db, doc, serverTimestamp, auth, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
 import { saveFailureMessage, SIGNED_OUT_LINE, isUnknownOutcome } from './claim-retry.js';
 import { sessionReady } from './session.js';
 import { replacedTypeOnWrite, rangeWriteDates } from './al-swapped-days.js';
 import { rangeSundayCorrections } from './admin-al-projection.js';
-import { checkShiftRules, checkDaysInARow } from './admin-shift-rules.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
 import { withSlowSaveNotice, redrawSlowSaveNotice } from './slow-save.js';
 import { drawnRecords, drawnDays, sendingEntries } from './admin-week-row-state.js';
-import { formatDisplay, namedDays, addDays } from './admin-period-dates.js';
+import { formatDisplay, namedDays } from './admin-period-dates.js';
 import { initOwnWrite, syncWeekAfterOwnWrite } from './admin-own-write.js';
 import { TYPES, PILL_TYPES, rowValueText } from './admin-shift-types.js';
 import { unreadLine } from './admin-override-coverage.js';
@@ -78,11 +75,12 @@ export function buildMemberDateMap(memberName) {
  * @param {(line: string, landed: import('./admin-undo.js').Landed, said: string) => void} [opts.offerUndo] says it at the foot, with its Undo (admin-undo.js); `line`: the id of the card's own line
  * @param {() => void} [opts.withdrawUndo]
  * @param {(sending: import('./admin-discard-question.js').Sending) => void} [opts.onSending] a save has gone out or come back
+ * @param {() => boolean} [opts.mayOverride] as `initWeekEditor`
  * @param {(q: { msg: string, sub: string, yes?: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void}
  *   [opts.showALConfirm] the over-allowance bar, which a Saved Changes delete raises when it lowers an allowance
  */
 export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = false, showSuccess, showError,
-                                 onAfterSave, markChanged, clearRefusal, onEditRow, showALConfirm, offerUndo, withdrawUndo, onSending }) {
+                                 onAfterSave, markChanged, clearRefusal, onEditRow, showALConfirm, offerUndo, withdrawUndo, onSending, mayOverride }) {
     _currentUser    = currentUser;
     _whose          = currentIsAdmin || currentIsManager ? 'their' : 'your';
     _showSuccess    = showSuccess;
@@ -91,7 +89,7 @@ export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = 
     initWeekEditor({
         canPickMember: currentIsAdmin || currentIsManager,
         markChanged: () => _markChanged(), clearRefusal, onSending,
-        memberDateMap: buildMemberDateMap,
+        memberDateMap: buildMemberDateMap, mayOverride,
     });
     // Any work on the week keeps a background redraw off it: staged rows, or the bulk bar's ticks and type.
     const holdsWork = () => _hasStagedEdits() || bulkWorkOnScreen();
@@ -282,49 +280,6 @@ function _handFocusOn(saveBtn) {
     const now = globalThis.document?.activeElement;
     if (now && now !== saveBtn && now !== globalThis.document?.body) return;   // already somewhere the reader chose
     (saveBtn && !saveBtn.disabled ? saveBtn : document.getElementById('formFeedback'))?.focus({ preventScroll: true });
-}
-
-/**
- * The effective shift value for a member on a date: the pending save batch, then the overrides, then the base roster.
- * @param {string} memberName
- * @param {string} dateISO
- * @param {any[]} batch
- * @param {string[]} [toDelete] doc IDs being deleted in the SAME save, older copies included (`withManualDuplicates`): not constrained against
- */
-export function getEffectiveShift(memberName, dateISO, batch, toDelete = []) {
-    const inBatch = batch.find(e => e.date === dateISO);
-    if (inBatch) return inBatch.value;
-    const saved = winnersByDate(getAllOverrides().filter(o => o.date === dateISO && !toDelete.includes(o.id)), memberName).get(dateISO);
-    const member = teamMembers.find(m => m.name === memberName);
-    const base = member ? getBaseShift(member, parseISODate(dateISO)) : 'RD';
-    // A record the Calendar never draws (an old Other day on Boxing Day, old leave on a Sunday) is not what is worked.
-    return saved && !isOverrideDisplaySuppressed(saved, base, isSunday(dateISO), isChristmasOrBoxingDay(dateISO)) ? saved.value : base;
-}
-
-/**
- * Checks toSave against the shift rules and marks the failing rows with .row-error. The rules are `checkShiftRules` and
- * `checkDaysInARow` (admin-shift-rules.js, no DOM). This marks exactly the rows it was told failed: re-deriving them from the messages
- * is how a highlight and its sentence disagree.
- * @param {any[]}  toSave
- * @param {string} memberName
- * @param {string[]} [toDelete] as `getEffectiveShift`
- * @returns {{ errors: string[], broken: import('./admin-shift-rules.js').ShiftRule[] }} the sentences (empty = valid),
- *   and which rules they are
- */
-export function validateShiftRules(toSave, memberName, toDelete = []) {
-    const memberObj = teamMembers.find(m => m.name === memberName);
-    const resolveShift = (/** @type {string} */ iso) => getEffectiveShift(memberName, iso, toSave, toDelete);
-    const shift = checkShiftRules({
-        toSave, resolveShift,
-        isFixedType: t => Boolean(TYPES[t]?.fixed),
-        baseShiftFor: iso => (memberObj ? getBaseShift(memberObj, parseISODate(iso)) : ''),
-        formatDate: formatDisplay,
-        shiftDate: addDays,
-    });
-    const run = checkDaysInARow({ toSave, resolveShift, shiftBefore: iso => getEffectiveShift(memberName, iso, []),
-        formatDate: formatDisplay, shiftDate: addDays });
-    [...shift.failedDates, ...run.failedDates].forEach(date => _dayRow(date)?.classList.add('row-error'));
-    return { errors: [...shift.errors, ...run.errors], broken: [...shift.broken, ...run.broken] };
 }
 
 /**

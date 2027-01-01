@@ -24,7 +24,7 @@ installDom(document, window);
 
 // The staged load (it imports Firebase from a CDN): the member is read, nothing more is asked of it here.
 mock.module('../admin-override-store.js', {
-    namedExports: { hasOverrideAuthorityFor: () => true, loadFailedFor: () => false, loadOverrides: () => {} },
+    namedExports: { hasOverrideAuthorityFor: () => true, loadFailedFor: () => false, loadOverrides: () => {}, getAllOverrides: () => [], withManualDuplicates: (/** @type {string[]} */ ids) => ids },
 });
 
 const { teamMembers, getBaseShift } = await import('../roster-data.js');
@@ -33,7 +33,7 @@ serveInventedRows(teamMembers, [inventedRow({ name: NAME, rosterType: 'fixed' })
 const { isRestShift } = await import('../override-utils.js');
 const { parseISODate } = await import('../date-format.js');
 const { initWeekEditor, buildWeekGridInto } = await import('../admin-week-editor.js');
-const { collectWeekRows } = await import('../admin-week-collect.js');
+const { collectWeekRows, REST_DAY_WAITING } = await import('../admin-week-collect.js');
 
 /** How often the row said the week changed: the page takes the over-allowance question down on it (`markChanged`). */
 let changed = 0;
@@ -74,7 +74,7 @@ test('premise: the week is drawn by the real editor — seven rows, a worked Tue
     assert.ok(isRestShift(getBaseShift(member, parseISODate(REST))), 'Sat 12 Sep is a rest day on it');
     const grid = week();
     assert.equal(grid.querySelectorAll('.day-row').length, 7);
-    assert.deepEqual(collect(grid), { toSave: [], toDelete: [], errors: [], swapAnswers: new Map() }, 'an untouched week writes nothing');
+    assert.deepEqual(collect(grid), { toSave: [], toDelete: [], errors: [], refused: [], swapAnswers: new Map() }, 'an untouched week writes nothing');
 });
 
 describe('an Other day staged on the row is written in the grammar that pays it', () => {
@@ -150,7 +150,7 @@ describe('annual leave on the row: `swapped` is written only for a rest day the 
         const grid = week();
         const row = al(grid, WORK);
         assert.notEqual(row.dataset.alSwapAsk, '1', 'premise: a working day asks nothing');
-        assert.deepEqual(collect(grid), { toSave: [{ memberName: NAME, date: WORK, type: 'annual_leave', value: 'AL' }], toDelete: [], errors: [], swapAnswers: new Map() });
+        assert.deepEqual(collect(grid), { toSave: [{ memberName: NAME, date: WORK, type: 'annual_leave', value: 'AL' }], toDelete: [], errors: [], refused: [], swapAnswers: new Map() });
     });
     test('on a rest day: refused by name until accepted; accepted, it is written as counting', () => {
         const grid = week();
@@ -160,9 +160,11 @@ describe('annual leave on the row: `swapped` is written only for a rest day the 
         assert.deepEqual(unanswered.toSave, [], 'unanswered, the day is not written');
         assert.equal(unanswered.errors.length, 1);
         assert.match(unanswered.errors[0], new RegExp(`day ${REST}`), 'and the refusal names it');
+        assert.deepEqual(unanswered.refused, [{ date: REST, why: REST_DAY_WAITING, waits: true }], 'as data: waiting for its answer, not a mistake');
+        assert.ok(row.classList.contains('row-error'));
         press(row, '.al-swap-btn[data-swap="yes"]');
         assert.equal(row.dataset.alSwap, 'yes', 'premise: the row\'s own button records the answer');
-        assert.deepEqual(collect(grid), { toSave: [{ memberName: NAME, date: REST, type: 'annual_leave', value: 'AL', swapped: true }], toDelete: [], errors: [],
+        assert.deepEqual(collect(grid), { toSave: [{ memberName: NAME, date: REST, type: 'annual_leave', value: 'AL', swapped: true }], toDelete: [], errors: [], refused: [],
             swapAnswers: new Map([[REST, true]]) });
     });
     test('an answer left on a row that is no longer leave is not carried into another kind of day', () => {
@@ -173,7 +175,7 @@ describe('annual leave on the row: `swapped` is written only for a rest day the 
         /** @type {HTMLInputElement} */ (row.querySelector('.day-start')).value = '09:00';
         /** @type {HTMLInputElement} */ (row.querySelector('.day-end')).value = '17:00';
         // With its times in: without them the row is refused, and "nothing carried" was asked of an empty list.
-        assert.deepEqual(collect(grid), { toSave: [{ memberName: NAME, date: REST, type: 'rdw', value: '09:00-17:00' }], toDelete: [], errors: [], swapAnswers: new Map() });
+        assert.deepEqual(collect(grid), { toSave: [{ memberName: NAME, date: REST, type: 'rdw', value: '09:00-17:00' }], toDelete: [], errors: [], refused: [], swapAnswers: new Map() });
     });
 });
 
@@ -196,6 +198,7 @@ describe('an Other day that cannot be written is REFUSED BY NAME — never dropp
         const half = collect(grid);
         assert.deepEqual(half.toSave, [], 'a half-filled pair is not written as a day with no times');
         assert.deepEqual(half.errors, [`day ${WORK}: fill in both times, or leave both blank to use the default hours`]);
+        assert.deepEqual(half.refused, [{ date: WORK, why: 'fill in both times, or leave both blank to use the default hours', unfinished: true }]);
         assert.ok(row.classList.contains('row-error'));
         /** @type {HTMLInputElement} */ (row.querySelector('.day-end')).value = '09:00';
         assert.deepEqual(collect(grid).errors, [`day ${WORK}: start and end times are the same`]);
@@ -240,8 +243,9 @@ describe('the Sunday row of the week the editor draws', () => {
             const grid = week();
             const row = rowFor(grid, SUN);
             row.dataset.type = type;   // as a restored draft or a future control would leave it; the pill itself is off
-            const { toSave, errors } = collect(grid);
+            const { toSave, errors, refused } = collect(grid);
             assert.deepEqual(errors, [line]);
+            assert.deepEqual(refused, [{ date: SUN, why: line.replace(/^.*?: /, '') }], 'never said as only not finished yet');
             assert.deepEqual(toSave, []);
             assert.ok(row.classList.contains('row-error'));
         }
