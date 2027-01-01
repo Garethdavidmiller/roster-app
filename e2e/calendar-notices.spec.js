@@ -238,7 +238,7 @@ test.describe('install notice — on an iPhone', () => {
         const notice = page.locator('#installNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
         await expect(notice).toContainText('You came in through the old address, which has closed.');
-        await expect(notice).toContainText('Are your Pay Calculator figures still at the old address? Open it');
+        await expect(notice).toContainText('Are your Pay Calculator figures still there? Your phone keeps a copy of the old app, so it still opens.');
         await expect(notice).toContainText('Add to Home Screen');
         await expect(notice, 'the general lines stand down').not.toContainText(/works better from your home screen|in Safari first|stay behind/);
         expect(new URL(page.url()).search, 'no bookmark or home-screen copy carries it').toBe('');

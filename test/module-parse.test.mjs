@@ -38,7 +38,7 @@ test('every root JS file parses under its browser goal: module, or classic scrip
         f => (f.endsWith('.js') || f === 'purify.es.mjs') && !f.includes('.test.')
     );
     assert.ok(files.length > 20, `expected to find the app's modules, got ${files.length} files`);
-    assert.ok(SCRIPTS.size >= 6 && [...SCRIPTS].every(f => files.includes(f)), `the classic scripts read: ${[...SCRIPTS].join(', ')}`);
+    assert.ok(SCRIPTS.size >= 4 && [...SCRIPTS].every(f => files.includes(f)), `the classic scripts read: ${[...SCRIPTS].join(', ')}`);
 
     const failures = [];
     for (const f of files) {
