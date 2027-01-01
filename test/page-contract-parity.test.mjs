@@ -120,9 +120,8 @@ test('the page list itself is not empty or accidentally filtered to nothing', ()
 });
 
 test('every SERVED page gets the generated meta CSP', () => {
-    // The meta CSP is the ONLY policy the GitHub Pages mirror gets — it cannot serve headers — so a
-    // page the generator does not write has no CSP there at all. EVERY SERVED PAGE, guides and
-    // redirect stubs included: `rangers-guide.html` shipped at v20.05 and was never added to the old
+    // The meta CSP travels with the page, and is its only policy on a server that sends no headers.
+    // EVERY SERVED PAGE, guides included: `rangers-guide.html` shipped at v20.05 and was never added to the old
     // hand list. Since 25 Nov 2026 `npm run generate:copies` WRITES every page's tag
     // (scripts/generate-copies.mjs → cspMeta), reading the pages from `servedFiles()`, and
     // generated-copies.test.mjs holds each page to it; this asserts the generator still reads the list.

@@ -31,8 +31,8 @@ const ROOT = fileURLToPath(REPO_ROOT_URL);
 const SW_SRC = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
 const ORIGIN = 'https://myb-roster.web.app';
 const SCOPE = `${ORIGIN}/`;
-/** An install below the origin's root, as at the Pages mirror, whose bare origin is a different, empty site. */
-const SUB_PATH = 'https://garethdavidmiller.github.io/roster-app/';
+/** An install below the origin's root, whose bare origin is a different site. */
+const SUB_PATH = 'https://example.invalid/roster-app/';
 // THE WORKER'S WAIT FOR AN ANSWER IS HELD, NOT RACED (test audit, Dec 2026). The worker asks the page "busy?" over a
 // port and gives up after a wait. Run in real time, that wait raced the port's reply: sped up to 25 ms it lost on a
 // loaded machine (an earlier false red), and at its full 500 ms it still lost when the machine was loaded harder —
@@ -233,7 +233,7 @@ describe('a tap is never dead', () => {
         ['a battery-frozen Android window, whose focus() answers null', { focus: 'null' }],
         ['a stale iPhone window, whose focus() is refused', { focus: 'reject' }],
         ['a window that will not navigate', { answer: 'idle', navigate: 'reject' }],
-        ['another site\'s window on the same address, never taken over', { answer: 'idle', at: 'https://garethdavidmiller.github.io/other/' }],
+        ['another site\'s window on the same address, never taken over', { answer: 'idle', at: 'https://example.invalid/other/' }],
     ])) test(`${what} → a new window, at the page the notice named`, async () => {
         const { opened, wins } = await tap({ windows: [win], url: 'https://myb-roster.web.app/#huddle', scope: SUB_PATH });
         assert.deepEqual([opened, wins[0].navigated], [[`${SUB_PATH}#huddle`], []]);

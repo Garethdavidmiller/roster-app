@@ -270,7 +270,7 @@ test('every served page carries the noindex meta, matching the X-Robots-Tag head
     const missing = pages.filter(f => !/<meta\s+name="robots"\s+content="[^"]*\bnoindex\b/
         .test(readFileSync(join(ROOT, f), 'utf8')));
     assert.deepEqual(missing, [],
-        'served pages with no noindex meta — these stay indexable on the GitHub Pages mirror, which gets no headers');
+        'served pages with no noindex meta — these stay indexable wherever the page is served without the header');
 });
 
 test('every photo a page shows from images/ is precached, so it shows offline (owner, 4 Dec 2026)', () => {
@@ -703,11 +703,10 @@ test('roster-data.js does not export the payslip actuals (they stay in the test 
 
 // THE GITIGNORE IS THE PROTECTION NOW, SO THE GITIGNORE IS WHAT HAS TO BE GUARDED (v23.71).
 //
-// `firebase.json`'s `test-fixtures/**` exclusion governs Firebase Hosting and cannot express a
-// decision for the GitHub Pages mirror, which publishes the repository root with no ignore list —
-// so while the payslip fixture was committed it was served there, measured at HTTP 200 against a
-// 404 on the canonical origin. Keeping the bytes out of the repository is the only rule BOTH
-// origins obey, and a deleted line in `.gitignore` would silently re-open it the next time
+// `firebase.json`'s `test-fixtures/**` exclusion governs Firebase Hosting alone. The repository is public, and
+// while the payslip fixture was committed the GitHub Pages mirror (off since January 2027) served it,
+// measured at HTTP 200 against a 404 on the staff site. Keeping the bytes out of the repository is
+// the only rule that holds, and a deleted line in `.gitignore` would silently re-open it the next time
 // somebody ran `git add -A` on a machine that has the file.
 //
 // This cannot see whether a real fixture exists (it does not, on any checkout but the owner's).
@@ -716,8 +715,7 @@ test('.gitignore still excludes the real payslip fixture', () => {
     const gi = readFileSync(join(ROOT, '.gitignore'), 'utf8');
     assert.ok(/^\*\.local\.js\s*$/m.test(gi),
         'the `*.local.js` rule is gone from .gitignore. It is what keeps real payslip figures out of\n'
-        + 'the repository — and therefore off the GitHub Pages mirror, which serves the repo root and\n'
-        + 'obeys no ignore list. Restore it before committing anything from test-fixtures/.');
+        + 'a public repository. Restore it before committing anything from test-fixtures/.');
     assert.ok(!existsSync(join(ROOT, 'test-fixtures', 'payslip-actuals.js')),
         'test-fixtures/payslip-actuals.js is back. The real payslip figures left the tree at v23.71;\n'
         + 'the local copy belongs at test-fixtures/payslip-actuals.local.js, which is gitignored.');

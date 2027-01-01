@@ -253,11 +253,11 @@ describe('"Read in full": which records App Notices shows again, and where it as
         }
     });
 
-    test('from another page it leads to the Calendar, relative (the mirror keeps its /roster-app/ path), the id encoded', () => {
+    test('from another page it leads to the Calendar, relative (an app in a folder stays in it), the id encoded', () => {
         assert.equal(READ_AGAIN_PARAM, 'notice');
         assert.equal(readAgainHref('great-central-2026'), './?notice=great-central-2026');
-        assert.equal(new URL(readAgainHref('balcombe-street-2026'), 'https://garethdavidmiller.github.io/roster-app/paycalc.html').href,
-            'https://garethdavidmiller.github.io/roster-app/?notice=balcombe-street-2026');
+        assert.equal(new URL(readAgainHref('balcombe-street-2026'), 'https://example.invalid/roster-app/paycalc.html').href,
+            'https://example.invalid/roster-app/?notice=balcombe-street-2026');
         assert.equal(readAgainHref('a&b c'), './?notice=a%26b%20c', 'an id never becomes a second parameter');
     });
 });

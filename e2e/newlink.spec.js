@@ -441,7 +441,7 @@ test.describe('new link', () => {
 
     // THE PACK OPENS ON THE PAGE, IN THE APP'S PDF VIEWER (owner, 10 Nov 2026)
     // "The pdfs on the new links page don't have a close button like the huddle pdf does. This is particularly an issue on
-    // iphone": an app installed from the github.io address opened them in its own window, where an iPhone has no way back.
+    // iphone": the installed app opened them in its own window, where an iPhone has no way back.
     // They now open in pdf-viewer.js — drawn by the vendored PDF.js, in a panel with a ✕. The files are served here from
     // the repository itself (the real PDFs), so the test needs no network and reads exactly what Firebase serves.
     const PACK_URL = 'https://myb-roster.firebaseapp.com/newlink-pack/';   // PACK_BASE: Firebase's second address since 20 Dec 2026

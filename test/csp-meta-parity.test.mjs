@@ -4,13 +4,9 @@
  * csp-meta-parity.test.mjs (v17.63; the copies generated since 25 Nov 2026) — the RULE by which every served page's
  * <meta http-equiv="Content-Security-Policy"> follows the firebase.json CSP HEADER.
  *
- * WHY a meta CSP exists at all: the app is served from two origins — Firebase Hosting (primary,
- * which applies the firebase.json header) AND the GitHub Pages staff mirror
- * (garethdavidmiller.github.io/roster-app/). GitHub Pages CANNOT serve custom HTTP headers, so the
- * header CSP never reaches the mirror. A <meta http-equiv> CSP embedded in each page closes that gap:
- * it is enforced by the browser on BOTH origins and, being part of the HTML, travels through the SW
- * cache too. On Firebase the page then carries header + meta (identical → same enforcement); on the
- * mirror the meta is the only CSP.
+ * WHY a meta CSP exists at all: a policy in the page travels with it, through the service worker's cache and from any
+ * server that sends no headers, as the test servers do. It was first written for the GitHub Pages mirror (off since
+ * January 2027), which could not send any. On the live site the page carries both, and both are enforced.
  *
  * THE COPIES ARE WRITTEN, NOT KEPT. Until 25 Nov 2026 this file compared sixteen hand-kept <meta> tags
  * with the header and failed when one was forgotten. `npm run generate:copies`
@@ -19,7 +15,7 @@
  * is the part that is a RULE rather than a copy, checked by an independent reading so that a bug in
  * the generator cannot pass for a current file: the meta is the header, directive for directive,
  * minus the few a <meta> cannot express — which must not appear in it, or a reader is misled into
- * thinking they apply on the mirror.
+ * thinking they apply there.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

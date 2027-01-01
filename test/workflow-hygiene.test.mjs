@@ -1532,7 +1532,7 @@ describe('the version guard exempts only what cannot go stale', () => {
                          // the security rules all change what a device is allowed to do.
                          'firebase.json', 'firestore.rules', 'storage.rules', 'firestore.indexes.json',
                          // A Cloud Function is versioned (CLAUDE.md → Version bumping); a file the app opens
-                         // by URL is served from both origins and kept by the worker.
+                         // by URL is served and kept by the worker.
                          'functions/index.js', 'images/staff.jpg', 'links/sheet.pdf', 'links/pack.zip',
                          // A file INSIDE a dot-directory is served (hosting-ignore-parity measured it):
                          // only a NAME starting with a dot is exempt, never a path beneath one.

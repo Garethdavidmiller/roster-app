@@ -243,8 +243,8 @@ describe('per-member namespace ownership', () => {
     // Regression: must never touch ANOTHER member's namespaced data (v14.27 review)
     // G. Miller and COLLEAGUE are both real teamMembers, so their slugs are recognised
     // and their namespaced keys are never mistaken for unclaimed legacy data. The colleague is
-    // chosen by shape, not written down: the keys below hold a pay rate, and the Pages mirror
-    // serves this file (payroll-anonymity.test.mjs).
+    // chosen by shape, not written down: the keys below hold a pay rate, and the
+    // repository is public (payroll-anonymity.test.mjs).
     const COLLEAGUE = /** @type {string} */ (teamMembers.find(m => !m.hidden && !m.managerOnly && m.name !== 'G. Miller')?.name);
     const COLLEAGUE_RATE = `myb_pc_${memberSlug(COLLEAGUE)}_rate`;
 
