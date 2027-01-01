@@ -521,7 +521,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     .note-group > * + * { border-top: 1px solid var(--sg-hair); }
     /* INSIDE A TINTED CARD NOTHING IS TINTED AGAIN (Satin §3.5): the card's tint is its time rule, and a note in an orange box
        of its own on it read as a second one. So a note, and what we checked, are WHITE there; the note keeps its colour in its
-       edge and its first words. e2e/guides.spec.js → "no colour inside a colour". */
+       edge and its first words. e2e/guides.spec.js → "nothing tinted stands on a tinted card". */
     .rc-chiltern, .rr-chiltern, .rc-correction, .rc-unsourced { --t: var(--sg-orange); border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 40%, white); }
     .rr-chiltern.rr-unresolved, .rc-correction { --t: var(--sg-red); }
     .rc-unsourced { --t: var(--sg-grey); }

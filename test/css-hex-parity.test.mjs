@@ -12,7 +12,7 @@
  * Nothing enforced it. Found by a mutation audit of every guard in the repo (19 Sep 2026): putting
  * `.mutant-probe { color: #ff0000; background: #123456; }` into `index.css` and running the WHOLE
  * hygiene lane passed. `guide-colour-parity.test.mjs` covers the guide stylesheets and four named
- * `link-designer.css` tokens; the seven app stylesheets had no cover at all, which is where the palette
+ * Link Designer's tokens (retired); the seven app stylesheets had no cover at all, which is where the palette
  * actually lives.
  *
  * That matters more here than the usual tidiness argument, because this app repaints itself from
@@ -430,7 +430,7 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
             .filter(m => declarationAt(guide, m.index).trim().startsWith('--'));
         assert.ok(defs.length > 0, 'no token definition found — exemption 1 is not being exercised');
 
-        // 2 · a var() fallback is exempt. index.css carries `var(--surface, #fff)`.
+        // 2 · a var() fallback is exempt.
         assert.ok(insideVar('background: var(--surface, #fff)', 'background: var(--surface, '.length),
             'the var()-fallback detector no longer sees a fallback');
         assert.ok(!insideVar('background: #fff', 'background: '.length),

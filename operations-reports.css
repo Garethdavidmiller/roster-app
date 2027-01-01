@@ -329,6 +329,8 @@ body[data-app-page="operations"] .usage-stat--context .usage-stat-num { color: v
     .speed-row--dual { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(5ch, auto); }
     .speed-row--dual > :first-child { grid-column: 1 / -1; }
 }
+/* At the largest text "appears" is wider than its bar, and ran under "code loaded": each head takes its own words' width. */
+@container speed-rows (width < 13em) { .speed-row--dual.speed-dual-head { grid-template-columns: repeat(4, auto); column-gap: 6px; } }
 /* A header label sits where its column's values sit: over the numbers, right-aligned as they are. And the labels share a
    bottom line, as "first appears" wraps to two lines on a phone and "usable" does not. */
 .speed-dual-label { text-align: center; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; }

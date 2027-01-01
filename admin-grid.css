@@ -114,6 +114,13 @@
         .day-row:not(.active):not(.selected) .col-pills { display: none; }
         .day-row:not(.active) .col-time  { display: none; }
         .week-panel { container: weekrows / inline-size; }
+        /* THE LARGEST TEXT: the day's shift takes a line of its own. Beside it a saved day's date, which its chip holds on one line, was printed under it (1 Jan 2027). */
+        @container weekrows (max-width: 12.5em) {
+            .day-row .col-day { grid-column: 2 / -1; }
+            .day-row .col-base { grid-column: 1 / -1; grid-row: 2; }
+            .day-row .col-pills { grid-row: 3; }
+            .day-row .col-time { grid-row: 4; }
+        }
 
         /* On the row's own left edge, over the pills': centred in a 44px column it stood 11px in from everything under it. */
         .col-check { display: flex; align-items: center; justify-content: flex-start; }

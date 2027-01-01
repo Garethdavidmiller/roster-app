@@ -10,7 +10,7 @@
  * Admin is asked on a set week, one with a pay cut-off in it, whose ✂️ was once drawn over the time beside it.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { crowdedText, isTouchProject, mountNotices, openRosterReview, scaleText, seedCalendarMember, seedMemberSession, seedSession, stubUsageReads, waitForPageSettled, atRest } from './helpers.js';
+import { crowdedText, isTouchProject, mountNotices, openRosterReview, scaleText, seedCalendarMember, seedMemberSession, seedSession, stubPerfReads, stubUsageReads, waitForPageSettled, atRest } from './helpers.js';
 import { STATES } from './satin-states.js';
 import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { CONFIG, teamMembers } from '../roster-data.js';
@@ -26,6 +26,7 @@ test.beforeEach(async ({ page, browserName }, info) => {
     test.skip(!isTouchProject(info) || browserName !== 'chromium', 'Android\'s own setting: iOS Safari does not scale a page this way');
     await page.setViewportSize({ width: 360, height: 800 });
     await stubUsageReads(page);
+    await stubPerfReads(page);   // App Speed's table, whose heads ran into each other, is drawn only with figures
 });
 
 /** A day in a week with a pay cut-off (the header). */
@@ -36,6 +37,7 @@ async function readable(page, what, root) {
     await atRest(page);
     expect(await crowdedText(page, root), `premise: ${what} reads at the normal size`).toEqual([]);
     await scaleText(page, 2);
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));   // a phone opens at its text size: what a page measures as it opens, it measures again
     await atRest(page);
     expect(await crowdedText(page, root), `${what} at 2× text`).toEqual([]);
     // …and nothing without words is wider than the phone either: a hidden field once was, and the whole page slid sideways.
@@ -59,6 +61,12 @@ for (const p of [...APP_PAGES, ...GUIDE_PAGES]) {
         await readable(page, p.file);
     });
 }
+
+// A page is asked above as it opens, with nothing in it: a saved day's date, and the small months' dates, were printed over each other in these (1 Jan 2027).
+for (const state of ['admin-week', 'selector-year']) test(`larger text: ${state}`, async ({ page }) => {
+    await STATES[state](page);
+    await readable(page, state);
+});
 
 test('larger text: the Calendar\'s Team View', async ({ page }) => {
     await seedCalendarMember(page);

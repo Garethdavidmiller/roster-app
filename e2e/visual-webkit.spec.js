@@ -66,7 +66,7 @@ test('calendar day panel — the surface a member reads a day from', async ({ pa
     //     click to raise — the reason the Chromium twin uses the keyboard does not apply — and
     //     v23.59 made a click open the panel on every pointer type.
     //   · **Never index blindly into the grid.** `nth(24)` landed on a pay CUT-OFF day, where Enter
-    //     correctly jumps to the calculator instead of opening the panel (v23.07). The panel never
+    //     jumped to the calculator, until 27 December 2026, instead of opening the panel (v23.07). The panel never
     //     appeared and it read like a WebKit difference; it was a test that did not know which day
     //     it had picked, and it would have failed on Chromium in exactly the same way. Excluding
     //     `.payday`/`.cutoff` states the requirement instead of hoping.

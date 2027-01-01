@@ -1509,9 +1509,8 @@ const KNOWN_SMALL = {
 // is that the row ACTUALLY clears 44px — the half Settings was missing: its `.pw-show-row` had no
 // height of its own, so the label rescued nothing.
 // A `<summary>` IS A CONTROL TOO (whole-app check, 10 Nov 2026): it is the button that opens its
-// `<details>`, and the selector never named it, so no fold in the app was measured. No page opens with
-// one now (they appear only after a save, an error or an upload this walk does not make); it holds the
-// next one that is there from the start.
+// `<details>`, and the selector never named it, so no fold in the app was measured. Most
+// appear only after a save, an error or an upload this walk does not make; it holds each that is there from the start.
 test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile-chrome', 'a thumb, not a mouse');
     // It walks every control on several pages, so it needs ~32s on an idle runner — right on the

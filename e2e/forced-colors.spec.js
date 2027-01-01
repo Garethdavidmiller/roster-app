@@ -1013,3 +1013,11 @@ test('high contrast: folded sections keep their list\'s edge and the lines betwe
         expect(edge, `${what} has ${edge} px of edge under forced colours`).toBeGreaterThan(200);
     }
 });
+
+// The address with no page (404.html) draws its card by a fill and a shadow, and its one way on by a fill: a theme that drops both left bare words (1 Jan 2027).
+test('high contrast: the “not here” page keeps its card\'s edge and its button\'s', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/404.html');
+    await expectForced(page);
+    for (const part of ['.nf-card', '.nf-go']) expect(await page.locator(part).evaluate(el => { const s = getComputedStyle(el); return `${s.borderTopStyle} ${s.borderTopWidth}`; }), part).toBe('solid 1px');
+});

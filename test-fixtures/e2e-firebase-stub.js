@@ -278,7 +278,7 @@ const _autoRef = (/** @type {any} */ col) => {
 export const serverTimestamp = () => marker('ts');
 export const increment = (by = 1) => ({ __stub: 'increment', by });
 export const deleteField = () => marker('deleteField');
-/** A field's literal path (the usage counters' daily buckets, whose names an update's dotted string could not carry). */
+/** A field's literal path (the usage counters' daily buckets, one argument to a part). */
 export class FieldPath { constructor(/** @type {string[]} */ ...segments) { this.segments = segments; } }
 
 // ---- firestore: reads ----
@@ -435,12 +435,15 @@ const _send = (writes, grouped = false) => {
   _record(writes, grouped);
   return Promise.resolve();
 };
-const _set = (/** @type {any} */ ref, /** @type {any} */ data, /** @type {any} */ opts) => /** @type {Write} */ ({ kind: 'set', path: ref.path, data: _checked(data), merge: !!opts?.merge, added: !!ref.autoId });
-/** An update's fields, given as an object or as (field, value, …) pairs. A dotted NAME may hold only what an identifier may:
- *  a bucket called "2026-12-01" needs a FieldPath, or the real SDK throws before it sends. @param {any} ref @param {any[]} args */
+const _set = (/** @type {any} */ ref, /** @type {any} */ data, /** @type {any} */ opts) => {
+  if (!opts?.merge && Object.values(data).some(v => v?.__stub === 'deleteField')) throw _invalid('deleteField() cannot be used with set() unless you pass {merge:true}');
+  return /** @type {Write} */ ({ kind: 'set', path: ref.path, data: _checked(data), merge: !!opts?.merge, added: !!ref.autoId });
+};
+/** An update's fields, given as an object or as (field, value, …) pairs. The real SDK throws, before it sends, on a
+ *  dotted NAME with an empty part or one of ~ * / [ ] in it: that needs a FieldPath. @param {any} ref @param {any[]} args */
 const _update = (ref, args) => {
   const pairs = args.length === 1 ? Object.entries(args[0]) : Array.from({ length: args.length / 2 }, (_, i) => [args[2 * i], args[2 * i + 1]]);
-  const wrong = pairs.find(([k]) => typeof k === 'string' && !k.split('.').every(s => /^[a-z_$][\w$]*$/i.test(s)));
+  const wrong = pairs.find(([k]) => typeof k === 'string' && !k.split('.').every(s => s && !/[~*/[\]]/.test(s)));
   if (wrong) throw _invalid('"' + wrong[0] + '" is not a field path: give a FieldPath');
   const data = Object.fromEntries(pairs.map(([k, v]) => [k instanceof FieldPath ? k.segments.join('.') : k, v]));
   return /** @type {Write} */ ({ kind: 'update', path: ref.path, data: _checked(data) });

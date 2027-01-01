@@ -193,7 +193,8 @@ function requiresIdentity(expr, functions, visiting = new Set(), strings = new S
     if (e === 'false') return true;
     const sent = OWN_NAME_SENT.exec(e);
     if (sent) return strings.has(sent[1] ?? sent[2]);
-    if (VOCABULARY.some(re => re.test(e))) return true;
+    // ONE COMPARISON, and not with nothing: `(memberName() != null) == false` holds the accepted words and asks the opposite, and a stranger's null equals a default of null.
+    if (VOCABULARY.some(re => re.test(e))) return (e.match(/[=!]=/g) ?? []).length === 1 && !/\.get\([^()]*,\s*null\s*\)/.test(e.replace(/request\.auth\.token\.get\([^()]*\)/g, ''));
     const call = /^(\w+)\([^()]*\)$/.exec(e);
     const defs = call && call[1] !== 'memberName' ? functions.get(call[1]) : undefined;
     if (!call || !defs || visiting.has(call[1])) return false;
@@ -325,6 +326,9 @@ describe('guard the guard', () => {
             'request.auth != null || request.auth.token.admin == true',
             'request.auth != null && request.auth.token.admin != true',
             'request.auth != null && !isMember()',
+            '(memberName() != null) == false',
+            '(request.auth.token.admin == true) == false',
+            "memberName() == resource.data.get('owner', null)",
             "request.auth != null && !('admin' in request.auth.token)",
             "request.auth != null && (resource.data.source == 'manual' || request.auth.token.admin == true)",
             "request.auth != null && 'admin' in request.auth.token",

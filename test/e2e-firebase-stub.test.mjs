@@ -205,9 +205,9 @@ describe('the e2e Firebase stub', () => {
     test('what the real SDK refuses is refused: undefined, an empty list, a transaction\'s read after its write', async () => {
         const ref = at('overrides', 'a'), bad = { type: 'shift', at: { by: undefined } }, no = { code: 'invalid-argument' };
         for (const write of [() => stub.setDoc(ref, bad), () => stub.updateDoc(ref, bad), () => stub.addDoc(stub.collection({}, 'overrides'), bad),
-            () => stub.updateDoc(ref, { 'daily.2026-12-01': stub.deleteField() }), () => stub.writeBatch().set(ref, bad), () => stub.writeBatch().update(ref, bad), () => stub.where('date', '==', undefined), () => stub.where('date', 'in', [])]) assert.throws(write, no, String(write));
+            () => stub.updateDoc(ref, { 'daily.a/b': 1 }), () => stub.updateDoc(ref, { 'daily.': 1 }), () => stub.setDoc(ref, { gone: stub.deleteField() }), () => stub.writeBatch().set(ref, bad), () => stub.writeBatch().update(ref, bad), () => stub.where('date', '==', undefined), () => stub.where('date', 'in', [])]) assert.throws(write, no, String(write));
         for (const body of ['set', 'update', 'delete']) await assert.rejects(stub.runTransaction({}, async (/** @type {any} */ tx) => { tx[body](ref, {}); await tx.get(ref); }), no, body);
         await assert.rejects(stub.runTransaction({}, async (/** @type {any} */ tx) => { tx.set(ref, bad); }), no);
-        await stub.runTransaction({}, async (/** @type {any} */ tx) => { await tx.get(ref); tx.set(ref, { by: null, when: stub.serverTimestamp(), n: stub.increment(), none: stub.deleteField() }); });
+        await stub.runTransaction({}, async (/** @type {any} */ tx) => { await tx.get(ref); tx.set(ref, { by: null, when: stub.serverTimestamp(), n: stub.increment() }); tx.set(ref, { none: stub.deleteField() }, { merge: true }); tx.update(ref, { 'daily.2026-12-01': stub.deleteField() }); });
     });
 });
