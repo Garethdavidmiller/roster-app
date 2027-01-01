@@ -105,6 +105,28 @@ export function londonDate(at) {
     return new Date(get('year'), get('month') - 1, get('day'), 12);
 }
 
+/** One formatter, kept: building one costs far more than using it, and Pay asks for every payslip on the page. */
+const LONDON_PARTS = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+});
+
+/**
+ * NOW, AT MARYLEBONE: a Date whose own getters read London's day and time, whatever zone the device is in. The one answer
+ * to "what day is it?", because every shift, payday and last day here is London's. On a device set to UK time it IS
+ * `new Date()`.
+ * THE TIME COMES WITH THE DAY: Pay moves to the next payslip at midday on payday, which a bare day could not say.
+ * NOT AN INSTANT, so never stored, sent, or taken from `Date.now()`: when something HAPPENED is `new Date()`.
+ * @param {Date} [at] @returns {Date}
+ */
+export function londonNow(at = new Date()) {
+    if (!usable(at)) return new Date(NaN);
+    /** @type {Record<string, number>} */ const l = {};
+    for (const { type, value } of LONDON_PARTS.formatToParts(at)) l[type] = Number(value);
+    // Already London's: handed back itself, or the hour the clocks go back over would be read as its first time round.
+    if (l.day === at.getDate() && l.hour === at.getHours() && l.minute === at.getMinutes() && l.month === at.getMonth() + 1) return at;
+    return new Date(l.year, l.month - 1, l.day, l.hour, l.minute, at.getSeconds(), at.getMilliseconds());
+}
+
 // ── ISO DATES: the machine spelling of a day, "YYYY-MM-DD" ──
 
 const _isoCache = new Map();
@@ -156,9 +178,9 @@ export function sundayOf(dateStr) {
     return formatISO(d);
 }
 
-/** Milliseconds to the next local day, for a page left open past midnight: one second into it, so the date has turned.
- *  @param {Date} [now] */
-export const msToNewDay = (now = new Date()) => Math.max(1000, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1).getTime() - now.getTime());
+/** Milliseconds to London's next day, for a page left open past midnight: one second into it, so the date has turned.
+ *  @param {Date} [now] `londonNow()` */
+export const msToNewDay = (now = londonNow()) => Math.max(1000, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1).getTime() - now.getTime());
 
 /** By calendar day only. @param {Date} date1 @param {Date} date2 */
 export function isSameDay(date1, date2) {

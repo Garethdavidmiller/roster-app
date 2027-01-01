@@ -27,7 +27,7 @@ import { rosterOverridesCache, ensureOverridesCached, clearFetchedMonth, firstLo
 import { hasCalendarAccess, onCalendarAccess } from './calendar-access-state.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
 import { winnersByDate, isBeforeMemberStart } from './override-utils.js';
-import { formatDayMonth, formatWeekdayDate, formatISO } from './date-format.js';
+import { formatDayMonth, formatWeekdayDate, formatISO, londonNow } from './date-format.js';
 import { getPeriods } from './paycalc-periods.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
 import {
@@ -235,7 +235,7 @@ function retry() {
 function numbers(known) {
     const { member, year: slips } = /** @type {NonNullable<typeof about>} */ (about);
     const slip = shownSlip();
-    const today = new Date();
+    const today = londonNow();
     const drawn = (/** @type {string} */ iso) => rosterOverridesCache.get(`${member.name}|${iso}`);
     if (slip) return periodNumbers({ member, period: slip, today, recordFor: iso => (known ? drawn(iso) : null) });
     // A month the Calendar has checked is counted as the grid draws it, so the year and the payslip beside it never differ.
@@ -405,7 +405,7 @@ export function openPeriodSheet({ payday, member, onMonthRead: told }) {
     const { slip, before, after } = slips;
     // The payslip beside it is the one TOWARDS TODAY: after a payslip whose dates have ended comes the next, so last week's
     // payday leads to the days being worked now; the one those days belong to is set beside the last that was paid.
-    const other = whenIs(slip.start, slip.cutoff, new Date()) === 'past' ? after : before;
+    const other = whenIs(slip.start, slip.cutoff, londonNow()) === 'past' ? after : before;
     about = { member, slip, other: other && !beforeTheyStarted(member, other) ? other : null, year: yearTo(member, slip), tab: 'slip' };
     year = null;
     onMonthRead = told;

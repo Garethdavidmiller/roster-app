@@ -52,6 +52,11 @@ import { withGuardCommands } from './mutation-guards.mjs';
 const ENTRIES = [
     // ── WHAT AN UNDO WRITES, AND A FIGURE HELD FOR ITS PAYSLIP (test audit, 29 Dec 2026) ───────
     {
+        id: 'london-now', file: 'date-format.js',
+        find: 'return new Date(l.year, l.month - 1, l.day, l.hour, l.minute, at.getSeconds(), at.getMilliseconds());', replace: 'return at;',
+        breaks: 'a phone on another time zone marks the wrong day as today, and offers the wrong payslip',
+    },
+    {
         id: 'small-save-unknown-stays-off', file: 'small-save.js',
         find: 'hold(end.unknown);', replace: 'hold(false);',
         breaks: 'a save nobody can confirm gives its button back, and the next press is refused or sends it twice',

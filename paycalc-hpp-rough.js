@@ -9,6 +9,7 @@
  * then refused, and their stored premium was deleted with it.
  */
 
+import { londonNow } from './date-format.js';
 import { HPP_FRACTION, getLondonAllowanceForPeriod, awardFromForYear, awardRatesFor } from './paycalc-calc.js';
 import { CONFIG, getPeriods, payslipMayBeInHand } from './paycalc-periods.js';
 import { YTD_SRC_EARLY } from './paycalc-ytd-source.js';
@@ -87,7 +88,7 @@ function _expectedNonPremiumYtd(ty, raw) {
   const srcNum      = parseInt(raw ?? '', 10) || 0;
   // With no source recorded, or the figures detached (the stored '0'), cap at the last PAID payslip (`ytdAutoSource`'s
   // assumption): the payslip still being earned is in no Taxable Pay figure, so its basic must not come out.
-  const now    = new Date();
+  const now    = londonNow();
   const capNum = srcNum || ([...getPeriods()].reverse().find(/** @param {Period} p */ p => p.payday <= now)?.num ?? 0);
   const covered = periodsInTaxYear(ty, getPeriods()).filter(/** @param {Period} p */ p => p.num <= capNum);
   const upTo = covered[covered.length - 1] ?? null;

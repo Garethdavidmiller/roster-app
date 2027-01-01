@@ -18,6 +18,7 @@
  * sheet could not be checked, and are asked again when they arrive (`recheck`, admin-confirm-bar.js).
  */
 
+import { londonNow } from './date-format.js';
 import { withoutOutrankedImports } from './override-utils.js';
 import { teamMembers } from './roster-data.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
@@ -137,7 +138,7 @@ function _rebuildMonthFilter(overridesMonthFilter, memberRows) {
     const months = [...new Set(memberRows.map(o => (o.date || '').substring(0, 7)))]
         .filter(Boolean).sort((a, b) => b.localeCompare(a));
     const isFirstRender = !overridesMonthFilter.dataset.initialized;
-    const today         = new Date();
+    const today         = londonNow();
     const currentMonth  = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
     // Self-service staff check FUTURE leave, so start on "All months"; admin and managers on this month.
     const defaultMonth  = _mayViewAll() ? currentMonth : '';

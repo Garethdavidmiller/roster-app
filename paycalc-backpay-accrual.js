@@ -7,6 +7,7 @@
  * imports the premium's reads: a cycle otherwise.
  */
 
+import { londonNow } from './date-format.js';
 import { RATE_125, RATE_150, RATE_300, capHours, awardFromForYear } from './paycalc-calc.js';
 import { periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { CONFIG as PERIOD_CONFIG } from './paycalc-periods.js';
@@ -147,7 +148,7 @@ export function _accrueBackPayPeriod(i) {
  *   hours: (p: Period, d: any) => any, now?: Date }} a
  * @returns {BackPayAccrual}
  */
-export function accrueAwardWindow({ window, rateDiff, londonDiff, backdate, read, priced, effContr, proRateFactor, hours, now = new Date() }) {
+export function accrueAwardWindow({ window, rateDiff, londonDiff, backdate, read, priced, effContr, proRateFactor, hours, now = londonNow() }) {
   /** @type {BackPayAccrual} */
   const out = { rows: [], total: 0, inWindow: 0, employed: 0, entered: 0, missing: [], skipped: [], unread: 0, unpriced: 0 };
   for (const p of window) {

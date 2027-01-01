@@ -11,7 +11,7 @@
  */
 
 import { CONFIG, teamMembers, linkableDate, byName } from './roster-data.js';
-import { formatISO } from './date-format.js';
+import { formatISO, londonNow } from './date-format.js';
 import { isRestGap } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { askBeforeSignOut, askBeforeLeavingByLink, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, onNewDay, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
@@ -218,7 +218,7 @@ export function init() {
 
     // Today, or the Calendar's ?date=, which keeps the month the reader was viewing, or the one day it asks to change.
     const _urlDate = _dayAsked.date ?? new URLSearchParams(location.search).get('date');
-    fieldDate.value = linkableDate(_urlDate) ? /** @type {string} */ (_urlDate) : formatISO(new Date());
+    fieldDate.value = linkableDate(_urlDate) ? /** @type {string} */ (_urlDate) : formatISO(londonNow());
     fieldDate.min = `${CONFIG.MIN_YEAR}-01-01`; fieldDate.max = `${CONFIG.MAX_YEAR}-12-31`;
     updateWeekNavLabel(fieldDate.value);
 
@@ -296,9 +296,9 @@ export function init() {
     }
 
     /** @type {HTMLElement} */ (document.getElementById('thisWeekBtn')).addEventListener('click', () => {
-        if (moveWithinWeek(formatISO(new Date()))) return;
+        if (moveWithinWeek(formatISO(londonNow()))) return;
         const go = () => {
-            fieldDate.value = formatISO(new Date()); lastFieldDate = fieldDate.value; renderWeekGrid();
+            fieldDate.value = formatISO(londonNow()); lastFieldDate = fieldDate.value; renderWeekGrid();
             refreshLeaveViews();
         };
         if (confirmNavigate(go)) go();
@@ -691,7 +691,7 @@ export function init() {
             listed:     costsWithoutSpareCap,
             // On record here, never counted (christmas-leave.js).
             christmas:  christmasLeaveByYear({ member: teamMembers.find(m => m.name === alMember.value),
-                                               overrides: getAllOverrides(), thisYear: new Date().getFullYear() }),
+                                               overrides: getAllOverrides(), thisYear: londonNow().getFullYear() }),
             christmasFor: year => christmasLeaveDates({ member: teamMembers.find(m => m.name === alMember.value), year, overrides: getAllOverrides() }),
             // Not "3 days AL": the title says so, and it keeps the row on ONE line at 375px.
             countFn:    n => `${n} day${n !== 1 ? 's' : ''}`,
@@ -699,7 +699,7 @@ export function init() {
             feedbackId: 'alFeedback',
             // The banner's year (admin-al-year.js); a tapped chip outranks it.
             preferredYear: alFigureYear({ pickedFrom: alFrom?.value, pickerViewYear: alPickerViewYear,
-                                          shiftDate: fieldDate.value, today: new Date() }),
+                                          shiftDate: fieldDate.value, today: londonNow() }),
         });
         // Records READ and the box still hidden: a deep link has nothing to land on (admin-deep-link.js).
         if (hasOverrideAuthorityFor(alMember.value) && document.getElementById('alBookedBox')?.hidden) _landing.drop('alBookedBox');

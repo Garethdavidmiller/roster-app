@@ -33,7 +33,7 @@ import { createCalendarHeader, createDayCell, cellFace, drawCellFace, dayCellPar
 import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS, COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { ROTATING_LINES } from './newlink-proposals.js';
 import { dayOn, rosterDayOn, monthLines, isCoverLine, tableRows, countedDates, dayTotals, totalsWords, totalsRows, monthParam } from './links-selector-core.js';
-import { DAY_NAMES as SHORT_DAY_NAMES, DAY_NAMES_FULL as FULL_DAY_NAMES, isSameDay, formatISO } from './date-format.js';
+import { DAY_NAMES as SHORT_DAY_NAMES, DAY_NAMES_FULL as FULL_DAY_NAMES, isSameDay, formatISO, londonNow } from './date-format.js';
 import { christmasDayName } from './override-utils.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
@@ -212,7 +212,7 @@ function proposalCell(date, { shift, line, christmasLeave }, { proposalName, cov
  * @returns {HTMLElement}
  */
 export function buildSelectorMonth(proposal, proposalName, startLine, year, month, opts = {}) {
-    const today = opts.today ?? new Date();
+    const today = opts.today ?? londonNow();
     const container = document.createElement('div');
     container.className = 'calendar-container';
     container.dataset.selectorMonth = monthParam({ year, month });
@@ -310,7 +310,7 @@ function tableCell(day, date, cover) {
  * @returns {HTMLElement}
  */
 export function buildSelectorTable(columns, startLine, year, month, opts) {
-    const today = opts.today ?? new Date();
+    const today = opts.today ?? londonNow();
     const container = document.createElement('div');
     container.className = 'calendar-container selector-compare';
     container.dataset.selectorMonth = monthParam({ year, month });
@@ -404,7 +404,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
  * @returns {HTMLElement}
  */
 export function buildSelectorYear(proposal, startLine, year, opts = {}) {
-    const today = opts.today ?? new Date();
+    const today = opts.today ?? londonNow();
     const container = document.createElement('div');
     container.className = 'calendar-container selector-year';
     container.dataset.selectorYear = String(year);

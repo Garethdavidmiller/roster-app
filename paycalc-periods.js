@@ -13,7 +13,7 @@ import { TAX_YEARS, getTaxYearForOffset, periodInTaxYear, offsetOf, pNumAt, firs
 import { getBankHolidays } from './special-days.js';
 import { periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { fdLong } from './paycalc-format.js';
-import { MONTH_NAMES } from './date-format.js';
+import { MONTH_NAMES, londonNow } from './date-format.js';
 
 // ── CONFIG ──
 // ⚠️ TAX YEAR ROLLOVER: add the new year to TAX_YEARS and the threshold tables in paycalc-calc.js. NOTHING
@@ -157,7 +157,7 @@ export function isTaxYearVisible(/** @type {{ last: number }} */ ty) {
  * back-pay accrual caps arrears at it, so viewing a future period cannot accrue weeks not yet worked.
  */
 export function todaysPeriodNum() {
-  return _todayAt(new Date()).today;
+  return _todayAt(londonNow()).today;
 }
 
 /** The tax year holding today's payslip — not the newest on the table, which is offered before it starts.
@@ -330,7 +330,7 @@ export function periodLinkMissNote(askedFor, periods) {
  * @param {Date} [now]
  * @returns {Period|null}
  */
-export function periodPaidInMonth(periods, year, month, now = new Date()) {
+export function periodPaidInMonth(periods, year, month, now = londonNow()) {
   const inMonth = periods.filter((/** @type {Period} */ p) => p.payday.getFullYear() === year && p.payday.getMonth() === month - 1);
   if (!inMonth.length) return null;
   const unpaid = inMonth.find((/** @type {Period} */ p) => p.payday > now);
@@ -345,7 +345,7 @@ export function periodPaidInMonth(periods, year, month, now = new Date()) {
 export function buildPeriodSelect() {
   const sel     = document.getElementById('periodSelect');
   const periods = visiblePeriods();
-  const today   = new Date();
+  const today   = londonNow();
 
   // Asked of the VISIBLE periods, not `todaysPeriodNum`: for a starter added ahead of their start, today's period
   // is not in the list, and the first of theirs is the default.
@@ -396,20 +396,20 @@ export function _todayAt(/** @type {Date} */ now) {
  * picker and "Check Your Payslip".
  * @param {{ cutoff: Date }} p @param {Date} [now]
  */
-export function payslipMayBeInHand(p, now = new Date()) {
+export function payslipMayBeInHand(p, now = londonNow()) {
   return p.cutoff <= now;
 }
 
 /** Can the member check `p`? In hand, and theirs: never one from before they started, which their joining tax year still shows.
  *  @param {Period} p @param {Date} [now] */
-export function payslipCanBeChecked(p, now = new Date()) { return p.num >= _firstEmployed() && payslipMayBeInHand(p, now); }
+export function payslipCanBeChecked(p, now = londonNow()) { return p.num >= _firstEmployed() && payslipMayBeInHand(p, now); }
 
 /** The latest payslip that may be in this member's hand, or null. @param {Date} [now] @returns {Period|null} */
-export function lastPayslip(now = new Date()) { return getPeriods().filter((/** @type {Period} */ x) => payslipCanBeChecked(x, now)).pop() ?? null; }
+export function lastPayslip(now = londonNow()) { return getPeriods().filter((/** @type {Period} */ x) => payslipCanBeChecked(x, now)).pop() ?? null; }
 
 /** The payslip a mistake found now is put right on: the first not yet in hand, for one already here can't be changed before its Friday (owner, 28 Dec 2026), or null.
  *  @param {Date} [now] @returns {Period|null} */
-export function putRightOn(now = new Date()) { return getPeriods().find((/** @type {Period} */ x) => !payslipMayBeInHand(x, now)) ?? null; }
+export function putRightOn(now = londonNow()) { return getPeriods().find((/** @type {Period} */ x) => !payslipMayBeInHand(x, now)) ?? null; }
 
 /** How long after its payday a payslip is still the one to check. */
 const CHECK_FOR_MS = 7 * 86_400_000;
@@ -418,7 +418,7 @@ const CHECK_FOR_MS = 7 * 86_400_000;
  * the next payslip at midday on payday, the very day this one is wanted, so the check is offered from there too.
  * @param {Date} [now] @returns {Period|null}
  */
-export function payslipToCheck(now = new Date()) {
+export function payslipToCheck(now = londonNow()) {
   const p = lastPayslip(now);
   return p && now.getTime() - p.payday.getTime() < CHECK_FOR_MS ? p : null;
 }
@@ -490,7 +490,7 @@ export function taxYearTabTarget({ periods, fromNum, fromTy, toTy, todayNum, flo
  * @param {Date} [now]
  * @returns {number}
  */
-export function todaysVisiblePeriodNum(now = new Date()) {
+export function todaysVisiblePeriodNum(now = londonNow()) {
   const periods = visiblePeriods();
   const upcoming = periods.find((/** @type {Period} */ p) => p.payday > now);
   return upcoming ? upcoming.num : periods[periods.length - 1].num;

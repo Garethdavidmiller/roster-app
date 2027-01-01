@@ -11,6 +11,7 @@
  * @module about-lightbox
  */
 
+import { londonNow } from './date-format.js';
 import { APP_VERSION } from './app-version.js';
 import { CONFIG } from './roster-data.js';
 import { createLightbox, confirmDialog, followLinkOutOf } from './overlay.js';
@@ -78,7 +79,7 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
     /** Rebuild the bug-report mailto with current user/date/browser details. */
     function refreshBugLink() {
         if (!bugLink) return;
-        const date  = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        const date  = londonNow().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
         const user  = getUserName?.();
         const more  = getReportLines?.() ?? [];
         // What the admin cannot ask for afterwards. INSTALLED APP: half of iOS behaviour differs there and the user

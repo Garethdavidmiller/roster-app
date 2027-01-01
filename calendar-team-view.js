@@ -12,7 +12,7 @@
  */
 
 import { CONFIG, teamMembers, byName, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, hasTeamGradeLine, shiftBadgeParts } from './roster-data.js';
-import { formatISO, parseISODate } from './date-format.js';
+import { formatISO, parseISODate, londonNow } from './date-format.js';
 import { escapeHtml } from './html-utils.js';
 import { shiftWords, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { buildOnWithCard, dayOf } from './calendar-team-onwith.js';
@@ -127,7 +127,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      * Sunday of the week shown, decided on each open by `weekStartForMonth`. `restoreTeamView` keeps this initial
      * value: the week a link named, or this week for a reader who has navigated nowhere.
      */
-    let currentTeamWeekStart = getSunday(openOn ?? new Date());
+    let currentTeamWeekStart = getSunday(openOn ?? londonNow());
 
     /**
      * When a finger or button went down on the week, 0 once it is up. A redraw between the two takes the control away
@@ -273,7 +273,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         // bring it.
         if (_onWith && getSunday(dayOf(_onWith.iso)).getTime() !== currentTeamWeekStart.getTime()) _onWith = null;
         const onWithCard = buildOnWithCard({ onWith: _onWith, effectiveDay, cellDisplay: getTeamCellDisplay,
-                                             monthKey: /** @type {any} */ (monthKey), today: new Date() });
+                                             monthKey: /** @type {any} */ (monthKey), today: londonNow() });
         // Whether the date is still offered is the CARD's own question: one that drew nothing is dropped here.
         if (!onWithCard.html) _onWith = null;
         const onWith = _onWith;
@@ -284,7 +284,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         // NO "Printed …" HERE: the masthead's stamp is taken at print time (`stampPrintDate`, calendar-app.js); one
         // taken when the grid was drawn could be hours old.
 
-        const todayMidnight = new Date(); todayMidnight.setHours(0, 0, 0, 0);
+        const todayMidnight = londonNow(); todayMidnight.setHours(0, 0, 0, 0);
         const todayIndex = weekDates.findIndex(d => d.getTime() === todayMidnight.getTime());
 
         const dayHeaders = weekDates.map((d, i) =>
@@ -578,7 +578,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         if (teamViewMode) {
             _pushOverlayState(toggleTeamView); // Back returns to the calendar
             // The month the reader is ON, not the one the clock is on.
-            currentTeamWeekStart = weekStartForMonth(getDisplayedMonth?.(), new Date());
+            currentTeamWeekStart = weekStartForMonth(getDisplayedMonth?.(), londonNow());
             renderTeamView(openingGrade());
         } else {
             _onWith = null;
@@ -609,7 +609,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         renderTeamView(openingGrade());
     }
 
-    const isAnotherWeek = () => currentTeamWeekStart.getTime() !== getSunday(new Date()).getTime();
+    const isAnotherWeek = () => currentTeamWeekStart.getTime() !== getSunday(londonNow()).getTime();
 
     /**
      * THE LINE UNDER THE DATE, ON EVERY WEEK (owner): "This week" or "📍 Back to this week", in Admin's words and
@@ -627,7 +627,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      */
     function jumpToCurrentWeek() {
         const id = focusedControlId();
-        currentTeamWeekStart = getSunday(new Date());
+        currentTeamWeekStart = getSunday(londonNow());
         renderTeamView(currentTeamGrade);
         announceTeamWeek();
         if (id) /** @type {HTMLElement|null} */ (document.getElementById(id) ?? document.getElementById('tvNextWeek'))?.focus();

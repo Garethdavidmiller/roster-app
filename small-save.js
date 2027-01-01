@@ -36,7 +36,7 @@ import { focusStillWith } from './two-tap.js';
  */
 export async function sendSave(send, words, ready) {
     try {
-        await ready;
+        if (ready) await ready;   // with nothing to wait for, it is sent as the press lands
         return { ok: true, unknown: false, line: '', value: await withSlowSaveNotice(send()) };
     } catch (err) {
         console.warn(`[save] ${words.failed}:`, err);

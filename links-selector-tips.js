@@ -22,7 +22,7 @@
 import { ROTATING_LINES, proposalDisplayName } from './newlink-proposals.js';
 import { startDate, preferenceAsk, WEEK_WHY } from './links-selector-core.js';
 import { STARTS, linkStarted, startQualifier, chosenProposal } from './newlink-config.js';
-import { formatISO, formatDayMonthYear, DAY_NAMES_FULL } from './date-format.js';
+import { formatISO, formatDayMonthYear, DAY_NAMES_FULL, londonNow } from './date-format.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 
 const START = startDate();
@@ -75,4 +75,4 @@ function selectorTips(now) {
 }
 
 /** Rule 6. */
-export const CARD_TIPS = Object.freeze({ get selector() { return selectorTips(new Date()); } });
+export const CARD_TIPS = Object.freeze({ get selector() { return selectorTips(londonNow()); } });

@@ -9,7 +9,7 @@
 
 import { CONFIG } from './roster-data.js';
 import { contactEmailProblem, contactEmailProblemWords, workEmailLocalPart, workEmailFrom, emailMayBeAnyDomain } from './email-utils.js';
-import { formatDayMonthYear } from './date-format.js';
+import { formatDayMonthYear, londonNow } from './date-format.js';
 import { getStaffContact, saveStaffContact, deleteStaffContact, withClaimRetry } from './firebase-client.js';
 import { sessionReady } from './session.js';
 import { initCardCollapse, confirmDialog } from './overlay.js';
@@ -223,7 +223,7 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
             words: { failed: 'Couldn’t save', what: 'the save', whereToCheck: 'that your email is saved' } });
         sent = end.unknown ? { email, state: 'unconfirmed' } : null;
         if (end.ok) {
-            const today = formatDayMonthYear(new Date());
+            const today = formatDayMonthYear(londonNow());
             const kept = typedSince(now => full(now).toLowerCase() === email.toLowerCase());
             written = true;
             if (!kept) fill(shown(email));

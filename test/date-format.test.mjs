@@ -11,10 +11,11 @@
  * written against ICU would assert the defect.
  */
 import { test, describe } from 'node:test';
+import { readdirSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import {
     formatDayMonth, formatDayMonthYear, formatWeekdayDate,
-    formatClock, printedStamp, londonDate, londonClock,
+    formatClock, printedStamp, londonDate, londonNow, londonClock, msToNewDay,
     formatISO, parseISODate, isSunday, isSameDay, sundayOf,
 } from '../date-format.js';
 
@@ -123,6 +124,56 @@ describe('the London shim', () => {
         // If `londonDate` parsed a formatted month name it would depend on the very ICU table this
         // module exists to avoid. September is the case that would break.
         assert.equal(formatDayMonth(londonDate(Date.parse('2026-09-08T13:07:00Z'))), '8 Sep');
+    });
+});
+
+describe('now, at Marylebone', () => {
+    /** Each zone as the device's own. @param {(zone: string) => void} fn */
+    const inEachZone = (fn) => {
+        const was = process.env.TZ;
+        try { for (const zone of ['Europe/London', 'UTC', 'Australia/Sydney', 'America/Los_Angeles', 'Pacific/Kiritimati', 'Asia/Beirut']) { process.env.TZ = zone; fn(zone); } }
+        finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
+    };
+
+    // @guards london-now
+    test('the day and the time are London’s on any device, summer and winter', () => {
+        inEachZone(zone => {
+            for (const [utc, day, clock] of [['2026-12-31T23:59:00Z', '2026-12-31', '23:59'], ['2027-01-01T00:01:00Z', '2027-01-01', '00:01'],
+                ['2027-06-30T23:30:00Z', '2027-07-01', '00:30'], ['2027-07-02T11:30:00Z', '2027-07-02', '12:30']]) {
+                const d = londonNow(new Date(utc));
+                assert.deepEqual([formatISO(d), formatClock(d)], [day, clock], `${zone} ${utc}`);
+            }
+        });
+    });
+
+    test('a device on UK time is handed the instant itself, the hour the clocks go back over included', () => {
+        const was = process.env.TZ;
+        process.env.TZ = 'Europe/London';
+        try { for (const utc of ['2026-10-25T00:30:00Z', '2026-10-25T01:30:00Z', '2027-07-02T11:30:00Z']) { const at = new Date(utc); assert.equal(londonNow(at), at); } }
+        finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
+    });
+
+    test('the wait for the next day ends at London’s midnight', () => {
+        inEachZone(zone => assert.equal(msToNewDay(londonNow(new Date('2027-07-02T22:30:00Z'))), 30 * 60_000 + 1000, zone));
+    });
+
+    test('an unusable time stays unusable', () => assert.ok(Number.isNaN(londonNow(new Date(NaN)).getTime())));
+
+    // A bare `new Date()` is when something HAPPENED. Asked what day it is, it answers for the device's zone: a phone on
+    // another one marks the wrong day as today, or offers the wrong payslip. Each of these records or sends a moment.
+    const MOMENTS = Object.freeze({
+        'admin-leave-year-save.js': 1, 'admin-override-store.js': 1, 'admin-overrides.js': 2, 'admin-undo.js': 1, 'al-leave-plan.js': 1, 'override-compare.js': 1,   // the stamp on a saved record
+        'analytics-client.js': 4, 'usage-reporter.js': 1, 'last-error.js': 1, 'paycalc-transfer-card.js': 1,   // what is counted, or reported, and a backup's file
+        'links-selector-core.js': 1, 'operations-status-chips.js': 1,   // turned into London's day by what they hand it to
+        'date-format.js': 2,
+    });
+    test('every other file asks londonNow() what day it is', () => {
+        /** @type {Record<string, number>} */ const found = {};
+        for (const f of readdirSync(new URL('..', import.meta.url)).filter(f => f.endsWith('.js') && !f.startsWith('purify'))) {
+            const n = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').filter(l => !/^\s*(\*|\/\/|\/\*\*)/.test(l)).join('\n').match(/new Date\(\)/g)?.length;
+            if (n) found[f] = n;
+        }
+        assert.deepEqual(found, MOMENTS, 'a day to show or decide by is londonNow() (date-format.js); only when something happened is new Date()');
     });
 });
 

@@ -132,7 +132,7 @@ mock.module('../overlay.js', { namedExports: {
     createLightbox: (/** @type {any} */ o) => ({ open: () => { shown.push(o); } }), arriving: () => {},
 } });
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() } });
-mock.module('../two-tap.js', { namedExports: { twoTap: () => true, disarmConfirm: () => {} } });
+mock.module('../two-tap.js', { namedExports: { twoTap: () => true, disarmConfirm: () => {}, focusStillWith: () => true } });
 mock.module('../slow-save.js', { namedExports: { withSlowSaveNotice: (/** @type {Promise<any>} */ p) => p } });
 // Another card's module: only its failure panel and its clock words are borrowed.
 /** Each redraw: the rows the card held when it asked, and when it put the reader back. @type {number[][]} */

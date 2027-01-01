@@ -11,7 +11,7 @@
  */
 
 import { CONFIG, linkableDate } from './roster-data.js';
-import { msToNewDay } from './date-format.js';
+import { msToNewDay, londonNow } from './date-format.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { VIEWED_MONTH_AT as VIEWED_AT } from './storage-keys.js';
 
@@ -33,9 +33,9 @@ export const BROWSED_MONTH_KEPT_MS = 30 * 60 * 1000;
  */
 
 /** @type {number} */
-let _month = new Date().getMonth();
+let _month = londonNow().getMonth();
 /** @type {number} */
-let _year  = new Date().getFullYear();
+let _year  = londonNow().getFullYear();
 /** The date the page's link named, or null. @type {Date|null} */
 let _linkedDate = null;
 
@@ -79,7 +79,7 @@ export function setDisplayYear(y)  { _year  = y; }
  */
 export function rebaseMonthOnSignIn() {
     if (_linkedDate || lsGet(VIEWED_AT) !== null) return;
-    const today = new Date();
+    const today = londonNow();
     _month = today.getMonth(); _year = today.getFullYear();
 }
 
@@ -130,7 +130,7 @@ export function addMonths(month, year, delta) {
  */
 export function watchLocalDate(onChange, env = {}) {
     const doc = env.doc ?? document;
-    const now = env.now ?? (() => new Date());
+    const now = env.now ?? (() => londonNow());
     const offToday = env.offToday ?? (() => false);
     const setTimer = env.setTimer ?? setTimeout;
     const clearTimer = env.clearTimer ?? clearTimeout;
@@ -180,7 +180,7 @@ export function watchLocalDate(onChange, env = {}) {
  */
 export function persistViewedMonth() {
     if (/** @type {{ document?: Document }} */ (globalThis).document?.visibilityState === 'hidden') return;
-    const today = new Date();
+    const today = londonNow();
     if (_month === today.getMonth() && _year === today.getFullYear()) {
         lsDel(VIEWED_MONTH);
         lsDel(VIEWED_YEAR);
@@ -189,5 +189,5 @@ export function persistViewedMonth() {
     }
     lsSet(VIEWED_MONTH, _month);
     lsSet(VIEWED_YEAR,  _year);
-    lsSet(VIEWED_AT,    today.getTime());
+    lsSet(VIEWED_AT,    Date.now());
 }

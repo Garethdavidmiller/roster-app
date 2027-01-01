@@ -15,7 +15,7 @@ import { onCalendarAccess, hasCalendarAccess } from './calendar-access-state.js'
 import { getAccessType } from './calendar-access.js';
 import { personalActionsAllowed } from './calendar-access-core.js';
 import { getSession } from './session.js';
-import { formatISO, parseISODate, DAY_NAMES, MONTH_NAMES } from './date-format.js';
+import { formatISO, parseISODate, DAY_NAMES, MONTH_NAMES, londonNow } from './date-format.js';
 import { getCurrentMember, isFirstRun } from './calendar-member.js';
 import { getDisplayYear } from './calendar-state.js';
 import { SAVED_COPY_WORDS } from './calendar-data-state.js';
@@ -462,7 +462,7 @@ function initLeavePanel(isTeamView) {
    */
   function drawBalance({ scope, member, year, overrides, memo, memoShown, figuresKnown }) {
     const yearStr = String(year);
-    const todayStr = formatISO(new Date());
+    const todayStr = formatISO(londonNow());
     // WHICH DAYS COUNT, AND TOWARDS WHICH YEAR (`countedAlDates`), and WHERE THE MEMBER STANDS (`alPosition`), are each
     // one answer shared with the Admin banner and the booking cap. Never a loop of the panel's own: it would count a
     // January day moved back to last year's allowance in both years.
@@ -778,7 +778,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod, warmPeriod }
     // Calendar: not a personal action. From today to the Saturday ending the week three weeks on, and Boxing Day (owner
     // decision): the card's own rule, `onWithOffered`, asked here so no button opens nothing.
     const name = d.detailWho, iso = d.detailIso;
-    const onWith = openWhoIsOn && name && iso && d.detailWorkedTimes && onWithOffered(iso, new Date()) && getAccessType() === 'named';
+    const onWith = openWhoIsOn && name && iso && d.detailWorkedTimes && onWithOffered(iso, londonNow()) && getAccessType() === 'named';
     actionButton(teamBtn, onWith ? () => openWhoIsOn({ name, iso }) : null);
     changeLink(personal, d.detailIso);
     if (onWith && teamLabel) teamLabel.textContent = name === getSession()?.name ? 'Who’s on with me' : `Who’s on with ${name}`;

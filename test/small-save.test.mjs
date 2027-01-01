@@ -52,6 +52,8 @@ test('a sign-in still on its way is waited for first, and a refused one is a fai
     ready();
     await going;
     assert.equal(sent, 1);
+    void press({ send: async () => { sent++; } });
+    assert.equal(sent, 2, 'with nothing to wait for it is sent as the press lands');
     assert.equal((await press({ ready: no() })).ok, false);
 });
 

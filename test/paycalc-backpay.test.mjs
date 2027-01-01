@@ -592,12 +592,12 @@ describe('"Enter the amount from your payslip" opens once that payslip can be in
     const PAID = /** @type {any} */ (PERIODS.find(/** @param {any} p */ p => p.num === PAID_IN));
 
     test('locked before the paid-in payslip\'s cut-off, open from it — days before its payday', (t) => {
-        t.mock.timers.enable({ apis: ['Date'], now: new Date(PAID.cutoff.getTime() - 3600e3) });
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(PAID.cutoff.getTime() - 2 * 3600e3) });
         openCard();
         calcBackPay();
         assert.equal(els.bpModeManual.disabled, true, 'no printed figure exists before the cut-off');
 
-        t.mock.timers.setTime(PAID.cutoff.getTime() + 3600e3);
+        t.mock.timers.setTime(PAID.cutoff.getTime() + 2 * 3600e3);
         assert.ok(new Date() < PAID.payday, 'precondition: payday is still ahead, so the payday proxy would lock it');
         calcBackPay();
         assert.equal(els.bpModeManual.disabled, false,
