@@ -626,7 +626,7 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
     // codes are left out of this side: the 50% limit leaves their Tax Paid short. Period 1 has nothing to compare.
     if (N > 1) {
       const expected = taxPennies(taxOnAmount(ytdPay, N - 1));
-      const gap = ytdTax - expected;
+      const gap = _clean(ytdTax - expected);   // £2.00 exactly is not more than £2
       if (gap > YTD_FIT_TOLERANCE || (gap < -YTD_FIT_TOLERANCE && !isKCode)) {
         return { ...standard(), ytdMisfit: { expected, paid: ytdTax } };
       }

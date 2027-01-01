@@ -291,7 +291,7 @@ describe('normaliseShift', () => {
 
     test('…but never where a lone time is left in the cell, or its other words name another kind of day: the admin decides', () => {
         for (const raw of ['0600-1400 AL TRG', '0600-1400 MTG TRG', '06:00-10:00 14:00-18:00 TRG', '11:25-10:30 TRG', 'DISP 06:00 TRG', 'AL TRG', 'DISP SC TRG', 'MTG TRG', 'DISP RDW X TRG', 'Assessment AL',
-            'Assessment See AB SC', 'Assessment Team Day', 'Assessment 10:00', 'Assess AL', 'Assess Team Day', 'Assess Cancelled', 'Assessed', 'DISP TRG CANCELLED', 'See Assessment', 'DISPTRG', 'Medical', 'See AB']) {
+            'Assessment See AB SC', 'Assessment Team Day', 'Assessment 10:00', 'Assessment Room 210 09:30', 'D123 08:00 TRG', 'Assess AL', 'Assess Team Day', 'Assess Cancelled', 'Assessed', 'DISP TRG CANCELLED', 'See Assessment', 'DISPTRG', 'Medical', 'See AB']) {
             assert.match(normaliseShift(raw, { quiet: true }), /^UNKNOWN\|/, raw);
         }
     });
