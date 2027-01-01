@@ -252,7 +252,6 @@ roster-app/
 ├── auth-policy.js ← which pages an identity may open. CLIENT UX only: the server rules are the boundary
 ├── sw-register.js ← service-worker registration and update lifecycle
 ├── splash-watchdog.js ← CLASSIC recovery script for every app page, for when its modules fail
-├── festive.js ← Christmas 2026's background pattern; temporary
 ├── error-reporter.js ← uncaught errors → `clientErrors`. **Never call it bare**
 ├── last-error.js ← the last error caught, for the bug-report email
 ├── fetch-timeout.js ← the time bound on every Cloud Function call. **Never say a timed-out WRITE failed: it may have landed**
@@ -953,7 +952,7 @@ roster-app/
 │   ├── guide-back.test.mjs ← where a guide's ‹ goes
 │   ├── module-parse.test.mjs ← every root module parses as an ES module
 │   ├── admin-al-projection.test.mjs / admin-al-spare-note.test.mjs / admin-shift-types.test.mjs / al-allowance-state.test.mjs / al-line-move.test.mjs / al-swapped-days.test.mjs / calendar-about.test.mjs / calendar-al-lightbox.test.mjs / calendar-first-grant.test.mjs / calendar-member-messages.test.mjs / calendar-month-nav.test.mjs / calendar-swipe-hint.test.mjs ← the modules of those names
-│   └── claim-retry.test.mjs / display-mode.test.mjs / email-utils.test.mjs / festive.test.mjs / html-utils.test.mjs / mirror-gate.test.mjs / nav-rail.test.mjs / notice-photo-viewer.test.mjs / number-utils.test.mjs / old-address.test.mjs / password-force.test.mjs / paycalc-hpp-view.test.mjs / paycalc-year-summary.test.mjs / roster-geometry.test.mjs / roster-grid-read.test.mjs ← the modules of those names
+│   └── claim-retry.test.mjs / display-mode.test.mjs / email-utils.test.mjs / html-utils.test.mjs / mirror-gate.test.mjs / nav-rail.test.mjs / notice-photo-viewer.test.mjs / number-utils.test.mjs / old-address.test.mjs / password-force.test.mjs / paycalc-hpp-view.test.mjs / paycalc-year-summary.test.mjs / roster-geometry.test.mjs / roster-grid-read.test.mjs ← the modules of those names
 ├── e2e/ ← the Playwright suites, with Firebase stubbed unless a row says otherwise. NOT part of `npm test`
 │   ├── calendar-day-detail.spec.js ← the day panel: what a day is, its actions, one Back out
 │   ├── calendar-documents.spec.js ← the document buttons, drawer rows and viewers
@@ -1329,7 +1328,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `email-utils.js` — `isValidEmail` · `CONTACT_EMAIL_MAX` · `isChilternWorkEmail` · `emailMayBeAnyDomain` · `contactEmailProblem` · `contactEmailProblemWords` · `workEmailLocalPart` · `workEmailFrom`
 - `error-reporter.js` — `MAX_ERRORS_PER_LOAD` · `ERROR_LIMIT_MESSAGE` · `initErrorReporter` · `_resetReporterForTest`
 - `feedback-line.js` — `holdFeedback` · `fadeFeedback`
-- `festive.js` — `FESTIVE_FROM` · `FESTIVE_UNTIL` · `londonDayKey` · `isFestive` · `markFestive`
 - `fetch-timeout.js` — `FETCH_TIMEOUT_CODE` · `FETCH_ABORTED_CODE` · `DEFAULT_FETCH_TIMEOUT_MS` · `fetchWithTimeout` · `fetchBytesWhileArriving` · `isFetchTimeout` · `serverError` · `serverAnswer` · `serverRefusal`
 - `file-drop.js` — `nameChosenFile` · `acceptFileDrops`
 - `fip-guide.js` — none

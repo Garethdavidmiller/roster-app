@@ -1279,3 +1279,12 @@ describe('a notification tap taking the page away holds every update reload', ()
         }
     });
 });
+
+test('every app page asks for updates: its coordinator imports this module statically', async () => {
+    const { APP_PAGES } = await import('../scripts/app-pages.mjs');
+    assert.ok(APP_PAGES.length >= 7, 'premise: the app pages are listed');
+    for (const page of /** @type {any[]} */ (APP_PAGES)) {
+        const src = readFileSync(new URL(`./${page.coordinator}`, REPO_ROOT_URL), 'utf8');
+        assert.match(src, /^import [^;]*from '\.\/sw-register\.js';/m, `${page.file}: ${page.coordinator}`);
+    }
+});

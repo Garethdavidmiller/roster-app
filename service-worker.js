@@ -249,7 +249,6 @@ const APP_FILES = [
     'email-utils.js',
     'error-reporter.js',
     'feedback-line.js',
-    'festive.js',
     'fetch-timeout.js',
     'file-drop.js',
     'firebase-client.js',
