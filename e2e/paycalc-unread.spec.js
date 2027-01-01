@@ -598,7 +598,7 @@ test('paycalc: a January payslip whose premium ESTIMATE could not be read prices
     expect(await page.evaluate((k) => { /** @type {any} */ (window).__failing = false; return localStorage.getItem(k); }, est),
         'the stored estimate is kept').toBe('1650.00');
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#hppBannerText')).toContainText('Includes estimated Holiday Pay Premium of £1,650.00');
+    await expect(page.locator('#hppBannerText'), 'once read, the figure they typed').toContainText('Includes estimated Holiday Pay Premium of £1,700.00');
 });
 
 test('paycalc: a premium read that fails while re-pricing, not at the load, is the same: said, no estimate, and Try again', async ({ page }) => {
