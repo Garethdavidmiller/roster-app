@@ -1174,6 +1174,21 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         assert.equal(opens.length, 1, 'counted once');
     });
 
+    test('a tap in the open page before access is answered: "Loading…", never "Sign in"; a refusal then says what unlocks it', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { initHuddleViewer } = await freshViewer();
+        /** @type {(v?: any) => void} */ let decide = () => {};
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(false), accessDecided: new Promise(r => { decide = r; }) });
+        await settle();
+        tapHuddle();
+        await settle();
+        assert.ok(viewer.classList.contains('visible') && body.innerHTML.includes('Loading…'), body.innerHTML);
+        t.mock.timers.tick(60_000); await settle();
+        assert.ok(body.innerHTML.includes('Loading…'), 'no answer is not a failure: it goes on waiting');
+        decide(); await settle();
+        assert.ok(body.innerHTML.includes(LOCKED), 'the refusal left it on "Loading…"');
+    });
+
     test('decided GRANTED: the locked message never appears, and the Huddle opens', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         window.location.hash = '#huddle';
@@ -1236,7 +1251,7 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(false), accessDecided: new Promise(r => { decide = r; }) });
         await settle();
         tapHuddle();                                             // …and one made on the page, before the decision
-        assert.ok(body.innerHTML.includes(LOCKED));
+        assert.ok(body.innerHTML.includes('Loading…'), 'asked to sign in before anybody knew they must');
         closeTap();                                              // closed, to reach the sign-in form
         decide();
         await settle();

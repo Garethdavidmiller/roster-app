@@ -597,7 +597,7 @@ export const CALENDAR_NOTICES = Object.freeze([
 
 /**
  * What App Notices keeps of the three retired notices about the new timetable (Sunday 13 December 2026). The
- * records are corrected on every load for the 180 days a device lists them, so remove them from mid-June 2027.
+ * records are corrected on every load for the 180 days a device lists them, so remove them from mid-June 2027. @removeAfter 2027-06-15
  * Words that stay true after the day (never "today", "soon" or a count of days), and a body that says where the
  * closed Trains page's replacement is. Kept here, not in a module of their own that every Calendar open would
  * fetch.

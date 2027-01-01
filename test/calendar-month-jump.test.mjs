@@ -139,4 +139,17 @@ describe('the month chooser', () => {
         lightboxOpts.content.querySelector('[data-month="6"]').click();
         assert.deepEqual(moved, [[2027, 6]]);
     });
+
+    // A start day moved out of January left January and "This month" on offer in the Links Selector; each closed the chooser and moved nothing (1 Jan 2027).
+    test('…and a year that is not whole: a month outside it is not offered, and a press on it goes nowhere', () => {
+        /** @type {number[][]} */ const moved = [];
+        const theirs = /** @type {any} */ (initMonthJump({ ...deps, month: { get: () => ({ year: 2027, month: 1 }), set: (y, m) => moved.push([y, m]), firstYear: 2027, lastYear: 2028, covers: (y, m) => y > 2027 || m >= 1 } }));
+        theirs.open();
+        const tile = (/** @type {number} */ m) => lightboxOpts.content.querySelector(`[data-month="${m}"]`);
+        assert.deepEqual([tile(0).getAttribute('aria-disabled'), tile(1).getAttribute('aria-disabled')], ['true', null]);
+        tile(0).click();
+        assert.deepEqual(moved, []);
+        tile(1).click();
+        assert.deepEqual(moved, [[2027, 1]]);
+    });
 });

@@ -61,8 +61,10 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         if (_fetching.has(docId)) return;
         // THE DOCUMENT GATE (calendar-doc-access.js), before the blank tab: one closing a second later looks broken.
         if (!canReadDocuments()) {
-            // The viewers' own words (calendar-doc-viewer.js).
-            _docFailureFallback(triggerEl, `Sign in to read the ${triggerEl.dataset.infoTitle}.`, false);
+            // The viewers' own words (calendar-doc-viewer.js); behind the no-connection card, which says they are still signed in, no sign-in is asked for.
+            _docFailureFallback(triggerEl, document.querySelector('#calendarNoConnection')
+                ? `No connection yet. You’re still signed in: try the ${triggerEl.dataset.infoTitle} again once your roster opens.`
+                : `Sign in to read the ${triggerEl.dataset.infoTitle}.`, false);
             return;
         }
         _fetching.add(docId);

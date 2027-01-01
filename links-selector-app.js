@@ -542,7 +542,7 @@ function runSelector(member, tips) {
         month: {
             get: () => ({ year, month }),
             set: (y, m) => { if (inRange(y, m)) ({ year, month } = { year: y, month: m }); },
-            firstYear: FIRST_MONTH.year, lastYear: LAST_MONTH.year,
+            firstYear: FIRST_MONTH.year, lastYear: LAST_MONTH.year, covers: inRange,
         },
     });
     initCalendarTooltip();

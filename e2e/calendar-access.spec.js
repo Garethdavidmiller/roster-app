@@ -380,6 +380,28 @@ test('no connection: a cold Circular link is not told to sign in, and opens when
         .toContainText('No Weekly Retail Circular has been uploaded yet', { timeout: 20_000 });
 });
 
+// …AND FROM THE MENU: over a card saying "You’re still signed in", ☰ → Daily Huddle and the Circular's row each said "Sign in to read" (1 Jan 2027).
+test('no connection: no document in the menu asks for a sign-in, and a Huddle tap opens when the connection is back', async ({ page }) => {
+    test.setTimeout(60_000);
+    await seedSession(page, 'G. Miller');
+    await seedMember(page, 'G. Miller');
+    await page.addInitScript(() => {
+        window.__E2E = Object.assign(window.__E2E || {}, { failSignIn: true, failSignInCode: 'auth/network-request-failed' });
+    });
+    await page.goto('/');
+    await expect(page.locator('#calendarNoConnection')).toBeVisible({ timeout: 20_000 });
+    await openMenu(page);
+    await page.locator('#navPanel .nav-panel-link--circular').click();
+    await expect(page.locator('#navInfoLightbox')).toContainText('No connection yet. You’re still signed in: try the Weekly Retail Circular again once your roster opens.');
+    await page.locator('#navInfoLightbox .lb-close').click();
+    await page.evaluate(() => { location.hash = '#huddle'; });
+    await expect(page.locator('#huddleViewerBody')).toContainText('Loading');
+    expect(await docReads(page), 'a Calendar with no answer read a document').toBe(0);
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; });
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(page.locator('#huddleViewerBody')).toContainText('No Daily Huddle', { timeout: 20_000 });
+});
+
 // …AND BY A SIGN-IN (whole-app review, 10 Nov 2026). The sign-in once ended in a reload after the tap had been spent,
 // so "Sign in to read it" was not true. A sign-in on a never-granted page now grants IN PLACE, and the grant opens the
 // held tap; one that still reloads (`finishSignIn`'s fallback) carries it across (`pagehide`, calendar-doc-viewer.js
@@ -602,6 +624,19 @@ test('the name list open when access is lost closes with it, and nobody is picke
     await lose();
     await expect(page.locator('#calendarLock')).toBeVisible();
     await expect(list).toHaveCount(0);
+});
+
+test('…and so does Team View\'s week picker', async ({ page }) => {
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/index.html');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('#teamViewBtn').click();
+    await page.locator('#tvWeekJump').click();
+    const weeks = page.locator('.dp-overlay.visible');
+    await expect(weeks, 'premise: the weeks are up').toBeVisible();
+    await page.evaluate(async () => { (await import('./calendar-access.js')).handleAccessLost(); });
+    await expect(page.locator('#calendarLock')).toBeVisible();
+    await expect(weeks).toHaveCount(0);
 });
 
 // ONE LOSS SHUTS BOTH GATES, BY EITHER ROUTE (v25.74). Whether access is held is kept once (calendar-access-state.js),

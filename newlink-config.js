@@ -28,7 +28,7 @@ import { PROPOSALS, proposalDisplayName } from './newlink-proposals.js';
 
 /**
  * THE NEW LINK'S FIRST SUNDAY: THE ONE SETTING FOR WHEN IT STARTS. This page (as `STARTS`) and the Links Selector
- * (links-selector-core.js, which may import this file and nothing else of the New CEA Link's) both read it here.
+ * (links-selector-core.js, which may import this file and newlink-proposals.js, and nothing else of the New CEA Link's) both read it here.
  *
  * PROVISIONAL (owner decision). NOT the timetable's date: the new timetable comes first and the link follows (owner
  * decision).

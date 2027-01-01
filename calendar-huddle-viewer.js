@@ -559,6 +559,8 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     // closes nothing, and `consumeHashEntry` (doc-viewer-common.js has the argument) takes the tap's own entry off.
     registerPopInterceptor(() => window.location.hash === '#huddle');
 
+    /** Has access been answered, by a grant or a refusal (`accessDecided`)? */
+    let _decided = false;
     // The SW navigated an already open page to #huddle: hash only, no reload.
     window.addEventListener('hashchange', () => {
         if (window.location.hash !== '#huddle') return;
@@ -569,8 +571,9 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
             _openCountPending = true;
             _docTiming.cancel();
             _docTiming = startDocTiming('huddle', getSession()?.name ?? null);
-            // Locked: say so, and keep `_autoOpen` armed so the grant that follows finishes the tap.
-            if (!docAccess.has()) { showLockedMessage(); return; }
+            // Locked: say so, and keep `_autoOpen` armed so the grant that follows finishes the tap. With NO ANSWER yet the
+            // card behind says they are still signed in, so it waits and never asks for a sign-in (CALENDAR_DATA.md 11).
+            if (!docAccess.has()) { if (_decided) showLockedMessage(); else showLoading(); return; }
             // Put away since that answer, a kept app is a COLD START: what it holds is a saved copy, so ask again.
             const putAway = _awaySinceAnswer && _huddleState === 'ready' && !_huddleFromCache;
             if (putAway) _huddleFromCache = true;
@@ -686,13 +689,14 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     Promise.resolve(accessDecided)
         .catch(() => {})
         .then(() => {
+            _decided = true;
             const carried = _carriedTap, cold = _coldTap;
             _carriedTap = false; _coldTap = false;
             if (!_autoOpen || _autoOpened || docAccess.has()) return;   // nothing waiting, or the grant has it
             if (carried) { _autoOpen = false; _openCountPending = false; return; }
-            // Only the cold tap, still unanswered: a later tap's message, once closed to reach the sign-in form, must
-            // not come back over that form.
-            if (cold && !_viewerOpen) showLockedMessage();
+            // A tap still waiting on "Loading…", or the cold one: a message closed to reach the sign-in form must not come
+            // back over that form.
+            if (_viewerOpen ? _loadingSeq === _bodySeq : cold) showLockedMessage();
         });
 
     // Back in sight mid-load, or after an error (which ends an onSnapshot listener): subscribe again. Never stacks.
