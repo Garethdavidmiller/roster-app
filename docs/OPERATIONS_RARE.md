@@ -67,8 +67,6 @@ before it releases anything, but a merge can skip what only the pull request's C
 2. **Require approval for outside contributors — made 10 Nov 2026.** Settings → Actions → General →
    "Approval for running fork pull request workflows from contributors" → **Require approval for all
    external contributors**.
-3. **Switch the Pages source — made 10 Nov 2026.** Settings → Pages → Build and deployment → Source:
-   **GitHub Actions** (the mirror, below).
 
 **What it means for a release.** The deploy's gate jobs are `check`, the six `smoke` shards, `csp`,
 `signed-in` (Android Chrome) and `safari` (the iPhone's engine); the slowest is a `smoke` shard, 10 to 15
@@ -120,27 +118,22 @@ at its next update. `.claude/rules/notifications.md` → "The Pages mirror takes
   then opens again, naming what is left behind (`old-address.js`).
 - **Every committed file, `docs/` included** — which nothing in the app reads.
 
-**How it is published.** `deploy-mirror.yml` publishes only the commit a SUCCESSFUL "Deploy Firebase Hosting" run
-released, and reports a failure on the `deploy-failure` issue. By hand: Actions → "Deploy GitHub Pages mirror" → Run
-workflow, from `main`.
+**Turning it off — in this order** (owner, 1 Jan 2027: "I'm ready to switch off the address").
 
-**Turning Pages off — due since 1 January 2027.** The address closed on 31 December 2026 (owner, 26 Dec 2026), and its
-pages say it could stop working any day. In one change, in this order:
-
-1. **Turn off Pages** (Settings → Pages) and delete `.github/workflows/deploy-mirror.yml` and `.nojekyll` in the same
-   change (the workflow fails, by design, when it cannot read the Pages setting).
-2. **Remove the address** from the API-key referrer allowlist (`garethdavidmiller.github.io/*`) and from
-   `ADMIN_FUNCTION_ORIGINS` (`functions/index.js`). The CSP does not name it. **Leave `myb-roster.firebaseapp.com` in
-   the CSP**: the New CEA Link PDFs are read from there.
+1. **Nothing publishes it, and no check reads it** — done 1 Jan 2027: `deploy-mirror.yml` and `.nojekyll` deleted, and the address
+   taken out of the hourly version check, the live checks and the Hosting deploy. What was last published stays up until step 2.
+2. **Gareth: turn Pages off.** GitHub → the repo → Settings → Pages → the **⋯** beside “Your site is live at” → **Unpublish
+   site**. Never change Source to “Deploy from a branch” there: that publishes the whole app at the old address again.
 3. **Delete what only the mirror used**: `mirror-gate.js` and its tag on every page and guide, `moved.html`,
-   `mirror-moved.css`, `mirror-move-words.js`, `retireMirrorPush` (`service-worker.js`); and who came in that way —
-   `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's words for them (`old`, `install-notice.js`).
-4. **Take the old address out of the checks that read it**, or they report an outage: `production-currency.yml`,
-   `e2e/live.spec.js` and the warning at the end of `deploy-hosting.yml`'s live check.
-5. **Then what only speaks of it**: the `mirror` result (`deploy-hosting.yml`, `report-deploy-failure`), `live-health.yml`'s issue
-   text, the mirror's tests in `workflow-hygiene.test.mjs` (they fail without `deploy-mirror.yml`), and three reasons in `generate-copies.mjs`.
+   `mirror-moved.css`, `mirror-move-words.js`, `retireMirrorPush` (`service-worker.js`), `onPagesMirror` (`notif.js`) and its
+   callers, and the redirect stubs (`scripts/app-pages.mjs` → `REDIRECT_PAGES`). Then the reasons that only speak of it.
+4. **Leave until the install notice goes** (its `@removeAfter`, 20 April 2027): `old-address.js`, the notice's words for somebody who came in
+   that way, the address in `ADMIN_FUNCTION_ORIGINS` and the API key's allowlist (`garethdavidmiller.github.io/*`). **Leave
+   `myb-roster.firebaseapp.com` in the CSP**: the New CEA Link PDFs are read from there.
 
-**Silent if forgotten:** Pay figures still there go with it: remind anyone who has some.
+**Why step 4 waits: a phone that has the old app keeps it.** Its service worker holds a copy, and an address that answers 404 does not
+take it away (tried in Chromium, 1 Jan 2027, against a stand-in for the address): it still opens “We’ve moved”, its Pay figures can
+still be saved there, and its button still says who came that way. A browser with no copy gets GitHub's own 404 page.
 
 ## The staff PIN (retired)
 

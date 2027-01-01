@@ -72,7 +72,7 @@ jobs:
   #     tested ─► (each gate job below but `safari` stands aside when it proves the tree; its comment says how)
   #     check ──────────────────────────┐
   #     smoke (chromium, 1/3 … 3/3) ────┤
-  #     smoke (mobile-chrome, 1/3 … 3/3) ┼──► deploy ──► the Pages mirror (deploy-mirror.yml)
+  #     smoke (mobile-chrome, 1/3 … 3/3) ┼──► deploy
   #     csp ────────────────────────────┤
   #     signed-in ──────────────────────┤   (Android Chrome; its own comment says why)
   #     safari ─────────────────────────┘   (the iPhone's engine; its own comment says what)
@@ -400,7 +400,7 @@ jobs:
     steps:
       # No token left on disk for the job's lifetime (whole-app review, 10 Nov 2026): nothing here
       # needs git credentials — the upload check only lists files — and firebase-tools, a dependency,
-      # runs in this job. The mirror's deploy job does the same.
+      # runs in this job.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -486,14 +486,10 @@ jobs:
             exit 1
           fi
           echo "OK: myb-roster.web.app serving v$VERSION"
-          # A deep-link (not just root) must also load — the documented Pages-404 class hit sub-pages.
+          # A deep-link (not just root) must also load: a site can answer its root and 404 its sub-pages.
           sub=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' https://myb-roster.web.app/paycalc.html || echo 000)
           if [ "$sub" != "200" ]; then echo "::error::paycalc.html returned $sub"; exit 1; fi
           echo "OK: paycalc.html deep-link 200"
-          # The Pages mirror: alive, and no more. deploy-mirror.yml publishes it AFTER this run, and checks the
-          # version itself. Warn only.
-          mcode=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' https://garethdavidmiller.github.io/roster-app/ || echo 000)
-          if [ "$mcode" = "200" ]; then echo "OK: Pages mirror live (200)"; else echo "::warning::Pages mirror returned $mcode — check the mirror build"; fi
 
   # ── A RUN FROM ANOTHER BRANCH DEPLOYS NOTHING, AND SAYS SO (whole-app review, 10 Nov 2026) ───
   # The deploy job runs only from main, but this run joined the queue before that was read, and the
@@ -519,8 +515,7 @@ jobs:
   # itself was: a gate job cut off uploaded nothing.
   #
   # WHERE THE DEPLOY SUCCEEDED IT SAYS SO: `tested` can fail while the gate it could not answer for runs in full and the
-  # release goes out, which leaves only the Pages mirror behind (it follows a run that PASSED): `mirror`, until
-  # deploy-mirror.yml goes. And one that uploaded, then failed its live check, is `unconfirmed`, never "did not deploy".
+  # release goes out: `deployed`. And one that uploaded, then failed its live check, is `unconfirmed`, never "did not deploy".
   #
   # What it cannot report: an outage wide enough to take down `checkout` or the action itself.
   report-failure:
@@ -539,4 +534,4 @@ jobs:
         with:
           target: 'Firebase Hosting'
           token: ${{ github.token }}
-          result: ${{ needs.deploy.result == 'success' && 'mirror' || needs.deploy.result == 'cancelled' && 'cancelled' || needs.deploy.outputs.uploaded == 'success' && 'unconfirmed' || 'failure' }}
+          result: ${{ needs.deploy.result == 'success' && 'deployed' || needs.deploy.result == 'cancelled' && 'cancelled' || needs.deploy.outputs.uploaded == 'success' && 'unconfirmed' || 'failure' }}

@@ -19,8 +19,8 @@ description: >
 #     is correct (docs change nothing served) but it also means a failed deploy is NOT
 #     self-healing: production stays stale until some unrelated non-docs change lands on main.
 #
-# It was caught only because the owner noticed Firebase reading v19.91 while the GitHub Pages
-# mirror — which has no test gate at all — read v19.94. That is too thin a thread to rely on.
+# It was caught only because the owner noticed a second copy of the app reading v19.94 while Firebase
+# read v19.91. That is too thin a thread to rely on.
 #
 # ── WHY AN ISSUE, RATHER THAN EMAIL OR PUSH ───────────────────────────────────────────────────
 #
@@ -54,18 +54,11 @@ inputs:
   # How the deploy ended, because the two need different words (whole-app review, 10 Nov 2026). A
   # job that runs out of its timeout-minutes ends CANCELLED, not failed, and may have stopped
   # part-way through its release. And one that uploaded, then failed its own check of the live site, did
-  # deploy: `unconfirmed` says that much and no more. `mirror`: this target went out, and the run's failure
-  # elsewhere held back the Pages mirror, which follows a run that passed.
+  # deploy: `unconfirmed` says that much and no more. `deployed`: this target went out, and another job in the run failed.
   result:
-    description: 'How the deploy job ended, failure (the default), cancelled, which is how a job that ran out of time ends, unconfirmed, uploaded with the live check after it failed, or mirror, deployed with only the Pages mirror held back.'
+    description: 'How the deploy job ended, failure (the default), cancelled, which is how a job that ran out of time ends, unconfirmed, uploaded with the live check after it failed, or deployed, live with another job in the run failed.'
     required: false
     default: 'failure'
-  # The Pages mirror publishes the commit a Hosting run released, which is often behind the commit
-  # its own run started from (main's tip), so it says which (whole-app review, 10 Nov 2026).
-  sha:
-    description: 'The commit being deployed, when it is not the run''s own commit. none means the run stopped before choosing one.'
-    required: false
-    default: ''
 
 runs:
   using: composite
@@ -76,7 +69,7 @@ runs:
         GH_TOKEN: ${{ inputs.token }}
         TARGET: ${{ inputs.target }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        SHA: ${{ inputs.sha || github.sha }}
+        SHA: ${{ github.sha }}
         RESULT: ${{ inputs.result }}
         WORKFLOW: ${{ github.workflow }}
       run: |
@@ -85,20 +78,8 @@ runs:
 
         # The app version AT THIS COMMIT — context, not a claim about what is live. The workflow
         # cannot know what is live (that is whatever the last successful deploy shipped), and
-        # guessing would be worse than saying nothing. The calling job checked out its own commit;
-        # any other is read through the API, because the checkout holds no history to read it from.
-        VERSION=""
-        if [ "$SHA" = "none" ]; then
-          COMMIT="none — the run stopped before choosing one"
-        else
-          COMMIT="\`${SHA}\`"
-          if [ "$SHA" = "$(git rev-parse HEAD 2>/dev/null)" ]; then
-            VERSION=$(grep -oE "APP_VERSION = '[^']+'" app-version.js 2>/dev/null | grep -oE "[0-9]+\.[0-9]+" || true)
-          else
-            VERSION=$(gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/app-version.js?ref=$SHA" 2>/dev/null \
-              | grep -oE "APP_VERSION = '[^']+'" | grep -oE "[0-9]+\.[0-9]+" || true)
-          fi
-        fi
+        # guessing would be worse than saying nothing. The calling job checked out its own commit.
+        VERSION=$(grep -oE "APP_VERSION = '[^']+'" app-version.js 2>/dev/null | grep -oE "[0-9]+\.[0-9]+" || true)
         if [ -n "$VERSION" ]; then VERSION="\`v${VERSION}\`"; else VERSION="unknown"; fi
 
         if [ "$RESULT" = "cancelled" ]; then
@@ -110,12 +91,10 @@ runs:
           HEADLINE=$(printf '%s\n' \
           "**${TARGET} was uploaded, and the check of the live site after it failed.** This commit may be" \
           "live, or the site may not be answering: open it in a private window before anything else.")
-        elif [ "$RESULT" = "mirror" ]; then
+        elif [ "$RESULT" = "deployed" ]; then
           HEADLINE=$(printf '%s\n' \
-          "**${TARGET} went out, and the Pages mirror did not.** This commit is live on the main address." \
-          "Another job in the run failed, and the mirror is published only after a run that passed.")
-        elif [ "$SHA" = "none" ]; then
-          HEADLINE="**${TARGET} did not deploy.** It stopped before choosing what to publish, so nothing went out."
+          "**${TARGET} went out, and another job in the run failed.** This commit is live. Nothing is left" \
+          "behind, but the run that released it did not pass.")
         else
           HEADLINE=$(printf '%s\n' \
           "**${TARGET} did not deploy.** Production is still running whatever the last successful" \
@@ -137,20 +116,18 @@ runs:
         "1. Open the run above and find the step that failed, or the one still running when it was cut off." \
         "2. **If it is a flaky test** — this has happened (v19.94: one unit test of 1254, passing on" \
         "   the same commit everywhere else) — open the Actions tab and choose **Run workflow** on" \
-        "   \`main\`. It starts from the newest work (main's latest commit, or for the Pages mirror the" \
-        "   latest release Hosting made) and runs every check again, so a genuine failure still" \
-        "   cannot slip through. **Re-run** is fine only while this is the newest run: it replays this" \
-        "   run's own commit, so once a newer one has run, a deploy re-run stops rather than put an" \
-        "   older version live." \
+        "   \`main\`. It starts from main's latest commit and runs every check again, so a genuine" \
+        "   failure still cannot slip through. **Re-run** is fine only while this is the newest run: it" \
+        "   replays this run's own commit, so once a newer one has run, a deploy re-run stops rather" \
+        "   than put an older version live." \
         "3. **If it is a real failure** — fix forward on a branch as usual. Do not weaken the gate." \
         "4. Close this issue once the live version matches." )
-        if [ "$RESULT" = "mirror" ]; then
+        if [ "$RESULT" = "deployed" ]; then
           REST=$(printf '%s\n' \
           "### What to do" \
           "" \
-          "Staff on the main address have this release: only the old Pages address was left behind, and the next" \
-          "release that passes brings it up to date. To do it now, open the Actions tab and choose **Run workflow** on" \
-          "\`${WORKFLOW}\`, on \`main\`: once that run passes, the mirror follows. Then close this issue.")
+          "Staff have this release, so nothing is urgent. Open the run above, find the job that failed, and put that" \
+          "right as usual. Then close this issue.")
         fi
 
         BODY=$(printf '%s\n' \
@@ -159,7 +136,7 @@ runs:
         "| | |" \
         "|---|---|" \
         "| Workflow | \`${WORKFLOW}\` |" \
-        "| Commit | ${COMMIT} |" \
+        "| Commit | \`${SHA}\` |" \
         "| App version at this commit | ${VERSION} |" \
         "| Run | ${RUN_URL} |" \
         "" \
@@ -178,7 +155,7 @@ runs:
           echo "Opening a deploy-failure issue"
           TITLE="⚠️ Deploy failed — ${TARGET} did not update"
           if [ "$RESULT" = "unconfirmed" ]; then TITLE="⚠️ Deploy not confirmed — ${TARGET}"; fi
-          if [ "$RESULT" = "mirror" ]; then TITLE="⚠️ The Pages mirror was left behind — ${TARGET} went out"; fi
+          if [ "$RESULT" = "deployed" ]; then TITLE="⚠️ ${TARGET} went out, but its run did not pass"; fi
           gh issue create --title "$TITLE" \
             --label "$LABEL" --body "$BODY" \
             || echo "::warning::Could not open a deploy-failure issue — the real failure is above."

@@ -146,7 +146,7 @@ email for step 3 · **Design and status of record:** `SECURITY_RELEASE_PLAN.md` 
 **Status:** Committed (owner, 26 Dec 2026) · **Owner:** Gareth · **Steps:** OPERATIONS_RARE.md → "The Pages mirror"
 
 The GitHub Pages mirror has been closed since 17 December: it only sends people on, and lets anybody with Pay figures there save
-them. Remind anyone who has some before it goes. Files and folders (below) waits for it.
+them, as a phone that has it still can afterwards. Files and folders (below) waits for it.
 
 ### Two security jobs only the owner can do
 **Status:** Blocked on the owner · **Owner:** Gareth · **Trigger:** none; at the owner's convenience

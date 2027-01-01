@@ -841,7 +841,7 @@ const globRegex = (glob) => {
 
 /**
  * The version job's exclusion: every pattern the deploy skips but STILL_BUMPS, and a root dot-file NAME (`.gitignore`,
- * `.nojekyll`: tooling the app never fetches), which firebase.json's `**\/.*` says and a skip list cannot. Only a
+ * `.firebaserc`: tooling the app never fetches), which firebase.json's `**\/.*` says and a skip list cannot. Only a
  * NAME: a file inside a dot-directory is served (hosting-ignore-parity.test.mjs measured it).
  * @param {string[]} skips @returns {string}
  */

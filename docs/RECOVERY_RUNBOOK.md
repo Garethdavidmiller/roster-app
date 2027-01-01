@@ -32,7 +32,7 @@ never run an `import`/`restore` into the live database without understanding tha
 | Storage paths | `huddles/…`, `circulars/…`, `newsletters/…` |
 | Cloud Functions (europe-west2) | **Read them from `functions-surface.test.mjs`**, which pins the whole deploy surface in CI |
 | Live site | `https://myb-roster.web.app` (Firebase Hosting). The GitHub Pages mirror closed after 17 Dec 2026 and opens the app on no device (OPERATIONS_RARE.md → "The Pages mirror — closed") |
-| Deploy mechanism | GitHub Actions via Workload Identity Federation → `github-deploy@myb-roster.iam.gserviceaccount.com`. Workflows: `deploy-functions.yml`, `deploy-hosting.yml`, `deploy-rules.yml`; `deploy-mirror.yml` still publishes the closed mirror |
+| Deploy mechanism | GitHub Actions via Workload Identity Federation → `github-deploy@myb-roster.iam.gserviceaccount.com`. Workflows: `deploy-functions.yml`, `deploy-hosting.yml`, `deploy-rules.yml` |
 | Source of truth for a rollback | this git repo — `main` is what deploys |
 | **IAM prerequisite for `getDocumentUrl`** — KEEP it | The Cloud Run runtime service account — currently `532910998075-compute@developer.gserviceaccount.com` — must hold **`roles/iam.serviceAccountTokenCreator` on itself**, and `iamcredentials.googleapis.com` must be enabled. The Admin SDK cannot sign locally (`getSignedUrl`); it calls the IAM Credentials API. **Gen-2 does not grant this by default and nothing in the repo can enforce it.** Re-apply it if the runtime service account changes, if the function is given its own service account, or if the project is rebuilt (the command is §5b below). |
 

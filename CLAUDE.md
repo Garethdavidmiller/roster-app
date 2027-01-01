@@ -32,8 +32,8 @@ guarantee**, so any change where the new client DEPENDS on new rules (a new over
 analytics counter id, a new collection) ships **backend-first, in its own push**: rules that ACCEPT the
 field first, the client that WRITES it only after the rules deploy is confirmed — in one push every
 such write permission-denies for minutes, and it has happened. Loosening the other way is always safe.
-**The closed Pages mirror** is still published by `deploy-mirror.yml`, after a passing Hosting run; it,
-`.nojekyll` and the address go only when Pages is turned off (OPERATIONS_RARE.md → "The Pages mirror").
+**Nothing publishes the closed Pages mirror since 1 Jan 2027**, and no check reads it; what was last published
+stands until Gareth turns Pages off (OPERATIONS_RARE.md → "The Pages mirror").
 
 **⚠️ Firebase API key referrer restriction — add every domain the app is served from.** The web API
 key is restricted to HTTP referrers (GCP Console → APIs & Services → Credentials). If a domain is
@@ -52,15 +52,13 @@ change — KNOWN_LIMITATIONS.md task #1.
 **Verify the LIVE URLs in a fresh browser / private window (no cache, no SW):**
 
 - [ ] `https://myb-roster.web.app` — loads *past* the splash to the calendar
-- [ ] `https://garethdavidmiller.github.io/roster-app/` — answers with “We’ve moved” (`moved.html`), not `404`
 - [ ] A sub-page deep-link works (`/admin.html`, `/paycalc.html`) — not just the root
 - [ ] DevTools → Console on each shows **no red errors** (CSP / failed module / `404` / `api-key-not-valid` / referrer-blocked)
 
 **Cadence:** every review, **and** immediately after any change to `firebase.json` (CSP/headers), the
 Firebase SDK version, the API-key referrer allowlist, or the hosting/Pages setup. Why:
 KNOWN_LIMITATIONS.md → "The installed PWA masks live-site breakage". **After every merge
-that deploys, run `npm run test:live` once Deploy Firebase Hosting and the mirror's deploy have
-FINISHED** — not at the merge, which reads the previous release (README.md → "The test lanes").
+that deploys, run `npm run test:live` once Deploy Firebase Hosting has FINISHED** — not at the merge, which reads the previous release (README.md → "The test lanes").
 
 ## Version bumping (MANDATORY on every change)
 
@@ -230,7 +228,7 @@ npm run test:rules          # Firestore + Storage security rules (the emulator s
 npm run test:for            # which tests this change needs
 npm run test:e2e            # the browser suite, with the blocking axe gate
 npm run test:payslip-local  # the real payslips: before any pay-maths release
-npm run test:live           # the DEPLOYMENT HEALTH CHECK against the real site, both origins
+npm run test:live           # the DEPLOYMENT HEALTH CHECK against the real site
 ```
 
 **Service worker caching:** every asset is served from the version-named cache `myb-roster-v{APP_VERSION}`
