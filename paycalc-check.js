@@ -152,19 +152,25 @@ export function checkFigures({ parts, inputs, priced, peerDays, other }) {
  *    and kept all the same, so the box put back is the line taken again (`dropStale`). Money in that box that no line is known to be
  *    (put there by hand) is asked about before more is moved, or the same difference is taken twice; `apart`: the lines it was said not to be for.
  *  - `open`: the line opened by hand. `extra`: a line the payslip has and the estimate does not. `codeOk`: the tax code the
- *    member says is right. `missing`: '' while they pick what neither has (rule 8), then its category.
+ *    member says is right. `missing`: '' while they pick what neither has (rule 8), then its category. `draft`: what is half typed in its box; `left`: that box has been left.
  *  - `changes`: what this check has changed on the page, one a thing, with what it was before the first (`from`; `cat` and `mins`: an Hours row, and what it is now). `note` says the last one over the question it asks again, at the
  *    take-home it was said of (`at`); `undo` puts it back. `wrote`: every box they put something in, and what: one that holds something
  *    else since was changed by hand. `first`: that question has not been asked yet, so it is asked in full.
  *  - `late`: what this payslip has of an earlier one's (paycalc-check-owed.js rule 3). `look`: neither of the two figures was theirs, so each line is looked for; `refused`: those two.
  * @typedef {{ late: Record<string, number>, rate: number, look: boolean, refused: number[], said: Record<string, { said: 'same'|'diff', fig: number }>, skip: Record<string, boolean>, slip: Record<string, number>,
- *   moved: Record<string, number>, carried: number, asleep: { moved: Record<string, number>, carried: number }|null, apart: Record<string, boolean>, open: string|null, extra: string|null, missing: string|null, codeOk: string,
+ *   moved: Record<string, number>, carried: number, asleep: { moved: Record<string, number>, carried: number }|null, apart: Record<string, boolean>, open: string|null, extra: string|null, missing: string|null, draft: string, left: boolean, codeOk: string,
  *   changes: { name: string, from: string|number|boolean, now: string, cat?: string, mins?: number }[], wrote: Record<string, string|number|boolean>, note: string, first: boolean, at: number, undo: ((() => boolean) & { stands: () => boolean })|null }} Check
  *   `undo` — says whether it put everything back; `stands`: it still can (another payslip it would rewrite is as the change left it)
  */
 /** @returns {Check} */
-export const newCheck = () => ({ late: {}, rate: 0, look: false, refused: [], said: {}, skip: {}, slip: {}, moved: {}, carried: 0, asleep: null, apart: {}, open: null, extra: null, missing: null, codeOk: '',
+export const newCheck = () => ({ late: {}, rate: 0, look: false, refused: [], said: {}, skip: {}, slip: {}, moved: {}, carried: 0, asleep: null, apart: {}, open: null, extra: null, missing: null, draft: '', left: false, codeOk: '',
   changes: [], wrote: {}, note: '', first: false, at: 0, undo: null });
+/** What belongs to the question on screen, and is gone with it: an Undo never brings these back. */
+const IN_HAND = Object.freeze(['open', 'extra', 'missing', 'draft', 'left', 'note', 'first', 'undo']);
+/** Every answer as it stands, for an Undo to put back. ALL BUT `IN_HAND`, never a list of what to keep: a new field left off that list was one Undo lost without a word. @param {Check} check */
+export const answersNow = check => /** @type {Omit<Check, 'open'|'extra'|'missing'|'draft'|'left'|'note'|'first'|'undo'>} */ (structuredClone(Object.fromEntries(Object.entries(check).filter(([k]) => !IN_HAND.includes(k)))));
+/** What the last change said, and its Undo, which never stands without it. @param {Check} check */
+export const clearNote = check => Object.assign(check, { note: '', undo: null });
 /** A payslip's check as it was left, from what is kept: the lines to be asked about are asked no more. @param {Record<string, number>} slip @param {Record<string, number>} [late] @param {number} [rate]
  *  @param {Record<string, number>} [moved] @param {number} [carried] @returns {Check} */
 export const checkFrom = (slip, late = {}, rate = 0, moved = {}, carried = 0) => ({ ...newCheck(), slip, late, rate, moved, carried, skip: Object.fromEntries(Object.keys(slip).map(k => [k, true])) });
@@ -208,7 +214,7 @@ export function dropStale(check, { priced, owed = null, premiumKnown = false, by
   const holds = (/** @type {number} */ carried) => Math.abs(mine.money.other - carried) < 0.005;
   if (check.asleep && holds(check.asleep.carried)) Object.assign(check, check.asleep, { asleep: null });
   else if (Object.keys(check.moved).length && !holds(check.carried)) Object.assign(check, { asleep: { moved: check.moved, carried: check.carried }, moved: {} });
-  if (byHand || ((check.note || check.changes.length) && !settling && Math.abs(net - check.at) >= 0.005)) Object.assign(check, { note: '', undo: null, changes: [], wrote: {} });
+  if (byHand || ((check.note || check.changes.length) && !settling && Math.abs(net - check.at) >= 0.005)) Object.assign(clearNote(check), { changes: [], wrote: {} });
 }
 
 /** Money moved onto a line with no box of its own (`moved`) is shown there, not on "The line you added".
