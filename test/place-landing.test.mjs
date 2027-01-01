@@ -62,6 +62,10 @@ test('a button is pressed, once, and its fragment leaves the address, or a reloa
     seen = []; location.hash = '#leave';
     landOnPlace();
     assert.deepEqual(seen, ['address /x.html', 'press AL']);
+    // …and where the place is the one already on screen (Team View left open), there is nothing to press and the mark still goes.
+    const b = /** @type {HTMLElement} */ (document.getElementById('alBtn'));
+    delete b.dataset.place; b.dataset.placeShown = 'leave';
+    try { seen = []; location.hash = '#leave'; landOnPlace(); assert.deepEqual(seen, ['address /x.html']); } finally { delete b.dataset.placeShown; b.dataset.place = 'leave'; }
 });
 
 test('a card the page is not showing is not a place there — until the page says how to bring it', () => {

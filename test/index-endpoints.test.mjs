@@ -260,7 +260,7 @@ const FAKE_PDF_BASE64 = Buffer
  * would go on passing with the admin check deleted — it would simply fail one line further down —
  * so every refusal below is asserted against a request the positive control proves is accepted.
  */
-const rosterRequest = ({ auth = 'Bearer tok' } = {}) => withHelpers({
+const rosterRequest = ({ auth = 'Bearer tok', body = FAKE_PDF_BASE64 } = {}) => withHelpers({
     method: 'POST',
     headers: {
         origin: 'https://myb-roster.web.app',
@@ -268,8 +268,11 @@ const rosterRequest = ({ auth = 'Bearer tok' } = {}) => withHelpers({
         'x-week-ending': WEEK_ENDING,
         'x-roster-type': 'cea',
     },
-    rawBody: Buffer.from(FAKE_PDF_BASE64, 'utf8'),
+    rawBody: Buffer.from(body, 'utf8'),
 });
+/** A blank page the PDF reader here CAN open, unlike the few bytes above. */
+const BLANK_PDF_BASE64 = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
+    + '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF').toString('base64');
 
 const modelCalls = () => AI.calls.filter((c) => c.kind === 'create');
 
@@ -500,7 +503,7 @@ describe('parseRosterPDF through the real SDK: what crosses the wire (v25.35)', 
         [403, 'permission_error'], [404, 'not_found_error']]) {
         test(`an HTTP ${status} is the AI service refusing, said so, and not worth a retry`, async () => {
             buildWire({ status, body: { type: 'error', error: { type, message: 'refused on the wire' } } });
-            const out = await call(index.parseRosterPDF, rosterRequest());
+            const out = await call(index.parseRosterPDF, rosterRequest({ body: BLANK_PDF_BASE64 }));
             assert.equal(out.code, 502);
             assert.match(out.body.error, new RegExp(`refused the request \\(HTTP ${status}\\)`));
             assert.doesNotMatch(out.body.error, /try again in a moment/, 'a permanent refusal told the admin to retry');
@@ -508,6 +511,14 @@ describe('parseRosterPDF through the real SDK: what crosses the wire (v25.35)', 
             assert.equal(wire.requests.length, 1, `a ${status} was retried, and the same request is refused every time`);
         });
     }
+
+    // …BUT A FILE NOTHING HERE COULD OPEN EITHER is a file to replace, never a fault in the app's code (1 Jan 2027).
+    test('a locked or damaged PDF the AI refuses too: the admin is told to make a new copy', async () => {
+        buildWire({ status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: 'refused on the wire' } } });
+        const out = await call(index.parseRosterPDF, rosterRequest({ body: Buffer.from('%PDF-1.7\nnothing that opens').toString('base64') }));
+        assert.equal(out.code, 502);
+        assert.match(out.body.error, /^This PDF looks locked or damaged, so it can’t be read\. Open it, save or print it as a new PDF, and choose that one\.$/);
+    });
 
     for (const [status, type] of [[529, 'overloaded_error'], [429, 'rate_limit_error']]) {
         test(`a TRANSIENT HTTP ${status} is still "try again in a moment" — after the SDK's own retries`, async () => {

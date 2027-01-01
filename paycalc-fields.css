@@ -165,7 +165,6 @@
 /* SHUT, IT ENDS THE CARD: the summary's 44px is a reach, not a height (Satin 7.3), so the 14px of it under the words
    gives way to the card's foot. Together they were 31px of nothing over the next hairline. */
 .pt-paste-fold:not([open]):has(+ .pt-status:empty) { margin-bottom: -12px; }
-#ptSaveStatus + .btn-action { margin-top: 10px; }   /* "I’ve got my copy", at the old address after a download */
 
 /* ── A ROLE THIS CALCULATOR HAS NO CONFIRMED RATES FOR ────────────────────────────────────────
    `body.role-unsupported` (paycalc-app.js). Two-part selectors: `.pc-side` is `display: contents` on mobile and

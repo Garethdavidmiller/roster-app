@@ -24,7 +24,7 @@ export function noticeAudienceAllows(audience, accessType) {
 }
 
 /**
- * May the day panel offer a PERSONAL action ("Leave dates", "Pay estimate")? Both mean *yours*, so never on a
+ * May the day panel offer a PERSONAL action ("Leave dates", "Pay estimate"…)? Each means *yours*, so never on a
  * colleague's day (owner decision). TWO REFUSALS, NEITHER SUBSUMING THE OTHER:
  *   1. **Only on a NAMED grant**: a stored name can sit behind a locked page whose identity failed to restore.
  *   2. **The calendar on screen must be the signed-in member's own**: an action that silently switches subject is

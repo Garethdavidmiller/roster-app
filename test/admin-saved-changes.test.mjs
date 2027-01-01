@@ -142,10 +142,10 @@ let _staleVerdict = null;
 let _refuseOnCall = 0;
 /** The next write runs again if it fails, as a stale claim's does (claim-retry.js). */
 let _retryOnce = false;
+/** What a colleague had deleted before this page's delete reached the server. @type {Set<string>} */
+let _goneFirst = new Set();
 /** The ids each landed delete took out of the cache (`landWrite`). @type {string[][]} */
 let _removed = [];
-/** A read running as a delete lands: the store draws again once it has, and a test releases that. @type {(() => void)[]} */
-const _drawAgain = [];
 
 /** v24.38: the delete paths refuse up front when nobody is signed in. */
 const _mockAuth = { currentUser: /** @type {any} */ ({ uid: 'admin' }) };
@@ -205,13 +205,14 @@ mock.module('../admin-override-store.js', {
             }
             const ids = items.map(x => (typeof x === 'string' ? x : x.id));
             _batchSizes.push(ids.length); await _commit(); _deleted.push(...ids);
+            return new Set(ids.filter(id => _goneFirst.has(id)));
         },
         asShown: (/** @type {string[]} */ ids) => ids.map(id => _rows.find(o => o.id === id) ?? id),
         staleDeleteVerdict: async () => _staleVerdict,
         DELETE_REFUSED: 'overrides/delete-refused',
         deleteFailureLine,
-        // The real one is admin-override-store.test.mjs block 2a: drawn at once, and again after a read still running.
-        landWrite: async (/** @type {any[]} */ _w, /** @type {string[]} */ ids, /** @type {() => void} */ draw) => { _removed.push([...ids]); draw(); _drawAgain.push(draw); },
+        // The real one is admin-override-store.test.mjs block 2a: drawn at once.
+        landWrite: (/** @type {any[]} */ _w, /** @type {string[]} */ ids, /** @type {() => void} */ draw) => { _removed.push([...ids]); draw(); },
         isTruncated: () => _truncated,
         coversAllStaff: () => _coversAll,
         // Asked about SOMEBODY: a list that asked about no name at all passed every case while the name was ignored.
@@ -1138,9 +1139,17 @@ describe('16. the week grid follows the page\'s own delete, and a cleared change
         assert.deepEqual(_ownWrites, [[change('G. Miller', '2026-09-01')]]);
         assert.deepEqual(_removed, [['G. Miller-2026-09-01']], 'premise: the cache dropped it');
         assert.deepEqual(_order, ['week', 'afterSave'], 'after the week, `onAfterSave` asks whether anything is still staged');
-        // …and all of it again once a read that was running has landed on top (landWrite), the week included.
-        _drawAgain.at(-1)?.();
-        assert.deepEqual(_order, ['week', 'afterSave', 'week', 'afterSave']);
+    });
+
+    test('what a colleague had already deleted is not put back by the Undo, from the ✕ or the ticked rows', async () => {
+        _rows = [change('G. Miller', '2026-09-01'), change('G. Miller', '2026-09-02')];
+        _goneFirst = new Set(['G. Miller-2026-09-01']);
+        try {
+            await bulkDelete(['G. Miller-2026-09-01', 'G. Miller-2026-09-02']);
+            assert.deepEqual(_undos.at(-1)?.removed.map((/** @type {any} */ o) => o.date), ['2026-09-02']);
+            await rowDelete('G. Miller-2026-09-01');
+            assert.deepEqual(_undos.at(-1)?.removed, []);
+        } finally { _goneFirst = new Set(); }
     });
 
     test('a change it cleared is named on the line, which then stays until the next message', async (t) => {

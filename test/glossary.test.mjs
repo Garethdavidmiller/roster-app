@@ -107,11 +107,16 @@ describe('findInGlossary — the search box', () => {
         assert.deepEqual(found('dw'), [[], []]);
         assert.deepEqual(found('annual zebra'), [[], []]);
     });
+    test('the same word with another ending finds it: the app writes “rest days” and “bank holidays” itself', () => {
+        for (const [typed, term] of [['rest days', 'RD'], ['bank holidays', 'BH'], ['cover weeks', 'Cover week'], ['swaps', 'Swap'], ['sundays', 'Sunday'], ['days in lieu', 'Lieu day'], ['earlies', 'Early, Late, Night'], ['ytd', 'Year to Date']])
+            assert.ok(found(typed).flat().includes(term), `${typed}: ${JSON.stringify(found(typed))}`);
+        assert.deepEqual(found('training')[0].includes('Trains'), false);
+    });
     test('nothing typed, or nothing but marks, finds nothing', () => {
         for (const typed of ['', '  ', '—?']) assert.deepEqual(found(typed), [[], []], JSON.stringify(typed));
     });
     test('the words a colleague might type for an absence find it, and none of them is ever shown', () => {
-        for (const typed of ['sick', 'Ill', 'unwell']) assert.deepEqual(found(typed)[0], ['Absent'], typed);
+        for (const typed of ['sick', 'sickness', 'Ill', 'unwell']) assert.deepEqual(found(typed)[0], ['Absent'], typed);
         for (const e of GLOSSARY.filter(e => e.also)) assert.doesNotMatch(`${glossaryLabel(e)} ${e.line}`, new RegExp(`\\b(?:${String(e.also).split(' ').join('|')})\\b`, 'i'), e.term);
     });
 });

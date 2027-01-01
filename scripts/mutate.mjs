@@ -68,6 +68,10 @@ if (!cmd.length) die('no command given after `--`');
 const unknown = opts.filter((o, i) => o !== '--check' && !VALUED.includes(o) && !VALUED.includes(opts[i - 1]));
 if (unknown.length) die(`unknown argument ${unknown.join(' ')} — use --file, --find, --replace, --in and --check`);
 
+// …and one given no value is refused too: `--replace` at the end deleted the text, and `--in` at the end was ignored (1 Jan 2027). '' is a value.
+const bare = opts.filter((o, i) => VALUED.includes(o) && !VALUED.includes(opts[i - 1]) && opts[i + 1] === undefined);
+if (bare.length) die(`${bare.join(' ')} was given no value — say '' for nothing`);
+
 const opt = (/** @type {string} */ name) => {
     const i = opts.indexOf(`--${name}`);
     return i === -1 ? null : opts[i + 1];

@@ -13,7 +13,7 @@ import { auth, authReady, currentUserAfterBoot, nameToEmail, signInWithEmailAndP
 import { surnamePassword, credentialCandidatesFor, isCredentialRejection, sessionPredatesReset } from './auth-identity.js';
 import { noDefaultKey, planSilentAttempt, afterRecheck, throttledNote, remembersRefusal, sessionStartMs, renewedExpiry, AUTH_RESTORE_TIMEOUT_MS } from './silent-sign-in.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
-import { CALENDAR_SNAPSHOT, SELECTED_MEMBER, TEAM_VIEW } from './storage-keys.js';
+import { CALENDAR_SNAPSHOT, SELECTED_MEMBER, TEAM_VIEW, VIEWED_MONTH_AT } from './storage-keys.js';
 import { CONFIG } from './roster-data.js';
 import { dispatchAuth } from './auth-state.js';
 import { isStandalone } from './display-mode.js';
@@ -498,13 +498,13 @@ function _sessionCreatedMs() {
  * Persist a new session — `SESSION_MS` from sign-in.
  *
  * SOMEBODY THIS DEVICE WAS NOT ALREADY HOLDING STARTS ON THEIR OWN MONTH (owner, 25 Dec 2026): whose calendar was open,
- * and Team View, were the last person's choice. The same person confirming a session still held keeps both.
+ * Team View and the month browsed to (1 Jan 2027) were the last person's choice. The same person confirming a session still held keeps them.
  * @param {string} name
  * @returns {boolean} false when storage is blocked (lsSet swallows the error). The caller then fails the sign-in
  *   cleanly rather than loop: Firebase signed in, but getSession() for ever null.
  */
 export function saveSession(name) {
-    if (getSession()?.name !== name) { lsDel(SELECTED_MEMBER); lsDel(TEAM_VIEW); }
+    if (getSession()?.name !== name) { lsDel(SELECTED_MEMBER); lsDel(TEAM_VIEW); lsDel(VIEWED_MONTH_AT); }
     const now = sessionStartMs(auth.currentUser, nameToEmail(name), Date.now());
     const payload = JSON.stringify({
         name,

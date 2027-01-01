@@ -77,7 +77,7 @@ function onHhMm(hId, mId, warnId, { cap = true } = {}) {
       if (warn) { setStatus(warn, `⚠ Capped at ${contr} hrs — your contracted maximum for this period`); warn.classList.add('show'); }
       return true;
     } else {
-      if (warn) warn.classList.remove('show');
+      takeDownSatWarn();
     }
   }
   return false;
@@ -91,8 +91,8 @@ function stepPeer(delta, autosave) {
 }
 
 /** Take Saturday's cap warning down: it is about the payslip that WAS on screen, so a load or a clear starts without
- *  it. */
-export function takeDownSatWarn() { document.getElementById('satWarn')?.classList.remove('show'); }
+ *  it. ITS WORDS GO TOO: both boxes are described by it, and a screen reader reads a description that is hidden (1 Jan 2027). */
+export function takeDownSatWarn() { const warn = document.getElementById('satWarn'); if (!warn) return; warn.classList.remove('show'); warn.textContent = ''; }
 
 /** The rows an edit to one of the card's boxes makes the member's own: its row, or every row for "No special-rate hours".
  *  @param {string} id @returns {string[]} HM_PAIRS `cat`s */

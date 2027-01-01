@@ -44,7 +44,7 @@ const CAPS = {
     // The shared layer: one sheet split in seven (3 Dec 2026). Six were raised on 28 Dec 2026, shared-cards.css nearly
     // halved: the second layer at its end went to the part each rule dresses (one-layer-parity.test.mjs keeps it so).
     'shared.css':          500,   // the tokens: every page's colours, type, corners, motion, sizes, layers
-    'shared-base.css':     600,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities, a press, the loading sheet
+    'shared-base.css':     600,   // the reset, the app-drawn controls and OS surfaces, utilities, a press, the loading sheet
     'shared-overlays.css': 1050,   // lightbox base, the pop-ups' one look, bottom sheets, dialog, About, pickers, date picker, notices
     'shared-header.css':   300,   // the masthead, the shift-type badges and the kinds of day
     'shared-nav.css':      650,   // the nav drawer and the rail, App Notices, and the Travel sheet

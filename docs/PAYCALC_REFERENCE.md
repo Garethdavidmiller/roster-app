@@ -207,9 +207,8 @@ the page on desktop — `e2e/paycalc-grades.spec.js`.
 It pre-fills every special-rate row's hours, in gold, from the base roster + Firestore overrides. Never standard weekday hours.
 - **Viewing never persists:** the background fetch's auto-apply is DISPLAY-ONLY — the suggestion shows gold and feeds the live
   estimate (`_applyRosterSuggestion` + `calculate()`, no `autosave()`), but is NOT written to the period blob, nor to its
-  calendar snapshot (invariant 11; the next save records the gold pairs it saved, `recordCalendarFigures`). Persistence needs an
-  explicit action: typing anything into the period (autosave picks up the gold values too — implicit acceptance) or the "Fill
-  from calendar" buttons, or VIEWING a period would mark it "entered" for HPP, year-so-far and back-pay counts.
+  calendar snapshot (invariant 11; the next save records the gold pairs it saved, `recordCalendarFigures`). Typing anything into
+  the period saves the gold values too, and so do the "Fill from calendar" buttons.
 - **Only the server's answer is "recorded changes loaded":** offline, the persistent cache answers instead of throwing, so
   `fetchOverridesForPeriod` returns `'cached'`, treated as `base-only` (⚠ badge). On any answer but `'loaded'` the refresh and
   the single Fill replace and clear nothing of the member's (`_rowsToKeep`): blank rows only, and an unsaved suggestion. A row typed in while either waited stays. The year fill names the period
@@ -217,14 +216,15 @@ It pre-fills every special-rate row's hours, in gold, from the base roster + Fir
 - **A gold figure the calendar no longer gives is taken off, on COMPLETE data only** (`_calendarOwns`,
   `paycalc-roster-hint.js`), or a record that moves box (the Saturday and bank holiday rules, under Premium days below) would
   count the same hours twice. A pair the calendar filled and nobody touched (every filled box gold) is cleared when the
-  calendar's answer for it is now nothing, in any category and on the background refresh too (display-only there). A hand-typed
-  figure is never gold, so `CLEARABLE_CATS` still guards it.
+  calendar's answer for it is now nothing, in any category and on the background refresh too (display-only there).
+- **Saved hours whose calendar record has gone stay saved** until Replace, typing or the tick: the boxes empty,
+  the save line says so (`paycalc-calendar-figures.js` 3).
 - **A suggestion the member emptied comes back gold on the next visit** (owner; DECISIONS.md → "Fill from calendar").
 - **The single Fill re-checks that the payslip on screen is still the one it fetched for** before writing.
 - **A payslip with no special-rate hours is entered when it says so**, because one that saves only zeros reads as empty.
   `noSpecialHours` in the period blob counts as entered (`isDataEmpty`), set by the Hours card's "No special-rate hours on this
   payslip" tick or by "Fill these from your calendar" on the calendar's COMPLETE answer (`'loaded'` only, never cached, base-only
-  or timed out — `paycalc-fill-year.js`). **Hours supersede it**: it is stored only beside none (`readFormData`), and the tick
+  or timed out — `paycalc-fill-year.js`), or a Replace or payslip-check answer ending the last hours. **Hours supersede it**: it is stored only beside none (`readFormData`), and the tick
   hides and clears while any special-rate hours are on screen, typed or gold (`syncNoSpecialTick`, `paycalc-form-data.js`).
 
 ## Paydays, cut-offs and the roster-assist

@@ -76,6 +76,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      begun: ${{ steps.firestore.outcome }}   # Firestore's rules are live, whatever Storage's then did
     permissions:
       contents: read
       actions: read     # the re-run check below lists this workflow's runs
@@ -118,6 +120,7 @@ jobs:
           service_account: 'github-deploy@myb-roster.iam.gserviceaccount.com'
 
       - name: Deploy Firestore rules and indexes
+        id: firestore
         run: |
           npx firebase deploy --only firestore:rules,firestore:indexes --project myb-roster
 
@@ -160,4 +163,4 @@ jobs:
         with:
           target: 'Firestore/Storage rules'
           token: ${{ github.token }}
-          result: ${{ needs.deploy.result == 'cancelled' && 'cancelled' || 'failure' }}
+          result: ${{ needs.deploy.result == 'cancelled' && 'cancelled' || needs.deploy.outputs.begun == 'success' && 'partly' || 'failure' }}

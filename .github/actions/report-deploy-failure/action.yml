@@ -55,8 +55,10 @@ inputs:
   # job that runs out of its timeout-minutes ends CANCELLED, not failed, and may have stopped
   # part-way through its release. And one that uploaded, then failed its own check of the live site, did
   # deploy: `unconfirmed` says that much and no more. `deployed`: this target went out, and another job in the run failed.
+  # `partly`: the deploy itself had begun when it failed, and its parts go out one by one: Firestore's rules before Storage's,
+  # Cloud Functions each on its own. "This commit did not go out" was untrue of both (1 Jan 2027).
   result:
-    description: 'How the deploy job ended, failure (the default), cancelled, which is how a job that ran out of time ends, unconfirmed, uploaded with the live check after it failed, or deployed, live with another job in the run failed.'
+    description: 'How the deploy job ended, failure (the default), cancelled, which is how a job that ran out of time ends, unconfirmed, uploaded with the live check after it failed, partly, failed once its parts had begun to go out, or deployed, live with another job in the run failed.'
     required: false
     default: 'failure'
 
@@ -87,6 +89,10 @@ runs:
           "**${TARGET} did not finish deploying.** It was cut off — it ran out of time, or the run was" \
           "cancelled — so what is live depends on how far it got: the last successful deploy, this" \
           "commit, or, for Cloud Functions, which deploy one by one, some functions on each.")
+        elif [ "$RESULT" = "partly" ]; then
+          HEADLINE=$(printf '%s\n' \
+          "**${TARGET} failed part-way through deploying.** Its parts go out one by one, so some of this commit may" \
+          "be live and the rest still the last successful deploy's. The step that failed says which.")
         elif [ "$RESULT" = "unconfirmed" ]; then
           HEADLINE=$(printf '%s\n' \
           "**${TARGET} was uploaded, and the check of the live site after it failed.** This commit may be" \
@@ -154,6 +160,7 @@ runs:
         else
           echo "Opening a deploy-failure issue"
           TITLE="⚠️ Deploy failed — ${TARGET} did not update"
+          if [ "$RESULT" = "partly" ]; then TITLE="⚠️ Deploy stopped part-way — ${TARGET}"; fi
           if [ "$RESULT" = "unconfirmed" ]; then TITLE="⚠️ Deploy not confirmed — ${TARGET}"; fi
           if [ "$RESULT" = "deployed" ]; then TITLE="⚠️ ${TARGET} went out, but its run did not pass"; fi
           gh issue create --title "$TITLE" \

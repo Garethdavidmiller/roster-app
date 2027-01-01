@@ -219,13 +219,12 @@ export function createUndo({ doc: page, members, getOverrides, by, send, afterWr
             const before = new Map(plan.days.map(d => [d, shows(d.memberName, d.date)]));
             const { docs, gone } = await putBack(plan);
             /** @type {string[]} */ const cleared = [];
-            const drawn = landWrite(docs, gone.map(r => r.id), () => { cleared.push(...syncWeek([...docs, ...gone])); afterWrite(); });
+            landWrite(docs, gone.map(r => r.id), () => { cleared.push(...syncWeek([...docs, ...gone])); afterWrite(); });
             const done = undoneWords(plan, d => before.get(d) ?? '', d => shows(d.memberName, d.date));
             say(line, 'success', withClearedDays(done.said, [...new Set(cleared)].sort()), done.lines, !cleared.length);
             if (line && !done.lines.length && !cleared.length) fadeFeedback(line, idleClass(line), 7000);
             toast(done.said);
             if (hadFocus) line?.focus({ preventScroll: true });
-            await drawn;
         } catch (err) {
             console.error('[Admin] Undo failed:', err);
             const { line: why, again } = undoFailure(err);

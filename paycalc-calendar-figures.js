@@ -16,6 +16,8 @@
  * 3. AN EMPTY BOX IS NEVER COUNTED AS A FIGURE, and is never silent either. Where storage still holds one the calendar no longer gives (a
  *    record deleted after a fill), the row is `gone`: the £ above leaves it out while the year so far, the premium and back pay count what is
  *    saved, so the save line names it and the Replace button stays (1 Jan 2027: "✓ Entries saved", every row ticked, and no button).
+ *    AND A SAVE OF ANYTHING ELSE CARRIES IT (paycalc-payslip-saving.js → `_readForm`): a new pension figure saved the emptied box over it, and a
+ *    payslip with no other hours left the year so far. Replace, typing, and the "no special-rate hours" tick are what take it off.
  * 4. A FIGURE IS A PAIR. The count is of hours-and-minutes pairs, so "2 figures" is two rows; where either box differs,
  *    every gold box of the two that holds something takes the edge: "8" unsaved beside "00" saved is not a figure.
  * 5. A READ STORAGE REFUSED SAYS NOTHING. It is not "nothing saved": nothing is counted, and the edges stay as the last
@@ -79,18 +81,16 @@ export function unsavedCalendarCats(pNum) {
 
 /**
  * Paint the dashed edge on every unsaved calendar box of payslip `pNum`, and take it off every other. Run at the end of
- * every calculate(), where every path that changes a box or storage ends.
- * @param {number} pNum @returns {{ unsaved: number, gone: string[] }} how many, and the rows gone from the calendar (rule 3), for the save line
+ * every calculate(), where every path that changes a box or storage ends. @param {number} pNum
  */
 export function markUnsavedCalendarFigures(pNum) {
   const saved = readSavedPeriod(pNum);
-  if (saved.unread) return { unsaved: 0, gone: [] };   // rule 5
-  const { ids, cats, gone } = unsavedCalendarFigures({ boxes: _boxesOnScreen(), saved });
+  if (saved.unread) return;   // rule 5
+  const { ids } = unsavedCalendarFigures({ boxes: _boxesOnScreen(), saved });
   const edged = new Set(ids);
   for (const { hId, mId } of HM_PAIRS) {
     for (const id of [hId, mId]) document.getElementById(id)?.classList.toggle(UNSAVED_CLASS, edged.has(id));
   }
-  return { unsaved: cats.length, gone };
 }
 
 /** A take-home as the result card shows one ("£3,003.16"), or null. @param {string|null|undefined} s */

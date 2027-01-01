@@ -664,6 +664,38 @@ test('a sign-in box left focused prints as it does unfocused @print', async ({ p
 // lets the column take the longest. So "no nowrap" is not the rule; the rule is that nothing clips. Each
 // name is asserted three ways: no ellipsis, nothing hiding overflow, and the ink itself — a Range's box,
 // which an ellipsis cannot fool the way scrollWidth did — inside its cell.
+// Safari sends no `beforeprint` for AirPrint, and the Calendar is left open for days: its sheet, pinned up, said it was printed when the page was opened (1 Jan 2027).
+test('a month is dated when it is printed, not when the page was opened, with no beforeprint to say so @print', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-01-01T06:00:00Z'));
+    await seedMemberSession(page);
+    await page.goto('/index.html');
+    await expect(page.locator('.calendar-day.today')).toBeVisible({ timeout: 20_000 });
+    const dated = page.locator('.header');
+    await expect(dated, 'premise').toHaveAttribute('data-print-date', /1 January 2027 · 06:00/);
+    await page.clock.setFixedTime(new Date('2027-01-04T14:05:00Z'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(dated, 'come back to').toHaveAttribute('data-print-date', /4 January 2027 · 14:05/);
+    await page.clock.setFixedTime(new Date('2027-01-04T14:20:00Z'));
+    await page.locator('.month-year').dispatchEvent('pointerdown');
+    await expect(dated, 'left on screen, then touched').toHaveAttribute('data-print-date', /14:20/);
+});
+
+// The loading band is white and crosses the whole cell, its times included: on paper it stops wherever the sweep had got to (1 Jan 2027).
+test('a month printed while it is still loading prints its shifts, not the loading band @print', async ({ page }) => {
+    await seedMemberSession(page);
+    await page.goto('/index.html');
+    const day = page.locator('.calendar-day:not(.other-month)').nth(1);
+    await expect(day).toBeVisible({ timeout: 20_000 });
+    const band = () => page.evaluate(() => {
+        const days = [...document.querySelectorAll('.calendar-day:not(.other-month)')];
+        days[1].parentElement?.classList.add('calendar-fetching');   // as calendar-initial-fetch.js puts it on
+        return getComputedStyle(days[1], '::after').content;
+    });
+    expect(await band(), 'premise: on screen the band is drawn').toBe('""');
+    await page.emulateMedia({ media: 'print' });
+    expect(await band()).not.toBe('""');
+});
+
 test('no team-view name is truncated on paper @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {

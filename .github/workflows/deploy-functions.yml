@@ -102,6 +102,8 @@ jobs:
     # A functions deploy builds every function and is not atomic: a deploy cut off by its limit can
     # leave the split surface described at the top of this file, so the limit is generous.
     timeout-minutes: 20
+    outputs:
+      begun: ${{ steps.release.outcome }}   # `failure`: it was under way, and each function goes out on its own
     permissions:
       contents: read
       actions: read     # the re-run check below lists this workflow's runs
@@ -159,6 +161,7 @@ jobs:
       # `unlockCalendarViewer` both went that way — and an export dropped by MISTAKE is deleted from production just as
       # surely; functions-surface.test.mjs, run in `check` above, is what stands in front of that.
       - name: Deploy to Firebase
+        id: release
         run: |
           set +e
           npx firebase deploy --only functions --force --project myb-roster \
@@ -208,4 +211,4 @@ jobs:
         with:
           target: 'Cloud Functions'
           token: ${{ github.token }}
-          result: ${{ needs.deploy.result == 'cancelled' && 'cancelled' || 'failure' }}
+          result: ${{ needs.deploy.result == 'cancelled' && 'cancelled' || needs.deploy.outputs.begun == 'failure' && 'partly' || 'failure' }}

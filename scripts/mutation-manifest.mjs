@@ -522,8 +522,8 @@ const ENTRIES = [
     {
         id: 'held-save-awaited',
         file: 'admin-override-store.js',
-        find: '    await batch.commit();\n    return { checked: false, done: false };',
-        replace: '    batch.commit();\n    return { checked: false, done: false };',
+        find: '    await batch.commit();\n    return { checked: false, done: false, goneFirst: new Set() };',
+        replace: '    batch.commit();\n    return { checked: false, done: false, goneFirst: new Set() };',
         breaks: 'Admin says "Saved" of a day still held on the phone, and never hears the server refuse it',
     },
     {

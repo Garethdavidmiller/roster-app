@@ -32,7 +32,7 @@ import { formatISO } from './date-format.js';
 /** @typedef {{ oldRate: number, newRate: number, oldLondon: number, newLondon: number, hasRate: boolean, hasLondon: boolean }} BpRates */
 /** @typedef {ReturnType<typeof import('./paycalc-backpay-accrual.js').accrueAwardWindow>} BpEstimate */
 
-export const _card = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const _card = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
 export const _box  = (/** @type {string} */ id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id));
 /** @param {string} id @param {string} display */
 export const _display = (id, display) => { const el = document.getElementById(id); if (el) el.style.display = display; };

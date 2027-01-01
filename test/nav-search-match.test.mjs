@@ -12,7 +12,8 @@ import { GUIDE_INDEX } from '../guide-index.js';
 import { GLOSSARY } from '../glossary.js';
 import { NAV_GUIDES } from '../nav-destinations.js';
 import { placesFor, inOrder, MENU_ROWS, MENU_BUTTONS } from '../nav-places.js';
-import { searchApp, readQuery, stem, matchPlaces, matchGlossary, slipsApart, searchStatusText } from '../nav-search-match.js';
+import { stem } from '../glossary.js';
+import { searchApp, readQuery, matchPlaces, matchGlossary, slipsApart, searchStatusText } from '../nav-search-match.js';
 
 const EVERYBODY = { isAdmin: false, canOpenNewlink: true, canOpenSelector: true, isNotOtherStaff: true };
 const ROW_TITLES = { huddle: 'Daily Huddle', circular: 'Weekly Retail Circular', newsletter: 'Marylebone Newsletter', travel: 'Live Trains & Tube', glossary: 'Glossary', notices: 'App Notices' };

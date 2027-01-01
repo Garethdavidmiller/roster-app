@@ -1,6 +1,6 @@
 /* Marylebone Roster — shared-base.css, part 2 of the 7 files shared.css is served as:
    the reset; the controls the app draws itself (checkbox, radio, the password field's buttons,
-   autofill, selection, placeholder, caret); December's background; the global utilities; then what every
+   autofill, selection, placeholder, caret); the global utilities; then what every
    part leans on: the page's tile, reduced motion, the press, the loading sheet and Windows' emoji.
    shared.css's header names all seven and says why their order is the cascade. */
 

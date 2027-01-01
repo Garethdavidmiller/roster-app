@@ -11,7 +11,8 @@ import { readFileSync } from 'node:fs';
 import { domFrom } from './fake-dom.mjs';
 import { NAV_PAGES, visiblePills } from '../nav-destinations.js';
 import { NAV_PLACES, PAGE_WORDS, MENU_ROWS, MENU_BUTTONS, placesFor } from '../nav-places.js';
-import { FILLER, stem } from '../nav-search-match.js';
+import { FILLER } from '../nav-search-match.js';
+import { stem } from '../glossary.js';
 
 const FILES = /** @type {Record<string, string>} */ (Object.fromEntries(NAV_PAGES.map(p => [p.id, p.url === './' ? 'index.html' : p.url.replace('./', '')])));
 /** @type {Map<string, any>} */ const pages = new Map();

@@ -30,7 +30,8 @@ const ADMIN = CONFIG.ADMIN_NAMES[0];
 const todaysLine = m => ({ ...m, rosterChanges: m.rosterChanges?.filter((/** @type {any} */ c) => c.from < startDate()) });
 
 test.describe('links selector', () => {
-    // Before the link starts, so the page opens on its first month, January 2027.
+    // Before the link starts, so the page opens on its first month, January 2027. Its words for an unagreed day are asked for THAT date too
+    // (`startQualifier`): on the runner's own, two of these would have failed every release from 17 January 2027.
     test.beforeEach(async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         // Past the first visit, whose ? panel opens by itself (tested on its own, below).
@@ -43,7 +44,7 @@ test.describe('links selector', () => {
         await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
         await expect(page.locator('.month-year')).toHaveText('January 2027');
         await expect(page.locator('.week-info-text')).toHaveText('Weeks 7–9');
-        await expect(page.locator('#selectorNote')).toHaveText(`${NAME}, from 17 January 2027${startQualifier()}. Not on your roster yet.`);
+        await expect(page.locator('#selectorNote')).toHaveText(`${NAME}, from 17 January 2027${startQualifier(undefined, '2026-11-27')}. Not on your roster yet.`);
         // 1 to 16 January: a date and nothing else
         await expect(page.locator('.calendar-day.selector-blank')).toHaveCount(16);
         await expect(page.locator('.calendar-day.selector-blank .shift-badge')).toHaveCount(0);
@@ -1080,7 +1081,7 @@ test.describe('links selector — the first visit', () => {
         await expect(panel).toBeVisible();
         await expect(page.locator('#tipsLbTitle')).toHaveText('How to read the Links Selector');
         await expect(panel).toContainText('Not on your roster yet');
-        await expect(panel).toContainText(`Sunday 17 January 2027${startQualifier()}`);
+        await expect(panel).toContainText(`Sunday 17 January 2027${startQualifier(undefined, '2026-11-27')}`);
         expect(await page.evaluate((key) => localStorage.getItem(key), WELCOME_KEY)).toBe('1');
         await page.locator('#tipsLightboxClose').click();
         await expect(panel).toBeHidden();

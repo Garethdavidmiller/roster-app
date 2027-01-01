@@ -118,7 +118,7 @@ export function gradeRates(ty, p) {
   const { rate } = periodRate(ty, p), parts = gradeDaysFor(p).filter(x => x.days > 0), own = parts.at(-1)?.grade;
   if (rate == null || !own) return null;
   const others = (parts.length > 2 ? [] : Object.keys(GRADES)).map(g => ({ grade: g.toUpperCase(), rate: getRateForPeriod(p, g, ty.label, settledRate(g, ty)) })).filter(o => o.rate !== rate);
-  const day = parts.length > 1 ? dayAfter(p.start, parts[0].days) : null;
+  const day = parts.length > 1 ? dayAfter(p.cutoff, 1 - parts[parts.length - 1].days) : null;   // back from the end: a joiner's days do not begin with the payslip
   return { rate, grade: own.toUpperCase(), from: day ? `${day.getDate()} ${MONTH_NAMES[day.getMonth()]}` : '', others };
 }
 
@@ -171,7 +171,7 @@ export function updateRateForPeriod(ty, p) {
         : !from && !ty.rateUnconfirmed && rate != null
           ? `There’s no pay rise on record for ${ty.label} yet, so this uses the rate you’re on now. It updates automatically once a rise reaches your payslip.`
           : '';
-    const split = gradeSplitLine({ parts, rateOf: g => getRateForPeriod(p, g, ty.label, settledRate(g, ty)), start: p.start, today: new Date() });
+    const split = gradeSplitLine({ parts, rateOf: g => getRateForPeriod(p, g, ty.label, settledRate(g, ty)), end: p.cutoff, today: new Date() });
     const other = otherGradeLine({ setting: getGradeSetting(), parts, payday: payslipWords });
     note.textContent = rate == null ? unpricedLineFor(p) : [step, split, other].filter(Boolean).join(' ');
     note.hidden = !note.textContent;

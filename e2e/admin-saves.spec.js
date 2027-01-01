@@ -590,7 +590,11 @@ test('admin: switching member fetches THAT member, and their week is not drawn a
         await select.selectOption(third);
         await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
         await expect(page.locator('#weekGrid')).toContainText('Couldn’t load this person’s saved changes', { timeout: 10000 });
+        await page.evaluate(() => { Object.assign(/** @type {any} */ (window).__E2E, { docsHeld: true, heldFailWith: null }); });
         await page.locator('#retryWeekLink').click();
+        await expect(page.locator('#weekGrid'), 'pressed, and still “Couldn’t load”: it looked dead').toContainText('Loading this person’s saved changes');
+        await expect(page.locator('#listCount')).toHaveText('Loading…');
+        await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
         await expect(page.locator('#weekGrid .day-row')).toHaveCount(7);
         await expect(page.locator('#bulkBar')).not.toHaveAttribute('inert', /.*/);
     });
@@ -827,8 +831,8 @@ test('admin: deleting a saved change for another day of the week keeps the stage
 });
 
 // A READ STILL RUNNING WHEN A DELETE LANDS (25 Dec 2026). Its snapshot was taken while the record was there, and landing
-// last it put the record back: listed, counted as leave and refused as "Someone else has changed…" until a reload. Every
-// save already waited for such a read; the three deletes did not (`landWrite`, admin-override-store.js).
+// last it put the record back: listed, counted as leave and refused as "Someone else has changed…" until a reload. Each read
+// puts back what landed after it began (`landWrite`, admin-override-store.js).
 for (const from of ['a row', 'the ticked rows', 'a recorded period']) {
     test(`admin: ${from} deleted while everybody's changes are still being read stays deleted`, async ({ page }) => {
         await openWeekWithMondayLeave(page);

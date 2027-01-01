@@ -128,39 +128,23 @@ function mergeWritten(written, gone) {
     _allOverrides = [..._allOverrides.filter(o => !out.has(o.id)), ...written].sort(_newestDayFirst);
 }
 
+/** What has landed while a load was out, oldest first (`landWrite`). Emptied when none is. @type {Array<{ written: any[], gone: string[] }>} */
+let _landed = [];
+
 /**
- * What EVERY save and delete on this page does once it has landed: into the cache and drawn, and both AGAIN once a load
- * already running has landed, whose snapshot can be older than the write and would drop it. The first pass runs before
- * this returns, so a caller need not wait to say what happened. The second never rejects: it is not the write failing.
+ * What EVERY save and delete on this page does once it has landed: into the cache and drawn, at once.
+ * A LOAD STILL OUT CAN BE OLDER THAN THE WRITE, and would drop it. So a read puts back everything that landed after it BEGAN, in the moment its own
+ * answer goes in (`_loadOverridesInner`), and draws the two together. Never a wait here for the load to end: with “All staff” still being read on a slow
+ * signal a saved week said “Saving…” and refused its own Undo, and with two reads queued a booking left the page between them (1 Jan 2027).
  * @param {any[]} written the records written @param {Iterable<string>} gone the ids deleted
- * @param {() => void} draw redraws what shows them @returns {Promise<void>}
+ * @param {() => void} [draw] redraws what shows them: the Saved Changes list, unless told otherwise
  */
-export async function landWrite(written, gone, draw) {
+export function landWrite(written, gone, draw = _renderTable) {
     _onLanded();
-    mergeWritten(written, gone);
+    const ids = [...gone];
+    mergeWritten(written, ids);
+    if (_loadInFlight) _landed.push({ written, gone: ids });
     draw();
-    if (!_loadInFlight) return;
-    const held = _allOverrides;
-    try {
-        await whenLoadSettled().catch(() => {});
-        if (_allOverrides === held) return;   // it failed: nothing to put right, and what it says of itself stays up
-        mergeWritten(written, gone);
-        draw();
-    } catch (err) { console.error('[Admin] Redrawing after a load failed:', err); }
-}
-/**
- * `landWrite` for a writer that ANSWERS AT ONCE: a range booking, a leave-year move. They waited for its second pass, so with the "All staff" list still being
- * read on a slow signal a booking the server had showed "Saving…", held every other save and had no Undo (1 Jan 2027). That load draws its older snapshot, so the
- * second pass brings the week and the leave figures back into line too.
- * @param {any[]} written @param {Iterable<string>} gone
- */
-export function landNow(written, gone) {
-    let first = true;
-    void landWrite(written, gone, () => {
-        _renderTable();
-        if (!first) { if (!_holdsWork()) _renderWeekGrid(); _onAfterLoad(); }
-        first = false;
-    });
 }
 /** @param {{ date?: string }} a @param {{ date?: string }} b */
 const _newestDayFirst = (a, b) => String(b.date ?? '').localeCompare(String(a.date ?? ''));
@@ -277,7 +261,7 @@ export async function loadOverrides(opts = {}) {
     const run = (prev ? prev.catch(() => {}) : Promise.resolve())
         .then(() => sessionReady)
         .then(() => _loadOverridesInner({ everyone, member }))
-        .finally(() => { if (_loadInFlight === run) { _loadInFlight = null; _loadInFlightKey = null; } });
+        .finally(() => { if (_loadInFlight === run) { _loadInFlight = null; _loadInFlightKey = null; _landed = []; } });
     _loadInFlight    = run;
     _loadInFlightKey = key;
     return run;
@@ -419,8 +403,9 @@ export function asShown(ids) {
  *           alreadyDone?: ((latest: Map<string, any>) => boolean)|null,
  *           record?: { ref: DocRef, landed: (now: DocData|null) => boolean }|null }} [opts]
  *   `line` may be a function of the changed DATES
- * @returns {Promise<{ done: boolean, latest: Map<string, any> }>} `done`: nothing needed writing; `latest`: the
- *   server's copies as the finishing attempt read them
+ * @returns {Promise<{ done: boolean, latest: Map<string, any>, goneFirst: Set<string> }>} `done`: nothing needed writing; `latest`: the
+ *   server's copies as the finishing attempt read them; `goneFirst`: ids shown here that were already deleted at the FIRST read, so by somebody
+ *   else — an Undo that put those back would bring back leave a colleague had cancelled (1 Jan 2027)
  */
 export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAbsent = [], mustExistFirst = [], line = CHANGED_ELSEWHERE_LINE, alreadyDone = null, record = null } = {}) {
     const byId = new Map(_allOverrides.map(o => [o.id, o]));
@@ -438,6 +423,7 @@ export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAb
     let done = false;
     /** @type {Map<string, any>} */
     let latest = new Map();
+    /** @type {Set<string>} */ let goneFirst = new Set();
     let attempt = 0;
     // Every record this commit reads or writes.
     if (!(await whenOwnWritesSentFor([...expected.keys()].map(id => doc(db, COLLECTIONS.overrides, id))))) {
@@ -448,6 +434,7 @@ export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAb
         const ids = [...expected.keys()];
         const [kept, ...snaps] = await Promise.all([record ? tx.get(record.ref) : null, ...ids.map(id => tx.get(doc(db, COLLECTIONS.overrides, id)))]);
         latest = new Map(ids.map((id, i) => [id, snaps[i].exists() ? snaps[i].data() : null]));
+        if (attempt === 1) goneFirst = new Set(ids.filter(id => expected.get(id) && !latest.get(id)));
         done = !!record && !!record.landed(kept?.exists() ? kept.data() : null);
         if (done) return;
         const changed = ids.filter(id => {
@@ -463,20 +450,20 @@ export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAb
         }
         write(tx, latest);
     });
-    return { done, latest };
+    return { done, latest, goneFirst };
 }
 
 /**
  * Delete `items` only if each is still what this page showed — ONE transaction, all or none. The one delete every
  * Admin surface makes; the week-grid save uses `commitIfUnchanged`.
  * @param {Iterable<string|{id: string}>} items rows as shown (`asShown`), or ids
- * @returns {Promise<void>}
+ * @returns {Promise<Set<string>>} the ids somebody else had already deleted (`goneFirst`), for the Undo to leave alone
  */
 export async function deleteIfUnchanged(items) {
     const list = [...items];
-    await commitIfUnchanged(list, (tx) => {
+    return (await commitIfUnchanged(list, (tx) => {
         for (const x of list) tx.delete(doc(db, COLLECTIONS.overrides, typeof x === 'string' ? x : x.id));
-    });
+    })).goneFirst;
 }
 
 // ── AN ORDINARY SAVE IS CHECKED TOO, WHENEVER THE SERVER CAN BE ASKED ── ONLINE in one transaction that refuses
@@ -497,8 +484,8 @@ export async function deleteIfUnchanged(items) {
  *   `shownFor`: the record the page showed for a day this save writes, or null; `removed`: the days it removes, as
  *   `commitIfUnchanged` takes them; `holdOffline: false` for a save that removes any: with no server it is refused,
  *   never held unchecked; `mustExistFirst`: as `commitIfUnchanged`; `onHeld`: told as the save is held on this device
- * @returns {Promise<{ checked: boolean, done: boolean }>} `checked` false: held unchecked, offline; `done`: the
- *   server already held exactly this save, so nothing was written
+ * @returns {Promise<{ checked: boolean, done: boolean, goneFirst: Set<string> }>} `checked` false: held unchecked, offline; `done`: the
+ *   server already held exactly this save, so nothing was written; `goneFirst`: as `commitIfUnchanged`
  */
 export async function commitChecked(write, { shownFor, removed = [], line, holdOffline = true, mustExistFirst = [], onHeld }) {
     if (!holdOffline || globalThis.navigator?.onLine !== false) {
@@ -523,8 +510,8 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
                 && (data.uploadId ?? null) === (latest.get(id)?.uploadId ?? null))
             && [...deletes].every(id => latest.get(id) == null);
         try {
-            const { done } = await commitIfUnchanged(items, write, { mustExist, mustBeAbsent, mustExistFirst, line, alreadyDone });
-            return { checked: true, done };
+            const { done, goneFirst } = await commitIfUnchanged(items, write, { mustExist, mustBeAbsent, mustExistFirst, line, alreadyDone });
+            return { checked: true, done, goneFirst };
         } catch (err) {
             if (!holdOffline || !NO_SERVER.has(/** @type {{ code?: string }|null|undefined} */ (err)?.code)) throw err;
         }
@@ -540,7 +527,7 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
     }
     onHeld?.();
     await batch.commit();
-    return { checked: false, done: false };
+    return { checked: false, done: false, goneFirst: new Set() };
 }
 
 // ── MOVING A DAY BETWEEN ALLOWANCES REWRITES IT AS LEAVE ── so it goes through `commitIfUnchanged` too
@@ -554,7 +541,10 @@ export const LEAVE_YEAR_CHANGED_LINE = asksReload('This day has changed since th
 function drawUnread(tableBody, everyone, member, onScreen) {
     if (!everyone && member !== onScreen) return;
     const reread = everyone ? coversEveryone(_coverage) : hasAuthorityFor(_coverage, member);
-    if (tableBody && !(reread && tableBody.querySelector?.('.row-select:checked'))) tableBody.innerHTML = unreadListHtml('');
+    if (!tableBody || (reread && tableBody.querySelector?.('.row-select:checked'))) return;
+    tableBody.innerHTML = unreadListHtml('');
+    const listCount = document.getElementById('listCount');
+    if (listCount) listCount.textContent = 'Loading…';   // never “Error” over a list being asked for again
 }
 
 /** The list says its read failed, with a way to try again.
@@ -574,6 +564,21 @@ function drawListFailed(tableBody, failed, everyone) {
     window.addEventListener('online', _onlineRetry, { once: true });
 }
 
+/** A member whose last read failed is being read again, so waiting and no longer stuck: “Try again” left “Couldn’t load…” up until the answer came, as if
+ *  nothing had been pressed (1 Jan 2027). @param {boolean} everyone @param {string} member */
+function askedAgain(everyone, member) {
+    if (everyone || !_loadFailedFor.delete(member)) return;
+    if (!_holdsWork()) _renderWeekGrid();
+    _onAfterLoad();
+}
+
+/** A read's answer has gone in: newest first (a member read has no `orderBy`, so it comes in document-id order), with what landed since it began put back.
+ *  @param {number} before how many had landed when it was asked for: those are in its answer, or changed since by somebody else */
+function settleCache(before) {
+    _allOverrides.sort(_newestDayFirst);
+    for (const w of _landed.slice(before)) mergeWritten(w.written, w.gone);
+}
+
 /** @param {{ everyone: boolean, member: string }} opts @returns {Promise<void>} */
 async function _loadOverridesInner(opts) {
     const member = opts.member ?? '';
@@ -586,6 +591,8 @@ async function _loadOverridesInner(opts) {
     // (header); a late answer redraws the banners and re-checks a bar already up.
     const figures = readAllowances(ADMIN_SCOPE, { waitMs: allowanceFiguresHeld() ? 0 : 1500, onLate: () => _onAfterLoad() });
     drawUnread(tableBody, everyone, member, fieldMember?.value ?? member);
+    const before = _landed.length;
+    askedAgain(everyone, member);
     try {
         if (everyone) {
             // CAP+1, so "more than CAP exist" is told apart from "exactly CAP".
@@ -625,8 +632,7 @@ async function _loadOverridesInner(opts) {
         }
         // THE CACHE AND THE SCREEN CHANGE TOGETHER: the figures were waited for above, so nothing is awaited in between.
         settleOnlineRetry(everyone);
-        // The member read has no `orderBy`, so it comes in document-id order.
-        _allOverrides.sort(_newestDayFirst);
+        settleCache(before);
         _renderTable();
         const fieldDate = /** @type {HTMLInputElement|null} */ (document.getElementById('fieldDate'));
         // Do NOT redraw over the admin's work: on a slow first load they can already have chosen pills or ticked days

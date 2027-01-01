@@ -20,6 +20,7 @@
  */
 
 import { foldWords, searchGuideIndex } from './guide-search.js';
+import { stem } from './glossary.js';
 import { getPaydaysAndCutoffs } from './special-days.js';
 import { formatISO } from './date-format.js';
 
@@ -53,18 +54,6 @@ export function readQuery(query) {
     const asksMeaning = ASKS_MEANING.test(text);
     const about = all.filter(w => !FILLER.has(w) && !(asksMeaning && MEANING_WORDS.has(w)));
     return about.length ? { words: about, asksMeaning, onlyFiller: false } : { words: all, asksMeaning, onlyFiller: true };
-}
-
-/** Words whose ending is part of them: "training" is not a train. */
-const WHOLE = new Set(['training', 'meeting', 'morning', 'evening', 'during', 'news']);
-/**
- * A word without its ending, so "swapped" and "swaps" are "swap", and "changed" is "change". Both sides are cut the same
- * way, so what is left need not be a word. @param {string} w
- */
-export function stem(w) {
-    if (WHOLE.has(w) || w.length < 4) return w;
-    const cut = w.replace(/(?<=\w{3})(?:ings?|ed)$/, '').replace(/(?<=[^s]{3})s$/, '');
-    return cut.replace(/(?<=\w{2})([bdglmnprt])\1$/, '$1').replace(/(?<=\w{3})e$/, '');
 }
 
 /**

@@ -3,7 +3,7 @@
 // Run with: node scripts/run-tests.mjs test/perf-stats.test.mjs   (part of test:hygiene)
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { THIN_SAMPLE, bucketDuration, perfSampleKey, parsePerfSampleKey, summarisePerf, summarisePerfBy, PERF_DIMENSIONS, perfVerdict, loginDurationBucket, LOGIN_MAX_MS, EARLY_ROSTER, summariseEarlyRoster, EARLY_ROSTER_FROM, earlyRosterShareLabel, shareLabel, compactPct, UPDATE_OPENS, UPDATE_OPENS_FROM, summariseUpdateOpens, CLEAN_TIMINGS_FROM, perfRecordFullness, createPerfBatcher, deviceClass, summariseLeftBeforeReady, summariseDocOpens } from '../perf-stats.js';
+import { THIN_SAMPLE, bucketDuration, perfSampleKey, parsePerfSampleKey, summarisePerf, summarisePerfBy, PERF_DIMENSIONS, perfVerdict, loginDurationBucket, LOGIN_MAX_MS, EARLY_ROSTER, summariseEarlyRoster, earlyRosterShareLabel, shareLabel, compactPct, UPDATE_OPENS, summariseUpdateOpens, perfRecordFullness, createPerfBatcher, deviceClass, summariseLeftBeforeReady, summariseDocOpens } from '../perf-stats.js';
 
 /** Build a samples map from [page, metric, bucket, count] rows (version/mode/conn fixed). */
 function samplesFrom(rows) {
@@ -120,15 +120,15 @@ describe('summarisePerf', () => {
         assert.equal(r.total, r.overall.quick + r.overall.ok + r.overall.slow, 'the total is the sum of its bands');
         assert.equal(r.total, 3);
         // …and the same table answers the other readers: the closer-look rows.
-        const upd = summariseUpdateOpens({ [`${UPDATE_OPENS_FROM.replace('.', '_')}|calendar|readyUpdate|constructor|browser|4g`]: 9,
-            [`${UPDATE_OPENS_FROM.replace('.', '_')}|calendar|readyUpdate|1-3s|browser|4g`]: 4 }, { page: 'calendar' });
+        const upd = summariseUpdateOpens({ [`30_01|calendar|readyUpdate|constructor|browser|4g`]: 9,
+            [`30_01|calendar|readyUpdate|1-3s|browser|4g`]: 4 }, { page: 'calendar' });
         assert.equal(upd.rows[0].total, 4);
         // …the breakdown, whose rows must still add up to its total…
         const by = summarisePerfBy(s, { page: 'calendar', dimension: 'mode' });
         assert.equal(by.total, 3, 'the breakdown counts a bogus bucket in no total');
         assert.equal(by.rows.reduce((n, row) => n + row.total, 0), by.total, 'and its rows add up to it');
         // …and the share of opens the stored copy was shown on, bogus on either side of the division.
-        const at = (/** @type {string} */ metric, /** @type {string} */ bucket) => `${EARLY_ROSTER_FROM.replace('.', '_')}|calendar|${metric}|${bucket}|browser|4g`;
+        const at = (/** @type {string} */ metric, /** @type {string} */ bucket) => `30_01|calendar|${metric}|${bucket}|browser|4g`;
         assert.equal(earlyRosterShareLabel({ [at('ready', 'lt500ms')]: 40, [at('rosterSnapshot', 'lt500ms')]: 10,
             [at('rosterSnapshot', 'constructor')]: 10 }, { page: 'calendar' }), '25%', 'a bogus copy is no copy shown');
         assert.equal(earlyRosterShareLabel({ [at('ready', 'lt500ms')]: 40, [at('rosterSnapshot', 'lt500ms')]: 10,
@@ -454,43 +454,20 @@ describe('summariseEarlyRoster', () => {
 });
 
 // earlyRosterShareLabel — how often the copy had the chance (v24.89, the 48-hour review)
-// Divided by every version's `ready`, the opens of versions that CANNOT report a copy sat under it. The reviewer's case.
 describe('earlyRosterShareLabel', () => {
     const at = (version, metric, n, page = 'calendar') =>
         [perfSampleKey({ version, page, metric, bucket: 'lt500ms', mode: 'standalone', device: '4g' }), n];
     const label = (rows) => earlyRosterShareLabel(Object.fromEntries(rows), { page: 'calendar' });
 
-    test('only versions that can report a copy are divided — 60%, not the 19% mixed versions printed', () => {
-        assert.equal(label([
-            at('v24.84', 'ready', 1300),          // three weeks before the metric existed
-            at('v24.85', 'ready', 600),
-            at('v24.85', 'rosterSnapshot', 360),
-        ]), '60%');
-        // BOTH sides (third pass, 22 Dec 2026): a copy counted from every version, over opens counted from one,
-        // is the same mistake the other way up — 460 of 600 here, "77%", and past 600 no share at all.
-        assert.equal(label([
-            at('v24.84', 'rosterSnapshot', 100),
-            at('v24.85', 'ready', 600),
-            at('v24.85', 'rosterSnapshot', 360),
-        ]), '60%');
-    });
-
-    test('a version counts by its number, written with or without a v, and a later major counts', () => {
-        assert.equal(label([
-            at('24.86', 'ready', 100), at('24.86', 'rosterSnapshot', 50),
-            at('v25.01', 'ready', 100), at('v25.01', 'rosterSnapshot', 50),
-            at('v24.9', 'ready', 800),            // reads as 24.9, which is BELOW 24.85 — not 24.90
-            at('nonsense', 'ready', 800),         // unreadable ⇒ below every release, so not divided
-        ]), '50%');
-        assert.equal(EARLY_ROSTER_FROM, '24.85', 'the release that began reporting the copy');
+    test('copies shown, over the opens of that page, whatever version each came from', () => {
+        assert.equal(label([at('v30.84', 'ready', 200), at('30.85', 'ready', 400), at('v30.85', 'rosterSnapshot', 360)]), '60%');
     });
 
     test('nothing to state ⇒ null: no copy shown, no counted opens, or more copies than opens', () => {
         assert.equal(label([]), null);
         assert.equal(label([at('v24.85', 'ready', 400)]), null,
             'no paint reported is not 0% — the block itself does not render');
-        assert.equal(label([at('v24.84', 'ready', 400), at('v24.85', 'rosterSnapshot', 40)]), null,
-            'a copy but no counted opens to divide by');
+        assert.equal(label([at('v24.85', 'rosterSnapshot', 40)]), null, 'a copy but no opens to divide by');
         assert.equal(label([at('v24.85', 'ready', 250), at('v24.85', 'rosterSnapshot', 251)]), null,
             'judged on the RAW counts: 251 of 250 rounded to "100%" under the old check');
     });
@@ -517,9 +494,7 @@ describe('earlyRosterShareLabel', () => {
 });
 
 describe('summariseUpdateOpens', () => {
-    // From UPDATE_OPENS_FROM `readyUpdate` is the wait a member had after a release reload; older
-    // versions timed the background load itself, so the block reads only from that version on.
-    const AT = 'v' + UPDATE_OPENS_FROM;
+    const AT = 'v30.01';
 
     test('it counts only the update opens, and does NOT absorb `ready`', () => {
         const samples = Object.fromEntries([
@@ -530,17 +505,6 @@ describe('summariseUpdateOpens', () => {
         assert.equal(rows.length, 1);
         assert.equal(rows[0].metric, 'readyUpdate');
         assert.equal(rows[0].total, 30, 'the 900 ordinary opens are not this row');
-    });
-
-    test('older versions are not counted — they timed a load nobody was waiting for', () => {
-        const samples = Object.fromEntries([
-            mkAt('v24.97', 'calendar', 'readyUpdate', '3-8s', 400),
-            mkAt(AT, 'calendar', 'readyUpdate', 'lt500ms', 30),
-        ]);
-        const { rows } = summariseUpdateOpens(samples, { page: 'calendar' });
-        assert.equal(rows[0].total, 30);
-        assert.equal(rows[0].pctSlow, 0, 'the 400 slow background loads are not this row');
-        assert.equal(UPDATE_OPENS_FROM, CLEAN_TIMINGS_FROM, 'the same release changed both');
     });
 
     test('no update open reported ⇒ NO row, never a zero', () => {
@@ -773,33 +737,12 @@ describe('a stored count must be a count — sample values are written by any si
     });
 });
 
-describe('summarisePerfBy — no version row crosses the change in how pages are timed', () => {
-    const at = (version, bucket, n) =>
-        [perfSampleKey({ version, page: 'calendar', metric: 'ready', bucket, mode: 'browser', device: '4g' }), n];
-    const rows = (entries, splitAt) => summarisePerfBy(Object.fromEntries(entries),
-        { page: 'calendar', metric: 'ready', dimension: 'version', minSamples: 20, splitAt }).rows;
-
-    test('a bucket closes at the split even when thin, and the remainder is never merged across it', () => {
-        const r = rows([
-            at('24.99', 'lt500ms', 5), at('24.98', '1-3s', 10),          // after: 15, thin
-            at('24.97', 'lt500ms', 100), at('24.96', '3-8s', 100), at('24.95', 'lt500ms', 3),
-        ], '24.98');
-        assert.deepEqual(r.map(x => [x.label, x.total, x.afterSplit]), [
-            ['v24.98–v24.99', 15, true],
-            ['v24.97', 100, false],
-            ['v24.95–v24.96', 103, false],                                 // the thin remainder merged, on its own side
-        ]);
-    });
-
-    test('a thin remainder on the near side of the split stays its own row', () => {
-        const r = rows([at('24.99', 'lt500ms', 100), at('24.97', 'lt500ms', 4)], '24.98');
-        assert.deepEqual(r.map(x => [x.label, x.total]), [['v24.99', 100], ['v24.97', 4]]);
-    });
-
-    test('without a split nothing changes, and no row claims a side', () => {
-        const r = rows([at('24.99', 'lt500ms', 5), at('24.98', '1-3s', 10), at('24.97', 'lt500ms', 100)], '');
-        assert.deepEqual(r.map(x => [x.label, x.total]), [['v24.97–v24.99', 115]]);
-        assert.ok(r.every(x => !('afterSplit' in x)));
+describe('summarisePerfBy — version rows big enough to mean something', () => {
+    test('a thin version joins the next older one until the row is big enough; a thin remainder joins the row before it', () => {
+        const at = (version, bucket, n) => [perfSampleKey({ version, page: 'calendar', metric: 'ready', bucket, mode: 'browser', device: '4g' }), n];
+        const rows = (...entries) => summarisePerfBy(Object.fromEntries(entries), { page: 'calendar', metric: 'ready', dimension: 'version', minSamples: 20 }).rows.map(x => [x.label, x.total]);
+        assert.deepEqual(rows(at('30.09', 'lt500ms', 5), at('30.08', '1-3s', 20), at('30.07', 'lt500ms', 100), at('30.06', '3-8s', 3)), [['v30.08–v30.09', 25], ['v30.06–v30.07', 103]]);
+        assert.deepEqual(rows(at('30.09', 'lt500ms', 5)), [['v30.09', 5]], 'the only row there is stays');
     });
 });
 

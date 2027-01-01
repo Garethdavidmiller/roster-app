@@ -230,7 +230,7 @@ describe('a failed deploy is announced, whenever it fails', () => {
                 + 'and `failure()` alone does not fire when the deploy ran out of time.');
             // Hosting reads its deploy job's own result (10 Nov 2026): its tests run in jobs of their
             // own, and one of those cut off means nothing was uploaded — "did not go out" is then true.
-            assert.match(block, /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'deployed' \|\| )?(?:contains\(needs\.\*\.result, 'cancelled'\)|needs\.deploy\.result == 'cancelled') && 'cancelled' \|\| (?:needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed' \|\| )?'failure' \}\}[ \t]*$/m,
+            assert.match(block, /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'deployed' \|\| )?(?:contains\(needs\.\*\.result, 'cancelled'\)|needs\.deploy\.result == 'cancelled') && 'cancelled' \|\| (?:needs\.deploy\.outputs\.(?:uploaded == 'success' && 'unconfirmed'|begun == '(?:success|failure)' && 'partly') \|\| )?'failure' \}\}[ \t]*$/m,
                 `${file}: report-failure must tell the notice how the deploy ended — a deploy cut off `
                 + 'part-way is not one that "did not go out"');
             // Without issues:write the reporter runs and the API call fails — a notifier that
@@ -335,6 +335,19 @@ if (a[0] === 'issue' && (a[1] === 'create' || a[1] === 'comment')) {
             assert.doesNotMatch(body, /did not deploy|did \*\*not\*\* go out/);
             assert.match(calls, /^issue create --title ⚠️ Deploy not confirmed — Firebase Hosting /m);
             assert.match(notice({}).calls, /^issue create --title ⚠️ Deploy failed — Firebase Hosting did not update /m, 'CONTROL');
+        });
+
+        test('one that failed with its parts going out is never said not to have gone out: Firestore\'s rules go before Storage\'s, each function on its own', () => {
+            const { body, calls } = notice({ RESULT: 'partly', TARGET: 'Firestore/Storage rules' });
+            assert.match(body, /\*\*Firestore\/Storage rules failed part-way through deploying\.\*\*/);
+            assert.doesNotMatch(body, /did not deploy|did \*\*not\*\* go out/);
+            assert.match(calls, /^issue create --title ⚠️ Deploy stopped part-way — Firestore\/Storage rules /m);
+            for (const [file, step, id, when] of /** @type {const} */ ([['deploy-rules.yml', 'Deploy Firestore rules and indexes', 'firestore', 'success'], ['deploy-functions.yml', 'Deploy to Firebase', 'release', 'failure']])) {
+                const { block } = jobBlock(file, 'deploy');
+                assert.ok(block.includes(`- name: ${step}\n        id: ${id}\n`), file);
+                assert.match(block, new RegExp(`^ {6}begun: \\$\\{\\{ steps\\.${id}\\.outcome \\}\\}`, 'm'), file);
+                assert.ok(jobBlock(file, 'report-failure').block.includes(`needs.deploy.outputs.begun == '${when}' && 'partly'`), file);
+            }
         });
 
         test('a release that went out in a run that failed elsewhere says so', () => {
@@ -902,7 +915,7 @@ for (const [file, wantGate] of /** @type {[string, string[]][]} */ ([
         test('the notice says "cut off part-way" only when the deploy job itself was', () => {
             // A gate job cut off means nothing was uploaded, which is the plain "did not deploy" notice.
             assert.match(jobs.get('report-failure') ?? '',
-                /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'deployed' \|\| )?needs\.deploy\.result == 'cancelled' && 'cancelled' \|\| (?:needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed' \|\| )?'failure' \}\}[ \t]*$/m,
+                /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'deployed' \|\| )?needs\.deploy\.result == 'cancelled' && 'cancelled' \|\| (?:needs\.deploy\.outputs\.(?:uploaded == 'success' && 'unconfirmed'|begun == '(?:success|failure)' && 'partly') \|\| )?'failure' \}\}[ \t]*$/m,
                 "report-failure must pass the deploy job's own result: a cancelled gate job uploaded nothing");
         });
 
@@ -1017,7 +1030,7 @@ describe('the Hosting deploy skips only what the PR lane proved, on the same tre
         assert.match(job, /actions\/artifacts\?name=tested-tree-\$tree&/,
             'the deploy must look for exactly the name e2e.yml\'s tested job writes');
         assert.match(job, /select\(\.expired == false\)/, 'an expired record has no file and proves nothing');
-        assert.match(job, /\[ "\$made" = "\.github\/workflows\/e2e\.yml \$REPO \$today" \]/,
+        assert.match(job, /if \[ "\$\{made% \*\}" = "\.github\/workflows\/e2e\.yml \$REPO" \] && \[ "\$\(london -d "\$\{made##\* \}"\)" = "\$today" \]; then/,
             'a record counts only if e2e.yml made it, in this repository: a fork\'s pull request runs here too, and can '
             + 'upload an artifact under any name');
         assert.doesNotMatch(job, /actions\/checkout@/, 'the proof check needs no checkout');
@@ -1102,7 +1115,7 @@ describe('the deploy workflows serialise rather than race', () => {
         });
     }
 
-    test('the four deploys do NOT share one group', () => {
+    test('the three deploys do NOT share one group', () => {
         // They touch different targets and are meant to fire together; CLAUDE.md's backend-first
         // ordering note is written against them running in parallel. A shared "deploy" group would
         // serialise all three on every release and buy nothing.
@@ -1159,7 +1172,7 @@ describe('deploy workflows only run from main', () => {
             const { start, block: job } = jobBlock(wf, 'not-main');
             assert.ok(start > -1, `${wf}: no not-main job, so a branch run that displaced a waiting main deploy goes green`);
             assert.match(job, /^ {4}if: github\.ref != 'refs\/heads\/main'[ \t]*$/m, `${wf}: not-main must run exactly when the deploy does not`);
-            assert.match(job, /::error title=Nothing was (deployed|published)::[^\n]*Run workflow, on main/, `${wf}: not-main must say what to do`);
+            assert.match(job, /::error title=Nothing was deployed::[^\n]*Run workflow, on main/, `${wf}: not-main must say what to do`);
             assert.match(job, /^\s+exit 1[ \t]*$/m, `${wf}: not-main must FAIL the run — a green run that did nothing is the silence it exists to end`);
             assert.match(job, /^ {4}permissions: \{\}[ \t]*$/m, `${wf}: not-main needs no token at all`);
         });

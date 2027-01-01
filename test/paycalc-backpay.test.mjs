@@ -1016,6 +1016,7 @@ describe('the card reports what it shows on every path, and keeps it (state)', (
         assert.equal(out.state, 'empty-window');
         assert.deepEqual([out.bpAmount, out.bpPNum, out.missing], [0, 0, 0], 'no lump lands on any payslip, and none is named');
         assert.match(els.backPayNotice.textContent, /^ℹ️ Nothing to backdate yet/, 'told they started after the award: they did not');
+        assert.equal(els.backPayNotice.hidden, false, 'and it is on the screen');
         assert.equal(els.backPayTotal.style.display, 'none');
         runCalcBackPay();
         assert.equal(bpState().state, 'empty-window', '_bp did not keep the state');

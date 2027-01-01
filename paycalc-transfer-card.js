@@ -275,7 +275,7 @@ export function initTransferCard() {
         try {
             await navigator.clipboard.writeText(b.text);
             // The clipboard gets the SHARPER warning: history and cross-device sync can keep it long after the paste.
-            saveStatus('Copied. On the phone, Home Screen app or web address you are moving to, look under “Restore a backup”, '
+            saveStatus('Copied. On the phone, Home Screen app or browser you are moving to, look under “Restore a backup”, '
                  + 'select “Copied it as text instead?” and paste it there. Then copy something else — this is your pay data in readable text, and some devices keep what you copy.', 'ok');
         } catch {
             saveStatus(`Couldn’t copy — use ${saveLabel} instead.`, 'warn');

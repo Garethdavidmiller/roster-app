@@ -251,8 +251,12 @@ jobs:
           EXISTING=$(gh issue list --label "$LABEL" --state open --limit 1 --json number \
             --jq '.[0].number' 2>/dev/null || true)
 
+          # NO ANSWER IS NOT AN OLD VERSION: it was titled "staff are on an old version", about a site that did not answer at all (1 Jan 2027).
+          HEAD="Staff are not being served the current version."; TITLE="⚠️ Production is not current — staff are on an old version"
+          case "$STALE" in *UNREADABLE*) HEAD="The live site did not answer, so nobody can say which version staff are served."; TITLE="⚠️ The live site did not answer" ;; esac
+
           BODY=$(printf '%s\n' \
-          "**Staff are not being served the current version.**" \
+          "**${HEAD}**" \
           "" \
           "| | |" \
           "|---|---|" \
@@ -287,7 +291,7 @@ jobs:
             gh issue comment "$EXISTING" --body "$BODY" \
               || echo "::warning::could not comment on issue #${EXISTING}"
           else
-            gh issue create --title "⚠️ Production is not current — staff are on an old version" \
+            gh issue create --title "$TITLE" \
               --label "$LABEL" --body "$BODY" \
               || echo "::warning::could not open the stale-production issue"
           fi

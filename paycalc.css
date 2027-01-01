@@ -95,7 +95,7 @@
     .nav-pill:active:not(:disabled) { transform: scale(var(--press-scale)); }
     .nav-pill:disabled { cursor: default; }
     .nav-pill-today {
-      flex: 0 0 auto;
+      flex: 0 1 auto;   /* may narrow: at 2× text on a 320px phone its words are wider than the row */
       cursor: pointer; touch-action: manipulation;
       transition: background var(--dur-fast) var(--ease-standard), opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
       justify-content: center;
