@@ -73,8 +73,9 @@ describe('a scheduled check that fails says so in an issue', () => {
             assert.equal(own?.[1] ?? cond, "failure() || contains(needs.*.result, 'cancelled')");
             if (own) assert.match(deployWorkflow(file).jobs.get(own[2]) ?? '', new RegExp(`^ {4}outputs:\\n {6}${own[3]}: `, 'm'), `${own[2]} declares no ${own[3]}`);
             assert.match(job, /issues: write/);
-            const needs = /needs: ([\w-]+)/.exec(job)?.[1];
-            assert.match(src, new RegExp(`^ {2}${needs}:$`, 'm'), 'it waits for a job that exists');
+            // EVERY other job, so none can fail with nobody told.
+            const needs = (/^ {4}needs: \[?([\w, -]+)\]?$/m.exec(job)?.[1] ?? '').split(/, */);
+            assert.deepEqual(needs.sort(), [...deployWorkflow(file).jobs.keys()].filter(j => j !== 'report').sort(), 'it waits for every job there is');
             const label = /label: ([\w-]+)/.exec(job)?.[1];
             const sharing = scheduled.filter(f => workflow(f).includes(`label: ${label}\n`));
             assert.deepEqual(sharing, [file], 'two checks under one label hide each other');
