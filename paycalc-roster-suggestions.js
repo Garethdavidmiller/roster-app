@@ -336,8 +336,8 @@ export function getRosterSuggestion(p, member) {
   return /** @type {RosterSuggestion} */ (/** @type {unknown} */ ({
     ...boxes,
     satFromOv: fromOv('sat'), sunFromOv: fromOv('sun'), bhFromOv: fromOv('bh'), boxFromOv: fromOv('box'),
-    // Both arise only from a recorded change, never from the base roster alone.
-    // The 8h ESTIMATE from an untimed Other rest day, and the 7h DEFAULT for a bare Training day.
+    // The 8h ESTIMATE for an untimed Other day recorded on a rest day, and the 7h DEFAULT for a Training day with no times on a
+    // bank holiday, which the base roster holds by itself.
     defaulted8h: { rdw: guessed('rdw'), bhOt: guessed('bhOt') }, defaulted7h: { bh: guessed('bh') },
     days: parts.map(({ date, shift, type, source, mins, guessed }) => ({ date, shift, type, source, mins, guessed })),
   }));

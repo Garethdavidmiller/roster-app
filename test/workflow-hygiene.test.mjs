@@ -62,6 +62,22 @@ describe('a scheduled check that fails says so in an issue', () => {
     const OWN_WAY = ['live-health.yml', 'production-currency.yml'];
     const scheduled = readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && /^ {2}schedule:/m.test(workflow(f)));
     test('the scheduled workflows are found', () => assert.ok(scheduled.length >= 8, scheduled.join(' ')));
+    test('each runs at least every week, and the two that watch the live site all day, every day', () => {
+        for (const file of scheduled) {
+            const crons = [...workflow(file).matchAll(/^ {4}- cron: '(\S+) (\S+) (\S+) (\S+) (\S+)'/gm)];
+            assert.ok(crons.length, `${file}: no schedule read`);
+            for (const [whole, , hour, dayOfMonth, month, weekday] of crons) {
+                assert.deepEqual([dayOfMonth, month], ['*', '*'], `${file}: ${whole.trim()} skips weeks`);
+                if (OWN_WAY.includes(file)) assert.ok(weekday === '*' && /^\*(\/[1-4])?$/.test(hour), `${file}: ${whole.trim()} leaves the site unwatched`);
+            }
+        }
+    });
+    test('a rules deploy that fails is a failed run: nothing after either command, and no step let off', () => {
+        const deploy = deployWorkflow('deploy-rules.yml').jobs.get('deploy') ?? '';
+        assert.deepEqual([...deploy.matchAll(/npx firebase deploy.*/g)].map(m => m[0]),
+            ['npx firebase deploy --only firestore:rules,firestore:indexes --project myb-roster', 'npx firebase deploy --only storage --project myb-roster']);
+        assert.doesNotMatch(deploy, /continue-on-error/);
+    });
     for (const file of scheduled.filter(f => !OWN_WAY.includes(f))) {
         test(`${file}: a failed or timed-out job reaches report-failure.yml`, () => {
             const src = workflow(file);
