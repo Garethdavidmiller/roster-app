@@ -1443,3 +1443,16 @@ test('admin: the Record Absence tips say a Sunday rostered as work is set as a r
     await expect(tips).toContainText('Where the base roster has a shift or a Spare day on a Sunday in the range, that Sunday is set as a rest day instead.');
     await expect(tips).toContainText('Before you save, the preview counts the days it skips and names any that need a look.');
 });
+
+// …nor does a control that hears Enter itself: a card's ▾ opened and shut at every repeat.
+test('admin: Enter held on a card\'s header opens it once', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-11-03T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    const arrow = page.locator('#alToggleHeader .collapse-chevron');
+    await expect(arrow).toHaveAttribute('aria-expanded', 'false');
+    await arrow.focus();
+    for (let i = 0; i < 8; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(60); }   // eight, so a toggle at each ends shut
+    await page.keyboard.up('Enter');
+    await expect(arrow).toHaveAttribute('aria-expanded', 'true');
+});

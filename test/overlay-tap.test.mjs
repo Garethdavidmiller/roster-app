@@ -162,8 +162,8 @@ test('a plain click follows its link here; a key for a new tab, or another butto
 });
 
 test('Enter held down presses a button once: its repeats are dropped, on a button and nowhere else', () => {
-    const dropped = (/** @type {any} */ e, on = true) => { let n = 0; dropHeldEnter(/** @type {any} */ ({ target: { closest: () => (on ? {} : null) }, preventDefault: () => { n++; }, ...e })); return n; };
-    assert.equal(dropped({ key: 'Enter', repeat: true }), 1);
+    const dropped = (/** @type {any} */ e, on = true) => { let n = 0; dropHeldEnter(/** @type {any} */ ({ target: { closest: () => (on ? {} : null) }, preventDefault: () => { n++; }, stopPropagation: () => { n += 10; }, ...e })); return n; };
+    assert.equal(dropped({ key: 'Enter', repeat: true }), 11, 'neither a click nor the control\'s own listener');
     assert.equal(dropped({ key: 'Enter', repeat: false }), 0, 'the press itself');
     assert.equal(dropped({ key: 'Tab', repeat: true }), 0, 'a held Tab moves on');
     assert.equal(dropped({ key: 'Enter', repeat: true }, false), 0, 'new lines in a text box');

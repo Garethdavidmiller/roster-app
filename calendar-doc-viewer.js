@@ -92,7 +92,7 @@ function _orAfter(p, ms) {
  *   authReady — resolves once a Firebase session exists; awaited before the read (AUTH_AND_SESSIONS.md → "The
  *   two-phase load (E1)"). Defaults to already-resolved.
  *   accessDecided — settles at the Calendar's first ANSWER on access: a grant, or a refusal. Until then a shut gate
- *   reads "Loading…", not "sign in": a signed-in member's identity takes a moment to restore. NO ANSWER never settles
+ *   says the roster hasn't opened yet, not "sign in": a signed-in member's identity takes a moment to restore. NO ANSWER never settles
  *   it (CALENDAR_DATA.md 11), so put no time limit on it here: one would tell a member whose decision is merely slow
  *   to sign in.
  */
@@ -113,8 +113,8 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     let _openSeq = 0;
     /**
      * The document a locked tap asked for — finished by the grant. It SURVIVES a close on purpose: the locked message
-     * sits over the sign-in card, so closing it is the only way to reach the form. A tap closed while it still said
-     * "Loading…" is given up (`onClose`).
+     * sits over the sign-in card, so closing it is the only way to reach the form. A tap closed while it was
+     * still waiting for an answer is given up (`onClose`).
      *  @type {string|null}
      */
     let _pendingKey = null;

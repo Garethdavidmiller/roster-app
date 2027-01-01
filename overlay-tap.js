@@ -69,7 +69,7 @@ globalThis.document?.addEventListener?.('click', e => {
 }, true);
 
 /** A key that is still down presses nothing twice. @param {KeyboardEvent} e */
-export const dropHeldEnter = e => { if (e.repeat && e.key === 'Enter' && /** @type {Element|null} */ (e.target)?.closest?.('button, summary, [role="button"]')) e.preventDefault(); };
+export const dropHeldEnter = e => { if (e.repeat && e.key === 'Enter' && /** @type {Element|null} */ (e.target)?.closest?.('button, summary, [role="button"]')) { e.preventDefault(); e.stopPropagation(); } };   // stopped too: some hear Enter themselves, and a card opened and shut at every repeat
 globalThis.document?.addEventListener?.('keydown', dropHeldEnter, true);
 
 /** Does this click follow a link HERE: the main button, no key asking for a new tab, a window or a download? @param {MouseEvent} e */
