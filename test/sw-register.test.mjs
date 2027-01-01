@@ -694,6 +694,7 @@ describe('reloadWhileHidden — decided when the reload happens, not when the up
             h.setVisibility('hidden');
             reloadWhileHidden();
             assert.equal(h.state.reloads, 1);
+            assert.ok(h.store.has('myb_perf_sw_reload'), 'the next load is a slow one because of an update, and App Speed is not told');
         } finally { h.restore(); }
     });
 
