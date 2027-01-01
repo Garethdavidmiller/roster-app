@@ -183,7 +183,7 @@ describe('now, at Marylebone', () => {
     // another one marks the wrong day as today, or offers the wrong payslip. Each of these records or sends a moment.
     const MOMENTS = Object.freeze({
         'admin-leave-year-save.js': 1, 'admin-override-store.js': 1, 'admin-overrides.js': 2, 'admin-undo.js': 1, 'al-leave-plan.js': 1, 'override-compare.js': 1,   // the stamp on a saved record
-        'analytics-client.js': 4, 'usage-reporter.js': 1, 'last-error.js': 1, 'paycalc-transfer-card.js': 1,   // what is counted, or reported, and a backup's file
+        'last-error.js': 1, 'paycalc-transfer-card.js': 1,   // a report, and a backup's file
         'links-selector-core.js': 1, 'operations-status-chips.js': 1,   // turned into London's day by what they hand it to
         'date-format.js': 2, 'calendar-state.js': 1,   // londonNow's own, and how long until tomorrow or since a page was hidden
     });
