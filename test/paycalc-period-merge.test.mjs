@@ -211,6 +211,7 @@ describe('the question — plain UK English, naming the row and both figures', (
             [['peer', '2 days', 'none'], ['noSpecialHours', 'ticked', 'not ticked'], ['slSkip', 'ticked', 'not ticked'], ['otherAdj', '£2.00', 'none'],
                 ...['pension', 'actualNet', 'actualGross', 'actualPension', 'actualTax', 'actualNi'].map(id => [id, '£2.00', '£0.00']), ['askAbout', 'nothing', 'nothing'], ['matched', 'nothing', 'nothing']]);
         const ask = /** @type {any} */ (PERIOD_UNITS.find(u => u.id === 'askAbout'));
+        assert.equal(unitValueText(ask, { askAbout: 'hours rdw:-135' }), 'Rest Day Working (it shows 2 hrs 15 mins taken back)');
         assert.deepEqual(['hours rdw:0 ot:330', 'hpp:0', 'hours rate:21486 rdw:0', null].map(askAbout => unitValueText(ask, { askAbout })), ['Overtime (it shows 5 hrs 30 mins) and Rest Day Working (it shows 0 hrs)', 'your Holiday Pay Premium', 'your hourly rate (it shows £21.49) and Rest Day Working (it shows 0 hrs)', 'nothing']);
         // A line taken as the payslip's ("Use £…"): by its name and how far out. Pence are rounding, and a line without the adjustment box's figure is not read at all.
         assert.deepEqual(['hours rdw:0 basic:-24636 london:1250 other:-23386', 'basic:5000 other:5000', 'hours basic:-5 other:-5', 'hours basic:-24636'].map(askAbout => unitValueText(ask, { askAbout })),

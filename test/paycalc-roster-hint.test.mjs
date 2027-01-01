@@ -748,6 +748,21 @@ describe('the background refresh never moves the snapshot of a saved figure', ()
     });
 });
 
+// "It wasn't short after all" put December's Rest Day Working down to the 4h the payslip printed. The calendar's 8h 00m had filled it, so the blank minutes
+// matched: the pair was half gold, the next save called 4h the calendar's, and the visit after that put 8h back.
+test('a pair the member corrected is theirs whole, though one of its boxes still says what the calendar did', () => {
+    setupDom('58');
+    for (const id of HM_IDS) _els[id] = input();
+    _store.set(snapKey(58), JSON.stringify({ rdwH: 8, rdwM: 0, satH: 7, satM: 30 }));
+    _store.set(periodKey(58), JSON.stringify({ rdwH: 4, rdwM: 0, satH: 7, satM: 30 }));
+    Object.assign(_els.rdwH, { value: '4' }); Object.assign(_els.satH, { value: '7' }); Object.assign(_els.satM, { value: '30' });
+    _restoreRosterSuggested(58);
+    const gold = () => ['rdwH', 'rdwM', 'satH', 'satM'].filter(id => _els[id].classList.contains('roster-suggested'));
+    assert.deepEqual(gold(), ['satH', 'satM']);
+    recordCalendarFigures(58);
+    assert.deepEqual(JSON.parse(_store.get(snapKey(58)) ?? '{}'), { satH: 7, satM: 30 }, 'and the next save keeps it theirs');
+});
+
 // OWNER'S DECISION (22 Dec 2026, asked again 27 Dec 2026; DECISIONS.md → "Fill from calendar"): a suggestion the member emptied is
 // offered again on the next visit, in gold and unsaved. An audit made it stay empty for three releases (v31.35 to v31.38).
 test('a suggestion the member emptied comes back gold on the next visit, and is not saved', async () => {

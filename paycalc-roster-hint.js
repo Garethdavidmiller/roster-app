@@ -101,7 +101,7 @@ export function recordCalendarFigures(pNum) {
   if (!data) return;
   /** @type {Record<string, any>} */ const snap = {};
   for (const { hId, mId } of HM_PAIRS) {
-    const gold = [hId, mId].some(id => document.getElementById(id)?.classList.contains('roster-suggested'));
+    const gold = _calendarOwns(/** @type {HTMLInputElement} */ (document.getElementById(hId)), /** @type {HTMLInputElement} */ (document.getElementById(mId)));
     if (gold) { snap[hId] = data[hId] ?? 0; snap[mId] = data[mId] ?? 0; }
   }
   paySet(snapKey(pNum), JSON.stringify(snap));
@@ -125,8 +125,8 @@ export function _restoreRosterSuggested(pNum) {
     if (!(+hVal > 0) && !(+mVal > 0)) continue;
     // Both compare in the form writeFormData writes them: a saved 0 comes back as a BLANK box, so a snapped 0 (half
     // of a 0h 30m or 5h 0m fill, a REAL suggestion) matches ''; and a 5 in the minutes box shows as "05".
-    if (elH.value === (hVal ? String(hVal) : '')) elH.classList.add('roster-suggested');
-    if (elM.value === (mVal ? minutesFieldText(mVal) : '')) elM.classList.add('roster-suggested');
+    // ONE PAIR, ONE AUTHOR: both, or 4h corrected from the payslip had its blank minutes gold, and went back to the calendar's 8h at the next save but one.
+    if (elH.value === (hVal ? String(hVal) : '') && elM.value === (mVal ? minutesFieldText(mVal) : '')) for (const el of [elH, elM]) el.classList.add('roster-suggested');
   }
 }
 
@@ -325,7 +325,7 @@ const CLEARABLE_CATS = new Set(['sat', 'sun', 'bh', 'box']);
 /** Is this pair the calendar's own figure — something in it, and every filled box still gold?
  *  @param {HTMLInputElement} elH @param {HTMLInputElement} elM */
 function _calendarOwns(elH, elM) {
-  const filled = [elH, elM].filter(el => el.value.trim() !== '');
+  const filled = [elH, elM].filter(el => el && el.value.trim() !== '');
   return filled.length > 0 && filled.every(el => el.classList.contains('roster-suggested'));
 }
 
