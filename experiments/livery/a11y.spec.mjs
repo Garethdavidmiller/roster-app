@@ -54,7 +54,7 @@ const adm = async page => {
 const row = (page, d) => page.locator(`.day-row[data-date="2027-02-${d}"]`);
 const tick = async (page, d) => { await page.locator(`#day-cb-2027-02-${d}`).check({ force: true }); await wait(page, 150); };
 const sel = async page => { await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(page, ADMIN); await switchOn(page);
-    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await page.locator('.month-year').waitFor(); };
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7'); await page.locator('.month-year').waitFor(); };
 const nl = async page => { await seedMemberSession(page, 'G. Miller'); await switchOn(page); await page.goto('/newlink.html');
     await page.locator('#nlWeeksCard').first().waitFor(); };
 const pay = async page => { await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedMemberSession(page, 'G. Miller');

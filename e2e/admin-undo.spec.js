@@ -3,8 +3,8 @@
  * admin-undo.spec.js — Undo after a save or a delete on Admin (admin-undo.js), pressed on the real page: what is
  * written, what the page then says, and the times it must not happen. The rules alone: test/admin-undo.test.mjs.
  */
-import { test, expect } from './fixtures.js';
-import { seedMemberSession, seedMember, waitForReadsToLand } from './helpers.js';
+import { test, expect, withInventedMember, withManagers } from './fixtures.js';
+import { seedMemberSession, seedMember, waitForReadsToLand, clickInView } from './helpers.js';
 
 const NAME = 'G. Miller', DAY = '2027-01-12', ID = `m_${DAY}_G.%20Miller`;
 const LEAVE = ['2027-02-09', '2027-02-10', '2027-02-11'];
@@ -103,6 +103,28 @@ test('a deleted leave booking comes back in one press, and a later save takes th
     await expect(page.locator('#alFeedback'), 'the button has gone: the keyboard goes to what it did').toBeFocused();
     const back = await page.evaluate(() => /** @type {any} */ (window).__E2E.setWrites.slice(-3).map((/** @type {any} */ w) => [w.data.date, w.data.type]));
     expect(back).toEqual(LEAVE.map(d => [d, 'annual_leave']));
+});
+
+// WHOLE OR NOT OFFERED: an import's record is the admin's to write, so nobody else could put it back. Who that is comes from the page, and no test asked it
+// (1 Jan 2027); nor that a change with no Undo is still said at the foot.
+for (const admin of [true, false]) test(`a roster PDF's entry deleted by ${admin ? 'the admin can be undone' : 'a manager is said at the foot, with no Undo'}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2027, 0, 11, 9, 0));
+    await page.addInitScript((memberName) => { /** @type {any} */ (window).__E2E = { authUser: true, writesLand: true,
+        docs: [{ id: 'imp', memberName, date: '2027-01-13', type: 'shift', value: '06:20-14:20', note: '', source: 'roster_import' }] }; }, NAME);
+    const who = admin ? NAME : await withInventedMember(page, { name: 'M. Maexample', role: 'Management', hidden: true, managerOnly: true });
+    if (!admin) await withManagers(page, [who]);
+    await seedMemberSession(page, who);
+    await page.goto('/admin.html');
+    await page.locator('#fieldMember').selectOption(NAME);
+    await page.locator('.day-row').first().waitFor();
+    await waitForReadsToLand(page);
+    await page.locator('#overridesToggleHeader').click();
+    const bin = page.locator('#overrideTableBody .btn-delete[data-id="imp"]');
+    await clickInView(bin);
+    await page.waitForTimeout(700);   // two-tap.js: the same gesture's second tap is not an answer
+    await clickInView(bin);
+    await expect(page.locator('#saveToast.visible')).toContainText('Deleted 13 January 2027');
+    await expect(undo(page)).toHaveCount(admin ? 1 : 0);
 });
 
 // TWO WRITERS NOBODY PRESSED UNDO AFTER (whole-app check, 1 Jan 2027): each hands over what its days held before, and either record could be dropped with every test

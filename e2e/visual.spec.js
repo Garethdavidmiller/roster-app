@@ -517,7 +517,7 @@ test('overlay — About lightbox (calendar, desktop 1280)', async ({ page }) => 
 // anybody called it cluttered. It is the app's most-shared component — one module rendering on every app page — and
 // no other baseline can see it, because they are all captured with the drawer CLOSED.
 //
-// Captured at 390 MOBILE, where the drawer is a sheet over the page (`min(288px, 80vw)`), one pill to a
+// Captured at 390 MOBILE, where the drawer is a sheet over the page (as wide as the screen less 44px at most), one pill to a
 // row; from 1200px it is the rail beside the page, and a desktop shot would show that instead.
 test('nav drawer — default state (mobile 390)', async ({ page }) => {
     await prep(page, { width: 390, height: 844 });
@@ -737,7 +737,7 @@ test('overlay — login card (admin, signed out, desktop 1280)', async ({ page }
     await expect(page).toHaveScreenshot('overlay-login-desktop-1280.png');
 });
 
-// Tips: the consolidated 340px panel (the v19.04 size consolidation).
+// Tips: the wide panel (`--modal-wide`).
 test('overlay — Tips panel (settings, desktop 1280)', async ({ page }) => {
     await prep(page, { width: 1280, height: 900 });
     await page.goto('/settings.html');
@@ -768,7 +768,7 @@ test('calendar — front door: the sign-in card @390', async ({ page }) => {
     await expect(page).toHaveScreenshot('calendar-lock-mobile-390.png');
 });
 
-// The new link (v25.06, an admin preview). Mobile is a way of working chosen — the tiles, the sentence and its
+// The new link (v25.06). Mobile is a way of working chosen — the tiles, the sentence and its
 // figures; desktop is the top of the page: when it starts, what it is, and its weeks.
 test('newlink — a way of working chosen (mobile 390)', async ({ page }) => {
     await prep(page, { width: 390, height: 1600 });
@@ -790,7 +790,7 @@ test('newlink — the top of the page (desktop 1280)', async ({ page }) => {
 // then the proposal's — and a later month on a desktop, a whole month of shifts with a cover week in it.
 test('links selector — January 2027 (mobile 390)', async ({ page }) => {
     await prep(page, { width: 390, height: 1400 });
-    // No choice in the address and none on the device: the page's own opening — the first proposal A to Z, on line 1.
+    // No choice in the address and none on the device: the page's own opening — the chosen link, on line 1.
     await page.goto('/links-selector.html');
     await settle(page, '.calendar-grid');
     await wholePageInFrame(page);

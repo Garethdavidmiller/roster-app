@@ -2,7 +2,7 @@
 // @lane hygiene
 /**
  * pdf-viewer-core.test.mjs — the in-app PDF viewer's rules (pdf-viewer-core.js): how big a page is drawn, the zoom
- * steps, when a file may be opened outside the app, which clicks the viewer takes, what a failure says, and whether
+ * steps, when a file may be opened outside the app, what a failure says, and whether
  * this browser can run the library at all.
  * The viewer's wiring — the panel, PDF.js, the drawing — is e2e/newlink.spec.js.
  */

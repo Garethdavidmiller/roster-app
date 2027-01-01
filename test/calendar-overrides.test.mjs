@@ -808,12 +808,24 @@ describe('ensureOverridesCached — a read answered by the offline cache', () =>
     beforeEach(() => { _getDocsFromCacheFlag = true; });
 
     test('an EMPTY cache answer keeps the leave already held, and the month is not current', async () => {
+        holdWhole('2097-03');   // or it is no saved copy for THAT reason, whatever the answer held (1 Jan 2027)
         rosterOverridesCache.set('A. Smith|2097-03-10', AL('2097-03-10').data());
         await ensureOverridesCached(2097, 2, () => {});
         assert.equal(held('2097-03-10'), 'AL', 'absence from a cached subset is not a delete');
         // `error`, exactly (invariant 16): `cached` would draw the base roster under the "saved copy" label.
         assert.equal(knowledgeOf(monthKey(2097, 2)), 'error',
             'a cache answer holding nothing for the month is a failure, not a saved copy');
+    });
+
+    // A month the server has answered since is the server's, whatever a wider read's cache still holds of it: the first load's Try again on a dead signal.
+    test('a wider read the cache answered never writes over a month the server has answered by itself', async () => {
+        _getDocsFromCacheFlag = false; _mockDocs = [AL('2094-05-12')];
+        await ensureOverridesCached(2094, 4, () => {});
+        assert.equal(held('2094-05-12'), 'AL', 'premise: May is the server\'s');
+        _getDocsFromCacheFlag = true;
+        const old = AL('2094-05-12'); _mockDocs = [{ ...old, data: () => ({ ...old.data(), type: 'shift', value: '06:20-14:20' }) }];
+        await assert.rejects(fetchOverridesForRange('2094-04-01', '2094-06-30'));
+        assert.equal(held('2094-05-12'), 'AL', 'a stale row took the place of the newer answer');
     });
 
     test('a cache answer HOLDING records paints them as the labelled last-known grid, and asks again next time', async () => {

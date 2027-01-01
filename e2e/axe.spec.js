@@ -708,7 +708,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // The new link (an admin preview). Scanned in the state with the most structure: every way of working
+    // The new link. Scanned in the state with the most structure: every way of working
     // open at once — seven tiles and six figure tables — then the record of the other two.
     test('newlink (admin, signed in) — Everything open, then the other two proposals', async ({ page }) => {
         await seedSession(page, 'G. Miller');

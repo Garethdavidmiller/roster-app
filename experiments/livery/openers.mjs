@@ -40,7 +40,7 @@ export const ops = async (/** @type {Page} */ p) => { await p.clock.setFixedTime
     await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await wait(p, 800); };
 
 export const selector = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(p, ADMIN); await on(p);
-    await p.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await p.locator('.month-year').waitFor(); await wait(p, 600); };
+    await p.goto('/links-selector.html?proposal=MB-26-V6&line=7'); await p.locator('.month-year').waitFor(); await wait(p, 600); };
 
 export const newlink = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/newlink.html'); await p.locator('#nlWeeksCard').first().waitFor(); await wait(p, 600); };
 

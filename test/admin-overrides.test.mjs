@@ -1,6 +1,6 @@
 // @lane unit
 /**
- * Unit tests for admin-overrides.js pure/near-pure exports.
+ * Unit tests for admin-overrides.js: its rules, and its two saves driven whole.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/admin-overrides.test.mjs
  *
  * firebase-client.js is the shared pretend one (test/lib/fake-firestore.mjs) — the real one imports Firebase from CDN

@@ -1,5 +1,5 @@
 // @ts-check
-// EVERY STATE OF EVERY PAGE, one opener each, signed in as each page needs, on fixture data and a fixed clock.
+// EVERY STATE OF EVERY PAGE, one opener each, signed in as each page needs, on fixture data. A state that depends on the day holds its clock.
 // satin-states.spec.js holds each to "no paper with nothing on it"; experiments/livery photographs them (states.spec.mjs,
 // sizes.spec.mjs). A new page state joins here (SATIN_DESIGN_LANGUAGE.md §0.4).
 import { withRosterRows, withInventedMember, withManagers, withOtherStaff } from './fixtures.js';
@@ -7,6 +7,7 @@ import { alSheetFixture, AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
 import { openInvented, savedPayslips, variedPayslips, savedHours, walkCheck, YTD_18_DEC, YTD_15_JAN } from './paycalc-helpers.js';
 import { lineMoveFixture, MOVE_TODAY } from './line-move-fixture.js';
 import { CONFIG } from '../roster-data.js';
+import { chosenProposal } from '../newlink-config.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
@@ -60,7 +61,7 @@ export const pay = async (/** @type {Page} */ p, now = '2026-11-07T09:00:00Z') =
     await p.clock.setFixedTime(new Date(now)); await seedMemberSession(p, ME); await on(p); await p.goto('/paycalc.html'); await p.waitForTimeout(1800);
     const b = p.locator('#fillFromRosterBtn'); if (await b.isVisible().catch(() => false)) { await b.click(); await p.waitForTimeout(600); }
 };
-export const selector = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(p, ADMIN); await on(p); await p.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await p.locator('.month-year').waitFor(); };
+export const selector = async (/** @type {Page} */ p, code = chosenProposal().code) => { await p.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(p, ADMIN); await on(p); await p.goto(`/links-selector.html?proposal=${code}&line=7`); await p.locator('.month-year').waitFor(); };
 export const newlink = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/newlink.html'); await p.locator('#nlWeeksCard').first().waitFor(); };
 
 /** Tick a day and give it a type. @type {(p: Page, date: string, type: string) => Promise<void>} */
@@ -274,7 +275,8 @@ export const STATES = {
         await tap(p, '#ptPasteGo'); await p.locator('.dialog-overlay.visible').waitFor(); },
     'pay-signin': async p => { await on(p); await p.goto('/paycalc.html'); await p.locator('#loginCard').waitFor(); },
     // ── The Links Selector ──
-    'selector-month': selector,
+    'selector-month': p => selector(p),
+    'selector-other-link': p => selector(p, 'LC-26-T10'),   // an address naming another proposal: the orange note
     'selector-year': async p => { await selector(p); await tap(p, '#selectorViewYear'); },
     'selector-mine': async p => { await selector(p); await tap(p, '#selectorViewMine'); },
     'selector-help': async p => { await selector(p); await tap(p, '.btn-card-tips[data-card="selector"]'); },

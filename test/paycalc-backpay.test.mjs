@@ -26,7 +26,7 @@
  * THE EXPECTED FIGURES ARE DERIVED, never written down: the award window is rebuilt from the tax-year table and the
  * award date, and priced with the same pure accrual the loop calls. A hardcoded £ would have to be re-typed on every
  * pay award, which is when this file most needs to be true. ONE figure is written down on purpose: the settled
- * 2026/27 lump of £476.18, worked by hand in the first case, so the derivation and the accrual cannot be wrong
+ * 2026/27 lump of £473.86, worked by hand in the first case, so the derivation and the accrual cannot be wrong
  * together (test audit, 22 Dec 2026).
  *
  * WHY THE CLOCK IS NOT MOCKED. `calcBackPay` reads the real clock in `Math.min(bpPNum - 1, todaysPeriodNum())`. Every
@@ -90,7 +90,7 @@ mock.module('../paycalc-roster-suggestions.js', { namedExports: {
 
 // A fake document: everything `calcBackPay` touches and nothing else. The stubs RECORD what was written —
 // `textContent`, `innerHTML`, `value`, `readOnly` — because half of what this function does is say what it did, and a
-// harness that discarded those could not tell a £476 lump from a £0 one.
+// harness that discarded those could not tell a £474 lump from a £0 one.
 /** @type {Record<string, any>} */
 const els = {};
 const doc = {

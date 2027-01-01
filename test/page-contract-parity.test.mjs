@@ -43,7 +43,7 @@ test('the shared readers of an import (test/lib/source-scan.mjs) see through a l
 });
 
 // THE PAGE LIST IS scripts/app-pages.mjs (v24.52, external technical-debt review). The three families —
-// app pages, the printable guides, the redirect stubs — are declared there, once, and the suites that
+// app pages, the printable guides, the addresses since retired — are declared there, once, and the suites that
 // used to keep their own copy now read it. Two things stay HERE: the check that the list matches the
 // files on disk (it must not read the list it is checking), and every check of an APP-side list
 // (service worker, auth policy, nav, rules, reports, guide back-arrow), which cannot read the list

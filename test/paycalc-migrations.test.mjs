@@ -569,6 +569,22 @@ describe('a migration that cannot write does not delete', () => {
         assert.equal(after[KEY], '1257L', 'destination populated');
         assert.equal(after.myb_pc_cea_migrated, '1', 'and the migration is recorded as done');
     });
+    // THE PAYSLIPS THEMSELVES, and a year's figures: with the loop that moves them deleted every test passed (1 Jan 2027), and a phone not opened
+    // since would have shown an empty calculator.
+    test('every payslip and each tax year\'s figures are moved too, and the running totals from before years were kept apart go to 2025/26', () => {
+        const moved = (/** @type {Record<string, string>} */ old) => {
+            global.localStorage = makeFailingStorage(old);
+            runMigrations({ ...deps(null), getPeriods: () => /** @type {any} */ ([{ num: 50 }]) });
+            const after = global.localStorage.dump();
+            assert.deepEqual(Object.keys(after).filter(k => k.startsWith('cea_')), [], 'left behind');
+            return after;
+        };
+        const each = { cea_p50: '{"satH":7}', cea_ytd_pay_2025_26: '30000', cea_ytd_tax_2025_26: '4000', cea_hpp_est_2025_26: '500', cea_setup_2025_26: '1' };
+        const after = moved(each);
+        for (const [key, value] of Object.entries(each)) assert.equal(after[key.replace(/^cea_/, 'myb_pc_')], value, key);
+        const totals = moved({ cea_ytd_pay: '12000', cea_ytd_tax: '1800' });
+        assert.deepEqual([totals.myb_pc_ytd_pay_2025_26, totals.myb_pc_ytd_tax_2025_26], ['12000', '1800']);
+    });
     // THE OTHER HALF: THE COPY LANDS, THE SOURCE WILL NOT GO (external audit of v26.92). Nothing is
     // lost — both copies are there. The copy is DONE, so the flag is set and names the source still
     // to go; the next load only removes it (review of v26.95 — waiting re-ran the copy).
@@ -1276,7 +1292,7 @@ describe('a claim moves only what is legacy, and keeps its list short (storage a
     });
 });
 
-describe('the v8.88 pension patch: a payslip that will not parse keeps the marker waiting (storage audit T8)', () => {
+describe('the v8.82 pension patch: a payslip that will not parse keeps the marker waiting (storage audit T8)', () => {
     test('an unparseable payslip is not "done", and the readable ones are still corrected', () => {
         const P = (num) => ({ num, payday: new Date(2026, 5, 5), start: new Date(2026, 4, 1), cutoff: new Date(2026, 4, 28) });
         global.localStorage = makeLocalStorage({ myb_pc_cea_migrated: '1', myb_pc_ns_migrated: '1',
@@ -1293,7 +1309,7 @@ describe('the v8.88 pension patch: a payslip that will not parse keeps the marke
     });
 });
 
-// WHICH PAYSLIPS, AND WHICH FIGURES, THE v8.88 PENSION PATCH REWRITES (test audit, 22 Dec 2026)
+// WHICH PAYSLIPS, AND WHICH FIGURES, THE v8.82 PENSION PATCH REWRITES (test audit, 22 Dec 2026)
 // The two tests of this patch above are about its MARKER, and both store £154.77 on a payslip paid 5 June
 // 2026 — the one case every version of the rule agrees on. What the patch must NOT touch had no test: with
 // the cut-over date dropped (every £154.77 rewritten, back through the months it was the right figure),
@@ -1303,7 +1319,7 @@ describe('the v8.88 pension patch: a payslip that will not parse keeps the marke
 //
 // Payslips are the real grid's (docs/PAYCALC_REFERENCE.md): paid Fri 10 April 2026 (8 Mar – 4 Apr), paid
 // Fri 8 May 2026 (5 Apr – 2 May) — the first at the new figure — and paid Fri 5 June 2026 (3 May – 30 May).
-describe('the v8.88 pension patch rewrites only the payslips, and only the figures, it names', () => {
+describe('the v8.82 pension patch rewrites only the payslips, and only the figures, it names', () => {
     const noon = (/** @type {number} */ y, /** @type {number} */ m, /** @type {number} */ d) => new Date(y, m - 1, d, 12);
     const APR10 = { num: 50, start: noon(2026, 3, 8), cutoff: noon(2026, 4, 4), payday: noon(2026, 4, 10) };
     const MAY8 = { num: 51, start: noon(2026, 4, 5), cutoff: noon(2026, 5, 2), payday: noon(2026, 5, 8) };

@@ -120,10 +120,10 @@ function gate() {
 }
 
 let _n = 0;
-/** A store with its own cache and coverage record, plus the renderer spies it was initialised with. */
 /** The banner's words for each state are al-allowance-state.js's, shared with the Calendar's leave panel. */
 const sheetLine = await import('../al-allowance-state.js');
 
+/** A store with its own cache and coverage record, plus the renderer spies it was initialised with. */
 async function freshStore() {
     // What the page knows of the allowances is kept in al-allowance-state.js, one account per page: a fresh store is a fresh page.
     sheetLine.resetAllowanceKnowledge();
@@ -1118,13 +1118,14 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         assert.equal(_server.has(FIXED), false);
     });
 
-    test('a day that showed an IMPORT, unchanged → written, and the import it replaces deleted', async () => {
-        const imp = { id: 'import-1', memberName: 'G. Miller', date: DAY, type: 'shift', value: '06:20-14:20', note: '', source: 'roster_import', createdAt: { toMillis: () => 1 } };
-        const store = await seed([imp]);
-        serverWrite('import-1', { ...imp });
-        const res = await store.commitChecked(saveDay(['import-1']), { shownFor: () => imp, line });
+    // (A roster PDF's entry is never what a save replaces, since v31.05: `idsReplacedBy`.)
+    test('a day that showed an OLDER hand-made record, unchanged → written, and the one it replaces deleted', async () => {
+        const older = { id: 'older-1', memberName: 'G. Miller', date: DAY, type: 'shift', value: '06:20-14:20', note: '', source: 'manual', createdAt: { toMillis: () => 1 } };
+        const store = await seed([older]);
+        serverWrite('older-1', { ...older });
+        const res = await store.commitChecked(saveDay(['older-1']), { shownFor: () => older, line });
         assert.equal(res.checked, true);
-        assert.equal(_server.has('import-1'), false);
+        assert.equal(_server.has('older-1'), false);
         assert.equal(_server.get(FIXED)?.value, '07:00-15:00');
     });
 
@@ -1188,16 +1189,16 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         assert.equal(_server.get('k1')?.type, 'sick', 'the colleague\'s change was deleted');
     });
 
-    test('"already done" needs the copies it replaces GONE too — the same record beside a live import is a change', async () => {
-        // The record this save would write is on the server — but so is the import it was to replace, so it
+    test('"already done" needs the copies it replaces GONE too — the same record beside a live older one is a change', async () => {
+        // The record this save would write is on the server — but so is the older one it was to replace, so it
         // did not land as this save; something else wrote it. Refused, rather than reported done over a day
         // still holding the copy the page meant to remove.
-        const imp = { id: 'import-1', memberName: 'G. Miller', date: DAY, type: 'shift', value: '06:20-14:20', note: '', source: 'roster_import', createdAt: { toMillis: () => 1 } };
-        const store = await seed([imp]);
-        serverWrite('import-1', { ...imp });
+        const older = { id: 'older-1', memberName: 'G. Miller', date: DAY, type: 'shift', value: '06:20-14:20', note: '', source: 'manual', createdAt: { toMillis: () => 1 } };
+        const store = await seed([older]);
+        serverWrite('older-1', { ...older });
         serverWrite(FIXED, { ...rec(), createdAt: null });
-        await assert.rejects(store.commitChecked(saveDay(['import-1']), { shownFor: () => imp, line }), refused(store));
-        assert.equal(_server.has('import-1'), true);
+        await assert.rejects(store.commitChecked(saveDay(['older-1']), { shownFor: () => older, line }), refused(store));
+        assert.equal(_server.has('older-1'), true);
     });
 
     test('`mustBeAbsent` yields to a ROW given for the same id — the record the page showed is what is expected', async () => {

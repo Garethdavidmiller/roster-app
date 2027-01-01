@@ -30,11 +30,11 @@ const where = p => p && (p.id ?? p.href.replace(/^\.\//, '').replace('.html', ''
 
 // Where each must lead FIRST. Leave has two screens and both are right: what is left is the Calendar's, booking it is Admin's.
 for (const [to, phrases] of /** @type {[string, string][]} */ ([
-    ['#leave', 'leave | annual leave | al | how many days leave do i have left | holidays left | leave remaining | anual leave'],
+    ['#leave', 'leave | annual leave | al | how many days leave do i have left | holidays left | leave remaining | anual leave | carry leave over | unused leave | who is on leave | 2027 leave'],
     ['#team', 'team | who is working today | whos on with me | who is on tomorrow | whos on late'],
     ['calendar', 'calendar | my roster | rota | xmas | what shift am i on tomorrow | calender | next week | boxing day'],
     ['admin#book-annual-leave', 'book leave | book holiday | day off | record my leave | how do i book time off'],
-    ['admin#record-sick-days', 'sick | im ill | off sick | call in sick | ring in sick | absence | i was off sick yesterday | my child is ill'],
+    ['admin#record-sick-days', 'sick | im ill | off sick | call in sick | ring in sick | phone in sick | sick note | fit note | absence | i was off sick yesterday | my child is ill'],
     ['admin#change-shift', 'swap shift | change my shift | overtime | rdw | mutual | swap with a colleague | training day | i swapped with someone | wrong shift showing | finish time changed | overtme | ot | record overtime | record training | extra shift | work sunday'],
     ['admin#overridesCard', 'delete a change | saved changes | undo | cancel my holiday | delete sickness'],
     ['settings#passwordCard', 'password | change my password | how do i change my password | reset password | whats my password | pasword'],

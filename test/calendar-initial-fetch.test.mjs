@@ -166,6 +166,7 @@ function rebuildHeader() {
 }
 
 beforeEach(async () => {
+    _releaseImpl = () => [];
     // A test that ends with its sync in flight can leave the read itself still to be ISSUED — and issued
     // after the reset below, it meets this test's resolving fake, lands, and confirms its months inside
     // the NEXT test (measured, 10 Nov 2026). Let it be issued against its own test's fakes first.

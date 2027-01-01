@@ -10,7 +10,7 @@ import { openCardTips, collectFatalErrors, seedSession, seedMember, chooseType, 
 import { isRestShift } from '../override-utils.js';
 import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
 import { fmtPeriodDate } from '../admin-period-dates.js';
-import { inventedCea, serveInventedMember, openAdminOnThisWeek, LEAVE_LIST_DAY, deskAdmin, unfoldBulkBar, drawerAsDialog } from './admin-helpers.js';
+import { inventedCea, serveInventedMember, openAdminOnThisWeek, LEAVE_LIST_DAY, deskAdmin, unfoldBulkBar, drawerAsDialog, setVisibility, reloadPastLeaveSite } from './admin-helpers.js';
 
 // ── THE AL COUNT ACTUALLY SEES THE OVERRIDES (v21.84) ───────────────────────────────────────────
 // The behavioural half of the wiring audit's AL finding. Handing `countedAlDates`/`alPosition` an empty override map
@@ -27,8 +27,7 @@ test('admin: the AL banner counts leave that is already on record', async ({ pag
 
     /**
      * Select the member the leave belongs to, then read the four banner figures. The selection is load-bearing: the
-     * Annual Leave card opens on the FIRST roster member, not whoever is signed in, and the override read is filtered
-     * by that name — so a test that seeds one member's leave and reads another's banner watches a correct zero and
+     * override read is filtered by the name on the card, so a test that seeds one member's leave and reads another's banner watches a correct zero and
      * proves nothing.
      */
     const readBanner = async () => {
@@ -635,14 +634,20 @@ test('admin: a member booking their own leave is not told whose leave it is', as
 
 // Whole-app review, Oct 2026: a timed success line ("Set 6 days — Sunday skipped") hid itself after 7s
 // through `hideFeedback`, which also takes down the over-entitlement bar — so a manager who applied
-// to All 7 and pressed Save had the leave question withdrawn from under them mid-decision.
+// to All 7 and pressed Save had the leave question withdrawn from under them mid-decision. Apply's words have a line of
+// their own since, with no timer, and this test went on without one to outlast (1 Jan 2027): the line that fades now is Restore's.
 test('admin: the over-entitlement question stays up past an earlier success message\'s timer', async ({ page }) => {
     test.setTimeout(45_000);
-    const bar = await weekQuestionUp(page);
-    // Past the success line's 7-second fade on the PAGE's clock, not by waiting it out (test audit, 7 Nov 2026:
-    // this was a real 7.6s sleep). setFixedTime above installed Playwright's clock, and fastForward
-    // fires every timer that falls due inside the jump — the fade's included — while Date stays
-    // pinned. 7.6s from here is past the fade however long the clicks above took.
+    await weekOverStaged(page);
+    await setVisibility(page, 'hidden');
+    await reloadPastLeaveSite(page);
+    await page.locator('.dialog-overlay.visible').getByRole('button', { name: 'Restore' }).click();
+    await expect(page.locator('#formFeedback'), 'premise: a line that fades in 7 seconds').toContainText('Your unsaved changes are back');
+    await clickInView(page.locator('#saveBtn'));
+    const bar = page.locator('#alConfirmBar');
+    await expect(bar).toHaveClass(/visible/);
+    // Past the fade on the PAGE's clock, not by waiting it out. setFixedTime (weekOverStaged) installed Playwright's clock, and fastForward
+    // fires every timer that falls due inside the jump while Date stays pinned.
     await page.clock.fastForward(7_600);
     await expect(bar, 'the question must wait for an answer, not for a timer').toHaveClass(/visible/);
 });
@@ -1326,7 +1331,7 @@ test('admin: leave over a worked Boxing Day names the day in lieu it takes back,
 });
 
 /**
- * The leave card's over-allowance question, raised from the keyboard: the member's records leave one day of
+ * The leave card's over-allowance question, raised from the keyboard: the member's records take the whole of
  * the year's allowance, then a two-day booking (24 December and a worked Boxing Day) takes them over. The same
  * records as the test above; the bar is up with "Save anyway" focused when this returns.
  * @param {import('@playwright/test').Page} page

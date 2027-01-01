@@ -862,9 +862,10 @@ describe('G. a rest day the record no longer settles is skipped at the click, an
         const { work, rest } = /** @type {any} */ (pair);
         // The rest day holds leave over a swapped-in shift, so it counts and the preview writes it.
         _ovMap = new Map([[rest, { id: 'old', date: rest, type: 'annual_leave', value: 'AL', replacedType: 'shift' }]]);
-        const { section } = wire(realAlCfg);
+        /** What the card last planned. @type {any} */ let planned = null;
+        const { section } = wire({ cfg: { project: (/** @type {any} */ o) => (planned = realAlCfg.cfg.project(o)) } });
         setRange(section, work, rest);
-        assert.doesNotMatch(el('alPreview').innerHTML, /rest day not counted/, 'premise: the rest day is written');
+        assert.ok(planned.writing.includes(rest), 'premise: the rest day is written');
         _ovMap = new Map();          // the period is deleted from the list below; the preview is not redrawn
         _record = async () => ({ workingCount: 1 });
         await save();
