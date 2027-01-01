@@ -445,6 +445,7 @@ const APP_FILES = [
     'shift-words.js',
     'silent-sign-in.js',
     'slow-save.js',
+    'small-save.js',
     'special-days.js',
     'splash-watchdog.js',
     'status-text.js',

@@ -515,6 +515,7 @@ roster-app/
 ├── purify.es.mjs ← self-hosted DOMPurify v3.5.2; how to upgrade: scripts/generate-sri.mjs
 ├── pdfjs/ ← vendored PDF.js, in a folder named for its version; an upgrade is a NEW folder (steps: dependency-pin-parity.test.mjs)
 ├── service-worker.js ← the one service worker for all pages
+├── small-save.js ← one button, one save: the steps every small form and list button shares.
 ├── manifest.json ← the PWA manifest
 ├── dark-check/ ← TEMPORARY: three pages asking a real Samsung phone which label stops its Dark mode (KNOWN_LIMITATIONS.md)
 ├── 404.html · not-found.css ← what the main address answers with where there is no such page (Firebase Hosting serves it, at any depth)
@@ -1522,6 +1523,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `shift-words.js` — `shiftWords` · `shiftExplanation` · `splitShiftLine` · `COVER_WEEK_WORDS` · `SUNDAY_OVERTIME_WORDS` · `CHRISTMAS_LEAVE_WORDS`
 - `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `throttledNote` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
 - `slow-save.js` — `STILL_SAVING_LINE` · `SLOW_SAVE_MS` · `OFFLINE_SAVE_MS` · `SLOW_SAVE_TEXT` · `SLOW_SAVE_TEXT_BATCHED` · `SLOW_SAVE_TEXT_ONLINE` · `SLOW_SAVE_TEXT_BATCHED_ONLINE` · `SLOW_SAVE_TEXT_UNHELD` · `SLOW_SAVE_TEXT_UNHELD_ONLINE` · `slowSaveText` · `SLOW_SAVE_EVENT` · `watchSlowCommit` · `trackHiddenTime` · `trackOwnWritesWaits` · `writesInFlight` · `redrawSlowSaveNotice` · `withSlowSaveNotice`
+- `small-save.js` — `sendSave` · `pressSave` · `sendEach`
 - `special-days.js` — `MIN_YEAR` · `MAX_YEAR` · `FIRST_PAYDAY` · `PAYDAY_INTERVAL_DAYS` · `computeEaster` · `getBankHolidays` · `isBankHoliday` · `isChristmasDay` · `isEasterSunday` · `getPaydaysAndCutoffs` · `paydayForCutoff` · `isPayday` · `isCutoffDate` · `getSpecialDayBadges`
 - `splash-watchdog.js` — none
 - `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `asksReload` · `offerReload` · `speakAfterMount` · `andList` · `markFault` · `setArrowLabel`

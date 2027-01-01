@@ -14,11 +14,10 @@ import { getStaffContact, saveStaffContact, deleteStaffContact, withClaimRetry }
 import { sessionReady } from './session.js';
 import { initCardCollapse, confirmDialog } from './overlay.js';
 import { setStatus, markFault, offerReload } from './status-text.js';
-import { isUnknownOutcome, isAccessFailure, failureAdvice, writeFailureLine } from './claim-retry.js';
+import { isAccessFailure, failureAdvice } from './claim-retry.js';
+import { pressSave } from './small-save.js';
 import { watchTyping } from './typed-since.js';
 import { reportWork } from './unsaved-work.js';
-import { focusStillWith } from './two-tap.js';
-import { withSlowSaveNotice } from './slow-save.js';
 
 /** An address saved with no signal: held on this device, and not the server's yet. */
 const NOT_SENT_YET = 'This address is waiting for signal. It is held on this device and sends by itself.';
@@ -205,8 +204,6 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
     });
 
     saveBtn.addEventListener('click', async () => {
-        let saveUnknown = false;   // the save's outcome is not known: the button stays off (below)
-        const pressedFromKeys = document.activeElement === saveBtn;
         const email = full(emailInput.value);
         setFeedback('', '');
 
@@ -217,64 +214,42 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
             emailInput.focus(); return;
         }
 
-        hold(true);
-        saveBtn.textContent = 'Saving…';
         sent = { email, state: 'saving' };
         // A CORRECTION TYPED WHILE THE SAVE IS OUT IS KEPT, never overwritten by the saved address under "✓
         // Saved", and the card says it is not saved yet.
         const typedSince = watchTyping(emailInput);   // the same address retyped is nothing new (typed-since.js)
-        try {
-            await sessionReady;
-            // Offline, a Firestore write settles only when the server answers, and "Saving…" alone reads as a
-            // freeze.
-            await withSlowSaveNotice(saveStaffContact(member, email));
+        const end = await pressSave(saveBtn, { busy: 'Saving…', hold, ready: sessionReady, send: () => saveStaffContact(member, email),
+            // The app never verifies an email, so the check is the member's: is it SAVED.
+            words: { failed: 'Couldn’t save', what: 'the save', whereToCheck: 'that your email is saved' } });
+        sent = end.unknown ? { email, state: 'unconfirmed' } : null;
+        if (end.ok) {
             const today = formatDayMonthYear(new Date());
             const kept = typedSince(now => full(now).toLowerCase() === email.toLowerCase());
             written = true;
             if (!kept) fill(shown(email));
             showSavedState(today, email);
             if (kept) setFeedback(`Saved ${email}. The change you made since is not saved yet — select Save email to save it.`, 'pending');
-        } catch (err) {
-            console.warn('[staffContact] Save failed:', err);
-            // The app never verifies an email, so the check is the member's: is it SAVED.
-            saveUnknown = isUnknownOutcome(err);
-            setFeedback(writeFailureLine(err, { failed: 'Couldn’t save', what: 'the save', whereToCheck: 'that your email is saved' }), 'err');
-        } finally {
-            sent = saveUnknown ? { email, state: 'unconfirmed' } : null;
-            // A write whose outcome is unknown keeps the control off until reload (AUTH_AND_SESSIONS 22): pressed
-            // again, it could only be refused.
-            hold(saveUnknown);
-            saveBtn.textContent = 'Save email';
-            // Disabling it dropped the focus; back to it, unless the member has moved on.
-            if (pressedFromKeys && focusStillWith(saveBtn)) saveBtn.focus();
-        }
+        } else setFeedback(end.line, 'err');
+        end.giveBack();
     });
 
     if (removeBtn) {
         removeBtn.addEventListener('click', async () => {
-            let removeUnknown = false;
-            const pressedFromKeys = document.activeElement === removeBtn;
+            const hadFocus = document.activeElement === removeBtn;   // before the question takes it
             if (!await confirmDialog({ title: 'Remove your work email?', message: 'Only you and the admins can see it. You can save it again at any time.',
                 confirmLabel: 'Remove', danger: true })) return;
-            hold(true);
             const typedSince = watchTyping(emailInput);   // a replacement typed meanwhile is kept; an emptied box is nothing new
-            try {
-                await sessionReady;
-                await withSlowSaveNotice(deleteStaffContact(member));
+            const end = await pressSave(removeBtn, { hold, hadFocus, ready: sessionReady, send: () => deleteStaffContact(member),
+                words: { failed: 'Couldn’t remove', what: 'the removal', whereToCheck: 'it is gone' } });
+            if (end.ok) {
                 // …and so is one typed BEFORE the press: only the address removed goes from the box.
                 const kept = typedSince(now => now.trim() === '') || (!!emailInput.value.trim() && !boxIsSaved());
                 written = true;
                 if (!kept) fill('');
                 clearSavedState();
                 if (kept) setFeedback('Your saved email is removed. The address in the box is not saved yet — select Save email to save it.', 'pending');
-            } catch (err) {
-                console.warn('[staffContact] Remove failed:', err);
-                removeUnknown = isUnknownOutcome(err);
-                setFeedback(writeFailureLine(err, { failed: 'Couldn’t remove', what: 'the removal', whereToCheck: 'it is gone' }), 'err');
-            } finally {
-                hold(removeUnknown);
-                if (pressedFromKeys && focusStillWith(removeBtn)) (removeBtn.offsetParent ? removeBtn : emailInput).focus();   // a removal hides its own button
-            }
+            } else setFeedback(end.line, 'err');
+            end.giveBack(removeBtn.offsetParent ? removeBtn : emailInput);   // a removal hides its own button
         });
     }
     return read;
