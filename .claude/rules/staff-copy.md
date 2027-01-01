@@ -4,7 +4,11 @@ paths:
   - "*-words.js"
   - "*-tips.js"
   - "*-render.js"
-  - "*-notices.js"
+  - "*notice*.js"
+  - "glossary.js"
+  - "paycalc-help.js"
+  - "operations-{code,reset}.js"
+  - "login-core.js"
   - "paycalc-lightboxes.js"
   - "test/paycalc-copy-parity.test.mjs"
   - "functions/push-notices.js"
@@ -16,9 +20,7 @@ paths:
 ---
 # Staff-facing words that teach — the owner's standard
 
-It binds every surface a colleague reads.
-CLAUDE.md keeps a summary ("Plain English that TEACHES") and the canonical terms on one line; this file
-is the ONE home of the wording conventions and their reasons (the last section).
+It binds every surface a colleague reads, and is the ONE home of the wording conventions and their reasons (the last section).
 
 **A NOTICE IS LOOKED AT BEFORE IT SHIPS (owner, 20 Dec 2026).** A change to a notice card's words or layout runs
 `npm run notice:photos` and does not merge until its picture (`e2e/notice-photos/`) is looked at and sent to the owner.

@@ -253,7 +253,7 @@ lastAttemptAt     when a notice was last attempted, sent or not — the hour bet
 **Server-only: `allow read, write: if false`**, the admin included. The only writer is the scheduled
 `sendErrorLogNotification` (`functions/error-log-notify.js`) via the Admin SDK: a client that could
 write it could move the line past entries nobody has been told about, or hold the hourly gap shut. Holds no entry, name
-or message — two timestamps. The first check after a deploy creates it with the line at that moment, so the existing
+or message — two timestamps. The very first check creates it with the line at that moment, so the existing
 backlog is never announced. The rules: `functions/error-log-notice.js`.
 
 `siteWatch`, the website notice's (`functions/site-watch.js`) — **there while the website is not loading, and after it

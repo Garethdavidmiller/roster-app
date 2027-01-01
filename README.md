@@ -210,7 +210,7 @@ Shift", "Absent", "Year to Date").
   it needs `npm ci`, and is not in CI. A fault nothing catches is a line to READ: some change nothing
   a person could see.
 - **At a later date** — `date-ahead.yml` runs `npm test`, `test:functions` and the phone's browser tests weekly as if at the next
-  New Year and three months on, or at a date you give it by hand (Actions → Run workflow). Locally: `TEST_NOW=2027-01-02T10:00:00Z NODE_OPTIONS=--import=$PWD/scripts/shift-clock.mjs
+  New Year and three months on, or at a date you give it by hand (Actions → Run workflow). Locally: `TEST_NOW=<a later date>T10:00:00Z NODE_OPTIONS=--import=$PWD/scripts/shift-clock.mjs
   npm test`, or `npm run test:e2e` (the pages' clocks move too; its header lists what does not).
 - **`npm run test:offline`** — `e2e/offline.spec.js` under `playwright.offline.mjs`: the service
   worker's offline-first paths with the network cut. Not in `npm test`; `e2e.yml` runs it on every

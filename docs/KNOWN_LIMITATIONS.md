@@ -381,15 +381,20 @@ The deployed exception and what closes it are `ARCHITECTURE.md` → EXC-007. Whi
   nobody sees it, and it still serves its URL); the Huddle sweep retries once (`sweepHuddleOrphans`), the other sweep has no such
   step, and only a Document links run switches an orphan's link off. **Planned home:** a scheduled Function.
 
-### Real payslip figures stay in git HISTORY (owner decision, recorded not accepted)
+### Personal data is kept out by guards that read words, not meaning
 
-The pay-maths fixture — thirteen of one colleague's real payslips — is the gitignored
-`test-fixtures/payslip-actuals.local.js` (`sw-asset-check.test.mjs` guards the ignore rule), so nothing serves it. **The history of
-this public repository still holds it**, from before it was kept out.
+Payslips, and anything naming a colleague beside their leave, live in gitignored files and the owner's own copies. The guards
+came after some of it did, and the owner has decided against rewriting what is past.
 
-- **Decision:** scrubbing declined on cost (owner) — a `filter-repo` rewrite changes every SHA on `main`, breaks clones and every
-  commit link in these documents, and cannot recall bytes already served.
-- **What would close it:** making the repository private. Nothing is published from it since GitHub Pages went off (January 2027).
+- **No guard CLASSIFIES what `docs/` says.** `public-data-classification.test.mjs` covers the world-readable roster files only.
+  `payroll-anonymity.test.mjs` scans every tracked file for a roster name beside a payroll term, a leave balance, or a leave figure
+  or tally within three lines; a new personal field that names nobody, or a name beside a word neither vocabulary lists, passes.
+  A shift PATTERN is public (on the station's printed rosters); a leave balance is not printed, and is a different class of data.
+- **A fresh checkout does not carry `docs/AL_WORKBOOK.local.md`**, so a new session starts without the per-person reconciliation
+  history: accepted.
+- **The leave uploader's file has four locks**: `scripts/make-leave-file.mjs` will not write inside a checkout, `.gitignore`
+  excludes it under every name a copy gets, the commit hook refuses one by content, and `leave-file-privacy.test.mjs` fails in CI on
+  a tracked one (format marker and seal). The same days copied into a doc without the seal pass both guards.
 
 ### No restore has ever been TESTED — and the portable export is still not set up
 
@@ -403,31 +408,6 @@ is a belief, not a capability**, and nobody would notice until the day it is nee
 - **The owner asked for the steps on 23 Dec 2026** and will do the practice when it suits: the row is in `MAINTENANCE_CALENDAR.md`.
   Until then, do not describe the backups as tested.
 
-### Named colleagues' leave figures remain in git history, and no guard classifies `docs/`
-
-The workbook's per-person reconciliation log is the gitignored `docs/AL_WORKBOOK.local.md`; the committed `docs/AL_WORKBOOK.md`
-keeps the method, with worked examples reading *"a member"*, plus a name-spelling map with no figures (public by
-`AUTH_AND_SESSIONS.md` → "Public by decision").
-
-- **The log is still in git HISTORY**, as the payslip fixture is; rewriting history is the owner's call and has not been taken.
-- **A fresh checkout does not carry the log**, so a new session starts without the reconciliation history — accepted, reversible by
-  un-ignoring the file.
-- **The public classification was reasoned about SHIFT PATTERNS** (on the station's printed rosters). A leave balance is not
-  printed, and is a different class of third-party personal data.
-- **No guard CLASSIFIES what `docs/` publishes.** `public-data-classification.test.mjs` covers the world-readable roster files only.
-  `payroll-anonymity.test.mjs` scans every tracked file for a roster name beside a payroll term, a leave balance, or a leave figure
-  or tally within three lines; a new personal field that names nobody, or a name beside a word neither vocabulary lists, passes.
-- **The leave uploader's file has four locks**: `scripts/make-leave-file.mjs` will not write inside a checkout, `.gitignore`
-  excludes it under every name a copy gets, the commit hook refuses one by content, and `leave-file-privacy.test.mjs` fails in CI on
-  a tracked one (format marker and seal). The same days copied into a doc without the seal pass both guards.
-
-### A row comment that said too much about a colleague remains in git HISTORY
-
-A comment in the world-readable member table once said more about a colleague than their roster move. No file carries it now;
-**git history keeps it**, and rewriting that is the owner's call. The guards read only the member table
-(`roster-data.test.mjs`, `public-data-classification.test.mjs`);
-`payroll-anonymity.test.mjs` matches a name and a payroll term on ONE line (leave figures within three).
-
 ### Admin/manager password is surname-derived (F-SEC-1) — the owner chose leave-as-is
 
 Every account's default password is the member's surname (`surnamePassword`), so an **admin** or **manager** account still on its
@@ -439,7 +419,7 @@ default is guessable by anyone who knows the URL and the convention (the login h
   them the tier.** The **management accounts**, which write any member's leave,
   absence and shifts on behalf, are what stays open; Operations → Account status shows who has migrated — check there, not here.
 - **Decision: leave-as-is** (owner, July 2026). A targeted fix (a real secret for those accounts, with a `setupRosterAuth` guard) was
-  scoped and not built: impact-high, likelihood-bounded by an unadvertised URL and a small known team. The staff-wide replacement is
+  scoped and not built; put to the owner again in January 2027. The staff-wide replacement is
   Track C (SECURITY_RELEASE_PLAN.md); the surname is not retired until C5.
 - **Revisit when** the URL is advertised more widely or the app becomes official Chiltern infrastructure: confirm the admin and
   manager accounts have their own passwords first. Do not treat the guessable password as fixed until they have.
@@ -631,4 +611,4 @@ Firebase Functions" fails").
 ### The repository is large
 
 `.git` holds about 1 GB (Dec 2026), from committed copies of the Links 26 pack's zip and of `docs/links-24`, so a full clone
-is slow. Rewriting history was ruled out, and both folders have gone from the working copy since (`archive/README.md`).
+is slow. Rewriting history was ruled out, and both folders have gone from the working copy since.
