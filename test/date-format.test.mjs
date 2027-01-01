@@ -157,6 +157,17 @@ describe('now, at Marylebone', () => {
         inEachZone(zone => assert.equal(msToNewDay(londonNow(new Date('2027-07-02T22:30:00Z'))), 30 * 60_000 + 1000, zone));
     });
 
+    test('summer time starts and ends when London’s clocks do, as the browser’s own time zones have it', () => {
+        const hour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', hourCycle: 'h23' });
+        inEachZone(zone => {
+            for (let year = 2026; year <= 2036; year++) for (const month of [2, 9]) for (let day = 24; day <= 31; day++) for (const h of [0, 1, 2]) {
+                const at = new Date(Date.UTC(year, month, day, h, 30));
+                if (zone === 'America/Los_Angeles' || zone === 'Asia/Beirut') continue;   // their own clocks move on these nights: no local time reads the missing hour
+                assert.equal(londonNow(at).getHours(), Number(hour.format(at)), `${zone} ${at.toISOString()}`);
+            }
+        });
+    });
+
     test('an unusable time stays unusable', () => assert.ok(Number.isNaN(londonNow(new Date(NaN)).getTime())));
 
     // A bare `new Date()` is when something HAPPENED. Asked what day it is, it answers for the device's zone: a phone on

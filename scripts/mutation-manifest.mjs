@@ -53,7 +53,7 @@ const ENTRIES = [
     // ── WHAT AN UNDO WRITES, AND A FIGURE HELD FOR ITS PAYSLIP (test audit, 29 Dec 2026) ───────
     {
         id: 'london-now', file: 'date-format.js',
-        find: 'return new Date(l.year, l.month - 1, l.day, l.hour, l.minute, at.getSeconds(), at.getMilliseconds());', replace: 'return at;',
+        find: 'if (at.getTimezoneOffset() === -ahead) return at;', replace: 'return at;',
         breaks: 'a phone on another time zone marks the wrong day as today, and offers the wrong payslip',
     },
     {

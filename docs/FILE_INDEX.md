@@ -638,6 +638,7 @@ roster-app/
 │   ├── payday-cutoff-parity.test.mjs ← the server's cut-off rule agrees with special-days.js
 │   ├── import-graph.test.mjs ← no circular imports among the root modules
 │   ├── slow-save.test.mjs ← the wording never says saved
+│   ├── small-save.test.mjs ← a small button's save: held, ended, and the keyboard given back
 │   ├── typed-since.test.mjs ← a correction typed mid-write is kept
 │   ├── fake-dom.mjs ← THE stand-in DOM for unit tests, drawn from the page's own markup; a helper
 │   ├── fake-dom-ratchet.test.mjs ← the hand-built DOM fakes left, capped; the cap only falls
@@ -1033,6 +1034,7 @@ roster-app/
 │   ├── al-sheet-fixture.js ← a sealed leave file built at test time, on invented people served onto the page’s roster
 │   ├── line-move-fixture.js ← three invented colleagues moving to a new line
 │   ├── settings.spec.js ← Settings
+│   ├── time-zone.spec.js ← a phone on another time zone: London's day, and its midday on payday
 │   ├── guides.spec.js ← the guide pages
 │   ├── glossary.spec.js ← the glossary, from the drawer and a `?` panel
 │   ├── newlink.spec.js ← New CEA Link, including who is sent back

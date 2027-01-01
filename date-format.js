@@ -105,26 +105,27 @@ export function londonDate(at) {
     return new Date(get('year'), get('month') - 1, get('day'), 12);
 }
 
-/** One formatter, kept: building one costs far more than using it, and Pay asks for every payslip on the page. */
-const LONDON_PARTS = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/London', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
-});
+/** Is London an hour ahead of UTC at this instant? From 01:00 UTC on the last Sunday of March to 01:00 UTC on October's. @param {Date} at */
+function summerTime(at) {
+    const lastSunday = (/** @type {number} */ month) => { const d = new Date(Date.UTC(at.getUTCFullYear(), month, 31, 1)); return d.setUTCDate(31 - d.getUTCDay()); };
+    return at.getTime() >= lastSunday(2) && at.getTime() < lastSunday(9);
+}
 
 /**
  * NOW, AT MARYLEBONE: a Date whose own getters read London's day and time, whatever zone the device is in. The one answer
  * to "what day is it?", because every shift, payday and last day here is London's. On a device set to UK time it IS
  * `new Date()`.
  * THE TIME COMES WITH THE DAY: Pay moves to the next payslip at midday on payday, which a bare day could not say.
+ * WORKED OUT, not asked of `Intl`: every page asks as it starts, and a page's first time-zone formatter is slow on a phone.
  * NOT AN INSTANT, so never stored, sent, or taken from `Date.now()`: when something HAPPENED is `new Date()`.
  * @param {Date} [at] @returns {Date}
  */
 export function londonNow(at = new Date()) {
     if (!usable(at)) return new Date(NaN);
-    /** @type {Record<string, number>} */ const l = {};
-    for (const { type, value } of LONDON_PARTS.formatToParts(at)) l[type] = Number(value);
-    // Already London's: handed back itself, or the hour the clocks go back over would be read as its first time round.
-    if (l.day === at.getDate() && l.hour === at.getHours() && l.minute === at.getMinutes() && l.month === at.getMonth() + 1) return at;
-    return new Date(l.year, l.month - 1, l.day, l.hour, l.minute, at.getSeconds(), at.getMilliseconds());
+    const ahead = summerTime(at) ? 60 : 0;
+    if (at.getTimezoneOffset() === -ahead) return at;   // this device's day and time are London's
+    const l = new Date(at.getTime() + ahead * 60_000);
+    return new Date(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate(), l.getUTCHours(), l.getUTCMinutes(), l.getUTCSeconds(), l.getUTCMilliseconds());
 }
 
 // ── ISO DATES: the machine spelling of a day, "YYYY-MM-DD" ──

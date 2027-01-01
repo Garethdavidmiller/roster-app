@@ -35,8 +35,7 @@ import { asksReload, setStatus, offerReload } from './status-text.js';
 import { unconfirmedWriteLine, failureAdvice, SIGNED_OUT_LINE } from './claim-retry.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { withClearedDays } from './admin-own-write.js';
-// Shared with the Recorded-dates lists.
-import { twoTap, disarmConfirm, focusStillWith } from './two-tap.js';
+import { twoTap, disarmConfirm, focusStillWith } from './two-tap.js';   // shared with the Recorded-dates lists
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { noteOpened } from './overlay-tap.js';
 
