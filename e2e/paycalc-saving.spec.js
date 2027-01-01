@@ -1080,13 +1080,34 @@ test('back on Pay after the browser let the page go: what is typed is saved on t
     const picker = page.locator('#periodSelect'), now = await picker.inputValue();
     await page.locator('#prevBtn').click();
     await expect(picker).not.toHaveValue(now);
-    await page.locator('#noSpecialCheck').evaluate(el => el.click());
     await page.goto('/paycalc-guide.html');
     await page.goBack();
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await expect(picker).toHaveValue(now);
-    await expect(page.locator('#noSpecialCheck:checked')).toHaveCount(0);
     await page.locator('#otH').fill('4');
     await page.locator('#otH').blur();
     await expect.poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? '{}').otH, `${pc}p${now}`)).toBe(4);
+});
+
+// THE ONLY PLACE THE APP ASKS THE BROWSER TO KEEP PAY DATA (owner; ls.js): without it a phone short of room may delete the whole history (no test held the call, 1 Jan 2027).
+test('with pay data on this device, the browser is asked once to keep it', async ({ page }) => {
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__asked = 0;
+        Object.defineProperty(navigator, 'storage', { configurable: true, value: { persist: async () => { w.__asked++; return true; }, persisted: async () => false } }); });
+    await openInvented(page, { name: 'P. Persistexample', clock: '2026-11-07T09:00:00Z', payday: '2026-10-23', seed: { p57: savedHours() } });
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__asked)).toBe(1);
+});
+
+test('the last hours emptied by hand: "No special-rate hours" stays theirs to tick', async ({ page }) => {
+    await openInvented(page, { name: 'E. Emptyexample', clock: '2026-11-07T09:00:00Z', payday: '2026-10-23', fields: { rosterType: 'fixed', currentWeek: 4 },
+        seed: { p57: savedHours({ satH: 0, otH: 0, otM: 0, rdwH: 8 }) } });
+    await expect(page.locator('#ytdYearSoFar')).toContainText('1 of 8');
+    await page.locator('#rdwH').fill('');
+    await expect(page.locator('#ytdYearSoFar')).toContainText('0 of 8');
+    await expect(page.locator('#noSpecialCheck')).not.toBeChecked();
+});
+
+test('the payslip a new starter joined in says why it is short, and its calendar link opens on its own dates', async ({ page }) => {
+    await openInvented(page, { name: 'J. Shortexample', clock: '2026-11-07T09:00:00Z', payday: '2026-06-05', fields: { startDate: new Date(2026, 4, 5) } });
+    await expect(page.locator('#joinerNotice')).toContainText('You joined on 5 May 2026');
+    await expect(page.locator('#rosterViewLink')).toHaveAttribute('href', /\?date=2026-05-03$/);
 });

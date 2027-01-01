@@ -216,6 +216,20 @@ test('settings: a Save refused before the saved email loads keeps its reason whe
     await expect(page.locator('#workEmailInput')).toHaveAttribute('aria-invalid', 'true');
 });
 
+// …and a Save that WAS taken keeps its "✓ Saved": the late read, from before it, once had nothing to stop it saying otherwise but one line no test held (1 Jan 2027).
+test('settings: an email saved before the page\'s own read lands stays saved when it does', async ({ page }) => {
+    await page.addInitScript(() => { (globalThis.__E2E || (globalThis.__E2E = {})).getDocHold = true; });
+    await openSettings(page, { configured: false, noPush: true });
+    await expect.poll(() => page.evaluate(() => typeof /** @type {any} */ (window).__E2E?.releaseGetDoc), { message: 'premise: the saved email is still being read' }).toBe('function');
+    await openBody(page, 'contactBody', '#contactChevron');
+    await page.locator('#workEmailInput').fill('q.example@chilternrailways.co.uk');
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseGetDoc());
+    await page.evaluate(() => new Promise(r => { setTimeout(r, 300); }));
+    await expect(page.locator('#contactStatusChip'), 'the read from before the Save took it back').toHaveText('✓ Saved');
+});
+
 for (const [label, missingId, chipId, noPush, forcePush, bodyId] of [
     // `noPush` false for notifications ON PURPOSE: with push unsupported the card answers 'n/a' at
     // the SUPPORT check and never reaches the markup guard, so the test would pass without
@@ -1960,6 +1974,7 @@ test('settings: changing a password a second time folds the form away and keeps 
     await page.locator('#pwCurrent').fill('miller');
     await page.locator('#pwNew').fill('a-real-password-9');
     await page.locator('#pwConfirm').fill('a-real-password-9');
+    await page.locator('#pwShowAll').check();
     await page.locator('#pwSaveBtn').click();
     await expect(page.locator('#pwFeedback')).toHaveText('✓ Password updated. Use it the next time you sign in.');
     await expect(page.locator('#pwForm')).toBeHidden();
@@ -1968,6 +1983,7 @@ test('settings: changing a password a second time folds the form away and keeps 
     await page.locator('#pwChangeBtn').click();
     await expect(page.locator('#pwFeedback'), 'the last change’s answer, not this one’s').toHaveText('');
     await expect(page.locator('#pwCancelBtn')).toBeVisible();
+    await expect(page.locator('#pwCurrent'), 'masked for whoever types next, though the last one was shown').toHaveAttribute('type', 'password');
 });
 
 // Password's and Pay Calculator Data's ? were opened by no browser test. A title is its card's name (tips-content.test.mjs).

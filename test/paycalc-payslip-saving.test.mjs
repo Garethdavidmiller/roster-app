@@ -100,6 +100,12 @@ test('hours the calendar took off the screen go at the next save; the last of th
     type({ satH: '' }); type({ rdwH: '8', satH: '' }); gone(); giveRow('sat', 'member');
     type({ pensionAmt: '171' });
     assert.deepEqual([Number(kept(OCT, 'rdwH')), kept(OCT, 'noSpecialHours')], [0, 'true'], 'all noughts and no tick is “Not entered yet”: its whole pay leaves the year so far');
+    for (const zero of [{ otH: '0' }, { satM: '00' }]) {   // a nought left in a box is no hours, and hid the tick
+        tick.checked = false; type({ rdwH: '8' }); gone();
+        type(/** @type {Record<string, string>} */ (zero));
+        assert.equal(kept(OCT, 'noSpecialHours'), 'true', JSON.stringify(zero));
+        type({ otH: '', satM: '' });
+    }
     tick.checked = false; type({ rdwH: '8' }); giveRow('rdw', 'member'); box('rdwH').value = ''; type({ pensionAmt: '172' });
     assert.equal(tick.checked, false, 'emptied by hand, the tick is theirs to give');
 });
@@ -118,6 +124,27 @@ test('figures the device refused are held while another payslip is open, then pu
 });
 
 /** Try again, beside a line that says something could not be read. */ const tryAgain = () => /** @type {HTMLElement} */ (doc.getElementById('saveRetryBtn')).click();
+
+test('a row emptied by hand while the device refused it comes back emptied, and the tick stays theirs to give', () => {
+    type({ rdwH: '8' });
+    refuse.write.add(periodKey(OCT));
+    giveRow('rdw', 'member'); type({ rdwH: '' });
+    show(NOV);
+    refuse.write.clear();
+    show(OCT);
+    assert.deepEqual([Number(kept(OCT, 'rdwH')), kept(OCT, 'noSpecialHours')], [0, 'false']);
+});
+
+// A row the CALENDAR emptied is not one they emptied: held and brought back, the payslip lost its last hours with no tick, and left the year so far (1 Jan 2027).
+test('a row the calendar emptied, held while the device refused it, is not taken for one they emptied', () => {
+    type({ rdwH: '8' });
+    refuse.write.add(periodKey(OCT));
+    type({ rdwH: '' });
+    show(NOV);
+    refuse.write.clear();
+    show(OCT);
+    assert.equal(isTouched('rdw'), false, 'the calendar’s emptying was put down to them');
+});
 
 // The version a held figure is compared with is the one it was TYPED over. Compared with what is stored now, another tab's
 // figure looks like this tab's own starting point and is written over with no question.

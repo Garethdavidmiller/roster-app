@@ -15,7 +15,7 @@
  */
 import { validateNewPassword, newPasswordProblemField } from './auth-identity.js';
 import { serverAnswer } from './fetch-timeout.js';
-import { markFault } from './status-text.js';
+import { markFault, setArrowLabel } from './status-text.js';
 import { focusStillWith } from './two-tap.js';
 
 const NOT_WHOLE = 'That isn’t a whole code. It has ten letters and numbers, like J7KM-42PX-QT.';
@@ -182,7 +182,7 @@ export function wireCodeMode({ overlay, person, triggers, busy, hold, say, offer
             clearTimeout(slow);
             say('');
             submit.disabled = false;
-            submit.textContent = SUBMIT;
+            setArrowLabel(submit, SUBMIT);
             hold(false);
         }
     }

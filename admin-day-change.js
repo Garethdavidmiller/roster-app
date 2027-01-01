@@ -19,6 +19,7 @@ import { isSunday } from './date-format.js';
 import { isChristmasOrBoxingDay, parseOtherValue, isTimeRange } from './override-utils.js';
 import { resolveDayShift } from './christmas-leave.js';
 import { replacedTypeOnWrite } from './al-swapped-days.js';
+import { checkDayRules } from './admin-shift-rules.js';
 import { collectWeekRows, REST_DAY_WAITING, USE_A_LEAVE_DAY } from './admin-week-collect.js';
 import { changeWords, hiddenAbsenceWords, leftAloneWords } from './admin-save-receipt.js';
 import { planAlLeave } from './admin-al-week-save.js';
@@ -91,9 +92,10 @@ const CHANGED_SINCE = 'Changed since the page loaded — reload the page to see 
  * accepted yet, which Save refuses too).
  * @param {HTMLElement[]} rows @param {string} memberName @param {Element|null} grid
  * @param {Map<string, any>|null} [ovByDate] the member's records in play (`buildMemberDateMap`)
+ * @param {'their'|'your'} [whose] they are to the reader
  * @returns {{ changes: Map<string, string>, leftAlone: string[], waiting: string[] }}
  */
-export function previewChanges(rows, memberName, grid, ovByDate = null) {
+export function previewChanges(rows, memberName, grid, ovByDate = null, whose = 'their') {
     const quiet = rows.map(r => ({ dataset: r.dataset, querySelector: (/** @type {string} */ q) => r.querySelector(q),
         querySelectorAll: (/** @type {string} */ q) => r.querySelectorAll(q),
         classList: { contains: (/** @type {string} */ c) => r.classList.contains(c), add() {}, remove() {} } }));
@@ -107,6 +109,9 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
         const out = stagedDayChanges(grid, toSave);
         for (const d of free) out.set(d, leftAloneWords(d, kept.has(d)));   // the save writes no leave there
         for (const d of changed) out.set(d, CHANGED_SINCE);                  // nor here: Save refuses the day
+        // …nor on a day Save refuses outright: an absence on Christmas Day was “about to change”, then refused.
+        const refused = checkDayRules({ toSave, member, formatDate: () => '', ovByDate: ovByDate ?? new Map(), whose });
+        refused.failedDates.forEach((d, i) => out.set(d, refused.errors[i].replace(/^: (.)/, (_, c) => c.toUpperCase())));
         // A rest day whose warning is not accepted (owner decision) is said now, in the refusal's words: the
         // collector leaves it out of `toSave`.
         const waiting = [];
@@ -116,7 +121,7 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
                 waiting.push(r.dataset.date);
             }
         }
-        return { changes: out, leftAlone: [...free, ...changed], waiting };
+        return { changes: out, leftAlone: [...new Set([...free, ...changed, ...refused.failedDates])], waiting };
     } catch (err) {
         console.error('[Admin] The change preview could not read the week grid:', err);
         return { changes: new Map(), leftAlone: [], waiting: [] };

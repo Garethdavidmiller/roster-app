@@ -258,12 +258,12 @@ function dayCell(s) {
  * One proposal's weeks, Sunday to Saturday as the paper rosters run. A cover week is one cell across the week; its
  * Sunday is not contracted, so one written as anything but SPARE keeps its own cell beside it.
  * `winner`: the chosen proposal's id, whose flag says "not on your roster yet" until it has `started`, and then
- * simply the new link, never claiming to BE anybody's roster. `calendar`: the way to the Links Selector, under the
+ * simply the new link, never claiming to BE anybody's roster; or from which day, for a reader whose move is in (`onRosterFrom`). `calendar`: the way to the Links Selector, under the
  * WINNER's weeks only, because that page shows the winner alone. `halves`: the guide's own grid, in two.
- * @param {Proposal} p @param {{ calendar?: boolean, winner?: string|null, started?: boolean, halves?: boolean }}
+ * @param {Proposal} p @param {{ calendar?: boolean, winner?: string|null, started?: boolean, onRosterFrom?: string, halves?: boolean }}
  *   [opts]
  */
-export function renderWeeks(p, { calendar = false, winner = null, started = false, halves = false } = {}) {
+export function renderWeeks(p, { calendar = false, winner = null, started = false, onRosterFrom = '', halves = false } = {}) {
     const weeks = Object.keys(p.patterns).sort((a, b) => +a - +b);
     const head = `<thead><tr><th scope="col">${short('Wk', 'Week')}</th>${DAYS.map(d => `<th scope="col">${short(DAY_SHORT[d], DAY_LONG[d])}</th>`).join('')}</tr></thead>`;
     const rowOf = (/** @type {string} */ w) => {
@@ -281,7 +281,7 @@ export function renderWeeks(p, { calendar = false, winner = null, started = fals
     // is room.
     const mid = Math.ceil(weeks.length / 2);
     const grid = halves ? `<div class="nl-halves">${table(weeks.slice(0, mid), name)}${table(weeks.slice(mid), `<caption class="nl-half-two"><span>Weeks ${weeks[mid]} to ${weeks[weeks.length - 1]}</span></caption>`, `${designName(p)}, weeks ${weeks[mid]} to ${weeks[weeks.length - 1]}`)}</div>` : table(weeks, name);
-    return `<p class="nl-flag">${p.id !== winner ? 'A proposal — not your roster' : started ? 'The new link' : 'The new link — not on your roster yet'}</p>
+    return `<p class="nl-flag">${p.id !== winner ? 'A proposal — not your roster' : started ? 'The new link' : onRosterFrom ? `The new link — on your roster from ${esc(onRosterFrom)}` : 'The new link — not on your roster yet'}</p>
     <div class="nl-weeks-wrap" tabindex="0" role="group" aria-label="${esc(designName(p))}’s ${weeks.length} weeks">${grid}</div>${calendar && p.id === winner ? selectorRow('See it as a calendar', selectorHref(p), designName(p)) : ''}`;
 }
 
@@ -298,9 +298,10 @@ export function renderAllWeeks(proposals, chosen, opts = {}) {
 /**
  * The key ABOVE the weeks, before 26 rows of them. Sunday's being overtime is said here, beside the Sunday shifts.
  * A Night swatch only where a proposal has a night, so the key never explains an unused colour.
- * @param {ReadonlyArray<Proposal>} [proposals] @param {{ started?: boolean }} [o] whether the link has started
+ * @param {ReadonlyArray<Proposal>} [proposals] @param {{ started?: boolean, decided?: boolean, own?: number|null }} [o] whether the link has started, whether
+ *   everybody's week is decided, and the reader's own
  */
-export function renderWeeksKey(proposals = [], { started = false } = {}) {
+export function renderWeeksKey(proposals = [], { started = false, decided = false, own = null } = {}) {
     const night = proposals.some(p => Object.values(p.patterns).some(r => DAYS.some(d => dutyKind(r[d]) === 'night')));
     const late = night ? 'Late — starts from 11:00 to 20:59' : 'Late — starts at 11:00 or after';
     return `<ul class="nl-key" role="list">
@@ -310,7 +311,7 @@ export function renderWeeksKey(proposals = [], { started = false } = {}) {
         <li><span class="nl-swatch nl-d--rest" aria-hidden="true"></span>RD — rest day</li>
         <li><span class="nl-swatch nl-d--cover" aria-hidden="true"></span>Cover week — its shifts are set later</li>
     </ul>
-    <p class="nl-note">${SUNDAY_OVERTIME_WORDS}${started ? '' : ' Who starts on which week is decided later.'}</p>`;
+    <p class="nl-note">${SUNDAY_OVERTIME_WORDS}${started ? '' : own ? ` You start on week ${own}.` : decided ? '' : ' Who starts on which week is decided later.'}</p>`;
 }
 
 /** Beneath the grid, for a reader holding a printed sheet. */

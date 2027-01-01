@@ -249,8 +249,8 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
         const aa = aaSnap.exists() ? /** @type {import('firebase/firestore').DocumentData} */ (aaSnap.data()) : { months: {}, daily: {} };
         const daily = aa.daily || {};
 
-        // FieldPath, never a dotted `daily.<key>`: "2026-06-25" is an INVALID dotted segment, so updateDoc would
-        // throw SYNCHRONOUSLY, past the `.catch`, and take the whole Usage card down.
+        // FieldPath, never a dotted `daily.<key>`: a key with a `/`, `[` or `*` in it would make updateDoc throw
+        // SYNCHRONOUSLY, past the `.catch`, and take the whole Usage card down.
         try {
             const stale = pruneAt ? staleDailyKeys(daily, pruneAt) : [];
             if (stale.length) {

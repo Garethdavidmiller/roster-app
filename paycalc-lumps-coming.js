@@ -62,7 +62,7 @@ const _justBefore = (p, carrier, now) => _toCome(carrier, now)
  */
 /**
  * What the back-pay row reads: the card's state, the award year on screen and the payslip that pays it.
- * @typedef {{ state: string, amount: number, pNum: number, fromPayslip: boolean, awardTy: Year,
+ * @typedef {{ state: string, amount: number, pNum: number, isEstimate?: boolean, fromPayslip: boolean, awardTy: Year,
  *   paidIn: Payslip|null }} BackPayFacts
  */
 /** One row: which card it opens, its icon, its title and its line. @typedef {{ kind: 'hpp'|'bp', icon: string,
@@ -117,7 +117,7 @@ function _backPayRow(p, now, bp, noteShown) {
   if (bp.pNum < first || bp.pNum > last) return null;                          // the lump is the award year's own
   if (p.num < first || !_justBefore(p, bp.paidIn, now)) return null;               // before April is another award's
   return { kind: 'bp', icon: '📈', title: `Pay Rise Back Pay for ${bp.awardTy.label}`,
-    line: `${_where(bp.paidIn)} · ${bp.fromPayslip ? `${fmt(bp.amount)}, from your payslip` : `roughly ${fmt(bp.amount)}`}` };
+    line: `${bp.isEstimate ? `Could land on your ${fdLong(bp.paidIn.payday)} payslip` : _where(bp.paidIn)} · ${bp.fromPayslip ? `${fmt(bp.amount)}, from your payslip` : `roughly ${fmt(bp.amount)}`}` };
 }
 
 /** Which payslip carries the lump. @param {Payslip} carrier */

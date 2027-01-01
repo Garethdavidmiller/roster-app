@@ -74,7 +74,8 @@ import { ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { wireBannerTicks, premiumBoxWaiting } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { markUnsavedCalendarFigures } from './paycalc-calendar-figures.js';
-import { wireYtdCard } from './paycalc-ytd-card.js';
+import { forgetOwners } from './paycalc-row-owner.js';
+import { wireYtdCard, refreshYtdSrc } from './paycalc-ytd-card.js';
 import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleDisclaimer } from './paycalc-disclosures.js';
 
 /**
@@ -193,6 +194,7 @@ export function init() {
       const today = todaysVisiblePeriodNum();
       for (const o of sel.options) o.textContent = (+o.value === today ? '● ' : '') + (o.textContent ?? '').replace('● ', '');
       paintPayslipHeader({ p, pNum, ty: taxYearForPeriod(p), defaultPeriodNum: today });
+      refreshYtdSrc(taxYearForPeriod(p), { figuresRead: _saving.ytdRead() });   // its list offers the payslip in hand since
       calculate();
     });
 
@@ -469,8 +471,8 @@ export function init() {
     // Pay data is localStorage-only and evictable until asked otherwise (ls.js).
     requestPersistentStorage(pcPrefix());
     initYearCard({
-      // Reload the visible form ONLY if the fill wrote it.
-      wrote: (r) => { if ([...r.filled, ...r.checked].some((/** @type {any} */ p) => p.num === currentPeriodNum())) _saving.load(currentPeriodNum()); },
+      // Reload the visible form ONLY if the fill wrote it: its rows are the calendar's again, as after its own Fill, unless they have moved to it since.
+      wrote: (r) => { if ([...r.filled, ...r.checked].some((/** @type {any} */ p) => p.num === currentPeriodNum())) { if (r.began === currentPeriodNum()) forgetOwners(); _saving.load(currentPeriodNum()); } },
       readCalendar: _readCalendarAgain,
       unsaved: _saving.onScreenOnly,
       afterFill: () => {

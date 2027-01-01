@@ -244,7 +244,7 @@ const byPageRows = (fcpByPage, pagesByPage, readyByPage, windowLabel) => {
 /**
  * BEFORE THE SIGN-IN CHECK — when a member first sees their shifts, from the copy of their own roster kept on their
  * phone (calendar-snapshot.js), which "Usable" (the grid AFTER the check) cannot say. The share is against "Usable"
- * on the versions that can record a copy (`earlyRosterShareLabel`): against every version it is far too low.
+ * (`earlyRosterShareLabel`).
  * @param {Record<string, number>} samples @param {string} page @param {string} windowLabel
  */
 const earlyRosterRows = (samples, page, windowLabel) => {
@@ -372,7 +372,7 @@ const docsSection = (samples, windowLabel, isThisMonth) => {
     if (!d.rows.length && !isThisMonth) return null;
     const frag = document.createDocumentFragment();
     frag.appendChild(reportHeading(4, '📋', 'Opening documents', { rule: true }));
-    frag.appendChild(noteLine('From a tap on the Daily Huddle, Retail Circular or Newsletter — or the notification that opened the app — until it is on screen, or its Open button is ready.'));
+    frag.appendChild(noteLine('From a tap on the Daily Huddle, Retail Circular or Newsletter — or the notification that opened the app — until it is on screen, or its Open button is ready. One that opens as a file straight from the ☰ menu isn’t timed.'));
     if (!d.rows.length) {
         frag.appendChild(noteLine(`None timed ${windowLabel} yet — the figures fill in as staff open them.`));
         return frag;

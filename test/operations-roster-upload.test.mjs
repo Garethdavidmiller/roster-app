@@ -770,6 +770,7 @@ describe('computeCellStates — review state machine', () => {
             const writes = collectRosterWrites(states);
             assert.deepEqual(writes.map(w => w.date), [WED], 'only the start day is written');
             assert.equal(guardCopy('before-start'), 'Before this person’s start date, so nothing is recorded.');
+            assert.equal(guardCopy('sunday'), 'Sundays aren’t contracted, so nothing is recorded on them.');
         } finally {
             teamMembers.splice(teamMembers.indexOf(starter), 1);
         }

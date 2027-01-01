@@ -18,7 +18,7 @@ import { repoFiles } from '../scripts/repo-files.mjs';
 import { PACK } from '../newlink-data.js';
 import { canOpenOutside } from '../pdf-viewer-core.js';
 import * as config from '../newlink-config.js';
-import { CHOSEN, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, PACK_BASE, FILM, chosenProposal } from '../newlink-config.js';
+import { weekToStart, weeksDecided, CHOSEN, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, PACK_BASE, FILM, chosenProposal } from '../newlink-config.js';
 import { startsWords, designName } from '../newlink-render.js';
 import { PROPOSALS } from '../newlink-proposals.js';
 import { PAGE_POLICIES, requirePage, canOpenNewlink, rolesFor } from '../auth-policy.js';
@@ -246,4 +246,12 @@ test('the Other Staff refusal names exactly the pages an Other Staff login may o
     const open = Object.entries(PAGE_POLICIES).filter(([, p]) => /** @type {any} */ (p).otherStaff).map(([k]) => k).sort();
     assert.deepEqual(open, ['calendar', 'settings'], 'the pages an Other Staff login may open changed: reword newlink-config.js → refusalWords');
     assert.equal(config.refusalWords({ page: 'x', does: 'It is', otherStaff: true }).help, 'The Calendar and Settings work as normal.');
+});
+
+// THE MOVES ARE RELEASED BEFORE THE START: a mover's Calendar already draws the new link from that day, and both pages went on saying "not on your roster yet".
+test('a colleague whose move is in the app has a week to start on, until the day it begins; nobody moved, nothing is decided', () => {
+    const START = new Date(2027, 0, 17, 12), mover = { name: 'Q. Moverexample', rosterChanges: [{ from: new Date(2026, 5, 7, 12), currentWeek: 3 }, { from: START, rosterType: 'cea2027', currentWeek: 7 }] };
+    assert.deepEqual(['2027-01-08', '2027-01-16', '2027-01-17', '2027-02-01'].map(day => weekToStart(mover, day)), [7, 7, null, null]);
+    for (const nobody of [null, undefined, {}, { rosterChanges: [{ from: START, rosterType: 'bilingual', currentWeek: 2 }] }]) assert.equal(weekToStart(nobody, '2027-01-08'), null);
+    assert.deepEqual([weeksDecided([{}, mover]), weeksDecided([{}, { rosterChanges: [{ from: START, currentWeek: 2 }] }])], [true, false]);
 });

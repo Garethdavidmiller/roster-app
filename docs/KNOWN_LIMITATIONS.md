@@ -215,7 +215,7 @@ What it leaves open — the admin's own look at each person before confirming is
 - **A Save the app could not read back, or whose record could not be written, is logged only by the
   next check of the same file, in the same visit.** Close the page first and it has no log: no Undo
   from the card (delete its days in Admin), and its days are unprotected until the next Save's log.
-- **The Undo is for the latest Save of the year that added leave, once.** Earlier Saves are undone by
+- **The Undo is for the latest Save of the year that added or removed leave or set an allowance, once.** Earlier Saves are undone by
   hand; a rest day counted as swapped stays counted.
 - **One spelling is one answer, in every grade block**: two people spelt alike in two blocks share one
   answer. It never files one's days under the other — the other's row stops the file, or the question

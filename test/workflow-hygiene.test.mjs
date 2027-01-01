@@ -2005,7 +2005,7 @@ describe('the smoke config retries in CI and nowhere else', () => {
     // the setting cites `playwright.webkit.mjs` as precedent and QUOTES the expression, so the
     // regex matched prose about the rule while the rule itself said `retries: 0`. Reverting the
     // line left this suite green — a guard satisfied by its own justification. Same stripping, and
-    // same reason, as card-header-parity and link-designer-rotation-parity.
+    // same reason, as card-header-parity.
     const code = cfg.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
     test('one retry under CI', () => {
@@ -2692,10 +2692,20 @@ describe('every CI lane runs the command it is there for', () => {
     for (const [file, job, cmd] of LANES) {
         test(`${file} → ${job} runs ${cmd}`, () => {
             const esc = cmd.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            assert.match(jobOf(file, job), new RegExp(`^\\s*(?:run:\\s*)?${esc}(?:\\s|$)`, 'm'),
-                `${file}'s ${job} job no longer runs \`${cmd}\` — the lane can go green having checked nothing`);
+            // …to the END of its line: `npm run test:csp || true` runs it and throws the answer away (1 Jan 2027).
+            const block = jobOf(file, job), line = new RegExp(`^\\s*(?:- )?(?:run:\\s*)?${esc}[ \\t]*$`, 'm');
+            assert.match(block, line, `${file}'s ${job} job no longer runs \`${cmd}\` — the lane can go green having checked nothing`);
+            const step = block.split(/^(?= {6}- )/m).find(s => line.test(s)) ?? '';
+            assert.doesNotMatch(step, /^\s*(?:- )?(?:if|continue-on-error):/m, `${file}'s ${job} runs \`${cmd}\` only sometimes, or passes whatever it answers`);
+            assert.doesNotMatch(block, /^ {4}continue-on-error:/m, `${file}'s ${job} job passes whatever it finds`);
         });
     }
+
+    test('a change to the Functions, or to the rules, starts the release that carries it', () => {
+        const paths = (/** @type {string} */ file) => [...(/^ {4}paths:\n((?: {6}- .*\n)+)/m.exec(workflow(file))?.[1] ?? '').matchAll(/- '([^']+)'/g)].map(m => m[1]);
+        assert.deepEqual(paths('deploy-functions.yml'), ['functions/**', 'firebase.json']);
+        assert.deepEqual(paths('deploy-rules.yml'), ['firestore.rules', 'firestore.indexes.json', 'storage.rules', 'firebase.json']);
+    });
 
     test('the Functions are tested on the Node they run on', () => {
         const runs = JSON.parse(readFileSync('functions/package.json', 'utf8')).engines.node;

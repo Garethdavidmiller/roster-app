@@ -581,9 +581,6 @@ body[data-app-page="newlink"] .pdf-viewer-close { grid-column: 3; grid-row: 1; j
     .nl-gists li { line-height: 1.5; }
     .nl-persona + .nl-persona { margin-top: 22px; }
     .nl-persona-h { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; }
-    .nl-fig thead th { padding: 7px 4px; background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 700; line-height: 1.25; }
-    .nl-fig thead th.nl-today { background: color-mix(in oklch, var(--primary-blue) 72%, white); }
-    .nl-fig thead th:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
-    .nl-fig thead th:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+    .nl-fig thead th { padding: 7px 4px; border-bottom: 1.5pt solid var(--primary-blue); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; line-height: 1.25; }
     .nl-fig-key { line-height: 1.45; }
 }

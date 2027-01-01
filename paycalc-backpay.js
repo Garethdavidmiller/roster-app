@@ -233,7 +233,7 @@ function _trackMemberEdits() {
     if (e.type !== 'change') return;
     _boxes.manualKept = _manualText();
     const on = /** @type {HTMLInputElement|null} */ (e.target);
-    if (on?.id === 'backPayPeriod') y.paidInChosen = true;
+    if (on?.id === 'backPayPeriod' || (on?.id === 'bpIncludeTick' && on.checked)) y.paidInChosen = true;   // ticked there, it is that payslip's
     if (on?.name === 'bpMode') _boxes.manualHeld = false;
   };
   card.addEventListener('input', mark, true);

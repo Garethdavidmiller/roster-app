@@ -154,7 +154,7 @@ describe('a step the hook cannot RUN is not a step that passed', () => {
 // APP_VERSION (the stamp check exited 0); and a stale roster-members.json once the CI test's title
 // was reworded (it ran that test by a title substring). Without `node` on the PATH every node step
 // vanished without a word. These pin the mechanisms that close each one; the scenarios themselves
-// need a clone and a staged tree each, which is why they are not run here.
+// need a clone and a staged tree each: pre-commit-run.test.mjs runs several.
 describe('the hook checks the commit, and says when it could not', () => {
     test('one staged list, read once — renames and .mjs included — that every step uses', () => {
         assert.equal((code.match(/git diff --cached --name/g) || []).length, 1,

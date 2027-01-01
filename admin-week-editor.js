@@ -409,8 +409,8 @@ export function buildWeekGridInto(container, dateStr) {
             alSwapAsk: restDayLeaveDates({ dates: [dateISO], memberObj: member, ovByDate: memberDateMap }).length ? '1' : '',
             nowShows: nowShows(existing, baseShift, dateISO, day.xmasDue), ...(existing ? { existingId: existing.id } : {}) });
         row.innerHTML = rowHtml(day, isToday, badges.map(b => `<span class="day-badge" role="img" aria-label="${b.title}">${b.icon}</span>`).join(''));
-        container.appendChild(row);
-
+        row.setAttribute('role', 'group');   // whose pills these are: “Absent”, “Start” and the rest read alike on all seven days
+        container.appendChild(row).setAttribute('aria-label', row.querySelector('.day-cb')?.getAttribute('aria-label') ?? '');
         // What this day cannot take is off at its pills, with the reason: the Sunday rule's layer 1, 25 and 26
         // December, before the start date. Other offers Spare alone on an ordinary Sunday.
         restrictDayPills(row, { dateISO, member, whose: whose() });
@@ -453,7 +453,7 @@ export function renderWeekGrid() {
             weekGrid.appendChild(panel);
         });
         if (instead) document.getElementById('retryWeekLink')?.addEventListener('click',
-            () => { loadOverrides({ everyone: false, member: memberName }); });   // this member: a capped re-read never covers them
+            () => { weekGrid.tabIndex = -1; weekGrid.focus({ preventScroll: true }); loadOverrides({ everyone: false, member: memberName }); });   // this member: a capped re-read never covers them
     }
     // THE MANY-DAYS PANEL KEEPS ITS PLACE WHILE THE WEEK LOADS: shown only on arrival, it would push the week down by
     // its own height (~320px on a phone) as the admin reaches for it. So it is there but inert (`_syncInert`). With no
@@ -584,7 +584,7 @@ export function updateSaveBtn() {
 
     // The save's own plan, asked ONCE, so the bar and the preview count from one answer.
     const memberName = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value ?? '';
-    const planned = total > 0 && memberName ? previewChanges(rows, memberName, weekGrid, buildMemberDateMap(memberName)) : null;
+    const planned = total > 0 && memberName ? previewChanges(rows, memberName, weekGrid, buildMemberDateMap(memberName), whose()) : null;
     const { changes, leftAlone, waiting = [] } = planned ?? { changes: new Map(), leftAlone: [] };
     const counts = { saveCount, delCount, leftAlone: leftAlone.length, waiting: waiting.length };
     syncStagedBar(total, stagedCountWords(counts));

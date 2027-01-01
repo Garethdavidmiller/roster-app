@@ -137,8 +137,8 @@ h2:first-of-type { margin-top: 4px; }
 table { width: 100%; border-collapse: collapse; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--border), 0 2px 8px rgba(0, 30, 60, 0.05); margin-bottom: 10px; }
 /* The margin keeps a following paragraph off the table's shadow; a following h2 sets its own. */
 thead th {
-    background: var(--navy);
-    color: white;
+    background: var(--sg-sunken);
+    color: var(--navy);
     padding: 7px 9px;
     text-align: left;
     font-weight: 700;
@@ -146,7 +146,6 @@ thead th {
 @media print { thead th { font-size: 10px; padding: 4px 7px; } }
 tbody td { padding: 6px 9px; border-bottom: 1px solid var(--hair); vertical-align: top; background: var(--card); }
 tbody tr:last-child td { border-bottom: none; }
-tbody tr:nth-child(even) td { background: var(--card-fill); }
 td strong { color: var(--navy); }
 
 /* ── Footer ──────────────────────────────────────────── */

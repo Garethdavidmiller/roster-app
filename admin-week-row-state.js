@@ -294,8 +294,6 @@ export function askRow(row) {
     if (checkbox && !row.dataset.type) { checkbox.checked = true; row.classList.add('selected'); }
     row.classList.add('asked');
     row.tabIndex = -1;
-    row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', checkbox?.getAttribute('aria-label') ?? '');
     const done = () => row.removeAttribute('tabindex');   // Safari would hand it the focus of every press inside it
     row.addEventListener('blur', done, { once: true });
     row.parentElement?.addEventListener('click', done, { once: true });

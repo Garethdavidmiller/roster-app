@@ -205,6 +205,15 @@ describe('the hint under the control says what Save will do with this entry', ()
         assert.deepEqual(said({ type: 'shift', from: '05:55', to: '13:55' }), { hint: '✓ this day will be saved', writes: [[TUE, '05:55-13:55', false]] });
     });
 
+    // The server sends “11:25-10:30” here because it is 23 hours, and typing what the sheet prints saved it, and its pay.
+    test('longer than 12 hours: refused, as Change a Shift refuses it; 12 exactly, and a night, are not', () => {
+        for (const draft of [{ type: 'shift', from: '11:25', to: '10:30' }, { type: 'rdw', from: '06:00', to: '18:01' }])
+            assert.deepEqual(said(draft), { hint: 'Longer than 12 hours, the longest a shift may be', writes: [] }, draft.type);
+        assert.equal(said({ type: 'shift', from: '06:00', to: '18:00' }).writes.length, 1);
+        assert.equal(said({ type: 'shift', from: '22:00', to: '06:30' }).writes.length, 1);
+        assert.deepEqual(said({ type: 'other', flavour: 'MEET', from: '11:25', to: '10:30' }).writes, []);
+    });
+
     test('an impossible time is half a shift', () => {
         assert.deepEqual(said({ type: 'shift', from: '29:00', to: '13:55' }).writes, []);
     });

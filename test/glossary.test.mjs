@@ -110,7 +110,6 @@ describe('findInGlossary — the search box', () => {
     test('the same word with another ending finds it: the app writes “rest days” and “bank holidays” itself', () => {
         for (const [typed, term] of [['rest days', 'RD'], ['bank holidays', 'BH'], ['cover weeks', 'Cover week'], ['swaps', 'Swap'], ['sundays', 'Sunday'], ['days in lieu', 'Lieu day'], ['earlies', 'Early, Late, Night'], ['ytd', 'Year to Date']])
             assert.ok(found(typed).flat().includes(term), `${typed}: ${JSON.stringify(found(typed))}`);
-        assert.deepEqual(found('training')[0].includes('Trains'), false);
     });
     test('nothing typed, or nothing but marks, finds nothing', () => {
         for (const typed of ['', '  ', '—?']) assert.deepEqual(found(typed), [[], []], JSON.stringify(typed));

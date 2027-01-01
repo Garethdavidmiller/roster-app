@@ -137,7 +137,7 @@ test('paycalc: Year to Date figures are used ONLY on the payslip after their sou
     await seedSession(page);
     await seedMember(page);
     // Source = P32 (paid 23 Oct 2026, internal p.num 57). Anchored payslip = 58; 59 and 60 are not.
-    // Figures must FIT the code to be used (15 and 21 Nov 2026): £8,263.60 is what 1257L takes on
+    // Figures must FIT the code to be used (15 and 21 Nov 2026): £8,263.60 is within £2 of what 1257L takes on
     // £40,000 by the 23 Oct payslip — a year into the higher rate, so the figures visibly move the £.
     const SRC = 57, YTD_PAY = '40000', YTD_TAX = '8263.60';
     await page.addInitScript(([src, pay, tax]) => {
@@ -447,7 +447,7 @@ test('paycalc: Year to Date figures from an older payslip are asked for again', 
     await page.locator('#netYtdNudgeBtn').click();
     await page.fill('#ytdPay', '14300');
     await page.dispatchEvent('#ytdPay', 'input');
-    await page.fill('#ytdTax', '1311.80');   // what 1257L takes on £14,300 by 23 Oct: the pair fits
+    await page.fill('#ytdTax', '1311.80');   // within £2 of what 1257L takes on £14,300 by 23 Oct: the pair fits
     await page.dispatchEvent('#ytdTax', 'input');
     await expect(page.locator('#ytdSrcSelect')).toHaveValue('57');
     await expect(page.locator('#ytdStatusChip')).toHaveText('✓ in use');

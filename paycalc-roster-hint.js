@@ -354,11 +354,14 @@ export async function fillFromRoster(autosave) {
   const { written, cleared, kept } = _applyRosterSuggestion(s, true,
     { clearZeros: complete, keep: since.length || !complete ? new Set([...since, ...(complete ? [] : _rowsToKeep(pNum, true))]) : null });
   // Emptied on screen already, so the save below is what takes them off: said with the rest.
-  for (const cat of gone.filter(c => !_hasEntry(c))) { giveRow(cat, null); cleared.push(cat); }
+  cleared.push(...gone.filter(cat => !_hasEntry(cat)));
   // THE CALENDAR'S NONE, CHECKED (as paycalc-fill-year.js writes it): all noughts alone would take the payslip out of the year so far.
   const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));
   if (tick && complete && s.none && cleared.length && !HM_PAIRS.some(({ cat }) => _hasEntry(cat))) tick.checked = true;
   autosave();
+  // On its complete answer every blank row is the calendar's to fill again, but one touched while it was asked: after Clear all seven were the member's, and
+  // a row left blank took no shift recorded later.
+  if (complete) for (const { cat } of HM_PAIRS) if (!_hasEntry(cat) && !since.includes(cat)) giveRow(cat, null);
   // Row states first: the receipt below replaces the hint's words.
   updateRosterHint();
   const hint = document.getElementById('rosterHintText');

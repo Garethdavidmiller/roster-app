@@ -345,6 +345,7 @@
         display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 44px; margin: 8px 0 0;
         background: none; border: 0; border-radius: var(--radius-button); font-family: inherit; text-decoration: none; cursor: pointer;
     }
+    .role-card-back { margin-bottom: -12px; }   /* the card's last line: its tap area reaches into the card's own edge, or 32px of nothing stood under the words */
     @media (hover: hover) and (pointer: fine) {
         .login-back:hover { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
     }

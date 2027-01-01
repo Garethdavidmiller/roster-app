@@ -65,7 +65,7 @@ for (const [name, how, open] of ITEMS) {
         const m = await page.evaluate(measure);
         // The panel alone, for the comparison sheet (coverage-sheet.mjs lays every pop-up at one scale).
         if (m?.rect) await page.screenshot({ path: `${OUT}${name}.panel.png`, clip: { x: m.rect.x, y: m.rect.y, width: m.rect.w, height: m.rect.h } });
-        // One file, merged as each test finishes (one worker writes at a time: the config runs these serially).
+        // One file, merged as each test finishes (run it with --workers=1, as the design guide says: two would lose entries).
         const all = existsSync(metricsFile) ? JSON.parse(readFileSync(metricsFile, 'utf8')) : {};
         all[name] = { how, ...m };
         writeFileSync(metricsFile, JSON.stringify(all, null, 1));

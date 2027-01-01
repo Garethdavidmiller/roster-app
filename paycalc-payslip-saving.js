@@ -26,7 +26,7 @@ import { runCalcBackPay, syncBackPayForViewedYear } from './paycalc-backpay.js';
 import { confirmDialog } from './overlay.js';
 import { SK, pcPrefix, periodKey, parseSavedPeriod, ytdPayKey, ytdTaxKey, ytdSrcKey } from './paycalc-migrations.js';
 import { HM_PAIRS, moneyFieldText } from './paycalc-format.js';
-import { commitFocusedField } from './paycalc-inputs.js';
+import { commitFocusedField, hmPair } from './paycalc-inputs.js';
 import { emptyPeriodData, readFormData, writeFormData, planSettingWrite } from './paycalc-form-data.js';
 import { planPeriodSave, periodSaveQuestion, fieldsOfUnits, formChangedSince } from './paycalc-period-merge.js';
 import { takeDownSatWarn } from './paycalc-hours-inputs.js';
@@ -37,8 +37,6 @@ import { unreadLine, unreadPart, paintUnread } from './paycalc-unread.js';
 import { refreshYtdSrc } from './paycalc-ytd-card.js';
 import { setDisclosure } from './paycalc-disclosures.js';
 import { unsavedCalendarCats } from './paycalc-calendar-figures.js';
-
-const boxText = (/** @type {string} */ id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value.trim();
 
 /**
  * @param {{ adj: ReturnType<typeof import('./paycalc-hours-inputs.js').createAdjSign>, calculate: () => void, showPayslip: () => void,
@@ -59,7 +57,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
    *  with it, the calendar's none checked (as `fillFromRoster` does): all noughts alone would take the whole payslip out of the year so far. */
   function _tickCalendarsNone() {
     const was = parseSavedPeriod(_base.raw).data;
-    const empty = HM_PAIRS.every(({ hId, mId }) => !boxText(hId) && !boxText(mId));
+    const empty = HM_PAIRS.every(({ hId, mId }) => { const r = hmPair(hId, mId); return !(r.h > 0) && !(r.m > 0); });   // no HOURS: a “0” typed in a box is none
     if (was && empty && HM_PAIRS.some(({ cat, hId, mId }) => !isTouched(cat) && (Number(was[hId]) > 0 || Number(was[mId]) > 0))) {
       const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck')); if (tick) tick.checked = true;
     }

@@ -217,7 +217,7 @@ mock.module('../admin-override-store.js', {
         coversAllStaff: () => _coversAll,
         // Asked about SOMEBODY: a list that asked about no name at all passed every case while the name was ignored.
         hasOverrideAuthorityFor: (/** @type {string} */ name) => _authority && !!name,
-        loadFailedFor: (/** @type {string} */ name) => _loadFailed && name === el('fieldMember').value,
+        loadFailedFor: (/** @type {string} */ name) => (_loadFailed && name === el('fieldMember').value ? 'error' : undefined),
         OVERRIDES_QUERY_CAP: 400,
         // What the page knows of the clerks' allowances (block 17): a delete's question is asked on them.
         allowanceFiguresState: () => _figures.state,
@@ -865,6 +865,22 @@ describe('9. an empty list for a member whose records were never read says so', 
         assert.match(el('overrideTableBody').innerHTML, /Loading saved changes/);
         assert.equal(el('listCount').textContent, 'Loading…', 'not "0 saved changes"');
         assert.equal(el('overridesCountChip').textContent, '');
+    });
+
+    // READ BEFORE, AND THE RE-READ FAILED: the list stays, and says it may be old at every redraw (a month picked, a save), until a read works.
+    for (const empty of [false, true]) test(`a list whose re-read failed stays, and says it may be out of date at each redraw${empty ? ' (nothing recorded)' : ''}`, () => {
+        setup({ isAdmin: true });
+        selectMember('S. Siexample');
+        _rows = empty ? [] : [{ id: 'x1', memberName: 'S. Siexample', date: '2026-12-01', type: 'annual_leave', value: 'AL', source: 'manual' }];
+        _loadFailed = true;
+        /** @type {string[]} */ const over = [];
+        const body = el('overrideTableBody');
+        body.insertAdjacentHTML = (/** @type {string} */ _at, /** @type {string} */ html) => { over.push(html); };
+        const said = () => (empty ? body.innerHTML : over.splice(0).join(''));
+        for (let i = 0; i < 2; i++) { renderTable(); assert.match(said(), /may be out of date.*data-retry="member"/s); }
+        _loadFailed = false;
+        renderTable();
+        assert.doesNotMatch(said(), /out of date/);
     });
 
     test('a failed read says so, and its Try again asks for THAT member', async () => {

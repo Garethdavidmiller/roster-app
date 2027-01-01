@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import { isSafeStorageUrl, officeViewerUrl, resolveDocumentOpenUrl } from '../storage-utils.js';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { domFrom, installDom } from './fake-dom.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
 import { NAV_GUIDES } from '../nav-destinations.js';
 import { isPlainClick } from '../overlay-tap.js';   // a leaf: the real rule of which click leaves the page
 
@@ -81,6 +82,7 @@ let arrivals = 0;
 let letGo = 0;
 /** What the drawer asked over the page, in the app's own dialog. @type {any[]} */
 const asked = [];
+fakeSession(mock, { log: signOutLog, answers: { forgetSession: undefined } });
 mock.module('../overlay.js', {
     namedExports: {
         lockBodyScroll: () => { scrollLocks += 1; }, unlockBodyScroll: () => { scrollUnlocks += 1; },
@@ -229,16 +231,17 @@ describe('sign-out releases the device push record only once the page commits', 
     });
 
     // @guards sign-out-releases-push
-    test('a confirmed sign-out releases WHILE signed in, then signs out', async () => {
+    // The session first: two seconds can pass over the push record, and the page closed in them left the person signed in.
+    test('a confirmed sign-out forgets the session at once, releases while Firebase still knows them, then signs out', async () => {
         const btn = mountDrawer({ beforeSignOut: async () => true, onSignOut: () => signOutLog.push('signout') });
         await btn.on.click();
-        assert.deepEqual(signOutLog, ['release', 'signout']);
+        assert.deepEqual(signOutLog, ['forgetSession', 'release', 'signout']);
     });
 
     test('a page with no beforeSignOut releases and signs out as before', async () => {
         const btn = mountDrawer({ onSignOut: () => signOutLog.push('signout') });
         await btn.on.click();
-        assert.deepEqual(signOutLog, ['release', 'signout']);
+        assert.deepEqual(signOutLog, ['forgetSession', 'release', 'signout']);
     });
     test('a second tap while the first is in flight does nothing — and a Cancel re-arms it (v24.53)', async () => {
         /** @type {(v: boolean) => void} */ let answer = () => {};
@@ -257,7 +260,7 @@ describe('sign-out releases the device push record only once the page commits', 
         await new Promise(r => setTimeout(r, 0));
         assert.equal(asked, 2, 'after a Cancel the button works again');
         answer(true); await again;
-        assert.deepEqual(signOutLog, ['release', 'signout'], 'and signs out exactly once');
+        assert.deepEqual(signOutLog, ['forgetSession', 'release', 'signout'], 'and signs out exactly once');
     });
 });
 
@@ -1478,6 +1481,11 @@ describe('the drawer on a real page', () => {
         outside.focus();
         assert.deepEqual([p.key('Tab'), p.key('Escape'), on(outside), p.drawer().shown], [false, false, true, [true, true]], 'the drawer took a key from the dialog over it');
         dialog.remove();
+        // So does a full-page card that came up by itself (a password to set): the drawer is `inert` beneath it, and no `.lb-overlay` says so.
+        /** @type {any} */ (p.$('#navPanel')).inert = true;
+        outside.focus();
+        assert.deepEqual([p.key('Tab'), p.key('Escape'), on(outside)], [false, false, true], 'the drawer took Tab from the card over it');
+        /** @type {any} */ (p.$('#navPanel')).inert = false;
         for (const stop of stops) notOnShow(stop);
         assert.equal(p.key('Tab'), false, 'with nothing in the drawer to stop on, Tab is the browser’s');
         p.key('Escape');

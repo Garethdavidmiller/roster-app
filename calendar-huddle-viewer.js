@@ -32,6 +32,7 @@ import { subscribeToLatestHuddle, resolveDocumentOpenUrl, fetchSignedDocumentUrl
 import {
     lockBodyScroll, _pushOverlayState, dismissOverlay, trapFocus, holdPageBehind, _isTopOverlay, registerPopInterceptor,
 } from './overlay.js';
+import { lockCardId } from './calendar-lock-slot.js';
 import { savedCopyNote, signInButton, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
 import { recordOpen } from './usage-reporter.js';
 import { startDocTiming, NO_DOC_TIMING } from './perf-reporter.js';
@@ -461,6 +462,18 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         signIn.focus();
     }
 
+    /** A tap before access has an answer: still opening, or no signal. Never "Loading…", which would have no end. Closed, the tap is given up, as the other two documents'. */
+    function showNotOpenYet() {
+        const words = 'Your roster hasn’t opened yet. The Daily Huddle will open here when it does.';
+        _settleTiming('cancel');
+        _loadingSeq = ++_bodySeq;   // a refusal may take its place
+        _disarmOnClose = true;
+        body.innerHTML = `<div class="huddle-open-prompt"><p>${words}</p></div>`;
+        say(words);
+        openViewer();
+        close?.focus();
+    }
+
     /** Whether closing the viewer should drop the pending tap — see closeViewer. */
     let _disarmOnClose = false;
     /**
@@ -559,6 +572,8 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     // closes nothing, and `consumeHashEntry` (doc-viewer-common.js has the argument) takes the tap's own entry off.
     registerPopInterceptor(() => window.location.hash === '#huddle');
 
+    /** Has access been answered, by a grant or a refusal (`accessDecided`)? */
+    let _decided = false;
     // The SW navigated an already open page to #huddle: hash only, no reload.
     window.addEventListener('hashchange', () => {
         if (window.location.hash !== '#huddle') return;
@@ -569,8 +584,9 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
             _openCountPending = true;
             _docTiming.cancel();
             _docTiming = startDocTiming('huddle', getSession()?.name ?? null);
-            // Locked: say so, and keep `_autoOpen` armed so the grant that follows finishes the tap.
-            if (!docAccess.has()) { showLockedMessage(); return; }
+            // Locked: say so, and keep `_autoOpen` armed so the grant that follows finishes the tap. With NO ANSWER yet no
+            // sign-in is asked for (CALENDAR_DATA.md 11), unless the member has gone to the sign-in card themselves.
+            if (!docAccess.has()) { if (_decided || lockCardId() === 'calendarLock') showLockedMessage(); else showNotOpenYet(); return; }
             // Put away since that answer, a kept app is a COLD START: what it holds is a saved copy, so ask again.
             const putAway = _awaySinceAnswer && _huddleState === 'ready' && !_huddleFromCache;
             if (putAway) _huddleFromCache = true;
@@ -686,13 +702,14 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     Promise.resolve(accessDecided)
         .catch(() => {})
         .then(() => {
+            _decided = true;
             const carried = _carriedTap, cold = _coldTap;
             _carriedTap = false; _coldTap = false;
             if (!_autoOpen || _autoOpened || docAccess.has()) return;   // nothing waiting, or the grant has it
             if (carried) { _autoOpen = false; _openCountPending = false; return; }
-            // Only the cold tap, still unanswered: a later tap's message, once closed to reach the sign-in form, must
-            // not come back over that form.
-            if (cold && !_viewerOpen) showLockedMessage();
+            // A tap still waiting in the viewer, or the cold one: a message closed to reach the sign-in form must not come
+            // back over that form.
+            if (_viewerOpen ? _loadingSeq === _bodySeq : cold) showLockedMessage();
         });
 
     // Back in sight mid-load, or after an error (which ends an onSnapshot listener): subscribe again. Never stacks.

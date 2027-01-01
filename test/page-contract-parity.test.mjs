@@ -1154,6 +1154,7 @@ test('every page with a busy check holds an update while a write is unconfirmed'
 test('Pay: an update waits for figures the device refused, as a notification tap does (the owner’s decision)', () => {
     const props = swRegistrationProps(codeOf('paycalc-app.js'));
     assert.match(props?.beforeReload ?? '', /\breloadWhenNotBusy\(\s*\(\)\s*=>[^,]*\b_payBusy\(\)/, 'an update would reload the page under "Not saved"');
+    assert.match(props?.beforeReload ?? '', /\bcommitFocusedField\(\)/, 'a figure still being typed would go with the reload');
     assert.match(props?.isBusy ?? '', /\b_payBusy\(\)/, 'a notification tap would leave the page under "Not saved"');
 });
 

@@ -230,7 +230,7 @@ export async function runFillForYear({ ty, button = null, onReceipt, onError, af
         (button.querySelector?.('.fill-label') ?? button).textContent = 'Filling from your calendar…';
     }
     /** The payslips whose write the gate refused because the page had gone unread (paycalc-store.js). */
-    const held = new Set();
+    const held = new Set(), began = viewedPeriod()?.num;
     try {
         const receipt = await fillYearFromCalendar({
             periods: _onScreenLast(periodsInTaxYear(ty, getPeriods())), member, now: londonNow(),
@@ -251,7 +251,7 @@ export async function runFillForYear({ ty, button = null, onReceipt, onError, af
                 },
             },
         });
-        _page?.wrote(receipt);
+        _page?.wrote({ ...receipt, began });
         // The reset cancels a fetch the loop ABANDONED on its timeout; it also forgets every payslip's answer, so the
         // ON-SCREEN payslip's changes are fetched again before anything repaints.
         const cur = viewedPeriod();

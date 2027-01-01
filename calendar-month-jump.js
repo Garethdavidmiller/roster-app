@@ -25,7 +25,8 @@ import { wireSheetDrag } from './sheet-drag.js';
 /**
  * A page's own month, and the years it may show.
  * @typedef {{ get: () => { year: number, month: number }, set: (year: number, month: number) => void,
- *   firstYear: number, lastYear: number }} MonthSource
+ *   firstYear: number, lastYear: number, covers?: (year: number, month: number) => boolean }} MonthSource `covers`: where its first or last
+ *   year is not whole, which months it has
  */
 
 /**
@@ -51,6 +52,8 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
     const arrows  = /** @type {Array<[HTMLElement, number]>} */ ([[at('monthJumpPrev'), -1], [at('monthJumpNext'), 1]]);
     const covered = (/** @type {number} */ y) => y >= source.firstYear && y <= source.lastYear;
 
+    const canShow = (/** @type {number} */ y, /** @type {number} */ m) => covered(y) && (source.covers?.(y, m) ?? true);
+
     let year = 0;   // the year on show
     let stop = 0;   // the month holding the grid's one Tab stop, as the date picker's days do
 
@@ -59,12 +62,12 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
         yearEl.textContent = String(year);
         // `aria-disabled`, never `disabled`: that would drop the keyboard's place as the last year is reached.
         for (const [btn, step] of arrows) btn.setAttribute('aria-disabled', String(!covered(year + step)));
-        nowBtn.disabled = !covered(today.getFullYear());
+        nowBtn.disabled = !canShow(today.getFullYear(), today.getMonth());
         grid.innerHTML = MONTH_NAMES.map((name, m) => {
             const chosen = year === shown.year && m === shown.month;
             const now    = year === today.getFullYear() && m === today.getMonth();
             return `<button type="button" class="month-jump-month${chosen ? ' is-chosen' : ''}${now ? ' is-now' : ''}" data-month="${m}"`
-                + ` aria-label="${name} ${year}${now ? ', this month' : ''}" aria-pressed="${chosen}"${m === stop ? '' : ' tabindex="-1"'}>${name}</button>`;
+                + ` aria-label="${name} ${year}${now ? ', this month' : ''}" aria-pressed="${chosen}"${canShow(year, m) ? '' : ' aria-disabled="true"'}${m === stop ? '' : ' tabindex="-1"'}>${name}</button>`;
         }).join('');
     }
 
@@ -107,7 +110,7 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
 
     grid.addEventListener('click', e => {
         const chosen = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.month-jump-month'));
-        if (chosen) go(year, Number(chosen.dataset.month));
+        if (chosen && canShow(year, Number(chosen.dataset.month))) go(year, Number(chosen.dataset.month));
     });
     nowBtn.addEventListener('click', () => { const today = londonNow(); go(today.getFullYear(), today.getMonth()); });
     for (const [btn, step] of arrows) btn.addEventListener('click', () => {

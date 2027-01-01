@@ -6,7 +6,7 @@
  * the shared drawer, dialogs and sheets, are in pages.spec.js.
  */
 import { test, expect, withInventedMember, withManagers, withSecondAdmin } from './fixtures.js';
-import { seedSession, chooseType, clickInView, seedMemberSession, waitForReadsToLand, pastDoubleTap } from './helpers.js';
+import { seedSession, chooseType, clickInView, seedMemberSession, waitForReadsToLand, pastDoubleTap, isTouchProject } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { manualOverrideId } from '../override-id.js';
 import { getBaseShift, CONFIG, teamMembers } from '../roster-data.js';
@@ -929,6 +929,25 @@ test('admin: a ticked saved change, and an armed Delete selected, survive anothe
     await expect(page.locator(`#overrideTableBody .row-select[data-id="${OWN_MON}"]`), 'premise: the list was rebuilt').toHaveCount(0);
     await expect(friTick, 'the tick was thrown away').toBeChecked();
     await expect(bulk, 'Delete selected was disarmed').toHaveClass(/confirming/);
+});
+
+// HELD FOR HALF A SECOND, Enter repeats, and Chrome and Edge make every repeat a click: one key answered "Delete?", then the next row's, and the next, and Undo brought back only
+// the last of them (1 Jan 2027). A second PRESS still deletes, and one row alone.
+test('admin: Enter held down on a ✕ asks once and deletes nothing; pressed again it deletes that one row', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a keyboard');
+    await openWeekWithMondayLeave(page, [{ id: OWN_FRI, memberName: 'G. Miller', date: '2026-08-28', type: 'annual_leave', value: 'AL', note: '', source: 'manual' }]);
+    await page.locator('#overridesToggleHeader').click();
+    const rows = page.locator('#overrideTableBody .btn-delete');
+    await expect(rows.first()).toBeVisible();
+    const before = await rows.count();
+    expect(before).toBeGreaterThan(1);
+    await rows.first().focus();
+    const hold = async () => { await page.keyboard.down('Enter'); for (let i = 0; i < 12; i++) { await page.waitForTimeout(100); await page.keyboard.down('Enter'); } await page.keyboard.up('Enter'); };
+    await hold();
+    await expect(rows.first()).toHaveText('Delete?');
+    await expect(rows).toHaveCount(before);
+    await hold();
+    await expect(rows).toHaveCount(before - 1);
 });
 
 // A SLOW DELETE DOES NOT TAKE FOCUS BACK (slow-save audit, 14 Dec 2026). A delete hands focus on as it lands — to the

@@ -408,6 +408,8 @@ test('admin: the type pills say their full names to a screen reader, on the week
     await page.waitForSelector('.day-row', { timeout: 10000 });
     const day = page.locator('.week-panel .day-row:has(.pill-annual_leave:not([disabled]))').first();
     await clickInView(day.locator('.day-cb'));   // a day's pills show once it is ticked
+    await expect(day, 'its pills are named as that day\'s').toHaveRole('group');
+    await expect(day).toHaveAccessibleName(/^\w{3} \d+ Nov$/);
     await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     for (const [where, scope] of /** @type {const} */ ([['the bulk bar', page.locator('#bulkTypePills')], ['a day of the week grid', day]])) {
         await expect(scope.locator('.pill-rdw'), `${where}: the label stays RDW`).toHaveText('RDW');

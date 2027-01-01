@@ -958,8 +958,7 @@ test('keyboard focus is visible on the shared pop-ups: Satin\'s paper, ringed in
 // ✕ and heading, and its only Tab stop was the ✕ — so a keyboard could not reach the list to scroll it, which axe
 // names scrollable-region-focusable. A member's archive holds up to 50, and on a phone far fewer scroll. The static
 // floor (focus-ring-parity) names the ring rule; this proves the keys reach the list, the ring is drawn, and it
-// scrolls. It does NOT guard the list's tabindex: Chromium makes a scroller focusable by itself, so this passes
-// here without one (measured) — WebKit does not. That guard is axe.spec.js → "App Notices open over a light page".
+// scrolls. It guards the list's `tabindex` too (measured, 1 Jan 2027).
 test('App Notices: a long archive is reached and scrolled from the keyboard, with a ring you can see', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedSession(page);
@@ -1509,9 +1508,8 @@ const KNOWN_SMALL = {
 // is that the row ACTUALLY clears 44px — the half Settings was missing: its `.pw-show-row` had no
 // height of its own, so the label rescued nothing.
 // A `<summary>` IS A CONTROL TOO (whole-app check, 10 Nov 2026): it is the button that opens its
-// `<details>`, and the selector never named it, so no fold in the app was measured. No page opens with
-// one now (they appear only after a save, an error or an upload this walk does not make); it holds the
-// next one that is there from the start.
+// `<details>`, and the selector never named it, so no fold in the app was measured. Most
+// appear only after a save, an error or an upload this walk does not make; it holds each that is there from the start.
 test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile-chrome', 'a thumb, not a mouse');
     // It walks every control on several pages, so it needs ~32s on an idle runner — right on the
@@ -1543,7 +1541,7 @@ test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
         await expect.poll(() => page.evaluate(() => document.querySelectorAll('[aria-busy="true"]').length),
             { message: `${url} still says it is loading`, timeout: 15_000 }).toBe(0);
         // No wait after opening: `.open` is `display: block`, nothing animates (the 16px sweep above).
-        await page.evaluate(() => { document.querySelectorAll('.card-collapsible-body').forEach(el => el.classList.add('open'));
+        await page.evaluate(() => { document.querySelectorAll('.card-collapsible-body, .collapsible-body, .hours-extra').forEach(el => el.classList.add('open'));   // the last two are Pay's
             document.querySelectorAll('details').forEach(el => { el.open = true; }); });   // Operations' account rows hold their acts in one
         const own = await ownElements(page, 'button, select, summary, [role=button], input[type=checkbox], input[type=radio]');
         expect(own.held === 0 || own.withBox > 0,
@@ -2051,3 +2049,17 @@ for (const width of [320, 360, 430]) {
         expect(unmeasured, 'premise: every sub-page has the header this measures').toEqual([]);
     });
 }
+
+test('a question longer than its window scrolls from the keyboard, and one that fits has no stop on its words', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 420 });
+    await page.goto('/404.html');
+    for (const [times, stops] of [[40, 0], [1, null]]) {
+        const ask = page.evaluate(async n => { const { confirmDialog } = await import(/* @vite-ignore */ './overlay.js'); await confirmDialog({ title: 'T', message: 'A long sentence to read. '.repeat(n), confirmLabel: 'Yes' }); }, /** @type {number} */ (times));
+        const words = page.locator('.dialog-message');
+        await expect(words).toBeVisible();
+        expect(await words.evaluate(p => p.getAttribute('tabindex'))).toBe(stops === null ? null : String(stops));
+        await page.locator('.dialog-btn-confirm').click();
+        await ask;
+        await expect(words).toHaveCount(0);
+    }
+});

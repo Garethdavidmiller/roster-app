@@ -963,6 +963,30 @@ test.describe('links selector', () => {
         await expect(page.locator('#tipsLightbox')).not.toContainText(/roster yet|decided later|until the new link starts/);
     });
 
+    // THE MOVES GO OUT BEFORE THE START DAY (docs/NEW_LINK_START.md): a mover's Calendar drew the new link from the 17th while both pages told them it was not on
+    // their roster, and that who starts on which week is decided later (1 Jan 2027).
+    for (const mover of [true, false]) test(`Before the start, with the moves in the app: ${mover ? 'a mover is told from which day, and their week' : 'nobody is told their week is still to be decided'}`, async ({ page }) => {
+        await agreeStartDay(page);
+        const row = (/** @type {string} */ name, /** @type {string} */ moves) => `{ name: '${name}', currentWeek: 1, rosterType: 'main', role: 'CEA'${moves} }`;
+        await withRosterRows(page, [row('Q. Example', ", rosterChanges: [{ from: new Date(2027, 0, 17), rosterType: 'cea2027', currentWeek: 7 }]"), row('Q. Stayexample', '')]);
+        await seedSession(page, mover ? 'Q. Example' : 'Q. Stayexample');
+        await page.clock.setFixedTime(new Date('2027-01-08T09:00:00Z'));
+        await page.goto('/links-selector.html');
+        await expect(page.locator('#selectorNote')).toHaveText(mover ? `${NAME}, on your roster from 17 January 2027. You start on week 7.` : `${NAME}, from 17 January 2027. Not on your roster yet.`);
+        await expect(page.locator('#selectorLine')).toHaveValue(mover ? '7' : '1');
+        await page.locator('.calendar-day[data-detail-day="Monday 18 January 2027"]').click();
+        await expect(page.locator('#selectorDayNote')).toHaveText(mover ? 'The new link, on your roster from 17 January 2027.' : 'The new link, not on your roster yet.');
+        await page.locator('#dayDetailClose').click();
+        await expect(page.locator('#selectorPrintChoice')).toContainText(mover ? 'the new link, on your roster from then' : 'the new link, not on your roster yet');
+        await page.locator('#selectorNoteBox .btn-card-tips').click();
+        await expect(page.locator('#tipsLightbox')).toContainText('Not started yet');
+        await expect(page.locator('#tipsLightbox')).not.toContainText(/decided later|Not on your roster yet/);
+        await page.goto('/newlink.html');
+        await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(mover ? 'The new link — on your roster from 17 January 2027' : 'The new link — not on your roster yet');
+        await expect(page.locator('#nlWeeksKey')).not.toContainText('decided later');
+        await expect(page.locator('#nlWeeksKey')).toContainText(mover ? 'You start on week 7.' : 'Sunday shifts are overtime');
+    });
+
     // With mine still draws the link the colleague has just left, which is what it compares; it went on calling it
     // "Your roster today", in the column, the caption, the note and the printout. On a page LEFT OPEN across the start.
     test('A colleague moved onto the new link: With mine names the roster they left, from that day, on a page left open too', async ({ page }) => {
