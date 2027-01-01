@@ -321,7 +321,7 @@
                         <div class="week-date-wrap">
                             <button type="button" id="weekNavLabel" class="week-nav-label" aria-label="Pick a date — jump to the week it falls in">Pick a date</button>
                             <!-- The VALUE HOLDER, hidden: the label above is the trigger, and opens date-picker.js. -->
-                            <input type="date" id="fieldDate" class="fieldpick-native" tabindex="-1" aria-hidden="true">
+                            <input autocomplete="off" type="date" id="fieldDate" class="fieldpick-native" tabindex="-1" aria-hidden="true">
                         </div>
                         <button type="button" class="week-nav-btn" id="nextWeekBtn" aria-label="Next week">›</button>
                         <span class="visually-hidden" id="weekSay" role="status" aria-live="polite"></span>
@@ -331,7 +331,7 @@
                              word's ::after), so the word itself is empty — a "Today" left in it, drawn at no size,
                              was text the name did not hold (axe, label-content-name-mismatch). Kept on one line
                              where it fits by admin-week-head.js. -->
-                        <div class="sp-sub"><select id="fieldMember" aria-label="Staff member">
+                        <div class="sp-sub"><select autocomplete="off" id="fieldMember" aria-label="Staff member">
                             <option value="" disabled hidden>Choose a name</option>
                         </select><button type="button" class="week-nav-btn" id="thisWeekBtn" aria-label="Back to this week"><span aria-hidden="true">📍</span><span class="week-today-word"></span></button></div>
                     </div>
@@ -360,9 +360,9 @@
                     </div>
                     <!-- Time inputs shown for time-based types -->
                     <div class="bulk-time-group" id="bulkTimeGroup" style="display:none">
-                        <input type="text" class="time-input" id="bulkStart" inputmode="numeric" placeholder="HH:MM" maxlength="5" aria-label="Start time for the ticked days (HH:MM)">
+                        <input autocomplete="off" type="text" class="time-input" id="bulkStart" inputmode="numeric" placeholder="HH:MM" maxlength="5" aria-label="Start time for the ticked days (HH:MM)">
                         <span class="bulk-time-sep" aria-hidden="true">–</span>
-                        <input type="text" class="time-input" id="bulkEnd" inputmode="numeric" placeholder="HH:MM" maxlength="5" aria-label="End time for the ticked days (HH:MM)">
+                        <input autocomplete="off" type="text" class="time-input" id="bulkEnd" inputmode="numeric" placeholder="HH:MM" maxlength="5" aria-label="End time for the ticked days (HH:MM)">
                     </div>
                 </div>
                 <!-- Step 3: apply. Greyed out until it can act, with the reason in the line under it,
@@ -440,12 +440,12 @@
             </div>
             <div class="al-form">
                 <!-- alMember holds the card's member, hidden: the top bar picks it (admin-app.js keeps the two in step) -->
-                <select id="alMember" hidden>
+                <select autocomplete="off" id="alMember" hidden>
                     <option value="">Choose a name</option>
                 </select>
                 <div id="alRangePicker"></div>
-                <input type="date" id="alFrom" hidden>
-                <input type="date" id="alTo" hidden>
+                <input autocomplete="off" type="date" id="alFrom" hidden>
+                <input autocomplete="off" type="date" id="alTo" hidden>
             </div>
             <div class="al-preview" id="alPreview" role="status" aria-live="polite"></div>
             <button type="button" class="btn-save" id="alSaveBtn" disabled>Record annual leave</button>
@@ -493,12 +493,12 @@
                 <span class="cmf-name" id="sickMemberForName"></span>
             </div>
             <div class="al-form">
-                <select id="sickMember" hidden>
+                <select autocomplete="off" id="sickMember" hidden>
                     <option value="">Choose a name</option>
                 </select>
                 <div id="sickRangePicker"></div>
-                <input type="date" id="sickFrom" hidden>
-                <input type="date" id="sickTo" hidden>
+                <input autocomplete="off" type="date" id="sickFrom" hidden>
+                <input autocomplete="off" type="date" id="sickTo" hidden>
             </div>
             <div class="al-preview sick-preview" id="sickPreview" role="status" aria-live="polite"></div>
             <button type="button" class="btn-save" id="sickSaveBtn" disabled>Record absence</button>
@@ -533,9 +533,9 @@
         <div class="list-toolbar">
             <span class="list-count" id="listCount">Loading…</span>
             <!-- "Select all", not "All": beside "All staff", two controls called "All" would mean two different things. -->
-            <label class="override-selectall"><input type="checkbox" id="selectAllOverrides"> Select all</label>
+            <label class="override-selectall"><input autocomplete="off" type="checkbox" id="selectAllOverrides"> Select all</label>
             <button type="button" id="showAllOverridesBtn" class="btn-show-all-overrides" hidden>All staff</button>
-            <select id="overridesMonthFilter" class="overrides-month-filter" aria-label="Filter by month">
+            <select autocomplete="off" id="overridesMonthFilter" class="overrides-month-filter" aria-label="Filter by month">
                 <option value="">All months</option>
             </select>
             <button type="button" id="bulkDeleteBtn" class="btn-bulk-delete" style="display:none" aria-label="Delete selected changes">Delete selected</button>

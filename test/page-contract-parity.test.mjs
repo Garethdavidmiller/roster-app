@@ -1063,6 +1063,23 @@ test('every new-password field shares a form with a username field', () => {
     assert.ok(fields >= 4, `found ${fields} new-password fields — Settings and the forced overlay have two each`);
 });
 
+// A BROWSER THAT LOADS A PAGE AGAIN (Back once the kept copy has gone, or reopened where it was left) puts every control back to what it held, after the app has filled it and with no
+// event: Pay saved onto the payslip it was left on, under another's name (1 Jan 2027; e2e/paycalc-saving.spec.js). `autocomplete` stops it, hidden fields and ticks included.
+test('no control in a page, or in markup a module writes, is left for the browser to put back', () => {
+    let seen = 0;
+    /** @type {string[]} */ const left = [];
+    for (const f of [...servedFiles(), ...readdirSync(new URL('.', REPO_ROOT_URL)).filter(n => n.endsWith('.js') && !n.includes('.test.'))]) {
+        const src = (f.endsWith('.js') ? codeOf(f) : read(`./${f}`)).replace(/<!--[\s\S]*?-->/g, ' ');
+        for (const [tag] of src.matchAll(/<(?:select|input|textarea)\b(?:\$\{[^}]*\}|[^>])*>/g)) {
+            if (/type="(?:file|submit|button)"/.test(tag)) continue;
+            seen += 1;
+            if (!/\bautocomplete="/.test(tag)) left.push(`${f}: ${tag.replace(/\s+/g, ' ').slice(0, 90)}`);
+        }
+    }
+    assert.ok(seen > 90, `premise: only ${seen} controls were read`);
+    assert.deepEqual(left, [], 'give each autocomplete="off"');
+});
+
 // THE SUB-PAGE HEADER LOGO HAS ONE WIRING (48-hour review, Nov 2026)
 // `wireHeaderLogo` (about-lightbox.js, v25.06) replaced five hand-written copies, and the copies were
 // the defect: Trains and Overtime shipped a "Back to calendar" logo that nothing wired. The December

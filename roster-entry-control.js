@@ -127,7 +127,7 @@ export function entryControlHtml(key, s, date) {
                     `<button type="button" class="roster-entry-flavour${d.flavour === k ? ' is-on' : ''}"
                         data-key="${esc(key)}" data-entry-flavour="${k}" aria-pressed="${d.flavour === k}">${esc(f.full)}</button>`).join('')}
             </div>
-            <label class="roster-entry-rdw"><input type="checkbox" class="roster-entry-rdw-cb" data-key="${esc(key)}"
+            <label class="roster-entry-rdw"><input type="checkbox" autocomplete="off" class="roster-entry-rdw-cb" data-key="${esc(key)}"
                 ${(d.rdw || baseIsRd) ? 'checked' : ''}${baseIsRd ? ' disabled' : ''}> Rest Day Working${
                 baseIsRd ? '<span class="roster-entry-lock">(automatic on a rest day)</span>' : ''}</label>
         </div>`;
