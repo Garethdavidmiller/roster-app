@@ -631,6 +631,8 @@ test.describe('new link', () => {
                 expect(boxes[0].left).toBeLessThan(boxes[1].left);
                 expect(boxes[1].left).toBeLessThan(boxes[2].left);
                 for (const b of boxes) expect(Math.abs(b.costTop - boxes[0].costTop), 'each "Worse" panel starts level').toBeLessThan(1);
+                expect(await page.locator('#nlDifferList .nl-side').evaluateAll(ps => Math.max(...ps.map(p => p.getBoundingClientRect().bottom - /** @type {Element} */ (p.lastElementChild).getBoundingClientRect().bottom))),
+                    'a short panel ends at its words, not with the longest beside it').toBeLessThan(24);
                 // …and the names level, with a gap between the three and no rule over two of them (15 Dec 2026: the phone's
                 // stacking set the first name 12px higher, the columns touched, and a hairline ran over the second and third)
                 for (const b of boxes) expect(Math.abs(b.nameTop - boxes[0].nameTop), 'each name on one line with the others').toBeLessThan(1);

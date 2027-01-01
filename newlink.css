@@ -145,7 +145,7 @@ body[data-app-page="newlink"] .nl-count--cover { background: color-mix(in oklab,
 #nlDifferList > .nl-note { margin-top: 12px; }
 @media (min-width: 1024px) {
     .nl-differ { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; row-gap: 8px; }
-    .nl-differ-one { padding: 2px 0 14px; }
+    .nl-differ-one { padding: 2px 0 14px; align-items: start; }
     .nl-differ-one + .nl-differ-one { border-top: 0; }
     @supports (grid-template-rows: subgrid) {
         .nl-differ-one { grid-row: span 3; grid-template-rows: subgrid; }
@@ -341,7 +341,7 @@ body[data-app-page="newlink"] .nl-flag { display: inline-flex; align-items: cent
 .nl-key { list-style: none; color: var(--text-mid); font-size: var(--type-small); margin: 12px 0 0; display: grid; gap: 6px; }
 #nlWeeksKey .nl-note { margin: 6px 0 12px; }
 @media screen { .nl-key li { display: flex; align-items: flex-start; gap: 8px; color: var(--text-dark); font-size: var(--type-label); } }
-@media (max-width: 1023px) { #nlWeeksKey .nl-key { margin-top: 4px; } #nlWeeksKey .nl-note { margin: 8px 0 0; } }
+@media (max-width: 1023px) { #nlWeeksKey .nl-key { margin-top: 0; } #nlWeeksKey .nl-note { margin: 8px 0 0; } }
 @media screen and (min-width: 600px) and (min-height: 500px) { #nlWeeksKey .nl-key { margin-top: 0; } }
 @media screen and (min-width: 1024px) {
     #nlWeeksKey .nl-key { display: flex; flex-wrap: wrap; gap: 6px 22px; }

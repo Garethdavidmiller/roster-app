@@ -282,6 +282,7 @@ export const STATES = {
     'selector-help': async p => { await selector(p); await tap(p, '.btn-card-tips[data-card="selector"]'); },
     // ── New CEA Link ──
     'newlink': newlink,
+    'newlink-open': async p => { await newlink(p); await p.locator('#nlDifferChevron').click(); await p.locator('#nlHowChevron').click(); await p.waitForTimeout(500); },   // the two that open shut
     'newlink-choice': async p => { await newlink(p); await tap(p, '.nl-tile'); },
     // ── Operations ──
     'ops': async p => { await seedSession(p, ADMIN); await on(p); await stubPerfReads(p); await stubUsageReads(p); await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await p.waitForTimeout(800); },

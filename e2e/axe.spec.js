@@ -17,6 +17,7 @@ import { alSheetFixture, AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
 import { SAVE_WORDS } from '../al-leave-words.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CALENDAR_NOTICES } from '../calendar-notice-list.js';
+import { SECTION_MODS } from '../nav-destinations.js';
 
 // ── Calendar access ──
 // The Calendar opens only for a signed-in member, so a spec that simply loads index.html gets the sign-in
@@ -829,28 +830,28 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // dark grid they passed, over Admin's off-white cards TRAINS read 3.0:1, PAY 3.36:1 and a date 4.43:1.
     // It is opaque now. Admin, because it is the light page; one entry per section colour the archive draws
     // (nav-destinations.js → SECTION_MODS) and the neutral one, because each is its own small coloured
-    // label. The panel is tall enough at 1366×900 to show all eight unscrolled.
+    // label. The panel is tall enough at 1366×2000 to show them all unscrolled.
     // TWO HALVES. The scan rates the colours it can see; `contrastOnPanel` measures the labels, dates and
     // bodies against the panel itself, and refuses a panel that is not opaque (the reason is at its JSDoc).
     test('App Notices open over a light page (admin)', async ({ page }) => {
-        await page.setViewportSize({ width: 1366, height: 900 });
+        const sections = [...new Map(Object.entries(SECTION_MODS).map(([name, mod]) => [mod, name])).values(), 'General'];
+        await page.setViewportSize({ width: 1366, height: 2000 });
         await seedSession(page);
-        await page.addInitScript(() => localStorage.setItem('myb_app_notices', JSON.stringify(
-            ['Trains', 'Pay', 'Link Designer', 'Settings', 'Operations', 'Calendar', 'New link', 'General']
-                .map((section, i) => ({ id: `probe-${i}`, section, title: `A ${section} notice`, date: '21 Oct 2026',
-                    body: 'Body text.', archivedAt: new Date().toISOString() })))));   // stamped now: a fixed date ages out of the 180-day archive and the list comes up empty (App Notices review)
+        await page.addInitScript(names => localStorage.setItem('myb_app_notices', JSON.stringify(
+            names.map((section, i) => ({ id: `probe-${i}`, section, title: `A ${section} notice`, date: '21 Oct 2026',
+                body: 'Body text.', archivedAt: new Date().toISOString() })))), sections);   // stamped now: a fixed date ages out of the 180-day archive and the list comes up empty (App Notices review)
         await page.goto('/admin.html');
         await page.waitForSelector('.day-row', { timeout: 10000 });
         await openReference(page);   // on a computer Satin's menu is the rail, always open
         await page.locator('.nav-panel-link--notices').click();
         await expect(page.locator('#navNoticesLightbox')).toBeVisible();
-        await expect(page.locator('#navNoticesContent .notices-item')).toHaveCount(8);
+        await expect(page.locator('#navNoticesContent .notices-item')).toHaveCount(sections.length);
         const v = await scan(page);
         expect(v.length, report(v)).toBe(0);
         const measured = await contrastOnPanel(page, '#navNoticesContent', '.notices-item-section, .notices-item-date, .notices-item-body');
         const low = measured.filter(m => m.ratio < 4.5);
         expect(low, `below 4.5:1 on the panel: ${low.map(m => `${m.text} ${m.ratio}:1`).join(' · ')}`).toEqual([]);
-        expect(measured.length, 'a section label, a date and a body for each of the eight notices').toBe(24);
+        expect(measured.length, 'a section label, a date and a body for each notice').toBe(sections.length * 3);
     });
 
     // …and EMPTY, its one line (Nov 2026): `--text-mid` on the paper panel, once a pass by a hair (4.59:1), so measured with a margin.

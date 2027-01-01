@@ -32,6 +32,7 @@ const { NAV_PAGES, NAV_INFORMATION, NAV_GUIDES } = await import('../nav-destinat
 const { APP_VERSION } = await import('../app-version.js');
 const { avatarInitials, avatarHue } = await import('../roster-data.js');
 const { GLOSSARY_TITLE } = await import('../glossary.js');
+const { MENU_ROWS } = await import('../nav-places.js');
 
 /** @type {(() => void)|null} */ let restoreDom = null;
 /** @type {any} */ let doc;
@@ -61,6 +62,12 @@ test('everything goes into the page body, the overlay and the drawer first and t
         'the closed drawer is read out with the page');
     assert.match($('#navPanelBrand').getAttribute('aria-label'), new RegExp(`Version ${APP_VERSION.replace('.', '\\.')}`));
     assert.equal($('.nav-panel-version').textContent, `Version ${APP_VERSION}`);
+});
+
+// The search shows a row's own words and presses it, so a row renamed here leaves it finding nothing.
+test('every row the menu\'s search looks for is one the menu draws', () => {
+    injectNavPanel('admin', 'Q. Examplar', signOut, ALL_GATES);
+    assert.deepEqual(MENU_ROWS.filter(r => !$(r.press)).map(r => r.press), []);
 });
 
 test('every page a member may open is a pill in menu order, and the page they are on is an inert "you are here" pill', () => {

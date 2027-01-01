@@ -131,9 +131,7 @@ test('a page with no About panel gets nothing, and nothing is built', () => {
 test('the panel is the page\'s own: its overlay, content and ✕ are handed to createLightbox, and the version is written', () => {
     const $ = page(ABOUT_HTML);
     const lb = initAboutLightbox();
-    // Identity as a BOOLEAN (test audit, 22 Dec 2026): `assert.equal` on two different elements of this DOM does
-    // not fail, it hangs — the failure message walks the whole document (measured: still going after 170 s). So a
-    // wrong element here was a suite that never ends, not a red test.
+    // Identity as a BOOLEAN, so a wrong element fails in one line and not as two printed trees.
     assert.ok(lb === built, 'the page stores what initAboutLightbox returns — it must be the lightbox');
     assert.ok(built.opts.overlay === $('iconLightbox'), 'the overlay handed to createLightbox is not #iconLightbox');
     assert.ok(built.opts.content === $('iconLightboxContent'), 'the panel handed to createLightbox is not #iconLightboxContent — the Tab trap would hold the wrong box');

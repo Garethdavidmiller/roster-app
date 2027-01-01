@@ -1550,7 +1550,7 @@ test('satin pages: the type audit — every card page: nothing under 11px, every
     await stubUsageReads(page);
     /** @type {string[]} */
     const faults = [];
-    for (const [url, who] of [['/settings.html', 'G. Miller'], ['/paycalc.html', 'G. Miller'], ['/admin.html', 'G. Miller'], ['/operations.html', ADMIN]]) {
+    for (const [url, who] of [['/settings.html', 'G. Miller'], ['/paycalc.html', 'G. Miller'], ['/admin.html', 'G. Miller'], ['/operations.html', ADMIN], ['/newlink.html', 'G. Miller']]) {
         await (url === '/operations.html' ? seedSession(page, who) : seedMemberSession(page, who));
         await page.goto(url);
         await drawn(page);   // its sections wired, where 1.2s guessed: opened before that, a header's click opens nothing
