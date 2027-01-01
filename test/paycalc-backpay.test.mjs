@@ -39,6 +39,7 @@
  * clock at 20 May 2027 both cases found 2026/27 a past award and failed; one only when run alone, because the module
  * remembers the year it last filled (gap-closing, 22 Dec 2026).
  */
+import './lib/london-clock.mjs';
 import { test, describe, before, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -592,12 +593,12 @@ describe('"Enter the amount from your payslip" opens once that payslip can be in
     const PAID = /** @type {any} */ (PERIODS.find(/** @param {any} p */ p => p.num === PAID_IN));
 
     test('locked before the paid-in payslip\'s cut-off, open from it — days before its payday', (t) => {
-        t.mock.timers.enable({ apis: ['Date'], now: new Date(PAID.cutoff.getTime() - 3600e3) });
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(PAID.cutoff.getTime() - 2 * 3600e3) });
         openCard();
         calcBackPay();
         assert.equal(els.bpModeManual.disabled, true, 'no printed figure exists before the cut-off');
 
-        t.mock.timers.setTime(PAID.cutoff.getTime() + 3600e3);
+        t.mock.timers.setTime(PAID.cutoff.getTime() + 2 * 3600e3);
         assert.ok(new Date() < PAID.payday, 'precondition: payday is still ahead, so the payday proxy would lock it');
         calcBackPay();
         assert.equal(els.bpModeManual.disabled, false,

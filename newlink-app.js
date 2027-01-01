@@ -22,7 +22,7 @@
  */
 
 import { SHARED_SCREEN } from './login-core.js';
-import { formatISO, formatDayMonthYear, parseISODate } from './date-format.js';
+import { formatISO, formatDayMonthYear, parseISODate, londonNow } from './date-format.js';
 import { lsGet, lsSet } from './ls.js';
 import { roleCard } from './role-card.js';
 import { initNavPanel } from './nav-panel.js';
@@ -280,7 +280,7 @@ function drawHeadLine() {
 
 /** The status card, for today, redrawn only when the day has moved. */
 function drawStatus() {
-    const today = formatISO(new Date());
+    const today = formatISO(londonNow());
     if (today === statusDay) return;
     statusDay = today;
     drawHeadLine();

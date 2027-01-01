@@ -23,7 +23,7 @@
  * instruction; nothing a stranger should not read belongs here.
  */
 import { MONTH_NAMES, teamMembers } from './roster-data.js';
-import { formatISO } from './date-format.js';
+import { formatISO, londonNow } from './date-format.js';
 import { PROPOSALS, proposalDisplayName } from './newlink-proposals.js';
 
 /**
@@ -63,7 +63,7 @@ export const linkStarted = (starts, today) => /^\d{4}-\d{2}-\d{2}$/.test(starts 
  * @param {boolean} [confirmed] @param {string} [today] 'YYYY-MM-DD'
  * @returns {string}
  */
-export const startQualifier = (confirmed = START_DAY_CONFIRMED, today = formatISO(new Date())) =>
+export const startQualifier = (confirmed = START_DAY_CONFIRMED, today = formatISO(londonNow())) =>
     (confirmed ? '' : today >= START_DAY ? ' (start day not agreed yet)' : ' (date not final)');
 
 /** THE MOVES ARE RELEASED BEFORE THE START DAY (docs/NEW_LINK_START.md), and a mover's Calendar draws the new link from that day at once: both pages went on saying
@@ -73,7 +73,7 @@ const _ontoNewLink = (member) => member?.rosterChanges?.find(c => c.rosterType =
 
 /** The week somebody starts on, while their move is in the app and still to come; else null.
  *  @param {Parameters<typeof _ontoNewLink>[0]} member @param {string} [today] 'YYYY-MM-DD' @returns {number|null} */
-export function weekToStart(member, today = formatISO(new Date())) {
+export function weekToStart(member, today = formatISO(londonNow())) {
     const move = _ontoNewLink(member);
     return move?.currentWeek && formatISO(move.from) > today ? move.currentWeek : null;
 }
@@ -115,7 +115,7 @@ export const CHOSEN = 'Balanced V6';
  * @param {import('./newlink-proposals.js').Proposal} [chosen] @param {string} [starts] 'YYYY-MM' or 'YYYY-MM-DD'
  * @param {string} [today] 'YYYY-MM-DD' @returns {string}
  */
-export function pageLine(chosen = chosenProposal(), starts = STARTS, today = formatISO(new Date())) {
+export function pageLine(chosen = chosenProposal(), starts = STARTS, today = formatISO(londonNow())) {
     if (starts.length === 7 && today.slice(0, 7) > starts) return `${proposalDisplayName(chosen)} is the new link. Its start day is not agreed yet.`;
     return `${proposalDisplayName(chosen)} is the new link from ${MONTH_NAMES[Number(starts.slice(5, 7)) - 1]} ${starts.slice(0, 4)}.`;
 }

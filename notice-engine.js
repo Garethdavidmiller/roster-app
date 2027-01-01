@@ -11,6 +11,7 @@
  * IT IS FILED AS IT OPENS, not as it closes: a link leaves the page, and the member may never come back to close it.
  * WHERE STORAGE WILL NOT KEEP A FLAG, NOTHING IS DUE: a one-off would open on every load.
  */
+import { londonNow } from './date-format.js';
 import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { archiveNotice, dayHasPassed } from './notice-archive.js';
 import { createLightbox, followLinkOutOf } from './overlay.js';
@@ -30,7 +31,8 @@ import { mountNoticeCard, runsOf } from './notice-card.js';
  * @param {Notice} n @returns {Notice}
  */
 export function currentRun(n) {
-    return runsOf(n).filter(run => Date.now() >= run.starts.getTime()).at(-1) ?? n;
+    const now = londonNow();
+    return runsOf(n).filter(run => now >= run.starts).at(-1) ?? n;
 }
 
 /**
@@ -41,7 +43,7 @@ export function currentRun(n) {
 export function noticeIsDue(n) {
     if (!lsAvailable() || lsGet(n.doneKey)) return false;
     if (dayHasPassed(n.lastDay)) { lsSet(n.doneKey, '1'); return false; }
-    return Date.now() >= n.starts.getTime();
+    return londonNow() >= n.starts;
 }
 
 /**

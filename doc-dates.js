@@ -27,7 +27,7 @@
  */
 import { lsGet, lsSet } from './ls.js';
 import { latestNewsletterDate, recordLatestNewsletter, announceDocDates, isoDayNumber } from './newsletter-recency.js';
-import { formatWeekdayDate, formatDayMonthYear, formatISO, parseISODate, londonClock, londonDate } from './date-format.js';
+import { formatWeekdayDate, formatDayMonthYear, formatISO, parseISODate, londonClock, londonDate, londonNow } from './date-format.js';
 
 /**
  * Where this device keeps each date ('' once the server has said there is none). Device-level: the documents are the
@@ -179,7 +179,7 @@ export function huddleOpensAsFile() {
  * @param {'huddle'|'circular'|'newsletter'} kind @param {Date} [now]
  * @returns {string}
  */
-export function docDateLabel(kind, now = new Date()) {
+export function docDateLabel(kind, now = londonNow()) {
     const iso = docDate(kind);
     if (!_isRealIso(iso)) return '';
     const d = parseISODate(iso);

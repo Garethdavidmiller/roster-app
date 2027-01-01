@@ -17,7 +17,7 @@
 import { enhanceSelect } from './select-sheet.js';
 import { resolveMemberRoster } from './roster-data.js';
 import { computeEaster } from './special-days.js';
-import { printedNow } from './date-format.js';
+import { printedNow, londonNow } from './date-format.js';
 import { authReady, getLatestNewsletter, getLatestCircular } from './firebase-client.js';
 import { checkLatest } from './doc-dates.js';
 import { lsGet } from './ls.js';
@@ -385,7 +385,7 @@ document.getElementById('prevMonth')?.addEventListener('click', (e) => {
  * refused a swipe in progress, Team View and the first-run prompt.
  */
 function goToToday() {
-    const now = new Date();
+    const now = londonNow();
     setDisplayMonth(now.getMonth());
     setDisplayYear(now.getFullYear());
     renderCalendar();
@@ -410,7 +410,7 @@ document.getElementById('nextMonth')?.addEventListener('click', (e) => {
 // nor gated by `personalActionsAllowed`: it names no member and no day, and paycalc opens on the reader's OWN data or
 // its own sign-in.
 document.getElementById('payBtn')?.addEventListener('click', () => {
-    window.location.href = `./paycalc.html?month=${payMonthFor(getDisplayYear(), getDisplayMonth(), new Date(), teamView.weekShown())}`;
+    window.location.href = `./paycalc.html?month=${payMonthFor(getDisplayYear(), getDisplayMonth(), londonNow(), teamView.weekShown())}`;
 });
 
 
@@ -422,7 +422,7 @@ watchLocalDate((change) => {
 }, { offToday: () => teamView.isOffThisWeek() });
 
 document.getElementById('adminBtn')?.addEventListener('click', () => {
-    location.href = `admin.html?date=${adminDateFor(getDisplayYear(), getDisplayMonth(), new Date(), teamView.weekShown())}`;
+    location.href = `admin.html?date=${adminDateFor(getDisplayYear(), getDisplayMonth(), londonNow(), teamView.weekShown())}`;
 });
 
 document.getElementById('teamViewBtn')?.addEventListener('click', teamView.toggleTeamView);

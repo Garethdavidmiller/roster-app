@@ -32,7 +32,7 @@ import { getAuthSnapshot } from './auth-state.js';
 import { watchIdentityLoss } from './claim-retry.js';
 import { resetNavPanel } from './nav-panel.js';
 import { huddleOpensAsFile } from './doc-dates.js';
-import { formatISO, msToNewDay } from './date-format.js';
+import { formatISO, msToNewDay, londonNow } from './date-format.js';
 import { confirmDialog, whenHistorySettled, isPlainClick } from './overlay.js';
 import { writesInFlight } from './slow-save.js';
 import { signInUnderWay, serverAtWork, workHeld } from './unsaved-work.js';
@@ -223,12 +223,12 @@ export function onReturnToPage(afterMs, fn) {
  * @param {() => void} fn
  */
 export function onNewDay(fn) {
-    let day = formatISO(new Date());
+    let day = formatISO(londonNow());
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
     const check = () => {
         clearTimeout(timer);
         timer = setTimeout(check, msToNewDay());
-        const today = formatISO(new Date());
+        const today = formatISO(londonNow());
         if (today !== day) { day = today; fn(); }
     };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });

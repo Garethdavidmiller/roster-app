@@ -12,7 +12,7 @@
  * AL card (admin-al.js).
  */
 
-import { formatISO } from './date-format.js';
+import { formatISO, londonNow } from './date-format.js';
 import { alPosition, balanceFace, entitlementNote, boxingDayLieuIn } from './al-entitlement.js';
 import { alFigureYear } from './admin-al-year.js';
 
@@ -60,13 +60,13 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
 
         const alFrom  = /** @type {HTMLInputElement|null} */ (doc.getElementById('alFrom'));
         const yearStr = alFigureYear({ pickedFrom: alFrom?.value, pickerViewYear: getPickerViewYear(),
-                                       shiftDate: getShiftDate(), today: new Date() });
+                                       shiftDate: getShiftDate(), today: londonNow() });
         // One answer for this banner and the two save-time cap checks (al-entitlement.js).
         const { entitlement, taken, booked, remaining } = alPosition({
             overrides: getOverrides(),
             member,
             year: yearStr,
-            todayStr: formatISO(new Date()),
+            todayStr: formatISO(londonNow()),
         });
 
         // No entitlement on record: show no figures, since every one derives from it. The two are null together; both

@@ -37,6 +37,7 @@
 import { lsGet, lsSet, lsDel, lsKeys } from './ls.js';
 import { CALENDAR_SNAPSHOT } from './storage-keys.js';
 import { monthKey } from './calendar-data-state.js';
+import { londonNow } from './date-format.js';
 
 /** Bumped when the stored shape changes; an older copy is discarded, never migrated. */
 const SNAPSHOT_VERSION = 1;
@@ -66,7 +67,7 @@ const RETIRED_LEAVE_PREFIX = 'myb_al_stats_';
 
 /** Whether a `YYYY-MM` key lies inside the kept window around `now`. */
 export function inWindow(/** @type {string} */ key, /** @type {number} */ now) {
-    const d = new Date(now);
+    const d = londonNow(new Date(now));
     const here = d.getFullYear() * 12 + d.getMonth();
     const [y, m] = key.split('-').map(Number);
     const there = y * 12 + (m - 1);
@@ -113,7 +114,7 @@ const fresh = (/** @type {any} */ savedAt, /** @type {number} */ now) =>
 
 /** Whether a leave year lies within LEAVE_YEARS_AROUND of `now`'s year. */
 const leaveYearKept = (/** @type {string|number} */ year, /** @type {number} */ now) =>
-    Math.abs(Number(year) - new Date(now).getFullYear()) <= LEAVE_YEARS_AROUND;
+    Math.abs(Number(year) - londonNow(new Date(now)).getFullYear()) <= LEAVE_YEARS_AROUND;
 
 /**
  * The balances still fresh and in bounds, or {}. Never throws on a malformed field.

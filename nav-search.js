@@ -23,6 +23,7 @@
  *    they sit under the box and not under the iPhone keyboard, which does not resize the page.
  */
 
+import { londonNow } from './date-format.js';
 import { GUIDE_INDEX } from './guide-index.js';
 import { GLOSSARY } from './glossary.js';
 import { placesFor, inOrder, MENU_ROWS, MENU_BUTTONS } from './nav-places.js';
@@ -200,7 +201,7 @@ export function initNavSearch({ guides, gates, currentPage, openHere }) {
 
     function render() {
         const q = box.value;
-        const found = searchApp({ query: q, places: places(), index: GUIDE_INDEX.filter(u => byPage.has(u.page)), glossary: GLOSSARY, today: new Date(), paid: gates.isNotOtherStaff !== false });
+        const found = searchApp({ query: q, places: places(), index: GUIDE_INDEX.filter(u => byPage.has(u.page)), glossary: GLOSSARY, today: londonNow(), paid: gates.isNotOtherStaff !== false });
         const any = !!found.answer || found.places.length > 0 || found.guides.length > 0;
         results.textContent = '';
         results.hidden = !found.active;

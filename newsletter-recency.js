@@ -24,6 +24,7 @@
  *
  * No DOM, no Firebase. Tests: newsletter-recency.test.mjs.
  */
+import { londonNow } from './date-format.js';
 import { lsGet, lsSet } from './ls.js';
 
 /** How long an issue stays on the menu, in whole days from its issue date. The copy says "six weeks" in four places
@@ -61,7 +62,7 @@ export function isoDayNumber(iso) {
  * @param {Date} [now]
  * @returns {boolean}
  */
-export function isRecentIssue(issueDate, now = new Date()) {
+export function isRecentIssue(issueDate, now = londonNow()) {
     const issue = isoDayNumber(issueDate);
     if (issue === null) return false;
     const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000;
@@ -84,7 +85,7 @@ export function latestNewsletterDate() {
  * @param {Date} [now]
  * @returns {boolean}
  */
-export function newsletterInMenu(now = new Date()) {
+export function newsletterInMenu(now = londonNow()) {
     return isRecentIssue(_known(), now);
 }
 

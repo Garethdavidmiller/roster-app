@@ -12,6 +12,7 @@
  * payslip early, and the cumulative method would count that payslip's pay twice.
  */
 
+import { londonNow } from './date-format.js';
 import { readTaxCode, periodInTaxYear, pNumAt, firstPNumOf, lastPNumOf } from './paycalc-calc.js';
 import { periodByNum, payslipPeriodNum, visiblePeriods, payslipMayBeInHand, _todayAt, _firstEmployed, _populatePeriodSelect } from './paycalc-periods.js';
 import { fdShort } from './paycalc-format.js';
@@ -23,7 +24,7 @@ import { fdShort } from './paycalc-format.js';
  * @param {{ num: number, cutoff: Date }} p @param {{ first:number, last:number }} ty @param {Date} [now]
  * @param {number} [firstPNum] the member's first payslip
  */
-export function ytdSourceOffered(p, ty, now = new Date(), firstPNum = _firstEmployed()) {
+export function ytdSourceOffered(p, ty, now = londonNow(), firstPNum = _firstEmployed()) {
   if (p.num < firstPNumOf(ty) || p.num > lastPNumOf(ty) || p.num < firstPNum) return false;
   return payslipMayBeInHand(p, now);
 }
@@ -36,7 +37,7 @@ export function ytdSourceOffered(p, ty, now = new Date(), firstPNum = _firstEmpl
  * @param {{ first:number, last:number }} ty @param {Date} [now]
  * @returns {number} a period number
  */
-export function ytdAutoSource(ty, now = new Date()) {
+export function ytdAutoSource(ty, now = londonNow()) {
   const { today } = _todayAt(now);
   return Math.min(Math.max(today - 1, firstPNumOf(ty)), lastPNumOf(ty));
 }
@@ -51,7 +52,7 @@ export function ytdAutoSource(ty, now = new Date()) {
  * @param {number} [firstPNum] the member's first payslip
  * @returns {number|string|null} a period number, `YTD_SRC_EARLY`, or null
  */
-export function ytdSourceToStamp(raw, hasFigures, ty, now = new Date(), firstPNum = _firstEmployed()) {
+export function ytdSourceToStamp(raw, hasFigures, ty, now = londonNow(), firstPNum = _firstEmployed()) {
   if (raw != null || !hasFigures) return null;
   const src = ytdAutoSource(ty, now);
   // NEVER A PAYSLIP THAT CANNOT BE IN HAND: before the year's first payday, last year's totals would be read as
@@ -82,7 +83,7 @@ export const YTD_SRC_EARLY = 'early';
  * @param {{ p: Period|undefined, ty: { first: number, last?: number }, now?: Date, firstPNum?: number }} a
  * @returns {number|null}
  */
-export function ytdSourceAfterRetype(raw, { p, ty, now = new Date(), firstPNum = _firstEmployed() }) {
+export function ytdSourceAfterRetype(raw, { p, ty, now = londonNow(), firstPNum = _firstEmployed() }) {
   const src = parseInt(raw ?? '', 10) || 0;
   if (!src) return null;
   const from = ytdCopyFrom({ p, ty, now, firstPNum });
@@ -118,7 +119,7 @@ export function ytdSourceAfterRetype(raw, { p, ty, now = new Date(), firstPNum =
  *             premium: 'used'|'not-used', premiumNote: string, premiumLive: boolean }}
  *   `premiumLive` — the premium reads a Taxable Pay that is there: its line is green
  */
-export function ytdAnchorStatus({ p, ty, src, hasFigures, inUse = false, taxCode = '', misfit = false, now = new Date(), firstPNum = _firstEmployed(), premiumSource = null, hasTaxablePay = false }) {
+export function ytdAnchorStatus({ p, ty, src, hasFigures, inUse = false, taxCode = '', misfit = false, now = londonNow(), firstPNum = _firstEmployed(), premiumSource = null, hasTaxablePay = false }) {
   const premium = premiumSource === 'ytd' ? 'used' : 'not-used';
   const premiumReads = premium === 'used' && hasTaxablePay;
   const tax = _ytdTaxStatus({ p, ty, src, hasFigures, inUse, taxCode, misfit, now, firstPNum }, premiumReads, premium === 'used');
@@ -237,7 +238,7 @@ export function taxIsRough({ p, ty, taxCode, inUse }) {
  *           recognised?: boolean, misfit?: boolean, now?: Date, firstPNum?: number }} a
  * @returns {Period|null} the period to copy the figures from, or null
  */
-export function ytdUpdateFrom({ p, ty, src, inUse, taxCode, recognised = true, misfit = false, now = new Date(), firstPNum = _firstEmployed() }) {
+export function ytdUpdateFrom({ p, ty, src, inUse, taxCode, recognised = true, misfit = false, now = londonNow(), firstPNum = _firstEmployed() }) {
   if (!p || !ytdMovesTax(taxCode)) return null;
   if (recognised === false) return null;
   if (misfit) return null;

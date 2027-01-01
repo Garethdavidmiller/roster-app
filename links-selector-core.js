@@ -31,7 +31,7 @@ import { DAYS, ROTATING_LINES, isCoverWeek } from './newlink-proposals.js';
 import { isChristmasRD, getBaseShift, getShiftClass, isWorkedShift } from './roster-data.js';
 import { isChristmasDueByPattern, isChristmasLeaveDay } from './christmas-leave.js';
 import { START_DAY, chosenProposal, PREFERENCE_TO, PREFERENCE_LAST_DAY } from './newlink-config.js';
-import { formatWeekdayDate, parseISODate, formatISO, londonDate } from './date-format.js';
+import { formatWeekdayDate, parseISODate, formatISO, londonDate, londonNow } from './date-format.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** The first and last months the page can show: the start's month, and the end of the following year. */
@@ -99,11 +99,11 @@ const onTodaysLink = (member) => member?.rosterChanges?.some(c => c.from >= star
     ? { ...member, rosterChanges: member.rosterChanges.filter(c => c.from < startDate()) } : member;
 
 /** Has the reader moved? By their own move, not the link's start: a fixed pattern never does. @param {TeamMember|null|undefined} member @param {Date} [now] */
-export const movedOn = (member, now = new Date()) =>
+export const movedOn = (member, now = londonNow()) =>
     !!member?.rosterChanges?.some(c => c.from >= startDate() && formatISO(c.from) <= formatISO(now));
 
 /** What With mine calls the reader's column (`rosterDayOn`). @param {TeamMember|null|undefined} member @param {Date} [now] */
-export const mineName = (member, now = new Date()) => (movedOn(member, now) ? 'Your old roster' : 'Your roster today');
+export const mineName = (member, now = londonNow()) => (movedOn(member, now) ? 'Your old roster' : 'Your roster today');
 
 /**
  * The reader's OWN roster on `date`, on today's link, for With mine (owner decision: clear labelling). The base roster
@@ -344,7 +344,7 @@ export function stepMonth(from, delta, byYear, first = FIRST_MONTH, last = LAST_
 }
 
 /** The month the page opens on: today's, brought inside the range. @param {Date} [today] */
-export function openingMonth(today = new Date()) {
+export function openingMonth(today = londonNow()) {
     const y = today.getFullYear(), m = today.getMonth();
     if (inRange(y, m)) return { year: y, month: m };
     return y * 12 + m < FIRST_MONTH.year * 12 + FIRST_MONTH.month ? { ...FIRST_MONTH } : { ...LAST_MONTH };

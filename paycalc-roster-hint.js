@@ -8,6 +8,7 @@
  *   engine (paycalc-roster-suggestions.js), calculation (paycalc-price-and-paint.js).
  */
 
+import { londonNow } from './date-format.js';
 import { currentPeriodNum, periodByNum, viewedPeriod } from './paycalc-periods.js';
 import { getLoggedMember, getEffectiveContr } from './paycalc-settings.js';
 import { getContr } from './paycalc-grade-setting.js';
@@ -216,7 +217,7 @@ export function updateJoinerNotice(p) {
   if (!member?.startDate || member.startDate <= p.start || member?.noProRate) { el.style.display = 'none'; return; }
   // Before they joined, the £0.00 above is right but looks like a fault.
   if (member.startDate > p.cutoff) {
-    el.textContent = `📅 You ${member.startDate > new Date() ? 'start' : 'started'} on ${fdLong(member.startDate)}, after the dates this payslip covers, so there is nothing to estimate here.`;
+    el.textContent = `📅 You ${member.startDate > londonNow() ? 'start' : 'started'} on ${fdLong(member.startDate)}, after the dates this payslip covers, so there is nothing to estimate here.`;
     el.style.display = '';
     return;
   }

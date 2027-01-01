@@ -7,7 +7,7 @@
  */
 
 import { CONFIG, DAY_NAMES, MONTH_NAMES, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
-import { formatWeekdayDate, formatISO, parseISODate } from './date-format.js';
+import { formatWeekdayDate, formatISO, parseISODate, londonNow } from './date-format.js';
 import { noteOpened } from './overlay-tap.js';
 
 /**
@@ -85,7 +85,7 @@ export function buildRangePicker(prefix, opts = {}) {
     const wrap      = /** @type {HTMLElement} */ (document.getElementById(prefix + 'RangePicker'));
 
     let fromISO  = '', toISO = '', hoverISO = '';
-    let yr = new Date().getFullYear(), mo = new Date().getMonth();
+    let yr = londonNow().getFullYear(), mo = londonNow().getMonth();
     /** The day holding the calendar's ONE Tab stop (`renderGrid`). */
     let focusISO = '';
 
@@ -203,7 +203,7 @@ export function buildRangePicker(prefix, opts = {}) {
     function renderGrid(target) {
         const month = `${yr}-${String(mo + 1).padStart(2, '0')}-`;
         const isos  = Array.from({ length: new Date(yr, mo + 1, 0).getDate() }, (_, i) => month + String(i + 1).padStart(2, '0'));
-        const today = formatISO(new Date());
+        const today = formatISO(londonNow());
         // Every pick and hover rebuilds, which would drop keyboard focus to <body>; the same date gets it back below.
         const active     = /** @type {HTMLElement|null} */ (document.activeElement);
         const focusedIso = active && target.contains(active) ? active.dataset.iso || '' : '';

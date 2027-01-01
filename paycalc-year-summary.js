@@ -11,6 +11,7 @@
  * fine for an overview labelled rough. Unreadable periods are handed to the caller to name, never silently dropped.
  */
 
+import { londonNow } from './date-format.js';
 import {
   payslipGross, pricePayslip, getThresholds, TAX_YEARS,
 } from './paycalc-calc.js';
@@ -52,7 +53,7 @@ import { isDataEmpty } from './paycalc-format.js';
  * member reads payslip by payslip.
  */
 export function computeYearSoFar(ty, opts) {
-  const now         = opts.now || new Date();
+  const now         = opts.now || londonNow();
   const T           = getThresholds(ty.label);
 
   const allPeriods  = getPeriods();

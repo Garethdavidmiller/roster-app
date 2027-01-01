@@ -23,7 +23,7 @@ import { restDayLeaveDates } from './al-swapped-days.js';
 import { USE_A_LEAVE_DAY, restDayWarning } from './admin-week-collect.js';
 import { isRestShift, isBeforeMemberStart, OTHER_FLAVOURS, isChristmasOrBoxingDay, christmasDayName, contractEvidence, isContractedWorkOverride } from './override-utils.js';
 import { formatDisplay, retryButtonHtml } from './admin-period-dates.js';
-import { formatDayMonth, formatISO, isSunday, parseISODate } from './date-format.js';
+import { formatDayMonth, formatISO, isSunday, parseISODate, londonNow } from './date-format.js';
 import { isChristmasLeaveDay, resolveDayShift, boxingDayWorkedLine } from './christmas-leave.js';
 import { TYPES, PILL_TYPES, typePillHtml } from './admin-shift-types.js';
 import { weekStepAllowed, weekSunday, LIMIT_WORDS } from './admin-shift-rules.js';
@@ -160,7 +160,7 @@ export function updateWeekNavLabel(dateStr) {
         if (say && was && was !== now) say.textContent = `Week of ${now}`;   // the arrows keep the focus: nothing else says it
         // The NAME leads with the week it shows (WCAG 2.5.3), written beside the text so the two cannot differ.
         label.setAttribute('aria-label', `${label.textContent} — pick a date to jump to the week it falls in`);
-        const todaySun = new Date();
+        const todaySun = londonNow();
         todaySun.setDate(todaySun.getDate() - todaySun.getDay());
         label.classList.toggle('is-current-week', sunday.toDateString() === todaySun.toDateString());
     }
@@ -385,7 +385,7 @@ export function buildWeekGridInto(container, dateStr) {
         <div class="hdr-base">Base roster</div>`;
     container.appendChild(header);
 
-    const todayISO      = formatISO(new Date());
+    const todayISO      = formatISO(londonNow());
     const memberDateMap = buildMemberDateMap(member.name);   // priority-correct: manual beats roster_import
     /** Icon → meaning, for the legend; a Map, so a repeat lists once. @type {Map<string, string>} */
     const weekBadges = new Map();

@@ -54,7 +54,7 @@ import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { christmasDueLine } from './christmas-leave.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { CARD_TIPS } from './links-selector-tips.js';
-import { formatISO, formatDayMonth, formatDayMonthYear, printedNow } from './date-format.js';
+import { formatISO, formatDayMonth, formatDayMonthYear, printedNow, londonNow } from './date-format.js';
 import { proposalDisplayName } from './newlink-proposals.js';
 import { STARTS, linkStarted, chosenProposal, startQualifier, refusalWords, weekToStart, weeksDecided } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
@@ -71,7 +71,7 @@ const WELCOME_DELAY_MS = 1500;
 const WINNER = chosenProposal();
 
 /** Asked each time words are written, never kept: the page can be left open across the day the new link starts. */
-const startedNow = () => linkStarted(STARTS, formatISO(new Date()));
+const startedNow = () => linkStarted(STARTS, formatISO(londonNow()));
 
 /** What the page is and who it is for, on the sign-in card (the one a lost session brings back too), and its first line on
  *  the card a colleague it is not for is shown. Read as each is drawn. */
@@ -390,7 +390,7 @@ function runSelector(member, tips) {
         // Only the MONTH draws the reader's own roster in those days.
         if (blankWords) blankWords.textContent = view === MONTH_VIEW && myRow ? 'Your roster, before the new link' : 'Before the new link';
         const todayKey = document.getElementById('selectorLegendToday');
-        const now = new Date();
+        const now = londonNow();
         // In the Year view today is on whichever small month holds it.
         const todayShown = now.getFullYear() === year && (view === YEAR_VIEW || now.getMonth() === month) && lineOn(1, now) !== null;
         if (todayKey) todayKey.style.display = todayShown ? '' : 'none';

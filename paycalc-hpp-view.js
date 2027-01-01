@@ -18,7 +18,7 @@
 import { HPP_FRACTION, HPP_PERCENT } from './paycalc-calc.js';
 import { getPeriods, periodByNum, payslipMayBeInHand } from './paycalc-periods.js';
 import { fmt, fdList, fdLong, gapInWords } from './paycalc-format.js';
-import { formatISO } from './date-format.js';
+import { formatISO, londonNow } from './date-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { parseSmartFloatOrNull } from './number-utils.js';
 import { hppPayslipForTaxYear, periodsInTaxYear } from './paycalc-hpp-schedule.js';
@@ -287,7 +287,7 @@ function _amounts(r) {
  * EVERYTHING ONE BLOCK OF THE CARD SHOWS for its tax year.
  * @param {HppFigure} r the year's figure (hppFigureFor) @param {{ isLead: boolean, viewedTy?: TaxYear|null, viewedP?: Period, now?: Date }} o
  */
-export function premiumView(r, { isLead, viewedTy = null, viewedP = undefined, now = new Date() }) {
+export function premiumView(r, { isLead, viewedTy = null, viewedP = undefined, now = londonNow() }) {
   return {
     when: isLead ? _whenHtml(r.ty, hppPayslipForTaxYear(r.ty, getPeriods()), r.hasActual, now) : '',
     tile: _tile(r, isLead, now),
@@ -327,7 +327,7 @@ export function hppDifference(estimate, payslip, choice = 'hours') {
  * the box; and once a figure is in it, the rows.
  * @param {HppFigure} r @param {Date} [now]
  */
-export function confirmView(r, now = new Date()) {
+export function confirmView(r, now = londonNow()) {
   const carrier = hppPayslipForTaxYear(r.ty, getPeriods());
   const open = !!(carrier && payslipMayBeInHand(carrier, now)) || (r.actualRaw != null && r.actualRaw.trim() !== '');
   const on = carrier ? `your ${fdLong(carrier.payday)} payslip` : `your January ${r.ty.hppPaidJan} payslip`;

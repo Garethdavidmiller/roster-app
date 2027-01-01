@@ -19,6 +19,7 @@
  *  · A link to a list INSIDE a card is not covered by it, nor is one day the reader came to change (`dayAsked`). A link
  *    to the leave card is: closing the notice leaves the reader there.
  */
+import { londonNow } from './date-format.js';
 import { openNoticeIfClear } from './overlay.js';
 import { noticeCard, noticeIsDue, afterTheClose } from './notice-engine.js';
 import { isNormalCeaContract } from './auth-policy.js';
@@ -58,7 +59,7 @@ export function showLeaveNotice({ member, dayAsked = null, openLeaveCard }) {
     if (location.hash.slice(1) in NESTED_DEEP_LINKS || passwordStepMayBeDue(member)) return false;
     const row = teamMembers.find(m => m.name === member && !m.hidden);
     if (!row || entitlementFor(row, 2027) === null) return false;
-    const restDaysMove = isNormalCeaContract(member) && resolveMemberRoster(row, new Date()).rosterType !== 'fixed';
+    const restDaysMove = isNormalCeaContract(member) && resolveMemberRoster(row, londonNow()).rosterType !== 'fixed';
     return openNoticeIfClear(noticeCard(LEAVE_NOTICE, {
         row: () => ({ words: LEAVE_NOTICE.words.filter(w => w !== CHECK_AGAIN || restDaysMove) }),
         go: card => afterTheClose(card, openLeaveCard),

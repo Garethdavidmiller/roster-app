@@ -7,6 +7,7 @@
  * reads from localStorage. The store is seeded before the import so we can
  * verify the restore logic, then tests manipulate state via the exported setters.
  */
+import './lib/london-clock.mjs';
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';

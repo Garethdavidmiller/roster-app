@@ -11,6 +11,7 @@
  * and a node per selector the render then wires (a fresh set per render, as the real rebuild gives). Everybody given a
  * record here is invented, and served to the roster for the whole run. The clock is held at one Saturday.
  */
+import './lib/london-clock.mjs';
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';

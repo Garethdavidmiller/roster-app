@@ -11,7 +11,7 @@
 import { DAY_NAMES, MONTH_NAMES, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, isWorkedShift, getPatternShift, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
 import { isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate } from './special-days.js';
 import { escapeHtml } from './html-utils.js';
-import { isSameDay, formatISO, DAY_NAMES_FULL } from './date-format.js';
+import { isSameDay, formatISO, DAY_NAMES_FULL, londonNow } from './date-format.js';
 import { isBeforeMemberStart, isOtherValue, christmasDayName, isRestShift, hoursSlotTime, ROSTER_IMPORT } from './override-utils.js';
 import { isChristmasLeaveDay, dayShown, isUncountedChristmasLeave } from './christmas-leave.js';
 import { carriedFrom } from './leave-year.js';
@@ -91,7 +91,7 @@ export function weekContext(member, date) {
  * Whether a month is not the one we are in. Asked as it is DRAWN, since every way of moving draws the month.
  * @param {number} month 0–11 @param {number} year @param {Date} [now]
  */
-export const isAwayFromNow = (month, year, now = new Date()) => month !== now.getMonth() || year !== now.getFullYear();
+export const isAwayFromNow = (month, year, now = londonNow()) => month !== now.getMonth() || year !== now.getFullYear();
 
 /**
  * The month heading's HTML: a place for each arrow either side of the title, and under it the quiet line of name,
@@ -655,7 +655,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
         grid.appendChild(dayHeader);
     });
 
-    const before = firstDay.getDay(), lastOfPrevious = new Date(year, month, 0).getDate(), daysInMonth = lastDay.getDate(), today = new Date();
+    const before = firstDay.getDay(), lastOfPrevious = new Date(year, month, 0).getDate(), daysInMonth = lastDay.getDate(), today = londonNow();
     for (let i = 1; i <= before; i++) grid.appendChild(fillerCell(lastOfPrevious - before + i));
     for (let day = 1; day <= daysInMonth; day++) grid.appendChild(buildDayCell(resolveDay(member, new Date(year, month, day), snapshot), today, display === 'render'));
     for (let i = 1; i <= (7 - ((before + daysInMonth) % 7)) % 7; i++) grid.appendChild(fillerCell(i));

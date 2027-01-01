@@ -13,7 +13,7 @@ import { CONFIG, getPeriods, hasBankHoliday, hasBoxingDay } from './paycalc-peri
 import { getLoggedMember, settledRateFor, getEffectiveContr, getProRateFactor, joinerDefaultPension, isPensionOptedOut, isPeriodPriced } from './paycalc-settings.js';
 import { lsGetChecked } from './ls.js';
 import { readSavedPeriod, hppEstKey, hppActualKey, hppIncKey, hppModeKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
-import { formatISO } from './date-format.js';
+import { formatISO, londonNow } from './date-format.js';
 import { parseSmartFloatOrNull, parseAmountOrNull } from './number-utils.js';
 import { hppTaxYearForPayslip, periodsInTaxYear } from './paycalc-hpp-schedule.js';
 
@@ -143,7 +143,7 @@ export function _hoursEstimate(ty, allPeriods) {
   let unread = 0;   // of those, the ones intact in storage: a refused read, or a record that would not price
   // Paid payslips with NO saved hours, named on the card. A future payslip isn't "missing".
   const missingPaid = /** @type {Date[]} */ ([]);
-  const _now = new Date();
+  const _now = londonNow();
   // Device-local payslip actuals (developer account only, never served) replace the entered-hours estimate.
   const _actuals = isActualsDev(getLoggedMember()) ? readPayslipActuals() : null;
 
