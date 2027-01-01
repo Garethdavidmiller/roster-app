@@ -9,8 +9,7 @@
 const APP_VERSION = '31.81';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
-// '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: assets, notification icons and URLs resolve against
-// it.
+// '/' on the live site: assets, notification icons and URLs resolve against it, so the app would work in a folder too.
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 
 // One caches.open, not one per fetch event. Reset on failure, so a transient error doesn't poison the SW for its
@@ -273,8 +272,6 @@ const APP_FILES = [
     'login-markup.js',
     'login-overlay.js',
     'ls.js',
-    'mirror-gate.js',
-    'mirror-move-words.js',
     'nav-bell.js',
     'nav-destinations.js',
     'nav-drawer-lightboxes.js',
@@ -471,31 +468,29 @@ const APP_FILES = [
 ];
 // END GENERATED app files
 // The same-origin app files served from this version's cache (matched SCOPE-RELATIVE). Each must ALSO be in
-// CORE_ASSETS or SUPPLEMENTARY_ASSETS, or it is never precached. sw-asset-check and deploy-mirror.yml parse this
-// array by name.
+// CORE_ASSETS or SUPPLEMENTARY_ASSETS, or it is never precached. sw-asset-check parses this array by name.
 const MANAGED_FILES = [
     'paycalc-guide.html',
     'fip-guide.html', 'staff-guide.html',
     'railcard-guide.html', 'rangers-guide.html',
-    'guide-chips.js', 'guide-print.js', 'guide-back.js', 'fip-guide.js', 'legacy-redirect.js', 'guide-shell.css',
+    'guide-chips.js', 'guide-print.js', 'guide-back.js', 'fip-guide.js', 'guide-shell.css',
     'staff-guide.css', 'paycalc-guide.css', 'railcard-guide.css', 'rangers-guide.css', 'fip-guide.css', 'guide-doc.css',
     'purify.es.mjs',
-    'moved.html', 'mirror-moved.css',
     ...APP_FILES,
 ];
 
 // Old addresses of moved or retired pages, and where each now lives (scope-relative). A navigation to one is
 // redirected BEFORE any cache is read, online or offline (`movedTo`). None is warmed: Firebase's 301 would store a
 // second copy of the page it leads to.
-// GENERATED retired addresses: npm run generate:copies writes every line down to the END marker, from REDIRECT_PAGES and RETIRED_REDIRECTS (scripts/app-pages.mjs). Never edit them by hand.
+// GENERATED retired addresses: npm run generate:copies writes every line down to the END marker, from RETIRED_REDIRECTS (scripts/app-pages.mjs). Never edit them by hand.
 /** @type {Readonly<Record<string, string>>} */
 const RETIRED_ADDRESSES = Object.freeze({
-    'overtime.html': './',
-    'trains.html': './',
-    'link-designer.html': './',
     'guide.html': './staff-guide.html',
     'fip.html': './fip-guide.html',
     'links.html': './',
+    'link-designer.html': './',
+    'overtime.html': './',
+    'trains.html': './',
 });
 // END GENERATED retired addresses
 
@@ -512,10 +507,6 @@ const SUPPLEMENTARY_ASSETS = [
     "./staff-guide.html",
     "./railcard-guide.html",
     "./rangers-guide.html",
-    // What every device at the Pages mirror is sent to instead of the app (mirror-gate.js).
-    "./moved.html",
-    "./mirror-moved.css",
-    "./legacy-redirect.js",
     "./guide-chips.js",
     "./guide-print.js",
     "./guide-back.js",
@@ -714,24 +705,7 @@ self.addEventListener("activate", event => {
             : null,
     ]));
     startWarmup();
-    retireMirrorPush();   // detached, like the warm-up: waitUntil holds only the claim
 });
-
-// ── THE PAGES MIRROR TAKES NO NOTIFICATIONS (owner decision; the main address keeps them) ──
-// A push subscription belongs to the address it was made at, and the server cannot tell the mirror's from the main
-// address's. So the mirror's own worker gives its subscription up: the next send meets 410 Gone, and the server
-// deletes that record as any dead one (functions/push.js). A mirror device that never opens the mirror again still
-// gets this worker, because a push is itself an occasion to check for an update; at most one more notification
-// arrives there. Remove this, and the guard in `pushsubscriptionchange`, once Pages is off.
-const ON_PAGES_MIRROR = /github\.io$/i.test(new URL(self.registration.scope).hostname);
-
-/** On the Pages mirror, give up this worker's push subscription. Never rejects. */
-function retireMirrorPush() {
-    if (!ON_PAGES_MIRROR || !self.registration.pushManager) return Promise.resolve(false);
-    return self.registration.pushManager.getSubscription()
-        .then(sub => (sub ? sub.unsubscribe() : false))
-        .catch(err => { console.warn(`[SW ${APP_VERSION}] mirror push retire failed:`, err && err.message); return false; });
-}
 
 // ── FETCH — HTML/JS/CSS from this version's cache (fetched on a miss only), cache-first for SDK + stable assets ──
 self.addEventListener("fetch", event => {
@@ -809,7 +783,6 @@ self.addEventListener("fetch", event => {
             ['railcard-guide', './railcard-guide.html', 'The Railcard Guide'],
             ['rangers-guide',  './rangers-guide.html',  'The Rangers &amp; Rovers Guide'],
             ['fip-guide',      './fip-guide.html',      'The FIP Travel Guide'],
-            ['moved',          './moved.html',          'This page'],
         ];
         // The exact path segment, not a substring: includes('admin') would send '/admin-report.html' to the wrong
         // page.
@@ -985,8 +958,7 @@ self.addEventListener("push", event => {
     event.waitUntil(
         self.registration.showNotification(data.title, {
             body:    data.body,
-            // Without 'icon' iOS shows a globe. Against the scope (which ends in '/'), not the origin: on the Pages
-            // mirror the bare origin is a different, empty site.
+            // Without 'icon' iOS shows a globe. Against the scope, which ends in '/'.
             icon:    `${self.registration.scope}icon-v2-192.png`,
             // Monochrome white-on-transparent: Android masks the badge to one colour, so a full-colour icon becomes a
             // blob (notifications.md).
@@ -1069,7 +1041,6 @@ function askIfBusy(client, targetUrl) {
 // VAPID key — or take the ready-made `newSubscription`. notif.js re-saves the server record. Full account:
 // .claude/rules/notifications.md → "When the push service rotates a subscription".
 self.addEventListener("pushsubscriptionchange", event => {
-    if (ON_PAGES_MIRROR) return;   // the mirror takes no notifications: a lapsed subscription there stays lapsed
     const oldSub = event.oldSubscription;
     const key = oldSub && oldSub.options && oldSub.options.applicationServerKey;
     const renewed = event.newSubscription

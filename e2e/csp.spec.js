@@ -27,8 +27,7 @@ import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
  * Every app page and guide, from scripts/app-pages.mjs (v24.52). Firebase Hosting 301s '/index.html' -> '/', so the
  * calendar is requested as '/' — its `url` in that list. The list was HAND-MAINTAINED, and
  * `overtime.html` shipped without being added — so the one run that applies the REAL firebase.json
- * header never visited the app's newest page. The redirect stubs are left out as before: they load one
- * same-origin script (legacy-redirect.js, which `script-src 'self'` allows) and leave at once.
+ * header never visited the app's newest page.
  */
 const PAGES = [...APP_PAGES, ...GUIDE_PAGES].map(p => p.url);
 
@@ -59,11 +58,11 @@ for (const path of PAGES) {
         const cspHeader = resp?.headers()['content-security-policy'];
         expect(cspHeader, `${path} must be served with a Content-Security-Policy header`).toBeTruthy();
 
-        // Every page must ALSO carry the <meta> CSP — the mechanism that gives the header-less GitHub
-        // Pages mirror the same policy. Its content matching the header is enforced statically by
+        // Every page must ALSO carry the <meta> CSP, which travels with it through the worker's cache and to a server that
+        // sends no headers. Its content matching the header is enforced statically by
         // csp-meta-parity.test.mjs; here we prove it's actually present on the served page.
         // Waited for, not read once: a page that sends itself on as it starts is still between documents.
-        await expect(page.locator('meta[http-equiv="Content-Security-Policy"]'), `${path} must carry a <meta> CSP for GitHub Pages parity`).not.toHaveCount(0);
+        await expect(page.locator('meta[http-equiv="Content-Security-Policy"]'), `${path} must carry a <meta> CSP`).not.toHaveCount(0);
 
         // Give the ES-module graph + the runtime Firebase SDK import/connect time to attempt their
         // loads under the live policy. A CSP refusal fires synchronously when the load is attempted;

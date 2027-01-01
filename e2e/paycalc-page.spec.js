@@ -15,7 +15,7 @@ import { periodByNum } from '../paycalc-periods.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
 // THE REAL ROWS THESE TESTS SIGN IN AS ARE CHOSEN BY SHAPE, NEVER WRITTEN DOWN
-// A pay test prices a payslip for whoever it signs in as, and the GitHub Pages mirror serves this file,
+// A pay test prices a payslip for whoever it signs in as, and the repository is public,
 // so a roster name here would sit beside that member's pay (payroll-anonymity.test.mjs). Each row is
 // found by a property the test depends on, and its storage prefix is derived from it.
 

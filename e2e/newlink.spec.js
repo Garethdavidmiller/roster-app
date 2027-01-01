@@ -766,7 +766,7 @@ test.describe('new link', () => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         const files = PACK.filter(f => f.design === NAME);
-        // The tap is the viewer's: the link's own default — a tab of its own, which in an app installed from the mirror is
+        // The tap is the viewer's: the link's own default — a tab of its own, which in an installed app is
         // the trap — is CANCELLED. Asked of the click itself, because whether a stray tab has appeared yet is a matter of
         // timing: counting tabs straight after the viewer opened passed with the cancel deleted (mutation, 10 Nov 2026).
         const cancelled = await page.locator(`a.nl-file[data-file="${files[0].path}"]`).evaluate((a) => {

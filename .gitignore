@@ -17,7 +17,7 @@ example-payslips/
 # THE FILES THE DOCUMENTED WORKFLOWS ACTUALLY BRING IN (whole-app check, 10 November 2026). The depot
 # annual-leave workbook names every colleague against their leave (docs/AL_WORKBOOK.md), and its own
 # recipe unzips `xl/` out of it in the working directory; a Huddle is a Word document. None of these
-# kinds is tracked anywhere, and the Pages mirror would serve whatever one `git add -A` committed.
+# kinds is tracked anywhere, and the repository is public: whatever one `git add -A` commits is published.
 *.[xX][lL][sS][xX]
 *.[xX][lL][sS]
 *.[cC][sS][vV]
@@ -44,13 +44,12 @@ ui-debug.log
 
 # REAL PAYSLIP FIGURES NEVER ENTER THE TREE (v23.71).
 # `test-fixtures/payslip-actuals.local.js` holds a member's actual payslips — the regression net
-# behind the pay maths. It is excluded from Firebase Hosting, but the GitHub Pages mirror serves the
-# repository root with no ignore list, so anything committed here is published there. A gitignore is
-# the only rule both origins obey. `test-fixtures/payslip-actuals.example.js` documents the shape.
+# behind the pay maths. Firebase Hosting leaves it out, but the repository is public, so anything
+# committed is published. Only a gitignore keeps it out of both. `test-fixtures/payslip-actuals.example.js` documents the shape.
 *.local.js
 
 # The AL workbook reconciliation log — names colleagues against their leave figures, and
-# `docs/` is served by the GitHub Pages mirror at HTTP 200. Same rule as the payslip fixture, and
+# the repository is public. Same rule as the payslip fixture, and
 # the same glob: doc-parity.test.mjs exempts EVERY `*.local.md` from its index as gitignored, so a
 # second private log named by the convention must be ignored too, not only this one path.
 *.local.md

@@ -1243,8 +1243,7 @@ test('guides: every phone number a guide shows is a link that dials it', async (
 });
 
 // Whole-app review, Nov 2026: every app page names its tab icon, and the guides named none, so a browser
-// fell back to the ORIGIN's /favicon.ico — which neither origin has, and which on the Pages mirror is a
-// different site altogether. Each guide now asks for the app's own icon.
+// fell back to the ORIGIN's /favicon.ico, which the site has not. Each guide now asks for the app's own icon.
 // The icon is LOADED here, not waited for: whether a browser fetches a tab icon at all is its own affair, and
 // CI's headless Chromium and WebKit never do, so a wait for the request timed out (10 Nov 2026). What a browser
 // falls back from is a page that names no icon, or names one that is not there.

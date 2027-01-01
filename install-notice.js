@@ -19,7 +19,7 @@
 function words({ how, pay, old }) {
     const say = [];
     if (old) {
-        say.push('You came in through the <strong>old address</strong>, which is <strong>closing</strong> and could stop working any day. Put this app on your home screen and use that instead.');
+        say.push('You came in through the <strong>old address</strong>, which has <strong>closed</strong>. Put this app on your home screen and use that instead.');
         // Pay figures BEFORE the delete: on an iPhone, deleting the old app deletes what is saved in it.
         // ASKED, not stated: figures are still there however many copies have been restored here, and nothing tells the two apart.
         if (old.pay && pay) say.push('<strong>Are your Pay Calculator figures still at the old address?</strong> Open it and tap <strong>Save my pay figures</strong> today, before you delete the old app. Then restore them in this one: Pay page, 💾&nbsp;Move Your Pay Data.');

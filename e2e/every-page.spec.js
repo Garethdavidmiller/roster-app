@@ -31,7 +31,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, waitForPageSettled } from './helpers.js';
-import { APP_PAGES, GUIDE_PAGES, REDIRECT_PAGES } from '../scripts/app-pages.mjs';
+import { APP_PAGES, GUIDE_PAGES, RETIRED_REDIRECTS } from '../scripts/app-pages.mjs';
 
 /**
  * Every uncaught exception the page throws, collected from before its first byte.
@@ -76,10 +76,9 @@ for (const g of GUIDE_PAGES) {
     });
 }
 
-for (const r of REDIRECT_PAGES) {
-    // The address it lands on, and the page served there: './' (the archived Overtime page's and the retired Trains page's)
-    // is the Calendar.
-    const target = r.to.replace(/^\.\//, '');
+for (const r of RETIRED_REDIRECTS) {
+    // The page it lands on: '/' (the archived Overtime page's and the retired Trains page's) is the Calendar.
+    const target = r.to.replace(/^\//, '');
     const served = target || 'index.html';
     test(`${r.file}, an old address, lands on ${served}`, async ({ page }) => {
         const thrown = thrownBy(page);

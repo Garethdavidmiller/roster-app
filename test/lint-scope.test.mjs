@@ -67,7 +67,7 @@ test('the service worker is held to the app\'s ES2022, not to whatever is newest
 test('every classic page script is linted as a SCRIPT: an import in one is an error', { skip }, async () => {
     // The list is read from the pages by eslint.config.js itself (18 Dec 2026), so this no longer catches a
     // script left off a hand list; it proves the config applies `sourceType: 'script'` to what it read.
-    assert.ok(CLASSIC.length >= 5 && CLASSIC.includes('guide-back.js'), `the page scan found only ${CLASSIC.join(', ')}`);
+    assert.ok(CLASSIC.length >= 3 && CLASSIC.includes('guide-back.js'), `the page scan found only ${CLASSIC.join(', ')}`);
     const code = "import { lsGet } from './ls.js';\nlsGet('x');\n";
     for (const path of CLASSIC) {
         assert.ok((await lint(path, code)).some(m => m.fatal),

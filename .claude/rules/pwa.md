@@ -32,7 +32,7 @@ place in `service-worker.js`; this file keeps the decisions and the reason each 
 | SW `new Request(url)` fetch pattern | `new Request(event.request.url, { cache: 'no-cache', ... })` (no-cache, so the browser can revalidate with a 304) instead of passing opts to an existing Request. Passing opts alongside a Request doesn't reliably override cache mode on older Safari/Chromium. |
 | PWA shortcuts in `manifest.json` | The long-press shortcuts (`shortcuts`). Changes require reinstall to take effect on existing installs. |
 | **`manifest.json` `name` is SHORT, and that is the splash screen** | Chrome's pre-Android-12 splash draws `background_color`, the largest icon, and **`name` as text** in the DEVICE'S system font; Android 12+ shows the icon alone. A long `name` with an **em dash** an OEM font lacked fell back mid-string — reported as "a strange font". It is "Marylebone Roster", matching `#splash-title` in `index.html`. **Keep it short and keep it ASCII**; `short_name` is the launcher label and does not reach the splash. It reaches an existing install only on REINSTALL. |
-| **`manifest.json` `id` stays `"/"` — do not change it** | `id` is read against the ORIGIN of `start_url`, so on the Pages mirror `"/"` is the bare `garethdavidmiller.github.io/`, not `/roster-app/` — latent, since nothing installable is there. **Leave it anyway**: the id IS the installed app to Chrome, so a new one is a different app — every existing install, on both origins, stops matching this manifest and no longer takes its updates. |
+| **`manifest.json` `id` stays `"/"` — do not change it** | The id IS the installed app to Chrome, so a new one is a different app — every existing install stops matching this manifest and no longer takes its updates. |
 | Maskable icons | 512px entry uses `"purpose": "any maskable"` for Android adaptive shapes. Smaller icons omit this. |
 | **A new picture takes a NEW NAME — never redraw a `.png` or `.woff2` in place** | Both are served `immutable` for a year (`firebase.json`) and the warm-up fetches them through the HTTP cache, so a picture redrawn under its old name never reaches a phone that had it: v28.90's new icon did exactly that, and v28.92 renamed it `icon-v2-*` (the old names stay served). `immutable-assets.test.mjs` holds every such file's bytes. |
 
@@ -66,7 +66,7 @@ place in `service-worker.js`; this file keeps the decisions and the reason each 
   (`matchNewestManagedCache`): `caches.match()` returns the OLDEST version's copy, which served
   previous-version HTML to a fresh-JS page.
 - **A cached file is never re-fetched or rewritten.** A background refresh using the page's cache mode
-  stored the PREVIOUS release's modules in the NEW cache on the Pages mirror (`max-age=600`). A miss is
+  stored the PREVIOUS release's modules in the NEW cache, on a host that sent `max-age=600`. A miss is
   fetched `cache: 'no-cache'`.
 - **Navigation Preload stays OFF** (with HTML never re-fetched it was a wasted request on every open), and nothing reads
   a preload answer. Navigations are cached under the bare path; the worker's fetch FOLLOWS a redirect and re-wraps the

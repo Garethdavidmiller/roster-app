@@ -24,7 +24,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { GUIDE_PAGES, REDIRECT_PAGES, RETIRED_REDIRECTS } from '../scripts/app-pages.mjs';
+import { GUIDE_PAGES, RETIRED_REDIRECTS } from '../scripts/app-pages.mjs';
 
 const SW_SRC = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
 const ORIGIN = 'https://myb-roster.web.app';
@@ -384,7 +384,7 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
 // The worker answers an old address with a redirect before reading a cache, online or offline, so an OLDER release's copy of
 // a retired page (whose modules are gone) is never served under it.
 describe('service worker — an old address is redirected to where its page lives now', () => {
-    const OLD = [...REDIRECT_PAGES, ...RETIRED_REDIRECTS];
+    const OLD = RETIRED_REDIRECTS;
     test('premise: the Trains, Overtime and Link Designer addresses are among them', () => {
         for (const f of ['trains.html', 'overtime.html', 'link-designer.html']) assert.ok(OLD.some(p => p.file === f), f);
     });
@@ -400,8 +400,8 @@ describe('service worker — an old address is redirected to where its page live
             assert.deepEqual(fetches, [], 'nothing fetched: the redirect needs no network');
         });
     }
-    test('under the Pages mirror\'s sub-path, the redirect stays inside it', async () => {
-        const scope = 'https://garethdavidmiller.github.io/roster-app/';
+    test('served from a folder, the redirect stays inside it', async () => {
+        const scope = 'https://example.invalid/roster-app/';
         const { res } = await navigate({ path: '/roster-app/trains.html', scope, network: OFFLINE });
         assert.equal(res.headers.get('location'), scope);
     });

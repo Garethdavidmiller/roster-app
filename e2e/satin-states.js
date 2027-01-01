@@ -7,7 +7,7 @@ import { alSheetFixture, AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
 import { openInvented, savedPayslips, variedPayslips, savedHours, walkCheck, YTD_18_DEC, YTD_15_JAN } from './paycalc-helpers.js';
 import { lineMoveFixture, MOVE_TODAY } from './line-move-fixture.js';
 import { CONFIG } from '../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview, asMirrorGate } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const ME = 'G. Miller';
@@ -296,9 +296,7 @@ export const STATES = {
     'guide-fip': async p => { await on(p); await p.goto('/fip-guide.html'); await p.waitForTimeout(600); },
     'guide-rangers': async p => { await on(p); await p.goto('/rangers-guide.html'); await p.waitForTimeout(600); },
     'guide-paycalc': async p => { await on(p); await p.goto('/paycalc-guide.html'); await p.waitForTimeout(600); },
-    'moved': async p => { await asMirrorGate(p); await p.goto('/moved.html'); await p.waitForTimeout(400); },
     'not-found': async p => { await p.goto('/404.html'); await p.waitForTimeout(400); },
-    'moved-pay': async p => { await p.addInitScript(() => localStorage.setItem('myb_pc_test_hours', '{"x":1}')); await STATES['moved'](p); },
     'guide-railcard': async p => { await on(p); await p.goto('/railcard-guide.html?from=admin.html'); await p.waitForTimeout(600); },
     'guide-staff': async p => { await on(p); await p.goto('/staff-guide.html'); await p.waitForTimeout(600); },
     // ── The harder half: long names, large and negative figures, the other roles, a full import ──

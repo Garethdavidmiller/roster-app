@@ -2,7 +2,7 @@
 // @lane unit
 /**
  * old-address.test.mjs — who came in through the closed Pages address: read once, kept until answered, and taken out of
- * the address. That moved.html's button says it is mirror-gate.test.mjs's; that the Calendar then says so is
+ * the address. That the Calendar then says so is
  * e2e/calendar-notices.spec.js's.
  */
 import { test, beforeEach } from 'node:test';
@@ -17,7 +17,7 @@ const at = (/** @type {string} */ href) => {
         history: { state: { a: 1 }, replaceState: (/** @type {any} */ s, /** @type {string} */ _t, /** @type {URL} */ u) => { assert.deepEqual(s, { a: 1 }); g.window.location.href = String(u); } } };
 };
 at('https://myb-roster.web.app/');
-const { cameFromOldAddress, answeredOldAddress, notePayCopySaved, payFiguresArrived } = await import('../old-address.js');
+const { cameFromOldAddress, answeredOldAddress, payFiguresArrived } = await import('../old-address.js');
 
 beforeEach(() => store.clear());
 
@@ -42,17 +42,6 @@ test('anybody else is not an arrival: no `from`, or one that is not ours, which 
     at('https://myb-roster.web.app/?from=moved');
     assert.equal(cameFromOldAddress(), null);
     assert.equal(g.window.location.href, 'https://myb-roster.web.app/?from=moved');
-});
-
-test('a pay copy is noted at the old address only', () => {
-    notePayCopySaved(false);
-    assert.equal(store.size, 0);
-    notePayCopySaved(true, 'started');
-    assert.equal(store.get('myb_old_pay_saved'), 'started', 'a download is not a copy yet');
-    notePayCopySaved(true);
-    assert.equal(store.get('myb_old_pay_saved'), '1');
-    notePayCopySaved(true, 'started');
-    assert.equal(store.get('myb_old_pay_saved'), 'started', 'a later download, perhaps a colleague’s, asks again');
 });
 
 test('figures restored here are no longer said to be at the old address, and nobody else is told anything', () => {

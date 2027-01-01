@@ -44,10 +44,10 @@ const stripComments = (src) => src
     .replace(/^\s*\/\/.*$/gm, '')
     .replace(/\s\/\/\s.*$/gm, '');
 const CODE_SRC = stripComments(ALL_SRC);
-/** The code that can READ or WRITE a device key: every source but mirror-gate.js, whose list is a copy. A key shared
+/** The code that can READ or WRITE a device key: every source. A key shared
  *  through storage-keys.js is read as its value wherever it is named. */
 const USE_SRC = Object.entries(SHARED_KEYS).reduce((src, [name, key]) => src.replaceAll(new RegExp(`\\b${name}\\b`, 'g'), `'${key}'`),
-    stripComments(SOURCES.filter(f => f !== 'mirror-gate.js' && f !== 'storage-keys.js').map(f => readFileSync(f, 'utf8')).join('\n')));
+    stripComments(SOURCES.filter(f => f !== 'storage-keys.js').map(f => readFileSync(f, 'utf8')).join('\n')));
 
 describe('hardcoded myb_pc_ keys must be declared device-level', () => {
     test('every literal key in the app is in DEVICE_KEYS', () => {
@@ -84,8 +84,7 @@ describe('hardcoded myb_pc_ keys must be declared device-level', () => {
         // in the source — and every entry does, on its own line of the list — so a ghost could never
         // fail it (measured: an invented entry nothing reads left it green). A key is live when the code names
         // it AGAIN: its literal beyond the one that declares it, or its constant beyond the declaration and the
-        // list. mirror-gate.js is left out: its list is a copy of this one, kept to clear the closed mirror's
-        // storage, and a copy is not a reader either.
+        // list.
         const count = (/** @type {string} */ re) => [...USE_SRC.matchAll(new RegExp(re, 'g'))].length;
         const usesOf = (/** @type {string} */ k) => {
             const name = new RegExp(`const\\s+(\\w+)\\s*=\\s*(['"\`])${k}\\2`).exec(USE_SRC)?.[1];

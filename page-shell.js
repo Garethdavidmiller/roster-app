@@ -243,7 +243,7 @@ function start() {
 
 /**
  * Run a starter once the document is parsed (an `async` module can arrive before the body exists), and only on a page
- * that names itself. An abandoned document (mirror-gate.js sending the page away) still reports a change of state,
+ * that names itself. An abandoned document (a page that leaves as it loads) still reports a change of state,
  * with no body. A starter that throws is reported and the page works without it.
  * @param {Pick<Document, 'readyState' | 'body' | 'addEventListener'>} doc
  * @param {() => void} starter

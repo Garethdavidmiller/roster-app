@@ -15,7 +15,6 @@
  * pages). This module names no step it cannot verify.
  */
 import { installNeed } from './settings-status.js';
-import { MAIN_ADDRESS } from './mirror-move-words.js';
 
 /**
  * The installed app's name under its icon, READ from the page's `apple-mobile-web-app-title` meta rather than written
@@ -70,12 +69,6 @@ export const DISABLE_FAILED_LINE = 'Couldn’t turn notifications off, so they a
  * @property {'shown'|'after-install'|'hidden'} kinds  whether the card lists what it sends: never on a device that
  *   cannot get them, and as the installed app's on an iPhone that must install first
  */
-
-/**
- * What the drawer's bell says when tapped OFF on the GitHub Pages mirror (nav-bell.js), where notifications are never
- * turned on (notif.js says why). Settings never opens there, so this card has no mirror line of its own.
- */
-export const MIRROR_OFF_LINE = `This is the app’s older address, which has closed. Turn notifications on at ${MAIN_ADDRESS.text} instead.`;
 
 /**
  * What the card says for this device in this state.

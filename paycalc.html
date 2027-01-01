@@ -3,12 +3,8 @@
 <html lang="en-GB">
 <head>
   <meta charset="UTF-8">
-    <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
+    <!-- CSP mirrors the firebase.json header, so the policy travels with the page: through the SW cache, and from a server that sends no headers, as the test servers do. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://myb-roster.firebaseapp.com; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';">
-    <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js), but for
-         the Pay Calculator's way through (?keep=pay); first after the CSP, so it leaves before any stylesheet
-         or module loads. -->
-    <script src="./mirror-gate.js"></script>
     <!-- Reloads this page once if its own script never runs (splash-watchdog.js): a CLASSIC script, so it runs when no module can. -->
     <script defer src="./splash-watchdog.js"></script>
     <!-- GENERATED early start: npm run generate:copies writes every line down to the END marker, from page-shell.js and its imports. What every page shares starts here, before this page's own script and Firebase (page-shell.js says why). Never edit them by hand. -->
@@ -24,8 +20,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
-         firebase.json, and is the ONLY noindex signal the GitHub Pages mirror gets (it cannot serve
-         headers). Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
+         firebase.json. Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
     <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#001e3c">
   <link rel="preload" href="./fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -1270,13 +1265,11 @@
         </div>
         <!-- The SAVE half's own feedback line, beside its buttons: at the foot of the card it sat a screen below them. -->
         <p class="pt-status" id="ptSaveStatus" role="status" aria-live="polite" tabindex="-1"></p>
-        <!-- At the old address only, after a download or a copy: the page cannot see either kept (paycalc-transfer-card.js). -->
-        <button type="button" class="btn-action btn-secondary" id="ptGotFile" hidden>I’ve got my copy</button>
         <p class="pt-private">🔒 <span>Treat the copy <strong>like a payslip</strong>: anyone who opens it can read your tax code, hours and pay.</span></p>
-        <div class="pt-steps-title" id="ptStepsTitle">Moving to a new phone</div>
+        <div class="pt-steps-title">Moving to a new phone</div>
         <ol class="pt-steps" id="ptSteps">
           <li>Here, select <strong id="ptStepSave">Download backup</strong> and <span id="ptStepHow">email the file to yourself</span>.</li>
-          <li><span id="ptStepWhere">On the new phone</span>, sign in and open the Pay page, then <strong>💾&nbsp;Move Your Pay Data</strong>.</li>
+          <li>On the new phone, sign in and open the Pay page, then <strong>💾&nbsp;Move Your Pay Data</strong>.</li>
           <li>Select <strong>Restore from a file</strong> and choose the copy.</li>
         </ol>
       </div>

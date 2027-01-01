@@ -31,7 +31,7 @@ never run an `import`/`restore` into the live database without understanding tha
 | Firestore collections | **Read them from `firestore.rules`** (`grep -n '^    match /' firestore.rules`): every one is a collection to scope, and a hand-kept list silently omits whole features. Losing `alUploads` makes the next annual-leave upload behave like the first, with no memory of leave an earlier Save brought in and the app has since cancelled; losing `errorLogNotice` costs nothing (the next check starts afresh). What each collection holds: `DATA_MODEL.md` |
 | Storage paths | `huddles/…`, `circulars/…`, `newsletters/…` |
 | Cloud Functions (europe-west2) | **Read them from `functions-surface.test.mjs`**, which pins the whole deploy surface in CI |
-| Live site | `https://myb-roster.web.app` (Firebase Hosting). The GitHub Pages mirror closed after 17 Dec 2026 and opens the app on no device (OPERATIONS_RARE.md → "The Pages mirror — closed") |
+| Live site | `https://myb-roster.web.app` (Firebase Hosting). The only address: the GitHub Pages mirror was switched off in January 2027 |
 | Deploy mechanism | GitHub Actions via Workload Identity Federation → `github-deploy@myb-roster.iam.gserviceaccount.com`. Workflows: `deploy-functions.yml`, `deploy-hosting.yml`, `deploy-rules.yml` |
 | Source of truth for a rollback | this git repo — `main` is what deploys |
 | **IAM prerequisite for `getDocumentUrl`** — KEEP it | The Cloud Run runtime service account — currently `532910998075-compute@developer.gserviceaccount.com` — must hold **`roles/iam.serviceAccountTokenCreator` on itself**, and `iamcredentials.googleapis.com` must be enabled. The Admin SDK cannot sign locally (`getSignedUrl`); it calls the IAM Credentials API. **Gen-2 does not grant this by default and nothing in the repo can enforce it.** Re-apply it if the runtime service account changes, if the function is given its own service account, or if the project is rebuilt (the command is §5b below). |
@@ -295,7 +295,7 @@ older believes a `name` any anonymous session can give itself.
    allowlist** (GCP Console → APIs & Services → Credentials) — a missing domain makes every
    Firebase Auth call fail, and nothing on screen names the cause: a typed sign-in says only
    "Couldn’t sign you in. Try again — if it keeps happening, ask the admin." It must include `myb-roster.web.app/*`,
-   `myb-roster.firebaseapp.com/*`, and, until Pages is turned off, `garethdavidmiller.github.io/*`.
+   `myb-roster.firebaseapp.com/*`, and, until 20 April 2027, `garethdavidmiller.github.io/*`.
 
 ### G. A Hosting deploy broke the live site (blank page, CSP error, 404)
 
@@ -315,7 +315,7 @@ to the calendar, with no red console errors?
 
 ### H. (retired) GitHub-mirror failover
 
-The mirror opens the app on no device, so it is no failover. The letters after it keep their names.
+There is no second address. The letters after it keep their names.
 
 ### I. Firebase / Google Cloud is having an outage
 

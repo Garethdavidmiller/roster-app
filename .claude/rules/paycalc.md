@@ -237,9 +237,8 @@ match the payslip box.
 
 **The pay-maths regression net is thirteen REAL 2025/26 payslips, and they are not in the
 repository.** `test-fixtures/payslip-actuals.local.js` is gitignored (`*.local.js`): Firebase
-Hosting's `test-fixtures/**` exclusion does not bind the GitHub Pages mirror, which serves the repo
-root (measured: 200 on the mirror, 404 on the canonical origin), so keeping the bytes out is the only
-rule both origins obey. `sw-asset-check.test.mjs` guards the `.gitignore` line; the history left in
+Hosting leaves `test-fixtures/**` out, but the repository is public, so only keeping the bytes out of it
+keeps them private. `sw-asset-check.test.mjs` guards the `.gitignore` line; the history left in
 git is `KNOWN_LIMITATIONS.md` → "Real payslip figures stay in git HISTORY".
 
 - **On any other checkout the regression SKIPS, loudly and by name; ABSENT is a skip, BROKEN is a

@@ -170,7 +170,7 @@ Shift", "Absent", "Year to Date").
   the checkout. Each page keeps
   its own CSP, widened only by the emulators' addresses. **What it cannot see** is what only
   production has: the API key's allowed sites, the rules as DEPLOYED rather than as committed, Web
-  Push, the service worker (blocked, so every request reaches the routes) and the Pages mirror. Nor
+  Push, the service worker (blocked, so every request reaches the routes). Nor
   a page brought back from the back/forward cache: Playwright launches Chrome with that cache off,
   so Back always loads afresh here. That guard is `page-session.test.mjs` and `e2e/auth.spec.js`,
   which send the restore event themselves.

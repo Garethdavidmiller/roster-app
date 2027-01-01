@@ -9,7 +9,6 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { atRest, collectFatalErrors, seedSession } from './helpers.js';
-import { OLD_PAY_SAVED } from '../storage-keys.js';
 import { PT_QUIET, watchNoticeDecision, noticeDecided, payPageReady, openInvented, savedHours } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
 import { readFile } from 'node:fs/promises';
@@ -966,56 +965,6 @@ test('paycalc: a copy that matches changes nothing and asks nothing; one cut sho
     await page.locator('#ptFile').setInputFiles({ name: 'film.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(5_000_001) });
     await expect(status).toContainText('too big to be a pay backup');
     await expect(page.locator('.dialog-overlay')).toHaveCount(0);
-});
-
-// AT THE OLD ADDRESS A DOWNLOAD IS NOT A COPY YET (outside review of v30.70): pressing the button ended “We’ve moved”'s reminder
-// whether or not a file arrived, so one refused left the figures saved nowhere and nobody told. The member says when they have it.
-// A page each, never one reloaded: desktop WebKit keeps a module it has loaded, so a reload would not take the stand-in.
-for (const atOld of [false, true]) test(`paycalc: ${atOld ? 'at the old address, only “I’ve got my copy” counts a download or copied text as a copy' : 'at the main address a download notes nothing and asks nothing'}`, async ({ page }) => {
-    const errors = collectFatalErrors(page);
-    await seedSession(page);
-    await page.addInitScript(PT_QUIET);
-    await page.addInitScript(() => localStorage.setItem('myb_pc_gmiller_p16', '{"satH":7,"satM":30}'));
-    await fakeShareDevice(page, ANDROID_UA);
-    if (atOld) await page.route('**/notif.js', async route => {
-        const res = await route.fetch(), src = await res.text(), host = '/github\\.io$/i.test(window.location.hostname)';
-        if (!src.includes(host)) throw new Error('notif.js: onPagesMirror moved — update this test');
-        await route.fulfill({ response: res, contentType: 'text/javascript', body: src.replace(host, 'true') });
-    });
-    const got = page.locator('#ptGotFile'), noted = () => page.evaluate(k => localStorage.getItem(k), OLD_PAY_SAVED);
-    await page.goto('/paycalc.html#payTransferCard');
-    await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
-    await expect(got).toBeHidden();
-    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#ptDownload').click()]);
-    await expect(page.locator('#ptSaveStatus')).toContainText('Downloading');
-    if (atOld) {
-        // THE SAME PHONE, SO THE FILE IS KEPT, NOT SENT: the steps are for the new app here, and nothing says email.
-        await expect(page.locator('#ptShare')).toBeHidden();
-        await expect(page.locator('#ptDownload')).toHaveClass(/btn-primary/);
-        await expect(page.locator('#ptStepsTitle')).toHaveText('Moving to the new app');
-        await expect(page.locator('#ptSteps li').first()).toHaveText('Here, select Download backup and keep the file.');
-        await expect(page.locator('#ptSteps li').nth(1)).toContainText('In the new app, sign in and open the Pay page');
-        await download.cancel();
-        await expect(got).toBeVisible();
-        expect(await noted(), 'refused or not, the page cannot tell').toBe('started');
-        await got.click();
-        await expect(page.locator('#ptSaveStatus')).toContainText('open the new app and restore it there');
-        await expect(page.locator('#ptSaveStatus')).toBeFocused();
-        expect(await noted()).toBe('1');
-        // COPIED TEXT IS NOT A COPY KEPT (owner, 24 Dec 2026): it asks again, and still offers the button on a later visit.
-        await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }));
-        await expect(got).toBeHidden();
-        await page.locator('#ptCopy').click();
-        await expect(page.locator('#ptSaveStatus')).toContainText('Copied.');
-        await expect(got).toBeVisible();
-        expect(await noted(), 'the clipboard loses it at the next copy').toBe('started');
-        await page.reload();
-        await expect(got).toBeVisible();
-        await got.click();
-        expect(await noted()).toBe('1');
-    } else expect(await noted()).toBeNull();
-    await expect(got).toBeHidden();
-    expect(errors).toHaveLength(0);
 });
 
 // Pay figures live in the browser that saved them, and on an iPhone that is two places: Safari and

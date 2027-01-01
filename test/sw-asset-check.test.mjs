@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES as GUIDE_PAGE_ENTRIES, REDIRECT_PAGES, NOTICE_PAGES, SERVER_ONLY, sheetFiles } from '../scripts/app-pages.mjs';
+import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES as GUIDE_PAGE_ENTRIES, NOTICE_PAGES, SERVER_ONLY, sheetFiles } from '../scripts/app-pages.mjs';
 import { staleStamps } from '../scripts/doc-stamps.mjs';
 import { blockCommentsOut } from './lib/source-scan.mjs';
 
@@ -93,9 +93,7 @@ test('every root .html and .css file is precached (offline availability, non-JS 
     // MANAGED_FILES here (the pre-fix bug) made that regression pass CI.
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
     const precache = precacheOf(sw);
-    // An old address's stub is the exception (21 Dec 2026): the worker redirects it before any cache (RETIRED_ADDRESSES),
-    // so warming it only stored a second copy of the page it leads to — sw-fetch-doc.test.mjs holds that it is NOT warmed.
-    const assets  = readdirSync(ROOT).filter(f => (f.endsWith('.html') || f.endsWith('.css')) && !f.includes('.test.') && !LEGACY_REDIRECTS.has(f));
+    const assets  = readdirSync(ROOT).filter(f => (f.endsWith('.html') || f.endsWith('.css')) && !f.includes('.test.'));
     const missing = assets.filter(f => !inList(precache, f) && !SERVER_ONLY.includes(f));   // never the worker's to show (app-pages.mjs)
     assert.deepEqual(missing, [], `Root HTML/CSS files not in a SW precache list (would lose offline availability):\n  ${missing.join('\n  ')}`);
 });
@@ -406,13 +404,6 @@ test('APP_VERSION is NN.NN — the one shape the worker and CI order alike', () 
         + 'segment and CI by hundredths, and the two agree only on NN.NN — bump to the next NN.NN instead.');
 });
 
-// IS THIS THE OLD ADDRESS? Asked in three files that cannot share a function: the gate is a classic script in the head,
-// the worker a classic worker. Spelt two ways until 25 Dec 2026.
-test('the old address is recognised by one test, wherever it is asked', () => {
-    const spelt = ['mirror-gate.js', 'notif.js', 'service-worker.js'].map(f => [f, readFileSync(join(ROOT, f), 'utf8').match(/\/\S*github\\\.io\S*?\/i?(?=\.test\()/g)]);
-    assert.deepEqual(spelt, spelt.map(([f]) => [f, ['/github\\.io$/i']]));
-});
-
 // The cross-version fallback (the NEWEST older cache, never the oldest-first caches.match) is pinned at
 // RUNTIME, with two older caches so oldest and newest differ: the document branch in sw-lifecycle.test.mjs,
 // JS/CSS and the cache-first branch (and their broken-storage backstops) in sw-fetch-doc.test.mjs. The text
@@ -644,13 +635,10 @@ for (const p of APP_PAGE_ENTRIES) {
  *  rather than listed, so a page added later joins these checks by existing — the same reason
  *  page-contract-parity.test.mjs enumerates rather than lists. */
 const GUIDE_PAGES = new Set(GUIDE_PAGE_ENTRIES.map(p => p.file));   // scripts/app-pages.mjs (v24.52)
-/** Served pages that are only a redirect to a renamed one — no scripts, so no SDK to preload.
- *  Why they exist, and the contract they DO owe: page-contract-parity.test.mjs → LEGACY_REDIRECTS. */
-const LEGACY_REDIRECTS = new Set(REDIRECT_PAGES.map(p => p.file));
-/** Pages that are a message, not the app (moved.html): one classic script, no module, so no SDK either. */
+/** Pages that are a message, not the app (404.html): no module, so no SDK to preload. */
 const NOTICE_ONLY = new Set(NOTICE_PAGES.map(p => p.file));
 const APP_PAGES = readdirSync(ROOT)
-    .filter(f => f.endsWith('.html') && !GUIDE_PAGES.has(f) && !LEGACY_REDIRECTS.has(f) && !NOTICE_ONLY.has(f))
+    .filter(f => f.endsWith('.html') && !GUIDE_PAGES.has(f) && !NOTICE_ONLY.has(f))
     .sort();
 
 /** The ONE pinned SDK version firebase-client.js imports. */

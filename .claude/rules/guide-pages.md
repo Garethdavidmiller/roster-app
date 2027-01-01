@@ -61,14 +61,13 @@ paths:
   `paycalc-guide.html`) additionally load `guide-doc.css` (the shared two-column layout and
   content wrapper) between the shell and their own CSS. Each page then has its own external CSS file
   (`staff-guide.css`, `paycalc-guide.css`, `railcard-guide.css`, `fip-guide.css`, `rangers-guide.css`).
-- **The two OLD guide URLs are 301s alone**: `guide.html` → `staff-guide.html`, `fip.html` → `fip-guide.html`, in
-  `firebase.json`, which keeps a bookmark's `#country` and `?from=`. `RETIRED_REDIRECTS` in `scripts/app-pages.mjs` names both,
-  held by `page-contract-parity.test.mjs`. **A guide rename needs only the Firebase redirect.** The stubs that remain
-  (`link-designer.html`, `overtime.html`, `trains.html`) are `REDIRECT_PAGES`.
+- **The two OLD guide URLs are 301s**: `guide.html` → `staff-guide.html`, `fip.html` → `fip-guide.html`, in
+  `firebase.json`, which keeps a bookmark's `#country` and `?from=`. `RETIRED_REDIRECTS` in `scripts/app-pages.mjs` names them,
+  held by `page-contract-parity.test.mjs`. **A guide rename needs only the Firebase redirect.**
 - Guide pages use **no inline `<script>` or `onclick` handlers** — Firebase Hosting CSP
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
   three of its own: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's
-  `guide-chips.js` — plus the app's `mirror-gate.js`, as every app page does (at the closed GitHub Pages mirror it sends every device to `moved.html`). Each draws the app's masthead and its own door in its markup, and Satin's rules end `guide-shell.css`. The FIP guide alone
+  `guide-chips.js`. Each draws the app's masthead and its own door in its markup, and Satin's rules end `guide-shell.css`. The FIP guide alone
   loads a fourth, the module `fip-guide.js`, AFTER `guide-chips.js`: its country finder (folding as the drawer's
   search does, with `foldWords` from `guide-search.js`), the opening of a country's
   `<details>` on a jump or deep link, and its print preparation. **Every guide has a chip bar and

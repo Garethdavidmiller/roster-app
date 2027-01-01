@@ -35,7 +35,7 @@ export function emojiOnWindows(doc = document, nav = globalThis.navigator, warm 
 export const NOTO_EMOJI_SUBSETS = 10;
 
 /**
- * Every piece's address, resolved against this module (the Pages mirror serves under /roster-app/).
+ * Every piece's address, resolved against this module.
  * @returns {string[]}
  */
 export function notoEmojiUrls() {

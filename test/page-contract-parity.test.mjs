@@ -48,12 +48,11 @@ test('the shared readers of an import (test/lib/source-scan.mjs) see through a l
 // files on disk (it must not read the list it is checking), and every check of an APP-side list
 // (service worker, auth policy, nav, rules, reports, guide back-arrow), which cannot read the list
 // because the app has no build step.
-import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES, REDIRECT_PAGES, RETIRED_REDIRECTS, SERVER_ONLY, servedFiles, cardPageFiles, appPage, STYLESHEET_PARTS } from '../scripts/app-pages.mjs';
+import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES, RETIRED_REDIRECTS, SERVER_ONLY, servedFiles, cardPageFiles, appPage, STYLESHEET_PARTS } from '../scripts/app-pages.mjs';
 import { PAGE_POLICIES } from '../auth-policy.js';
 import { NAV_PAGES, PILL_GATES } from '../nav-destinations.js';
 
 const GUIDES = new Set(GUIDE_PAGES.map(p => p.file));
-const LEGACY_REDIRECTS = new Set(REDIRECT_PAGES.map(p => p.file));
 const APP_PAGES = APP_PAGE_ENTRIES.map(p => p.file).sort();
 
 /** index.html is the calendar: a grid, not a stack of cards, and its own special case throughout. */
@@ -863,57 +862,13 @@ test('the chip bar is written once: the FIP guide\'s script keeps no copy, and t
         'guide-chips.js has code outside its wrapping function, so its names are globals the FIP guide\'s script shares');
 });
 
-test('a legacy redirect page is a redirect, and points somewhere real', () => {
-    // Exempt from the app contract, so they owe rules of their own, or the exemption is to everything:
-    //   1. it redirects in the HTML: a Firebase 301 would leave the mirror on a 404;
-    //   2. the destination EXISTS, or a second rename leaves it pointing at nothing;
-    //   3. the URL is RELATIVE, or it breaks under the mirror's `/roster-app/`, the one address the file is for;
-    //   4. it stays a stub, with no stylesheet links or module graph, or it is an app page wearing an exemption;
-    //   5. ONE script, the shared `legacy-redirect.js` (owner, 10 Nov 2026), which carries the #fragment and the ?query the
-    //      meta refresh drops: classic, after the canonical link it reads, so it has run before the refresh fires.
-    assert.ok(LEGACY_REDIRECTS.size > 0, 'no legacy redirects declared — drop the category too');
-
-    for (const page of LEGACY_REDIRECTS) {
-        const html = pageMarkup(`./${page}`);
-
-        const refresh = html.match(/<meta\s+http-equiv="refresh"\s+content="0;\s*url=([^"]+)"/i);
-        assert.ok(refresh, `${page} has no <meta http-equiv="refresh"> — on the Pages mirror, which `
-            + 'serves no redirect rules, this file IS the redirect and it does nothing without it');
-
-        const target = refresh[1];
-        assert.match(target, /^\.\//,
-            `${page} redirects to "${target}", which is not relative. The mirror serves the app from `
-            + 'a /roster-app/ sub-path, so an absolute path lands outside it.');
-        assert.ok(existsSync(new URL(target.replace(/^\.\//, './'), REPO_ROOT_URL)),
-            `${page} redirects to ${target}, which does not exist. A rename moved the destination `
-            + 'and left the redirect behind — the 404 this file was written to prevent.');
-
-        const canonical = html.match(/<link\s+rel="canonical"\s+href="([^"]+)"/i);
-        assert.equal(canonical?.[1], target,
-            `${page}'s canonical link must name the same destination as its refresh`);
-
-        const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(m => m[0]);
-        assert.deepEqual(scripts, ['<script src="./legacy-redirect.js">'],
-            `${page} carries ${JSON.stringify(scripts)} — a redirect stub carries exactly one script, the shared ` +
-            'legacy-redirect.js, as a classic script (a module would wait for the parse, and the refresh with it)');
-        assert.ok(html.indexOf('<script src="./legacy-redirect.js">') > html.indexOf('<link rel="canonical"'),
-            `${page} loads legacy-redirect.js before its canonical link, which is where the script reads the ` +
-            'destination from — it would find nothing and leave the page to its refresh');
-        assert.ok(!/<link[^>]+rel="stylesheet"/i.test(html),
-            `${page} links a stylesheet — a redirect stub styles itself inline or not at all`);
-    }
-});
-
-// A STUB THAT HAS GONE IS ANSWERED BY ITS 301 ALONE (18 Dec 2026). guide.html and fip.html were deleted the day after
-// the Pages mirror closed, which was the only host whose visitors needed them (it serves no redirects). On Firebase
-// Hosting firebase.json's 301 answers them, as it always did. Drop that rule and an old bookmark to the Staff Guide is
-// a 404; bring a file back by the name and it is a stub nobody holds to the rules above.
-test('a retired redirect stub is gone, and firebase.json still sends its address on with a 301', () => {
+// A RETIRED ADDRESS IS ANSWERED BY ITS 301. Drop that rule and an old bookmark to the Staff Guide is a 404; bring a file back by
+// the name and it is a page nobody can reach.
+test('a retired address has no page, and firebase.json sends it on with a 301', () => {
     assert.ok(RETIRED_REDIRECTS.length > 0, 'premise: the retired addresses are declared');
     const rules = JSON.parse(read('./firebase.json')).hosting.redirects;
     for (const { file, to } of RETIRED_REDIRECTS) {
-        assert.ok(!existsSync(new URL(`./${file}`, REPO_ROOT_URL)), `${file} is back in the tree — a stub no REDIRECT_PAGES entry holds to its rules`);
-        assert.ok(!LEGACY_REDIRECTS.has(file), `${file} is both retired and a live stub`);
+        assert.ok(!existsSync(new URL(`./${file}`, REPO_ROOT_URL)), `${file} is back in the tree, at an address its 301 and the service worker answer first`);
         const rule = rules.find((/** @type {any} */ r) => r.source === `/${file}`);
         assert.deepEqual(rule && { destination: rule.destination, type: rule.type }, { destination: to, type: 301 },
             `firebase.json no longer sends /${file} to ${to} with a 301 — an old bookmark would 404`);
@@ -1240,14 +1195,14 @@ test('every page asks reconcileExpiredIdentity as it starts, with no argument �
 // The service worker picks an offline fallback by the page's file name. A page with no entry is answered
 // with the Calendar, saying "the roster is not available": the rename to link-designer.html left the old
 // 'links' entry behind, so the Link Designer's offline copy was the Calendar, and every suite stayed green.
-// An old address (a stub, or a retired one) never reaches the fallbacks: since 21 Dec 2026 the worker redirects it
+// An old address never reaches the fallbacks: since 21 Dec 2026 the worker redirects it
 // first (RETIRED_ADDRESSES, generated from scripts/app-pages.mjs; sw-fetch-doc.test.mjs drives it), so it has none.
 test('every served page has an offline fallback in the service worker, itself, and no old address has one', () => {
     // Read by the table's SHAPE, a row of [path segment, './page.html', the name the offline page gives it].
     const rows = [...codeOf('service-worker.js').matchAll(/\[\s*'([\w-]+)',\s*'(\.\/[^']*)',\s*'[^']+'\s*,?\s*\]/g)];
     assert.ok(rows.length >= 10, `only ${rows.length} rows of the worker's offline table were read — its shape changed`);
     const fallbacks = Object.fromEntries(rows.map(m => [m[1], m[2]]));
-    const old = new Set([...REDIRECT_PAGES, ...RETIRED_REDIRECTS].map(p => p.file));
+    const old = new Set(RETIRED_REDIRECTS.map(p => p.file));
     for (const file of servedFiles().filter(f => f !== 'index.html' && !old.has(f) && !SERVER_ONLY.includes(f))) {
         const seg = file.replace(/\.html$/, '');
         assert.ok(seg in fallbacks, `service-worker.js: ${file} has no row in the offline table, so offline it is answered with the Calendar`);

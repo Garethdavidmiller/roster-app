@@ -390,10 +390,10 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
     // through the real `notifCardWords` for every device it can meet (29 Nov 2026), rather than read as
     // two exact literals from its source — which broke on every rewording and could not see a new state.
     test('Settings: the status lines promise nothing the member\'s own list does not', () => {
-        const { notifCardWords, STILL_ASKING_LINE, ENABLE_FAILED_LINE, DISABLE_FAILED_LINE, MIRROR_OFF_LINE } = NOTIF_CARD_CORE;
+        const { notifCardWords, STILL_ASKING_LINE, ENABLE_FAILED_LINE, DISABLE_FAILED_LINE } = NOTIF_CARD_CORE;
         const kinds = [...settings.matchAll(/<span class="notif-kind"[^>]*>([^<]+?)(?: ·)?<\/span>/g)].map(m => m[1].trim());
         assert.ok(kinds.length >= 6 && kinds.includes('Pay reminder'), `premise: the card's list was read (${kinds.join(', ')})`);
-        /** @type {string[]} */ const lines = [STILL_ASKING_LINE, ENABLE_FAILED_LINE, DISABLE_FAILED_LINE, MIRROR_OFF_LINE];
+        /** @type {string[]} */ const lines = [STILL_ASKING_LINE, ENABLE_FAILED_LINE, DISABLE_FAILED_LINE];
         let pointsAtList = 0;
         for (const state of /** @type {const} */ (['on', 'off-default', 'off-lapsed', 'denied', 'unsupported']))
             for (const offByChoice of [false, true]) for (const installed of [false, true])
@@ -442,15 +442,14 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
 });
 
 // THE iPHONE INSTALL STEPS: ONE WORDING (Dec 2026)
-// Three pages give them, and two named Safari and where its toolbar sits — wrong in every other iPhone browser, and in
+// Two pages give them, and both named Safari and where its toolbar sits — wrong in every other iPhone browser, and in
 // Safari itself from iOS 26. settings.html states the rule: name the CONTROL, never the browser or the position.
 test('the iPhone install steps say where Share is in one wording, and never where on the screen or in which browser', () => {
     const steps = {
         'settings.html': /<li>(Tap <strong>Share<[^]*?)<\/li>/, 'staff-guide.html': /<div class="install-os">(iPhone[^]*?)<\/div>\s*<\/div>/,
-        'moved.html (iPhone)': /data-device="ios" hidden>(Share is [^<]*)</, 'moved.html (either phone)': /data-device="other">(On an iPhone:[^<]*?) On Android/,
     };
     for (const [where, re] of Object.entries(steps)) {
-        const said = re.exec(readFileSync(where.split(' ')[0], 'utf8'))?.[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ') ?? '';
+        const said = re.exec(readFileSync(where, 'utf8'))?.[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ') ?? '';
         assert.match(said, /Share\b.* — on iOS 26 or later it is under •••/, `${where}: "${said}"`);
         assert.doesNotMatch(said, /Safari|Chrome|\b(bottom|top)\b/, `${where}: "${said}"`);
     }

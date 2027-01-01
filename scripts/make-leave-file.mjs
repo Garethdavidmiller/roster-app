@@ -143,7 +143,7 @@
  *
  * ── IT NEVER WRITES INSIDE THE REPOSITORY ──────────────────────────────────────────────────────
  *
- * The Pages mirror serves every committed file. `--out` and `--csv` are refused inside the
+ * The repository is public, and so is every committed file. `--out` and `--csv` are refused inside the
  * repository, inside any other git checkout or worktree, by a path with `..` in it, and over an
  * existing file with another name (a hard link, whose other names could be anywhere); the leave file
  * must end `.leave.json` and the day list `.csv`, which .gitignore excludes besides. No output may
@@ -1302,8 +1302,8 @@ function insideGitWorkTree(dir) {
 
 /**
  * May the script write to `path`? The leave file must never land where git could pick it up: not in
- * this repository, not in any other checkout or worktree of it (the Pages mirror serves whatever is
- * committed from any of them), and not by a path with `..` in it. A FILE that is a symlink is judged
+ * this repository, not in any other checkout or worktree of it (the repository is public, and what is
+ * committed from any of them goes there), and not by a path with `..` in it. A FILE that is a symlink is judged
  * by where it points, existing or not, and a name that merely begins with two dots (`..x.leave.json`)
  * is inside, not above. With no git to ask, only this repository is judged.
  *

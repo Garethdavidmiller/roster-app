@@ -9,7 +9,7 @@
  * .claude/rules/nav-drawer.md's.
  */
 
-import { peekNotifState, enableNotifications, disableNotifications, onPagesMirror } from './notif.js';
+import { peekNotifState, enableNotifications, disableNotifications } from './notif.js';
 import { auth, currentUserAfterBoot, onAuthStateChanged } from './firebase-client.js';
 import { menuStands, isNavRail } from './nav-rail.js';
 import { noteOpened } from './overlay-tap.js';
@@ -36,21 +36,6 @@ const ENABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ infoTitle: 
 const STILL_ASKING_PANEL = Object.freeze({ dataset: Object.freeze({ infoTitle: 'Look for your browser’s question', infoIcon: '🔕' }) });
 /** …and one to turn them OFF that failed: the bell stays 🔔. */
 const DISABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ infoTitle: 'Couldn’t turn notifications off', infoIcon: '🔔' }) });
-
-/**
- * The info panel's heading when an OFF bell is tapped on the GitHub Pages mirror (owner decision). Notifications are
- * never turned on there (notif.js says why), so the tap says where they ARE. An ON bell there still toggles: a device
- * subscribed earlier must be able to stop.
- */
-const MIRROR_OFF_PANEL = Object.freeze({ dataset: Object.freeze({ infoTitle: 'Turn on at the app’s main address', infoIcon: '🔕' }) });
-
-/**
- * An OFF bell on the Pages mirror, whose tap explains rather than toggles.
- * @param {string|undefined} state
- * @returns {boolean}
- */
-const mirrorOff = (state) => state !== 'on' && state !== 'loading' && state !== 'denied' && onPagesMirror();
-
 
 /**
  * Wire the bell, if the drawer drew one, and hand back its refresh. `_closePanelVisualOnly` closes the drawer but keeps
@@ -81,16 +66,14 @@ export function wireNavBell({ currentPage, isPanelOpen, _closePanelVisualOnly, _
         // While the state is still resolving, a neutral "working" glyph — never 🔔, which only ever means on.
         if (bellIcon)  bellIcon.textContent  = state === 'loading' ? '🔄' : on ? '🔔' : '🔕';
         bell.dataset.notifState = state;
-        // A TOGGLE SAYS ITS STATE ONCE: `aria-pressed` is the state, so the name stays "Notifications". Checking,
-        // blocked and an OFF bell on the Pages mirror are not on/off, so they say so without `aria-pressed`.
-        const offHere = mirrorOff(state);
-        const toggle = state !== 'loading' && state !== 'denied' && !offHere;
+        // A TOGGLE SAYS ITS STATE ONCE: `aria-pressed` is the state, so the name stays "Notifications". Checking
+        // and blocked are not on/off, so they say so without `aria-pressed`.
+        const toggle = state !== 'loading' && state !== 'denied';
         if (toggle) bell.setAttribute('aria-pressed', on ? 'true' : 'false');
         else bell.removeAttribute('aria-pressed');
         bell.setAttribute('aria-label',
             state === 'loading' ? (turning ? `Notifications — turning ${turning}…` : 'Notifications — checking…')
           : state === 'denied' ? 'Notifications blocked — how to allow them'
-          : offHere ? 'Notifications off — where to turn them on'
           : 'Notifications');
     }
 
@@ -138,7 +121,7 @@ export function wireNavBell({ currentPage, isPanelOpen, _closePanelVisualOnly, _
     /**
      * Say why in the drawer's info panel, while the drawer still stands. The words are imported at the tap; offline on a
      * first visit that import rejects, and the bell's glyph already says it.
-     * @param {{ dataset: object }} panel @param {'ENABLE_FAILED_LINE'|'DISABLE_FAILED_LINE'|'STILL_ASKING_LINE'|'MIRROR_OFF_LINE'} line
+     * @param {{ dataset: object }} panel @param {'ENABLE_FAILED_LINE'|'DISABLE_FAILED_LINE'|'STILL_ASKING_LINE'} line
      */
     async function explain(panel, line) {
         if (!drawerStillOpen()) return;
@@ -159,13 +142,6 @@ export function wireNavBell({ currentPage, isPanelOpen, _closePanelVisualOnly, _
         // fixed. 'loading' is a no-op: toggling then could re-subscribe a device that is already subscribed.
         if (state === 'denied') { _closePanelVisualOnly(); _openInfo(bell, blockedBellText(currentPage)); return; }
         if (state === 'loading') return;
-        // OFF on the Pages mirror. Busy across the import, so a second tap waits.
-        if (mirrorOff(state)) {
-            _bellBusy = true;
-            await explain(MIRROR_OFF_PANEL, 'MIRROR_OFF_LINE');
-            _bellBusy = false;
-            return;
-        }
         _bellBusy = true;
         const mine = ++_tap;
         _bellGen++;   // a refresh still reading from before this tap must not paint over it
