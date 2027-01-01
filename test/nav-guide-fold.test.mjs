@@ -14,6 +14,7 @@ import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 const R = new URL('./', REPO_ROOT_URL).href;
 
+mock.module(R + 'session.js', { namedExports: { forgetSession: () => {} } });
 mock.module(R + 'firebase-client.js', { namedExports: {
     getLatestCircular: async () => null, getLatestNewsletter: async () => null, getLatestHuddle: async () => null, isSafeStorageUrl: () => true,
     resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: async () => ({ uid: 'u' }),

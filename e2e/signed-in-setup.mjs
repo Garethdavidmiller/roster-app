@@ -43,7 +43,7 @@ export default async function provisionAccounts() {
         user = await getAuth().getUserByEmail(email);
     }
     await getAuth().setCustomUserClaims(user.uid, accountRules.claimsForTier(adminName, {
-        adminSet: new Set(cfg.admin), managerSet: new Set(cfg.manager), designerSet: new Set(cfg.designer),
+        adminSet: new Set(cfg.admin), managerSet: new Set(cfg.manager),
     }));
 
     const signIn = await fetch(`http://${EMULATOR.auth}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=e2e`, {

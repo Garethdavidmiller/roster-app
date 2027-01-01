@@ -29,8 +29,8 @@
  *   · **Pills are one per row, full width — that is ARITHMETIC.** The drawer has 256px for them, so two to a row
  *     leaves 124px each, and a tile with "Links Selector" beside it needs 151.
  *   · **Reference is EXPANDED by default** (owner): a collapsed section is one you have to know is there, and the
- *     guides are what a reader does not know to look for. Signed-in, that costs 194px of drawer scroll at 360×640 and
- *     NOTHING at 390×844. To collapse it again, flip `aria-expanded` and re-add `hidden` on the list, and change
+ *     guides are what a reader does not know to look for. Signed-in, that costs about 310px of drawer scroll at 360×640 and
+ *     250px at 390×844 (1 Jan 2027). To collapse it again, flip `aria-expanded` and re-add `hidden` on the list, and change
  *     nothing else.
  *   · **`aria-expanded` is the ONLY state.** The arrow's rotation and the count chip (shown only while collapsed) are
  *     both CSS-keyed to it; a second `.open` class drifted from it and left the arrow pointing down over an open
@@ -38,6 +38,7 @@
  */
 
 import { releaseDevicePush } from './notif.js';
+import { forgetSession } from './session.js';
 import { getLatestCircular, getLatestNewsletter, getLatestHuddle } from './firebase-client.js';
 import { newsletterInMenu, DOC_DATES_CHANGED } from './newsletter-recency.js';
 import { docDateLabel, huddleOpensAsFile } from './doc-dates.js';
@@ -425,7 +426,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
             // Ask FIRST: a cancelled sign-out must keep the push record.
             if (beforeSignOut && await beforeSignOut() === false) { signingOut = false; return; }
             // Release this device's push record WHILE still signed in (only its owner may delete it), so targeted
-            // notices stop reaching a device they have left. Best-effort; never blocks sign-out.
+            // notices stop reaching a device they have left. Best-effort; never blocks sign-out, and the session goes before the wait for it (session.js).
+            forgetSession();
             await releaseDevicePush();
             onSignOut?.();
         } catch (err) { signingOut = false; console.error('[nav-panel] sign-out failed:', err); }

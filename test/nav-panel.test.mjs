@@ -81,6 +81,7 @@ let arrivals = 0;
 let letGo = 0;
 /** What the drawer asked over the page, in the app's own dialog. @type {any[]} */
 const asked = [];
+mock.module('../session.js', { namedExports: { forgetSession: () => { signOutLog.push('forget'); } } });
 mock.module('../overlay.js', {
     namedExports: {
         lockBodyScroll: () => { scrollLocks += 1; }, unlockBodyScroll: () => { scrollUnlocks += 1; },
@@ -229,16 +230,17 @@ describe('sign-out releases the device push record only once the page commits', 
     });
 
     // @guards sign-out-releases-push
-    test('a confirmed sign-out releases WHILE signed in, then signs out', async () => {
+    // The session first: two seconds can pass over the push record, and the page closed in them left the person signed in.
+    test('a confirmed sign-out forgets the session at once, releases while Firebase still knows them, then signs out', async () => {
         const btn = mountDrawer({ beforeSignOut: async () => true, onSignOut: () => signOutLog.push('signout') });
         await btn.on.click();
-        assert.deepEqual(signOutLog, ['release', 'signout']);
+        assert.deepEqual(signOutLog, ['forget', 'release', 'signout']);
     });
 
     test('a page with no beforeSignOut releases and signs out as before', async () => {
         const btn = mountDrawer({ onSignOut: () => signOutLog.push('signout') });
         await btn.on.click();
-        assert.deepEqual(signOutLog, ['release', 'signout']);
+        assert.deepEqual(signOutLog, ['forget', 'release', 'signout']);
     });
     test('a second tap while the first is in flight does nothing — and a Cancel re-arms it (v24.53)', async () => {
         /** @type {(v: boolean) => void} */ let answer = () => {};
@@ -257,7 +259,7 @@ describe('sign-out releases the device push record only once the page commits', 
         await new Promise(r => setTimeout(r, 0));
         assert.equal(asked, 2, 'after a Cancel the button works again');
         answer(true); await again;
-        assert.deepEqual(signOutLog, ['release', 'signout'], 'and signs out exactly once');
+        assert.deepEqual(signOutLog, ['forget', 'release', 'signout'], 'and signs out exactly once');
     });
 });
 

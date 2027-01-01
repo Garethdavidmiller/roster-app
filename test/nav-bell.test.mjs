@@ -24,6 +24,7 @@ let isPanelOpen = () => true;
 let bootUser = async (/** @type {number|undefined} */ _wait) => /** @type {any} */ ({ uid: 'u' });
 /** Whoever is listening for the account, as the SDK tells them: every change, a sign-out (null) included. @type {Set<(u: any) => void>} */
 const authListeners = new Set();
+mock.module(R + 'session.js', { namedExports: { forgetSession: () => {} } });
 mock.module(R + 'firebase-client.js', { namedExports: {
     getLatestCircular: async () => null, getLatestNewsletter: async () => null, getLatestHuddle: async () => null, isSafeStorageUrl: () => true,
     resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: (/** @type {number|undefined} */ wait) => bootUser(wait),

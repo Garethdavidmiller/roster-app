@@ -518,14 +518,22 @@ export function saveSession(name) {
     return lsGet(AUTH_KEY) === payload;
 }
 
+/**
+ * What this device holds of whoever is signed in: their session, and the Calendar's copy of their roster, which a shared device must not keep. EVERY sign-out ends
+ * here. The menu's does it FIRST, before the two seconds its push record can take on a weak signal: the page closed in those left them signed in (1 Jan 2027).
+ * Firebase's own identity is `clearSession`'s to end, or the next load's (`reconcileExpiredIdentity`), which releases that record too.
+ */
+export function forgetSession() {
+    lsDel(AUTH_KEY);
+    lsDel(CALENDAR_SNAPSHOT);
+}
+
 /** The user-initiated logout: clear localStorage AND sign out of Firebase. The page reloads straight after. */
 export function clearSession() {
     // This sign-out SUPERSEDES any in-flight ensureNamedSession, which would otherwise dispatch a late NAMED after
     // it.
     _clearedGen = ++_authGen;
-    lsDel(AUTH_KEY);
-    // EVERY sign-out ends here: a shared device must not keep the Calendar's copy of the member's roster.
-    lsDel(CALENDAR_SNAPSHOT);
+    forgetSession();
     firebaseSignOut(auth).catch((/** @type {unknown} */ err) => console.warn('[Auth] signOut failed:', err));
     _feedAuth({ type: 'SIGN_OUT' });   // store: signedOut
 }

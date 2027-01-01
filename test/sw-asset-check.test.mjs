@@ -113,7 +113,7 @@ test('purify.es.mjs is served from the version cache AND precached (the .mjs run
 test('every kind of code file the app serves is sent no-cache — .mjs as well as .js', () => {
     // Cache freshness is `Cache-Control: no-cache` in firebase.json plus the version-named cache
     // (CLAUDE.md). The vendored .mjs files — purify.es.mjs, and PDF.js in pdfjs/<version>/, which the
-    // worker does not precache and fetches on a miss in the browser's default mode — had no rule of
+    // worker does not precache and fetches on a miss — had no rule of
     // their own, so Firebase Hosting sent them with its default hour of max-age (review, 17 Nov 2026):
     // a copy up to an hour old could be stored for the rest of a release. Read as Hosting reads it,
     // by `source`, not by searching the text.
