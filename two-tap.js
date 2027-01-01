@@ -45,10 +45,15 @@ export function whenLeft(btn, left) {
     const lifted = (/** @type {Event} */ e) => { clearTimeout(landing); landing = setTimeout(() => { pressing = false; if (away(e)) left(); }, LANDS_MS); };
     const clicked = (/** @type {Event} */ e) => { clearTimeout(landing); pressing = false; if (away(e)) left(); };
     const focused = (/** @type {Event} */ e) => { if (!pressing && away(e)) left(); };
-    const escaped = (/** @type {Event} */ e) => { if (/** @type {KeyboardEvent} */ (e).key === 'Escape') left(); };
+    const keyed = (/** @type {Event} */ e) => {
+        const { key, repeat } = /** @type {KeyboardEvent} */ (e);
+        if (key === 'Escape') left();
+        // ENTER HELD DOWN IS ONE PRESS: its repeats are clicks to Chrome and Edge, and past the double tap's half second they confirmed this, then the next row's.
+        else if (repeat && key === 'Enter' && !away(e)) e.preventDefault();
+    };
     const hidden = () => { if (doc.hidden) left(); };
     /** @type {Array<[string, (e: Event) => void]>} */
-    const heard = [['pointerdown', down], ['pointercancel', dropped], ['pointerup', lifted], ['click', clicked], ['focusin', focused], ['keydown', escaped], ['visibilitychange', hidden]];
+    const heard = [['pointerdown', down], ['pointercancel', dropped], ['pointerup', lifted], ['click', clicked], ['focusin', focused], ['keydown', keyed], ['visibilitychange', hidden]];
     for (const [type, fn] of heard) doc.addEventListener(type, fn, true);
     return () => { clearTimeout(landing); for (const [type, fn] of heard) doc.removeEventListener(type, fn, true); };
 }
