@@ -2395,7 +2395,7 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
         const [unstamped, wrongTier] = rosterCfg.processMembers.filter((n) => !SETS.adminSet.has(n));
         const { eps } = build({ existingUsers: fullyProvisioned().map((u) =>
             u.displayName === unstamped ? { ...u, customClaims: undefined }
-                : u.displayName === wrongTier ? { ...u, customClaims: { name: wrongTier } } : u) });
+                : u.displayName === wrongTier ? { ...u, customClaims: { name: wrongTier, member: wrongTier, admin: true } } : u) });
         const out = await call(eps.getAccountSetupGaps, getReq());
         assert.deepEqual(new Set(out.body.setUp.map((g) => JSON.stringify(g))),
             new Set([{ name: unstamped, why: 'unstamped' }, { name: wrongTier, why: 'claims' }].map((g) => JSON.stringify(g))));

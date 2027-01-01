@@ -1291,7 +1291,16 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         const scan = ['q 500 0 0 700 50 50 cm BI /W 1 /H 1 /CS /G /BPC 8 ID \x80 EI Q'];
         const scanned = await extractRosterGeometry(buildPdf([rosterPage(ROSTER), scan]));
         assert.deepEqual([scanned.rows.length > 0, stranger(scanned)], [true, true], 'somebody printed only on the scan would be called off the sheet');
-        assert.equal(stranger(await extractRosterGeometry(buildPdf([rosterPage(ROSTER), ['q Q']]))), false);
+        const blank = buildPdf([rosterPage(ROSTER), ['q Q']]);
+        assert.equal(stranger(await extractRosterGeometry(blank)), false);
+        // …unless it cannot be asked, or there is no time left to ask: then it counts as a scan.
+        const mute = { ...real, getDocument: (/** @type {any} */ o) => { const task = real.getDocument(o); return { destroy: () => task.destroy(), promise: task.promise.then((/** @type {any} */ doc) => ({ numPages: 2,
+            getPage: async (/** @type {number} */ n) => { const page = await doc.getPage(n); return n === 1 ? page : Object.assign(Object.create(page), { getTextContent: (/** @type {any[]} */ ...a) => page.getTextContent(...a), getOperatorList: async () => { throw new Error('torn drawing'); } }); } })) }; } };
+        assert.equal(stranger(await extractRosterGeometry(blank, { loadPdfjs: async () => mute })), true, 'a page that could not be asked was taken for blank');
+        let read = 0;
+        const late = { ...real, getDocument: (/** @type {any} */ o) => { const task = real.getDocument(o); return { destroy: () => task.destroy(), promise: task.promise.then((/** @type {any} */ doc) => ({ numPages: 2,
+            getPage: async (/** @type {number} */ n) => { const page = await doc.getPage(n); return Object.assign(Object.create(page), { getTextContent: async (/** @type {any[]} */ ...a) => { const t = await page.getTextContent(...a); read = n; return t; } }); } })) }; } };
+        assert.equal(stranger(await extractRosterGeometry(blank, { loadPdfjs: async () => late, workBudgetMs: 5_000, now: () => (read < 2 ? 0 : 10_000) })), true, 'out of time to ask, and taken for blank');
     });
 
     test('the adapter asks pdfjs for no WebAssembly, and no longer passes the removed eval switch (v25.91)', async () => {

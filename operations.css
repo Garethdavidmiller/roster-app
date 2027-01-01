@@ -134,6 +134,8 @@ body[data-app-page="operations"] .btn-action.btn-primary { border: 0; opacity: 1
 @media (forced-colors: active) {
     :is(.huddle-row .date-trigger, #rosterUploadForm > .huddle-row > .fieldpick) { border: 1px solid CanvasText; }
 }
+/* LOCKED while a file is read or sent: inert, as the menu beside them (.fieldpick:disabled), where a dead "Choose file" still lit and pressed. */
+.huddle-file-label:has(+ input:disabled), .huddle-row .date-trigger:disabled { opacity: 0.55; pointer-events: none; }
 /* "Choose file" is a label over a hidden file input. The input is visually hidden (`.visually-hidden`, shared-base.css) but
    stays focusable: `display: none` drops it from the tab order. `.visually-hidden-file` is only the name the label's
    ring asks for. */

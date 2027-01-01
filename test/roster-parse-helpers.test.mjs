@@ -2590,14 +2590,14 @@ describe('summariseAccountGaps', () => {
         test('a manager whose claim was never applied', () => {
             // Signs in, sees every page, and every write on somebody else's behalf permission-denies.
             const users = allGood().map(u =>
-                u.displayName === 'S. Siexample' ? { ...u, customClaims: { name: 'S. Siexample' } } : u);
+                u.displayName === 'S. Siexample' ? { ...u, customClaims: { name: 'S. Siexample', member: 'S. Siexample' } } : u);   // whole but for the tier, or the missing `member` is what trips it
             assert.deepEqual(summariseAccountGaps(users, CFG).setUp,
                 [{ name: 'S. Siexample', why: 'claims' }]);
         });
 
         test('a member DEMOTED in roster-data but still carrying the old claim', () => {
             const users = allGood().map(u =>
-                u.displayName === 'B. Toexample' ? { ...u, customClaims: { name: 'B. Toexample', manager: true } } : u);
+                u.displayName === 'B. Toexample' ? { ...u, customClaims: { name: 'B. Toexample', member: 'B. Toexample', manager: true } } : u);
             assert.deepEqual(summariseAccountGaps(users, CFG).setUp,
                 [{ name: 'B. Toexample', why: 'claims' }]);
         });

@@ -54,8 +54,8 @@ what step 3 has DEPLOYED.
   surname. The card names who a run will reset before you press it.
 - **"Access reduced and signed out of every device"** — anyone a run took admin or manager from; their password is
   untouched.
-- **Failures:** `reclaim-failed` or `re-enable-failed` (the latter stays disabled), `lookup-failed` or `stamp-failed` —
-  nothing was done or no claims stamped for that name. Run Set up accounts again.
+- **Failures:** `reclaim-failed`, `lookup-failed`, `stamp-failed` or `claim-failed`: no claims stamped for that name.
+  `re-enable-failed`: reset and signed out, still disabled. Run Set up accounts again.
 - **"A. Name (now another@address)"** in the leavers preview, or in "can still sign in" — an account that carries that
   person's permissions but is no longer at their roster address. Confirm disables it; the person signs in on the account
   Set up accounts makes at the roster address.
