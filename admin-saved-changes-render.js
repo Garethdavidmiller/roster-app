@@ -29,7 +29,7 @@ export function savedChangeCardHtml(o, formatDisplay) {
     const eday  = escapeHtml(formatDisplay(/** @type {string} */ (o.date)));
     const value = /** @type {string} */ (o.value);   // as stored: rowValueText reads a missing one itself
     return `
-            <label class="oc-select"><input type="checkbox" class="row-select" data-id="${eid}" aria-label="Select ${ename} ${eday}"></label>
+            <label class="oc-select"><input type="checkbox" autocomplete="off" class="row-select" data-id="${eid}" aria-label="Select ${ename} ${eday}"></label>
             <div class="oc-body">
                 <div class="oc-head"><span class="oc-date">${eday}</span><span class="oc-member">${ename}</span></div>
                 <div class="oc-detail"><span class="list-type-pill lpill-${etype}">${typeMeta ? typeMeta.label : etype}</span>${isRosterImport(o) ? '<span class="source-pill">Weekly roster</span>' : ''}${rowValueText(etype, value) ? `<span class="oc-value">${keepWholeHtml(rowValueText(etype, value))}</span>` : ''}</div>

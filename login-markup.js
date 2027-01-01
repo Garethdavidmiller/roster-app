@@ -48,11 +48,11 @@ export function overlayHtml(pageLabel, alternative, about, showBackLink = true) 
         <input type="text" id="loginUsername" name="username" class="visually-hidden" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
         <div class="login-field">
             <label for="loginGrade">Grade</label>
-            <select id="loginGrade"><option value="" disabled hidden selected>Choose your grade</option></select>
+            <select autocomplete="off" id="loginGrade"><option value="" disabled hidden selected>Choose your grade</option></select>
         </div>
         <div class="login-field">
             <label for="loginName">Your name</label>
-            <select id="loginName" disabled><option value="">Choose your grade first</option></select>
+            <select autocomplete="off" id="loginName" disabled><option value="">Choose your grade first</option></select>
         </div>
         <div class="login-field login-pw-field">
             <label for="loginPassword">Password</label>
