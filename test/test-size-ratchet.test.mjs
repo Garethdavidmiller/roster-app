@@ -36,7 +36,7 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
     'test/': 176_000,   // 29 Dec 2026: the payslip check audit: what each tap writes, what Undo puts back, and the rule lines a deliberate break went unnoticed in
-    'e2e/':   75_000,   // 28 Dec 2026: every window holds the page behind it, what a screen reader hears, and Pay's own ? panel
+    'e2e/':   77_000,   // 1 Jan 2027: 1 Jan 2027: Pay and Admin taken through steps nobody chose, which finds what named tests, one story each, cannot
 };
 
 describe('the test suites may not quietly grow', () => {

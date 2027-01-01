@@ -1018,6 +1018,7 @@ roster-app/
 │   ├── admin-undo.spec.js ← Undo after a save or a delete, pressed on the page
 │   ├── admin-week-grid.spec.js ← the week grid, Sunday and Christmas rules, bulk bar
 │   ├── admin-layout.spec.js ← how Admin is drawn
+│   ├── admin-random-steps.spec.js ← steps nobody chose: Save writes what each day showed and nothing else, and unsaved work is never lost without a word
 │   ├── admin-helpers.js ← shared by the admin specs
 │   ├── clock-box-properties.spec.js ← a clock box under seeded random edits; desktop only
 │   ├── operations.spec.js ← who may open Operations, upload cards, attention strip, offline
