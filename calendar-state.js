@@ -130,7 +130,7 @@ export function addMonths(month, year, delta) {
  */
 export function watchLocalDate(onChange, env = {}) {
     const doc = env.doc ?? document;
-    const now = env.now ?? (() => londonNow());
+    const at = env.now ?? (() => new Date()), now = () => londonNow(at());   // the moment, for how long; London's, for which day
     const offToday = env.offToday ?? (() => false);
     const setTimer = env.setTimer ?? setTimeout;
     const clearTimer = env.clearTimer ?? clearTimeout;
@@ -156,12 +156,12 @@ export function watchLocalDate(onChange, env = {}) {
     // Re-armed from every check: a backgrounded tab's timer is throttled or frozen.
     const arm = () => {
         clearTimer(timer);
-        timer = setTimer(() => { check(); arm(); }, msToNewDay(now()));
+        timer = setTimer(() => { check(); arm(); }, msToNewDay(at()));
     };
     const onVisibility = () => {
-        if (doc.visibilityState === 'hidden') { hiddenAt ??= now().getTime(); return; }
+        if (doc.visibilityState === 'hidden') { hiddenAt ??= at().getTime(); return; }
         if (doc.visibilityState !== 'visible') return;
-        const away = hiddenAt !== null && now().getTime() - hiddenAt > BROWSED_MONTH_KEPT_MS;
+        const away = hiddenAt !== null && at().getTime() - hiddenAt > BROWSED_MONTH_KEPT_MS;
         hiddenAt = null;
         check(away); arm();
     };

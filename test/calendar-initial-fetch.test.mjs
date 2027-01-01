@@ -11,6 +11,7 @@
  * cannot be tested as a live binding through module mocks. The visibilitychange tests call the
  * page's own listener: the hidden guard, the re-reads, Team View, the ten-minute check and bfcache.
  */
+import './lib/london-clock.mjs';
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 

@@ -655,7 +655,8 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
                     row?.querySelector('.rr-error')?.remove();
                     const end = await pressSave(/** @type {HTMLButtonElement} */ (btn), { send: () => clearResetRequest(name),
                         words: { failed: 'Couldn’t clear', what: 'this clear', whereToCheck: 'this list' } });
-                    if (end.ok) { _rrRefocus = true; initResetRequests(); }
+                    // Off until the list without it is drawn: a second press would delete a request made since.
+                    if (end.ok) { /** @type {HTMLButtonElement} */ (btn).disabled = true; _rrRefocus = true; initResetRequests(); }
                     else {
                         const msg = document.createElement('span');
                         msg.className = 'rr-error'; msg.setAttribute('role', 'alert');

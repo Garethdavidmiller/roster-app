@@ -85,7 +85,7 @@ export const formatClock = d => (usable(d)
     : NO_DATE);
 
 /** `printedStamp` for this moment, by this device's own clock: every page's own "Printed …". */
-export const printedNow = (now = new Date()) => printedStamp(now, formatClock(now));
+export const printedNow = (now = londonNow()) => printedStamp(now, formatClock(now));
 
 /**
  * An instant's LONDON calendar date, as a local-calendar Date at noon, for the composers above. Noon, not midnight: a
@@ -180,8 +180,13 @@ export function sundayOf(dateStr) {
 }
 
 /** Milliseconds to London's next day, for a page left open past midnight: one second into it, so the date has turned.
- *  @param {Date} [now] `londonNow()` */
-export const msToNewDay = (now = londonNow()) => Math.max(1000, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1).getTime() - now.getTime());
+ *  @param {Date} [at] the moment itself, not `londonNow()` */
+export function msToNewDay(at = new Date()) {
+    const l = londonNow(at), DAY = 86_400_000, HOUR = 3_600_000;
+    const left = DAY + 1000 - ((l.getHours() * 60 + l.getMinutes()) * 60 + l.getSeconds()) * 1000 - l.getMilliseconds();
+    const lands = londonNow(new Date(at.getTime() + left)).getHours();   // a day the clocks change is an hour short, or long
+    return Math.max(1000, left + (lands === 1 ? -HOUR : lands === 23 ? HOUR : 0));
+}
 
 /** By calendar day only. @param {Date} date1 @param {Date} date2 */
 export function isSameDay(date1, date2) {

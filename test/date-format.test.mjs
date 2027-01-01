@@ -15,7 +15,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import {
     formatDayMonth, formatDayMonthYear, formatWeekdayDate,
-    formatClock, printedStamp, londonDate, londonNow, londonClock, msToNewDay,
+    formatClock, printedStamp, printedNow, londonDate, londonNow, londonClock, msToNewDay,
     formatISO, parseISODate, isSunday, isSameDay, sundayOf,
 } from '../date-format.js';
 
@@ -153,8 +153,17 @@ describe('now, at Marylebone', () => {
         finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
     });
 
+    test('a printout is stamped with the day and time the page above it is drawn for', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-06-30T23:20:00Z') });
+        inEachZone(zone => assert.match(printedNow(), /Thu 1 July 2027 · 00:20$/, zone));
+    });
+
     test('the wait for the next day ends at London’s midnight', () => {
-        inEachZone(zone => assert.equal(msToNewDay(londonNow(new Date('2027-07-02T22:30:00Z'))), 30 * 60_000 + 1000, zone));
+        inEachZone(zone => {
+            assert.equal(msToNewDay(new Date('2027-07-02T22:30:00Z')), 30 * 60_000 + 1000, zone);
+            assert.equal(msToNewDay(new Date('2027-03-28T00:30:00Z')), 22.5 * 3_600_000 + 1000, `${zone}: the clocks go on`);
+            assert.equal(msToNewDay(new Date('2027-10-31T00:30:00Z')), 23.5 * 3_600_000 + 1000, `${zone}: the clocks go back`);
+        });
     });
 
     test('summer time starts and ends when London’s clocks do, as the browser’s own time zones have it', () => {
@@ -176,7 +185,7 @@ describe('now, at Marylebone', () => {
         'admin-leave-year-save.js': 1, 'admin-override-store.js': 1, 'admin-overrides.js': 2, 'admin-undo.js': 1, 'al-leave-plan.js': 1, 'override-compare.js': 1,   // the stamp on a saved record
         'analytics-client.js': 4, 'usage-reporter.js': 1, 'last-error.js': 1, 'paycalc-transfer-card.js': 1,   // what is counted, or reported, and a backup's file
         'links-selector-core.js': 1, 'operations-status-chips.js': 1,   // turned into London's day by what they hand it to
-        'date-format.js': 2,
+        'date-format.js': 2, 'calendar-state.js': 1,   // londonNow's own, and how long until tomorrow or since a page was hidden
     });
     test('every other file asks londonNow() what day it is', () => {
         /** @type {Record<string, number>} */ const found = {};

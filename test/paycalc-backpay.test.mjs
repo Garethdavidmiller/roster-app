@@ -39,6 +39,7 @@
  * clock at 20 May 2027 both cases found 2026/27 a past award and failed; one only when run alone, because the module
  * remembers the year it last filled (gap-closing, 22 Dec 2026).
  */
+import './lib/london-clock.mjs';
 import { test, describe, before, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

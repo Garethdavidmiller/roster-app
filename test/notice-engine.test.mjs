@@ -7,6 +7,7 @@
  *
  * The Calendar's queue is calendar-notices.test.mjs's, and every notice's words notice-words.test.mjs's.
  */
+import './lib/london-clock.mjs';
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { NoticePage } from '../test-fixtures/notice-page.mjs';

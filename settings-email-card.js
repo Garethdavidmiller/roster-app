@@ -106,7 +106,7 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
         try {
             const d = ts?.toDate?.();
             if (!d || isNaN(d.getTime())) return null;
-            return formatDayMonthYear(d);
+            return formatDayMonthYear(londonNow(d));   // the day the card says as it saves
         } catch { return null; }
     }
 

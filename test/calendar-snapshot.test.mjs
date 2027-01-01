@@ -9,6 +9,7 @@
  * pinned in e2e/calendar-access.spec.js; this file covers the refusals one by one, because each is a
  * way a member's shifts could be shown to somebody else or shown after they should have gone.
  */
+import './lib/london-clock.mjs';
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';

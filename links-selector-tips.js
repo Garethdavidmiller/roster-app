@@ -28,10 +28,10 @@ import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 const START = startDate();
 const START_WORDS = `${DAY_NAMES_FULL[START.getDay()]} ${formatDayMonthYear(START)}`;
 
-/** The panel's words on a day. @param {Date} now */
-function selectorTips(now) {
-    const started = linkStarted(STARTS, formatISO(now));
-    const ask = preferenceAsk(now);   // '' after its last day
+/** The panel's words today. */
+function selectorTips() {
+    const started = linkStarted(STARTS, formatISO(londonNow()));
+    const ask = preferenceAsk();   // '' after its last day
     return {
         title: 'How to read the Links Selector',
         icon: '🗓️',
@@ -75,4 +75,4 @@ function selectorTips(now) {
 }
 
 /** Rule 6. */
-export const CARD_TIPS = Object.freeze({ get selector() { return selectorTips(londonNow()); } });
+export const CARD_TIPS = Object.freeze({ get selector() { return selectorTips(); } });

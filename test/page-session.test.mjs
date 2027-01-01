@@ -11,6 +11,7 @@
  * page-contract-parity.test.mjs proves each coordinator is wired to these; this proves what they do.
  */
 
+import './lib/london-clock.mjs';
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
