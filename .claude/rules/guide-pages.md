@@ -426,13 +426,9 @@ the page to say so positively: dropping the instruction silently would leave the
 
 A clause read outside its scope looks like a dispute that does not exist, and recording it sends the
 next reader to re-read a page that already agrees. Two such non-conflicts, kept so they are not
-"found" again:
+"found" again (Gold Card First Class was a third until National Rail's general terms changed: `rc-gold-first`):
 
-- **Gold Card First Class.** The generic ticket-conditions text reads *"…Network Railcard: 1/3 off and
-  Senior Railcard: 1/3 off **on Standard**. Other discount cards: Gold Cards: 1/3 off…"*. **"on
-  Standard" binds to Senior**; Gold sits in a separate sentence with no class qualifier, and its own
-  page says Standard *and* First twice.
-- **Senior First Class** (owner's call O2, 16 Dec 2026). That same generic sentence gives Senior "on
+- **Senior First Class** (owner's call O2, 16 Dec 2026). The general ticket conditions give Senior "on
   Standard", while the Senior product page lists Standard *and* First Class Anytime, Off-Peak, Super
   Off-Peak and Advance, and its terms have no class clause. The product's own page is the more specific
   source, the same kind `rc-1625-class` accepted, so the card says "Standard and First Class eligible

@@ -57,11 +57,11 @@ and its row is in `ROSTER_TYPES` (`roster-data.js`). It draws nothing until some
 `newlink-config.test.mjs` holds the table to the chosen design cell for cell and its first Sunday to `START_DAY`, and walks a
 colleague onto each of the 26 lines: no day before the move changes, and every day after it is the one the Links Selector showed.
 
-**What is left is one release, once the owner has the start day and everyone's lines:**
+**What is left is one release, once the owner has the start day and everyone's lines, LIVE before the first roster
+PDF for that week is uploaded** (offered from the Thursday before), or the sheet is judged against the old lines.
 
 1. **The day.** Set `START_DAY` and `START_DAY_CONFIRMED` (`newlink-config.js`) and `CEA2027_ROSTER_REFERENCE_DATE` (`roster-data.js`,
-   noon on that same Sunday). `roster-data.test.mjs` pins that Sunday by hand
-   and names each place to change.
+   noon on that same Sunday). `roster-data.test.mjs` names each place.
 2. **The moves.** For each colleague on the owner's list (by CONTRACT, not line: a normal CEA contract on the bilingual link
    moves too; the CEA on a fixed pattern holds one of the 26 lines but keeps the fixed hours, Monday to Friday for now
    (owner, 24 Dec 2026), so their row needs no entry unless that changes: ask again before the start), ADD a `rosterChanges` entry

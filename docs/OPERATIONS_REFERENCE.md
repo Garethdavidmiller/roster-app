@@ -213,7 +213,7 @@ my login the master admin").
 - **What it never says:** a name, page, version or message. Counts only — it shows on a lock screen.
 - **When:** `sendErrorLogNotification` (Cloud Scheduler) checks every 15 minutes and sends **at most one notice an
   hour**, counting everything unresolved since the last notice a device took; it says "N+ new" past the first hundred.
-  **The first check after deployment sends nothing** — it sets the starting line.
+  **The very first check sends nothing** — it sets the starting line.
 
 **If a notice never comes:**
 - Check notifications are on for the admin login on that phone (Settings → Notifications).
@@ -274,7 +274,7 @@ person by person, and why. For the people you confirm it:
   other answer is asked again on every copy, because rows move.
 
 **The file names colleagues against their leave**, so it is kept outside the repository and never committed (the four
-locks: KNOWN_LIMITATIONS.md → "Named colleagues' leave figures remain in git history"). It is **sealed**: the card
+locks: KNOWN_LIMITATIONS.md → "Personal data is kept out by guards"). It is **sealed**: the card
 refuses a hand-edited file, and a correction goes back through the session.
 
 **Step 2, on Operations.** Open the card and choose the file, drag it there, or paste its text. The card shows:

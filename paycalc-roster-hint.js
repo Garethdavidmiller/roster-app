@@ -489,7 +489,6 @@ export async function fillFromRoster(autosave, typed = new Set()) {
     { clearZeros: complete, keep: since.length || !complete ? new Set([...since, ...(complete ? [] : _rowsToKeep(pNum, true))]) : null });
   // Emptied on screen already, so the save below is what takes them off: said with the rest.
   cleared.push(...gone.filter(cat => !_hasEntry(cat)));
-  for (const cat of cleared) typed.add(cat);   // the save takes these off as the empty boxes they are, never carries them
   // THE CALENDAR'S NONE, CHECKED (as paycalc-fill-year.js writes it): all noughts alone would take the payslip out of the year so far.
   const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));
   if (tick && complete && s.none && cleared.length && !HM_PAIRS.some(({ cat }) => _hasEntry(cat))) tick.checked = true;

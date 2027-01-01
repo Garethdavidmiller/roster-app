@@ -88,23 +88,21 @@ test('what is typed is stored, and said so only once it reads back', () => {
     assert.equal(form.busy(), true, 'an update would reload over the 8');
 });
 
-// The calendar's own refresh empties a box whose record has been deleted, and the line says the saved hours are kept until they are taken off. A new pension
-// figure then saved the empty box over them, and the payslip left the year so far (1 Jan 2027).
-test('hours the calendar took off the screen stay saved through a save for anything else, until the member or a Replace takes them off', () => {
+// The calendar's own refresh empties a box whose record has been moved or deleted. What is saved next is what is on screen: kept from the saved copy, those
+// hours came back as the member's own beside the day they had moved to, and were paid twice (v31.84, for an hour on 1 Jan 2027).
+test('hours the calendar took off the screen go at the next save; the last of them leaves the payslip entered, with none', () => {
     type({ rdwH: '8', rdwM: '30', satH: '3' });
     const gone = () => { box('rdwH').value = ''; box('rdwM').value = ''; typed.clear(); };   // as paycalc-roster-hint.js → refreshFromCalendarInBackground leaves it
     gone();
     type({ pensionAmt: '170' });
-    assert.deepEqual([kept(OCT, 'rdwH'), kept(OCT, 'rdwM'), kept(OCT, 'satH')], ['8', '30', '3']);
-    assert.match(status(), /^✓ Entries saved, but your calendar no longer has the Rest Day Working hours/);
-    typed.add('rdw');
-    type({ rdwH: '', rdwM: '' });
-    assert.equal(Number(kept(OCT, 'rdwH')), 0, 'emptied by hand, or by Replace');
+    const tick = /** @type {HTMLInputElement} */ (doc.getElementById('noSpecialCheck'));
+    assert.deepEqual([Number(kept(OCT, 'rdwH')), Number(kept(OCT, 'rdwM')), kept(OCT, 'satH'), tick.checked], [0, 0, '3', false]);
     assert.match(status(), /^✓ Entries saved for this payslip/);
-    type({ rdwH: '8' }); gone();
-    /** @type {HTMLInputElement} */ (doc.getElementById('noSpecialCheck')).checked = true;
-    type({ satH: '' });
-    assert.equal(Number(kept(OCT, 'rdwH')), 0, 'the tick says there are none');
+    type({ satH: '' }); type({ rdwH: '8', satH: '' }); gone(); typed.add('sat');
+    type({ pensionAmt: '171' });
+    assert.deepEqual([Number(kept(OCT, 'rdwH')), kept(OCT, 'noSpecialHours')], [0, 'true'], 'all noughts and no tick is “Not entered yet”: its whole pay leaves the year so far');
+    tick.checked = false; type({ rdwH: '8' }); typed.add('rdw'); box('rdwH').value = ''; type({ pensionAmt: '172' });
+    assert.equal(tick.checked, false, 'emptied by hand, the tick is theirs to give');
 });
 
 test('figures the device refused are held while another payslip is open, then put back and saved', () => {

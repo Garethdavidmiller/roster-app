@@ -2,6 +2,7 @@
 paths:
   - "service-worker.js"
   - "sw-register.js"
+  - "splash-watchdog.js"
   - "test/sw-*.test.mjs"
   - "manifest.json"
   - "firebase-client.js"
