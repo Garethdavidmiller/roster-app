@@ -997,8 +997,11 @@ describe('Peer Training is paid in Basic Pay, two hours a day', () => {
         assert.match(more(42.98, { peer: 2 }), /Did you do 1 more day of Peer Training\? .* this page has only 2\. Yes, add it/);
         assert.match(words(checkHtml(say(newCheck(), f, 'diff', 'diff'), facts(), newCheck())), /any Peer Training/, 'and the line says it is in there');
     });
-    test('never for less, for part of a day, for more than the page can hold, or with no rate to work it out', () => {
-        assert.deepEqual([peerDaysIn(-42.98, CEA, 0), peerDaysIn(21.49, CEA, 0), peerDaysIn(11 * 42.98, CEA, 0), peerDaysIn(42.98, CEA, 10), peerDaysIn(42.98, null, 0), peerDaysIn(10 * 42.98, CEA, 0)], [0, 0, 0, 0, 0, 10]);
+    // IT CAN BE EVERY SHIFT (owner, 1 Jan 2027: "could do every day"): the count stopped at 10 until then.
+    test('never for less, for part of a day, for more days than a payslip has, or with no rate to work it out', () => {
+        assert.deepEqual([peerDaysIn(-42.98, CEA, 0), peerDaysIn(21.49, CEA, 0), peerDaysIn(29 * 42.98, CEA, 0), peerDaysIn(42.98, CEA, 28), peerDaysIn(42.98, null, 0)], [0, 0, 0, 0, 0]);
+        assert.deepEqual([peerDaysIn(11 * 42.98, CEA, 0), peerDaysIn(28 * 42.98, CEA, 0), peerDaysIn(9 * 42.98, CEA, 11)], [11, 28, 9]);
+        assert.match(more(18 * 42.98), /Did you do 18 days of Peer Training\?/);
     });
     // THE AUDIT, 29 DEC 2026: with the room made £5, nothing failed. A difference that is a day's pay and a few pounds is something else, and is never offered as a day.
     test('a day’s worth to within pence is a day; a few pounds either side of one is not', () => {

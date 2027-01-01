@@ -9,6 +9,7 @@
  */
 
 import { parseSmartFloat } from './number-utils.js';
+import { PAYDAY_INTERVAL_DAYS } from './special-days.js';
 import { viewedPeriod } from './paycalc-periods.js';
 import { getEffectiveContr } from './paycalc-settings.js';
 import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
@@ -82,10 +83,10 @@ function onHhMm(hId, mId, warnId, { cap = true } = {}) {
   return false;
 }
 
-/** The peer-training count, kept from 0 to 10. @param {number} delta @param {() => void} autosave */
+/** The peer-training count, from 0 to every day a payslip covers: it can be any shift (owner, 1 Jan 2027; it stopped at 10). @param {number} delta @param {() => void} autosave */
 function stepPeer(delta, autosave) {
   const el = /** @type {HTMLElement} */ (document.getElementById('peerVal'));
-  showPeerDays(String(Math.max(0, Math.min(10, +el.textContent + delta))));
+  showPeerDays(String(Math.max(0, Math.min(PAYDAY_INTERVAL_DAYS, +el.textContent + delta))));
   autosave();
 }
 
