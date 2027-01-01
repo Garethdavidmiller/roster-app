@@ -120,7 +120,7 @@ test('the week picker lists every line, the cover weeks named — the spare Mond
         assert.equal(opts.length, ROTATING_LINES);
         assert.deepEqual(opts.map(o => o.value), Array.from({ length: ROTATING_LINES }, (_, i) => String(i + 1)));
         for (const [i, o] of opts.entries()) {
-            // the app's rule: spare Monday to Saturday, whatever the Sunday (link-designer-design.js → isCoverWeek)
+            // the app's rule: spare Monday to Saturday, whatever the Sunday (newlink-proposals.js → isCoverWeek)
             const cover = DAYS.every(d => d === 'sun' || p.patterns[String(i + 1)][d] === 'SPARE');
             assert.equal(isCoverLine(p, i + 1), cover);
             assert.equal(o.label, cover ? `Week ${i + 1} · cover week` : `Week ${i + 1}`);
@@ -149,6 +149,8 @@ test('the opening choice: the address\'s line, then this device\'s, then line 1 
     assert.deepEqual(initialChoice('', { line: 12 }), { line: 12, ignored: [], view: 'month', month: null });
     // the address wins: a link naming a line opens that line, whatever this device kept
     assert.deepEqual(initialChoice('?line=3', { line: 12 }), { line: 3, ignored: [], view: 'month', month: null });
+    // Once their week is decided it opens there, before one this device kept from trying them; an address still says what it was sent for.
+    assert.deepEqual([initialChoice('', { line: 12 }, WON, 7).line, initialChoice('?line=3', { line: 12 }, WON, 7).line], [7, 3]);
     // a line that names nothing is ignored, never guessed at
     assert.deepEqual(initialChoice('?line=26', null), { line: 26, ignored: [], view: 'month', month: null }, 'the last week is a week');
     for (const bad of ['?line=0', '?line=27', '?line=7.5', '?line=-1', '?line=1e1']) assert.equal(initialChoice(bad, null).line, 1, bad);

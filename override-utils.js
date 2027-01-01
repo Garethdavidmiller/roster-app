@@ -427,10 +427,11 @@ export function shiftISODate(dateStr, deltaDays) {
  * of it. The Sunday straight after `end` / before `start`, reached through rest days, counts as part of the range
  * …BUT ONLY A CORRECTION THAT BOOKING WROTE, never a roster PDF's: `recordRangeOverrides` commits leave and corrections in one batch, so
  * their `createdAt`s are one instant; an edge correction with another stamp (a manager's own Rest Day) is kept.
- * INTERIOR Sundays go with the period.
+ * INTERIOR Sundays go with the period, but never a rest day a roster PDF printed there, unless that upload printed the leave too:
+ * without it the day shows the base pattern's turn.
  * EACH DAY IS ASKED FOR WHAT IT SHOWS (`winnersByDate`), now for what goes and AFTERWARDS for what is left: a roster PDF's
  * entry under a hand change is no leave until that change is deleted, and then it is.
- * @param {Array<{id:string,memberName:string,date:string,type:string,value:string,createdAt?:any}>} allOverrides
+ * @param {Array<{id:string,memberName:string,date:string,type:string,value:string,createdAt?:any,source?:unknown}>} allOverrides
  * @param {{type:string, memberName:string, start:string, end:string,
  *          isRestGap?: (dateStr: string) => boolean}} range  type is 'annual_leave' | 'sick'; start/end
  *        inclusive YYYY-MM-DD; `isRestGap` true for a base rest day the booking could have skipped
@@ -460,7 +461,7 @@ export function computePeriodDeleteIds(allOverrides, { type, memberName, start, 
     const bookedAt = new Set(allOverrides.filter(o => leaveIds.has(o.id)).map(o => tsToMillis(o.createdAt)).filter(Boolean));
     const sameBooking = (/** @type {{ date: string, source?: unknown, createdAt?: unknown }} */ o) => !isRosterImport(o) && edges.has(o.date) && bookedAt.has(tsToMillis(o.createdAt));
     const correctionIds = allOverrides
-        .filter(o => o.memberName === memberName && (inRange(o) || sameBooking(o)) &&
+        .filter(o => o.memberName === memberName && ((inRange(o) && (!isRosterImport(o) || bookedAt.has(tsToMillis(o.createdAt)))) || sameBooking(o)) &&
             o.type === 'correction' && o.value === 'RD' && isSunday(o.date) &&
             shown.get(o.date)?.type === 'correction' && !_spansSunday(o.date))
         .map(o => o.id);

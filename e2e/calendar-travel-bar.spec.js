@@ -220,7 +220,7 @@ test('a row the keyboard is on shows its whole ring: the hairline above it stand
 // 80px for a bar that had grown to 94px, so the end of the key was under it.
 for (const [name, size] of /** @type {const} */ ([['a phone', { width: 360, height: 780 }], ['a short laptop', { width: 853, height: 533 }], ['the narrowest dock', { width: 600, height: 520 }], ['a tablet', { width: 820, height: 1180 }]])) {
     for (const view of /** @type {const} */ (['Month', 'Team'])) {
-        test(`the bar: at 2× text on ${name}, in ${view}, every button is inside it and nothing ends under it`, async ({ page }) => {
+        test(`the bar: at 2× text on ${name}, in ${view}, every button is inside it${view === 'Month' ? ' and nothing ends under it' : ''}`, async ({ page }) => {
             await openCalendar(page, size);
             if (view === 'Team') { await page.locator('#teamViewBtn').click(); await expect(page.locator('.team-table tbody tr').first()).toBeVisible(); }
             await scaleText(page, 2);

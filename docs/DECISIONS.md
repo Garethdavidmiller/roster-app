@@ -78,7 +78,7 @@ checked at larger ones (SATIN_DESIGN_LANGUAGE.md §0.4).
 - **When every Monday-to-Saturday cell of an imported row is unread, its Sunday is unread too** (default, 10 Nov 2026) ·
   **Trigger:** KNOWN_LIMITATIONS.md → "Worth watching on a live Dispatch import".
 - **The leave panel labels a balance it has not checked yet** (default, 10 Nov 2026): "Saved copy — checking for
-  changes…" (`CALENDAR_DATA.md` 18); no age limit, no date.
+  changes…" (`CALENDAR_DATA.md` 18); kept for 14 days at most, no date.
 - **A card title's emoji gets a tile only where its section shows a status, and a chosen control is raised paper** (owner, 3 Nov,
   8 and 9 Dec 2026; the page's colour outside Satin) · **Trigger:** a case for colour the side-by-side screenshots do
   not already answer. The rules: `SATIN_DESIGN_LANGUAGE.md` §3.4 rule 7, §6 and §12, and `css-tokens.md` → "A choice is

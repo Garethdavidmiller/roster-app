@@ -218,8 +218,8 @@ It pre-fills every special-rate row's hours, in gold, from the base roster + Fir
   `paycalc-roster-hint.js`), or a record that moves box (the Saturday and bank holiday rules, under Premium days below) would
   count the same hours twice. A pair the calendar filled and nobody touched (every filled box gold) is cleared when the
   calendar's answer for it is now nothing, in any category and on the background refresh too (display-only there).
-- **Saved hours whose calendar record has gone stay saved** until Replace, typing or the tick: the boxes empty,
-  the save line says so (`paycalc-calendar-figures.js` 3).
+- **Saved hours whose calendar record has gone stay saved only until the payslip's next save**: the boxes empty, the
+  save line says so (`paycalc-calendar-figures.js` 3).
 - **A suggestion the member emptied comes back gold on the next visit** (owner; DECISIONS.md → "Fill from calendar").
 - **The single Fill re-checks that the payslip on screen is still the one it fetched for** before writing.
 - **A payslip with no special-rate hours is entered when it says so**, because one that saves only zeros reads as empty.

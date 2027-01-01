@@ -250,7 +250,7 @@ describe('catch-all', () => {
 
 // the 20 MB cap, at its boundary — exactly 20 MiB is stored, one byte more is refused
 // Inclusive, as the client (`> MAX_UPLOAD_BYTES` refuses) and ingestHuddle (`> MAX_FILE_BYTES`) are:
-// upload-cap-parity.test.mjs holds the three numbers equal; this proves the rule's own behaviour.
+// generated-copies.test.mjs holds the three numbers equal; this proves the rule's own behaviour.
 
 describe('the 20 MB cap', () => {
     const CAP = 20 * 1024 * 1024;

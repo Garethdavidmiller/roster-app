@@ -72,9 +72,9 @@ test('getALEntitlement: every CEA on a fixed line in the REAL roster gets the pl
 //
 // Paying 34 to a plain CEA contract is what the OBVIOUS FIX produces, and the reason these tests
 // exist. Keying on `rosterType === 'bilingual'` passes every case anybody would write today, because
-// the only two bilingual rows are the only two bilingual contracts. It breaks the moment a CEA is
-// parked on a bilingual line while waiting for a CEA one — routine, per the owner — and in the staff
-// member's favour, so nobody reports it.
+// a bilingual line usually holds a bilingual contract. It breaks for a CEA parked on a bilingual line while
+// waiting for a CEA one — routine, per the owner, and two are today (January 2027) — in the staff member's
+// favour, so nobody reports it.
 test('getALEntitlement: a bilingual CONTRACT gets 34', () => {
     assert.equal(getALEntitlement({ name: 'B. Lingual', role: 'CEA', rosterType: 'bilingual', bilingualContract: true }), 34);
     // The CONTRACT, on whatever line: a bilingual contract parked on a main line keeps its 34.
@@ -82,8 +82,7 @@ test('getALEntitlement: a bilingual CONTRACT gets 34', () => {
 });
 
 test('getALEntitlement: a CEA parked on a BILINGUAL LINE without the contract still gets 32', () => {
-    // The case the line-based fix gets wrong. There is nobody in this state in the roster today,
-    // which is exactly why it needs a test rather than an example.
+    // The case the line-based fix gets wrong, by an invented name: who is in this state changes.
     assert.equal(getALEntitlement({ name: 'A. Waiting', role: 'CEA', rosterType: 'bilingual' }), 32);
 });
 

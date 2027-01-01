@@ -11,6 +11,7 @@ import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember, clickInView, isTouchProject, scaleText, pastDoubleTap, waitForPageAtRest } from './helpers.js';
 import { PAY_2026_27_DAY, openReturning, openInvented, payPageReady, poundsOf } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
+import { setVisibility } from './admin-helpers.js';
 
 // THE GOLD HIGHLIGHT MEANS "FROM YOUR CALENDAR", AND NOTHING ELSE (whole-app review, Oct 2026)
 // The roster snapshot stores 0/0 for every category the calendar had nothing for, and a BLANK
@@ -1177,4 +1178,44 @@ test('after the year is filled, the payslip on screen still has its own recorded
     await expect(page.locator('#ytdYearSoFar .yearso-receipt')).toContainText('Filled');
     await expect(page.locator('#rosterStateBadge')).toHaveText(/Includes recorded changes/);
     await expect(page.locator('#rosterRows [data-cat="rdw"]')).toBeVisible();
+});
+
+// TYPED ONCE, THEN GIVEN BACK: the row follows the calendar again, so a shift deleted while the page stays open leaves the pay (no test held either way back, 1 Jan 2027).
+for (const how of ['Replace', 'its own row']) test(`hours typed, then given back to the calendar by ${how}, go when the calendar's do`, async ({ page }) => {
+    const ME = 'V. Typedexample';
+    await openInvented(page, { name: ME, clock: '2026-11-07T09:00:00Z', payday: '2026-10-23', docs: [{ id: 'a', memberName: ME, date: '2026-10-07', type: 'rdw', value: '06:00-14:00', source: 'manual' }] });
+    const rdw = page.locator('#rdwH');
+    await rdw.fill('5');
+    await rdw.press('Tab');
+    await page.locator(how === 'Replace' ? '#fillFromRosterBtn' : '#rosterRows [data-cat="rdw"]').click();
+    await expect(rdw).toHaveValue('8');
+    const net = await page.locator('#netDisplay').textContent() ?? '';
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.docs = []; });
+    await setVisibility(page, 'hidden');
+    await page.clock.setFixedTime(new Date('2026-11-07T09:10:00Z'));
+    await setVisibility(page, 'visible');
+    await expect(rdw).toHaveValue('');
+    await expect(page.locator('#netDisplay')).not.toHaveText(net);
+    await expect(page.locator('#saveStatus')).toContainText('no longer has the Rest Day Working hours');
+});
+
+// CLEAR ALL ENTRIES MARKS EVERY ROW THEIRS, and a Fill gave back only the rows it wrote: a row left blank took no rest day recorded later, under "✓ Includes recorded changes"
+// (£135.96 short, 1 Jan 2027). The year's own Fill gave none back.
+for (const button of /** @type {const} */ (['#fillFromRosterBtn', '#fillYearBtn'])) test(`after Clear and a Fill (${button}), a rest day recorded later still arrives`, async ({ page }) => {
+    const ME = 'W. Clearexample';
+    await openInvented(page, { name: ME, clock: '2026-11-07T09:00:00Z', payday: '2026-10-23' });
+    await page.locator('#satH').fill('3');
+    await page.locator('#satH').press('Tab');
+    await page.locator('#clearBtn').click();
+    await expect(page.locator('#clearBtn')).toHaveText(/Select again to confirm/);
+    await pastDoubleTap(page);
+    await page.locator('#clearBtn').click();
+    await expect(page.locator('#satH')).toHaveValue('');
+    await page.locator(button).click();
+    await expect(page.locator('#satH')).not.toHaveValue('');
+    await page.evaluate(me => { /** @type {any} */ (window).__E2E.docs = [{ id: 'a', memberName: me, date: '2026-10-07', type: 'rdw', value: '06:00-14:00', source: 'manual' }]; }, ME);
+    await setVisibility(page, 'hidden');
+    await page.clock.setFixedTime(new Date('2026-11-07T09:10:00Z'));
+    await setVisibility(page, 'visible');
+    await expect(page.locator('#rdwH')).toHaveValue('8');
 });

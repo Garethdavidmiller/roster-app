@@ -1229,9 +1229,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-range-booking.js` — `createRangeBookingSection`
 - `admin-rangepicker.js` — `getDateRange` · `buildRangePicker`
 - `admin-save-receipt.js` — `dayWords` · `changeWords` · `hiddenAbsenceWords` · `leftAloneWords` · `buildSaveReceipt`
-- `admin-saved-changes-render.js` — `savedChangeCardHtml` · `unreadListHtml` · `emptyListHtml` · `nobodyChosenHtml` · `listCountText` · `monthLabel`
+- `admin-saved-changes-render.js` — `savedChangeCardHtml` · `unreadListHtml` · `staleListHtml` · `emptyListHtml` · `nobodyChosenHtml` · `listCountText` · `monthLabel`
 - `admin-saved-changes.js` — `initSavedChanges` · `resetTableMemberFilter` · `renderTable`
-- `admin-shift-rules.js` — `LIMIT_WORDS` · `canOverride` · `parseMinutes` · `effectiveEndMins` · `constrainingTime` · `checkShiftRules` · `checkDaysInARow` · `overrideHeadline` · `weekStepTarget` · `weekStepAllowed` · `weekSunday` · `sameWeek` · `checkDayRules`
+- `admin-shift-rules.js` — `MAX_SHIFT_MINS` · `LIMIT_WORDS` · `canOverride` · `parseMinutes` · `effectiveEndMins` · `constrainingTime` · `checkShiftRules` · `checkDaysInARow` · `overrideHeadline` · `weekStepTarget` · `weekStepAllowed` · `weekSunday` · `sameWeek` · `checkDayRules`
 - `admin-shift-types.js` — `TYPES` · `PILL_TYPES` · `pillName` · `typePillHtml` · `WORKED_OVERRIDE_TYPES` · `rowValueText`
 - `admin-sick.js` — `initSickSection`
 - `admin-time-inputs.js` — `initTimeInputs`
@@ -1364,7 +1364,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-search.js` — `initNavSearch`
 - `newlink-app.js` — `init`
 - `newlink-boot.js` — none
-- `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `linkStarted` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `PREFERENCE_TO` · `PREFERENCE_LAST_DAY` · `CHOSEN` · `pageLine` · `FOR_WHOM` · `refusalWords` · `chosenProposal` · `PACK_BASE` · `FILM`
+- `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `linkStarted` · `startQualifier` · `weekToStart` · `weeksDecided` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `PREFERENCE_TO` · `PREFERENCE_LAST_DAY` · `CHOSEN` · `pageLine` · `FOR_WHOM` · `refusalWords` · `chosenProposal` · `PACK_BASE` · `FILM`
 - `newlink-data.js` — `COLUMNS` · `DIFFERS` · `DIFFER_RULE` · `PERSONAS` · `NOTES` · `PACK`
 - `newlink-guide.js` — `GUIDE_FOR` · `CHANGES` · `GUIDE_GISTS` · `guidePersonas` · `newShiftTimes` · `TODAY_TIMES`
 - `newlink-proposals.js` — `DAYS` · `DAY_SHORT` · `DAY_LONG` · `ROTATING_LINES` · `isCoverWeek` · `startMinutes` · `classifyShift` · `PROPOSALS` · `proposalDisplayName` · `proposalsAtoZ`
@@ -1407,7 +1407,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `overlay-focus.js` — `trapFocus` · `_zOf` · `_highestOpenLayer` · `_guardFocus` · `letGoOfTheGone` · `holdPageBehind`
 - `overlay-history.js` — `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf`
 - `overlay-panel-scroll.js` — `watchScrollFade` · `pinCloseButton`
-- `overlay-tap.js` — `ONE_GESTURE_MS` · `noteOpened` · `notePress` · `isSameGesture` · `isPlainClick` · `arriving` · `closeOnBackdropTap`
+- `overlay-tap.js` — `ONE_GESTURE_MS` · `noteOpened` · `notePress` · `isSameGesture` · `dropHeldEnter` · `isPlainClick` · `arriving` · `closeOnBackdropTap`
 - `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `openPlaceHere` · `placeOnPage` · `hasPlace` · `bringsPlace` · `landOnPlace` · `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `holdPageBehind` · `letGoOfTheGone` · `closeOnBackdropTap` · `noteOpened` · `arriving` · `isPlainClick` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
 - `override-compare.js` — `sameOverrideRecord` · `keptRecord` · `sameKeptRecord` · `overrideFromSnapshot`
 - `override-id.js` — `manualOverrideId`
@@ -1512,7 +1512,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-roles.js` — `dayNumber` · `daysInclusive` · `roleOn` · `rolesInRange`
 - `select-sheet.js` — `readGroups` · `countChoices` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none
-- `session.js` — `terminalAuthEvent` · `AUTH_KEY` · `SESSION_MS` · `SESSION_VER` · `sessionReady` · `resolveSession` · `getFirebaseIdentity` · `firebaseSessionIsNamed` · `signedInAs` · `getFirebaseAuthError` · `AUTH_RESTORE_TIMEOUT_MS` · `restoreFirstAuthUser` · `primeAuth` · `ensureFirebaseSession` · `isTransientAuthError` · `ensureNamedSession` · `refreshClaimsIfStale` · `getSession` · `saveSession` · `clearSession` · `reconcileExpiredIdentity` · `renewWhenServerVouches` · `renewInstalledSession` · `releasePushForEndingHold` · `ACCESS_DECISION_BUDGET_MS`
+- `session.js` — `terminalAuthEvent` · `AUTH_KEY` · `SESSION_MS` · `SESSION_VER` · `sessionReady` · `resolveSession` · `getFirebaseIdentity` · `firebaseSessionIsNamed` · `signedInAs` · `getFirebaseAuthError` · `AUTH_RESTORE_TIMEOUT_MS` · `restoreFirstAuthUser` · `primeAuth` · `ensureFirebaseSession` · `isTransientAuthError` · `ensureNamedSession` · `refreshClaimsIfStale` · `getSession` · `saveSession` · `forgetSession` · `clearSession` · `reconcileExpiredIdentity` · `renewWhenServerVouches` · `renewInstalledSession` · `releasePushForEndingHold` · `ACCESS_DECISION_BUDGET_MS`
 - `settings-app.js` — `init`
 - `settings-boot.js` — none
 - `settings-email-card.js` — `initEmailCard`

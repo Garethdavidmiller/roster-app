@@ -31,9 +31,9 @@ import { NOTICE_HPP_KEY } from './storage-keys.js';
  *   4  `sl: 'postgrad'` split into plan + separate PGL flag; back-pay `bp_state` split per tax year
  *   5  pension opt-out boolean replaced by a timeline
  *
- * BUMP IT when a migration changes the meaning of a value a backup can carry — not for a new key. Nothing
- * consumes it yet, deliberately: every live migration over backed-up keys is DATA-gated, so it re-runs
- * correctly over restored values. It is the anchor for the first migration that is not.
+ * BUMP IT when a migration changes the meaning of a value a backup can carry — not for a new key. A backup from
+ * a NEWER generation than this app's is refused (paycalc-transfer.js). No migration reads it: every live one over backed-up keys is
+ * DATA-gated, so it re-runs correctly over restored values.
  *
  * ONE EXCEPTION: the pension patch is gated by a DEVICE marker and reads only unnamespaced payslips, so it
  * never re-runs over a restore. Safe because backups are newer than the patch — short of a device whose patch

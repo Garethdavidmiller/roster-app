@@ -232,6 +232,7 @@ export function createUndo({ doc: page, members, getOverrides, by, send, afterWr
             else {
                 withdraw();
                 say(line, 'error', why);
+                if (line?.checkVisibility?.() === false) toast(why);   // its card has been folded since
                 line?.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });
             }
             if (hadFocus) /** @type {HTMLElement|null} */ (again ? page.querySelector('.toast-act') : line)?.focus({ preventScroll: true });

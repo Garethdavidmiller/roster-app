@@ -34,8 +34,9 @@
 import { isSunday } from './date-format.js';
 import { escapeHtml as esc } from './html-utils.js';
 import { TYPES, PILL_TYPES } from './admin-shift-types.js';
-import { manualCellValue, isForbiddenOnSunday, composeOtherValue, isRestShift, christmasDayName, OTHER_FLAVOURS } from './override-utils.js';
+import { manualCellValue, findTimeRange, isForbiddenOnSunday, composeOtherValue, isRestShift, christmasDayName, OTHER_FLAVOURS } from './override-utils.js';
 import { normaliseCellValue, isZeroLengthRange, cellOf } from './roster-cell-rules.js';
+import { MAX_SHIFT_MINS, LIMIT_WORDS, parseMinutes, effectiveEndMins } from './admin-shift-rules.js';
 import { restOverRest, answerIsBase, restClearsUpload, CHRISTMAS_DECIDES } from './roster-review-states.js';
 
 /** @typedef {import('./roster-review-states.js').CellState} CellState */
@@ -251,6 +252,15 @@ export function paintUnreadableRow(rowEl, st) {
  * @param {EntryDraft} d the draft @param {CellState} st the cell state @returns {{ value: string|null, error: string }}
  */
 function draftValue(d, st) {
+    const r = _composed(d, st), times = r.value ? findTimeRange(r.value) : null;
+    // NOR LONGER THAN A SHIFT MAY BE, as Change a Shift and the reading of the sheet refuse it: “11:25-10:30” comes here BECAUSE it is 23 hours, and typing what
+    // the sheet prints saved it, and its pay.
+    if (!times) return r;
+    const [from, to] = times.split('-');
+    return effectiveEndMins(from, to) - parseMinutes(from) > MAX_SHIFT_MINS ? { value: null, error: `longer than ${LIMIT_WORDS.shift}, the longest a shift may be` } : r;
+}
+/** @param {EntryDraft} d @param {CellState} st @returns {{ value: string|null, error: string }} */
+function _composed(d, st) {
     if (d.type !== 'other') {
         const value = d.type ? manualCellValue(d.type, d.from, d.to) : null;
         // Equal times read as 24 hours everywhere downstream and the save path drops them silently, so refuse here,

@@ -284,14 +284,16 @@ describe('normaliseShift', () => {
         for (const [raw, want] of [['DISP TRG', 'TRG'], ['Dispatch TRG', 'TRG'], ['PIDD TRG', 'TRG'], ['Two Words TRG', 'TRG'],
             ['RDW DISP TRG', 'TRG RDW'], ['DISP TRG RDW', 'TRG RDW'],
             ['Assessment See AB', 'ASSESS'], ['Assessment See NS', 'ASSESS'], ['Assessments Room D123', 'ASSESS'], ['RDW Assessment See AB', 'ASSESS RDW'],
-            ['Assess See AB', 'ASSESS'], ['RDW Assess See AB', 'ASSESS RDW']]) {
+            ['Assess See AB', 'ASSESS'], ['RDW Assess See AB', 'ASSESS RDW'],
+            // Two real times with only a space between are the shift, whatever else the cell says…
+            ['06:00 14:00 DISP TRG', 'TRG 06:00-14:00'], ['Assessment 10:00 14:00 See AB', 'ASSESS 10:00-14:00'], ['TRG 930-1730', 'TRG 09:30-17:30']]) {
             assert.equal(normaliseShift(raw), want, raw);
         }
     });
 
     test('…but never where a lone time is left in the cell, or its other words name another kind of day: the admin decides', () => {
         for (const raw of ['0600-1400 AL TRG', '0600-1400 MTG TRG', '06:00-10:00 14:00-18:00 TRG', '11:25-10:30 TRG', 'DISP 06:00 TRG', 'AL TRG', 'DISP SC TRG', 'MTG TRG', 'DISP RDW X TRG', 'Assessment AL',
-            'Assessment See AB SC', 'Assessment Team Day', 'Assessment 10:00', 'Assess AL', 'Assess Team Day', 'Assess Cancelled', 'Assessed', 'DISP TRG CANCELLED', 'See Assessment', 'DISPTRG', 'Medical', 'See AB']) {
+            'Assessment See AB SC', 'Assessment Team Day', 'Assessment 10:00', 'Assessment Room 210 09:30', 'D123 08:00 TRG', 'TRG 210 09:30', 'Assessment Room 210 - 09:30', 'D1234 16:00 TRG', 'D1234 1600 TRG', 'Assessment Room 1012 14:00', 'TRG 930 1730', 'Assess AL', 'Assess Team Day', 'Assess Cancelled', 'Assessed', 'DISP TRG CANCELLED', 'See Assessment', 'DISPTRG', 'Medical', 'See AB']) {
             assert.match(normaliseShift(raw, { quiet: true }), /^UNKNOWN\|/, raw);
         }
     });
@@ -2590,14 +2592,14 @@ describe('summariseAccountGaps', () => {
         test('a manager whose claim was never applied', () => {
             // Signs in, sees every page, and every write on somebody else's behalf permission-denies.
             const users = allGood().map(u =>
-                u.displayName === 'S. Siexample' ? { ...u, customClaims: { name: 'S. Siexample' } } : u);
+                u.displayName === 'S. Siexample' ? { ...u, customClaims: { name: 'S. Siexample', member: 'S. Siexample' } } : u);   // whole but for the tier, or the missing `member` is what trips it
             assert.deepEqual(summariseAccountGaps(users, CFG).setUp,
                 [{ name: 'S. Siexample', why: 'claims' }]);
         });
 
         test('a member DEMOTED in roster-data but still carrying the old claim', () => {
             const users = allGood().map(u =>
-                u.displayName === 'B. Toexample' ? { ...u, customClaims: { name: 'B. Toexample', manager: true } } : u);
+                u.displayName === 'B. Toexample' ? { ...u, customClaims: { name: 'B. Toexample', member: 'B. Toexample', manager: true } } : u);
             assert.deepEqual(summariseAccountGaps(users, CFG).setUp,
                 [{ name: 'B. Toexample', why: 'claims' }]);
         });

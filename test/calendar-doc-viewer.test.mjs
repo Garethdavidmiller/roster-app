@@ -201,7 +201,7 @@ describe('doc viewer — a COLD deep link waits for the access decision before c
     // NO ANSWER IS WAITED ON, NOT TIMED OUT (calendar audit 1-1, 18 Dec 2026): the answer can take 10.5 s (the whole
     // access budget, then the silent sign-in's bound), and an 8 s bound of the viewer's own told a member whose answer
     // was still coming to sign in. Under the no-connection card there is no answer at all, and the card is the message.
-    test('unanswered: "Loading…", not the locked message — at 8 s, at a minute — and the grant still finishes the tap', async (t) => {
+    test('unanswered: “hasn’t opened yet”, not the locked message — at 8 s, at a minute — and the grant still finishes the tap', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         let fetched = 0;
         _circularImpl = () => { fetched++; return Promise.resolve(null); };
@@ -213,7 +213,7 @@ describe('doc viewer — a COLD deep link waits for the access decision before c
             t.mock.timers.tick(ms);
             await flush();
             assert.doesNotMatch(bodyText(), /Sign in to read/, `a member was told to sign in before access was answered (${ms} ms more)`);
-            assert.match(bodyText(), /Loading/);
+            assert.match(bodyText(), /hasn’t opened yet/);
         }
         gate.set(true);                                           // the connection is back: the grant
         await flush();
@@ -245,7 +245,7 @@ describe('doc viewer — a COLD deep link waits for the access decision before c
         await flush();
         t.mock.timers.tick(10_000);
         await flush();
-        assert.match(bodyText(), /Loading/, 'premise: nothing decided before the answer');
+        assert.match(bodyText(), /hasn’t opened yet/, 'premise: nothing decided before the answer');
         decide();
         await flush();
         assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/);
@@ -299,9 +299,9 @@ describe('doc viewer — a COLD deep link waits for the access decision before c
         assert.equal(bodyText(), '', 'the decision wrote into a viewer the reader had closed');
     });
 
-    // CLOSED WHILE IT SAID "Loading…", THE TAP IS GIVEN UP (whole-app check, 17 Nov 2026). The held key
+    // CLOSED WHILE IT WAITED, THE TAP IS GIVEN UP (whole-app check, 17 Nov 2026). The held key
     // survives a close so that the sign-in the LOCKED message asks for can finish the tap — but a reader who
-    // closed "Loading…" had been asked for nothing, and the grant a moment later (a signed-in member's
+    // closed the waiting message had been asked for nothing, and the grant a moment later (a signed-in member's
     // identity restoring) opened the viewer again by itself, over whatever they had gone back to.
     test('a waiting tap the reader CLOSED is given up — the grant that follows opens nothing and reads nothing', async () => {
         let fetched = 0;
@@ -312,7 +312,7 @@ describe('doc viewer — a COLD deep link waits for the access decision before c
         initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(r => { decide = r; }),
             docAccess: { has: () => open, onChange: fn => { subs.push(fn); return () => {}; } } });
         await flush();
-        assert.match(bodyText(), /Loading/, 'premise: undecided, so it waits');
+        assert.match(bodyText(), /hasn’t opened yet/, 'premise: undecided, so it waits');
         assert.equal(_lbOpens, 1);
         _lbClose();                                            // "not now"
         open = true; subs.forEach(fn => fn(true)); decide();   // the member's identity restores

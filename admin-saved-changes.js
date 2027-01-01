@@ -27,7 +27,7 @@ import { figuresTrust } from './admin-al-projection.js';
 import { TYPES } from './admin-shift-types.js';
 import { DELETE_ANYWAY } from './admin-confirm-bar.js';
 import { redrawInPlace } from './card-collapse.js';
-import { savedChangeCardHtml, unreadListHtml, emptyListHtml, nobodyChosenHtml, listCountText, monthLabel } from './admin-saved-changes-render.js';
+import { savedChangeCardHtml, unreadListHtml, staleListHtml, emptyListHtml, nobodyChosenHtml, listCountText, monthLabel } from './admin-saved-changes-render.js';
 import { getAllOverrides, landWrite, isTruncated, coversAllStaff, OVERRIDES_QUERY_CAP, loadOverrides, withManualDuplicates,
          asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor,
          allowanceFiguresState, allowanceFiguresHeld } from './admin-override-store.js';
@@ -197,9 +197,7 @@ export function renderTable() {
     if (memberFilter) tableBody?.classList.add('oc-single-member'); else tableBody?.classList.remove('oc-single-member');
     // One row a day: a PDF entry under a hand change is not in force, and comes back to the list when that change goes.
     const memberRows   = withoutOutrankedImports(getAllOverrides().filter(o => !memberFilter || o.memberName === memberFilter)).sort(_newestFirst);
-
     _drawAllStaffButton(selectedMember, showAll);
-
     // NOT READ IS NOT "NO CHANGES", and before the month filter, which would take its default from nothing. Rows a
     // capped all-staff read left are still listed, under the cap note.
     const unread = !!memberFilter && !hasOverrideAuthorityFor(memberFilter);
@@ -219,8 +217,10 @@ export function renderTable() {
     // Header chip: empty at zero (:empty hides it), "+" when capped.
     say('overridesCountChip', rows.length ? String(rows.length) + (capped ? '+' : '') : '');
 
-    if (!rows.length) { drawNoRows(emptyListHtml(memberFilter)); return; }
+    const stale = memberFilter && loadFailedFor(memberFilter) === 'error' ? staleListHtml(false) : '';   // read before, and its re-read failed
+    if (!rows.length) { drawNoRows(stale + emptyListHtml(memberFilter)); return; }
     const kept = _drawCards(tableBody, rows, ticked);
+    if (stale) tableBody?.insertAdjacentHTML('afterbegin', stale);
     _updateBulkDeleteVisibility(kept !== ticked.size);
 }
 
@@ -334,9 +334,9 @@ function _initOverridesTable() {
             const target = /** @type {Element} */ (e.target);
             if (target.closest('.btn-delete')) return _handleDelete(e);
             if (target.closest('.btn-edit'))   return _onEditRow(e);
-            // Try again: everybody, or the member on screen NOW — never the default, which after All staff is everybody.
+            // Try again: everybody, or the member on screen NOW — never the default, which after All staff is everybody. The keyboard to the list: the button goes.
             const again = /** @type {HTMLElement|null} */ (target.closest('[data-retry]'));
-            if (again) loadOverrides({ everyone: again.dataset.retry === 'everyone', member: fieldMember?.value ?? '' });
+            if (again) { if (document.activeElement === again) { tableBody.tabIndex = -1; tableBody.focus({ preventScroll: true }); } loadOverrides({ everyone: again.dataset.retry === 'everyone', member: fieldMember?.value ?? '' }); }
         });
         tableBody.addEventListener('change', (e) => {
             if (/** @type {Element} */ (e.target).closest('.row-select')) _updateBulkDeleteVisibility();

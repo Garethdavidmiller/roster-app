@@ -33,7 +33,7 @@
  * case uses the 2026/27 award, whose paid-in payslip is 28 Aug 2026 — so `bpPNum - 1` is the smaller for any date
  * after that, and time only moves forward. `the window is closed by the award date` asserts that assumption.
  *
- * A CASE ABOUT A DATE pins the clock itself, and puts it back. TWO MORE pin it to `IN_2026_27`: a first visit to a
+ * A CASE ABOUT A DATE pins the clock itself, and puts it back. THREE MORE pin it to `IN_2026_27`: a first visit to a
  * year with nothing saved opens on the amount source `_defaultBpMode` picks, and that DOES read the clock — today's
  * award is worked out, a past one asks for the payslip's figure. With a 2027/28 row in the tax-year table and the
  * clock at 20 May 2027 both cases found 2026/27 a past award and failed; one only when run alone, because the module
@@ -168,7 +168,7 @@ els.backPayCard = { addEventListener: (/** @type {string} */ type, /** @type {Fu
 /** An event reaching the card as the member's own does (`bubbles`), or as the app's own
  *  `_setSelectPeriod` announces a paid-in it set (non-bubbling `input`). */
 function cardEvent(/** @type {string} */ type, /** @type {boolean} */ bubbles, id = '') {
-    for (const fn of _cardListeners[type] ?? []) fn({ type, bubbles, target: { id } });
+    for (const fn of _cardListeners[type] ?? []) fn({ type, bubbles, target: els[id] ?? { id } });
 }
 
 const { SK, periodKey, bpKey } = await import('../paycalc-migrations.js');
@@ -611,7 +611,8 @@ describe('"Enter the amount from your payslip" opens once that payslip can be in
 // constant still held 2026/27's 3.6% after it was paid, so flagging any later year offered last year's rise as an
 // accepted award and priced a lump from it.
 describe('a year flagged as accepted opens with no percentage until one is on record for it', () => {
-    test('a flagged year with no percentage on record opens blank and prices nothing', () => {
+    test('a flagged year with no percentage on record opens blank and prices nothing', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: IN_2026_27 });   // the card opens on the year being earned
         TY.rateUnconfirmed = true;   // the shape a year is in once flagged (restored below)
         try {
             openCard();
@@ -1776,6 +1777,7 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
         for (const [what, edit, later] of /** @type {[string, () => void, string][]} */ ([
             ['rates', () => { type(); cardEvent('input', true, 'oldRate'); }, OCTOBER],
             ['the selector', () => { els.backPayPeriod.value = MAY; cardEvent('change', true, 'backPayPeriod'); }, MAY],
+            ['the tick, which adds it to THAT payslip', () => { type(); els.bpIncludeTick.checked = true; cardEvent('change', true, 'bpIncludeTick'); }, MAY],
             ['the payslip’s figure', () => { els.bpModeManual.checked = true; els.bpManualAmt.value = '402.75'; cardEvent('change', true, 'bpManualAmt'); }, MAY],
         ])) {
             earning(2);

@@ -204,11 +204,22 @@ test('the security headers beside the CSP, and the service worker never held in 
     assert.match(of('/service-worker.js')['Cache-Control'] ?? '', /no-store/);
 });
 
-test('the database index the leave panel and the pay roster-assist ask by is declared: one name, a range of dates', () => {
+// The browser tests' pretend database, the unit fakes and the emulator all answer a query with no index, and the real one refuses it on every phone.
+test('every question that asks for one value and a range of another has its database index declared', () => {
     const { indexes, fieldOverrides } = JSON.parse(readFileSync(join(ROOT, 'firestore.indexes.json'), 'utf8'));
     assert.deepEqual(indexes.map((/** @type {any} */ i) => [i.collectionGroup, i.fields.map((/** @type {any} */ f) => f.fieldPath)]), [['overrides', ['memberName', 'date']]]);
-    for (const f of ['calendar-al-lightbox.js', 'paycalc-roster-suggestions.js']) {
-        assert.match(readFileSync(join(ROOT, f), 'utf8'), /where\('memberName', '==', \w+\),\s*where\('date', '>=',/, `${f} no longer asks by name and dates — is the index still needed?`);
+    /** @type {string[]} */ const asks = [];
+    for (const f of readdirSync(ROOT).filter(n => n.endsWith('.js'))) {
+        const src = readFileSync(join(ROOT, f), 'utf8');
+        for (const m of src.matchAll(/\bquery\(/g)) {
+            let end = m.index + m[0].length;
+            for (let depth = 1; depth > 0 && end < src.length; end++) depth += src[end] === '(' ? 1 : src[end] === ')' ? -1 : 0;
+            const call = src.slice(m.index, end), fields = (/** @type {RegExp} */ re) => [...new Set([...call.matchAll(re)].map(w => w[1]))];
+            const same = fields(/where\('(\w+)', '(?:==|in)'/g), range = fields(/where\('(\w+)', '[<>]=?'/g).filter(r => !same.includes(r));
+            if (same.length && range.length) asks.push(`${f}: ${/COLLECTIONS\.(\w+)/.exec(call)?.[1]} ${[...same, ...range].join(',')}`);
+        }
     }
+    assert.deepEqual(asks.sort(), ['calendar-al-lightbox.js', 'calendar-period-sheet.js', 'paycalc-roster-suggestions.js'].map(f => `${f}: overrides memberName,date`),
+        'a new question of this shape needs its index in firestore.indexes.json, and a line here');
     assert.deepEqual(fieldOverrides.map((/** @type {any} */ o) => [o.collectionGroup, o.fieldPath, o.indexes]), [['analytics', 'samples', []]], 'App Speed\'s samples stay out of the indexes');
 });

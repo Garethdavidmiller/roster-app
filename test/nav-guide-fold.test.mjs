@@ -9,11 +9,13 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 const R = new URL('./', REPO_ROOT_URL).href;
 
+fakeSession(mock);
 mock.module(R + 'firebase-client.js', { namedExports: {
     getLatestCircular: async () => null, getLatestNewsletter: async () => null, getLatestHuddle: async () => null, isSafeStorageUrl: () => true,
     resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: async () => ({ uid: 'u' }),

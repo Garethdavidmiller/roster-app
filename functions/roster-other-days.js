@@ -78,7 +78,11 @@ function wordyOtherDay(s) {
 function timedOtherDay(s, workedRange) {
     const time = s.match(/(?<!\d)(\d{1,2})[:.]?(\d{2})[\s\-–]+(\d{1,2})[:.]?(\d{2})(?!\d)/);
     if (!time || !workedRange(time[1], time[2], time[3], time[4])) return null;
-    const day = untimedOtherDay(s.replace(time[0], ' ').replace(/\s+/g, ' ').trim());
+    const left = s.replace(time[0], ' ').replace(/\s+/g, ' ').trim();
+    // A ROOM OR DUTY NUMBER IS NOT A START (“Assessment Room 1012 14:00”, “D123 08:00”): two times are written alike, no letter touches the first, and three bare digits need a dash (“930-1730”).
+    const marks = (time[0].match(/[:.]/g) ?? []).length;
+    if (marks === 1 || /[A-Z]$/.test(s.slice(0, time.index)) || (!marks && /(?<!\d)\d{3}(?!\d)/.test(time[0]) && !/[-–]/.test(time[0]))) return null;
+    const day = untimedOtherDay(left);
     return day && `${day} ${time[1].padStart(2, '0')}:${time[2]}-${time[3].padStart(2, '0')}:${time[4]}`;
 }
 

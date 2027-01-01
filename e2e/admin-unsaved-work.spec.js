@@ -669,8 +669,9 @@ test('admin: "Read in full" in App Notices asks before leaving unsaved edits, an
 });
 
 // …and a browser that loads the page again puts back every tick and select it was left with, after the app has drawn (paycalc-saving.spec.js says how): a day ticked in the week
-// left behind came back ticked in this one, for "Apply" to write to, and the person chosen came back over somebody else's week (1 Jan 2027).
-test('back on Admin after the browser let the page go: no day is ticked, and the week is the person\'s it names', async ({ page }) => {
+// left behind came back ticked in this one, for "Apply" to write to (1 Jan 2027). The person chosen came back over somebody else's week by the same rule: page-contract-parity.test.mjs holds
+// every control to it.
+test('back on Admin after the browser let the page go: no day is ticked', async ({ page }) => {
     await openAdminOnDecember(page);
     const ticks = page.locator('.day-cb');
     await ticks.nth(3).check({ force: true });

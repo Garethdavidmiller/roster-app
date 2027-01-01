@@ -284,7 +284,6 @@ describe('a pick the card refuses leaves nothing to upload, and says why', () =>
     for (const [what, file, cfg, words] of /** @type {Array<[string, any, Record<string, any>, string]>} */ ([
         ['a file of another kind', { name: 'scan.png', type: 'image/png', size: 10 }, {}, 'Please choose a PDF or Word (.docx) file'],
         ['a file over 20 MB', { name: 'big.pdf', type: 'application/pdf', size: 20 * MB + 1 }, {}, 'File too large — maximum 20 MB'],
-        ['a Word file on a card that takes PDFs only', { name: 'circular.docx', type: '', size: 10 }, { isAccepted: isPdfFile, rejectTypeMsg: 'Please choose a PDF' }, 'Please choose a PDF'],
     ])) {
         test(`${what} is refused in words, and Upload is shut on it — even after a good pick`, async () => {
             const els = shutCard(cfg);
@@ -347,8 +346,6 @@ describe('what the admin is told is what the engine decided (cal-docs-12, cal-do
             'Someone else saved a newer file for this date. Reload the page to see it, then upload again only if yours should replace it.'],
         ['the file is not what its name says', new Error('SIGNATURE_MISMATCH'), {},
             'That file isn’t a valid PDF or Word document — please choose the original file'],
-        ['the file is not what its name says, on a card with its own words for it', new Error('SIGNATURE_MISMATCH'), { sigMismatchMsg: 'That isn’t a PDF.' },
-            'That isn’t a PDF.'],
         ['no signal', Object.assign(new Error('retry limit'), { code: 'storage/retry-limit-exceeded' }), {}, 'Upload failed — check your connection and try again.'],
         ['refused as nobody it knows', Object.assign(new Error('no'), { code: 'storage/unauthorized' }), {}, 'Upload failed — you may have been signed out. Please sign in again.'],
     ])) {
@@ -482,7 +479,7 @@ describe('a receipt says whether staff will be shown the upload', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         /** @type {(v: any) => void} */ let answered = () => {}; /** @type {string[]} */ const told = [];
         const els = card({ uploadFn: async () => 'url', noun: 'Newsletter', newest: () => new Promise(r => { answered = r; }),
-            successMsg: CIRCULAR, onUploaded: iso => { told.push(iso); } });
+            successMsg: CIRCULAR, onUploaded: (iso, sure) => { told.push(iso + (sure ? '' : '?')); } });
         await pick(els, pdf('newsletter.pdf'));
         const done = els.btn.fire('click');
         const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
@@ -493,7 +490,7 @@ describe('a receipt says whether staff will be shown the upload', () => {
         await settle();
         if (corrected) assert.match(els.feedback.textContent, /staff are shown the newest one, dated 14 November 2026/);
         else assert.equal(els.feedback.textContent, '');
-        assert.deepEqual(told, corrected ? ['2026-11-10', '2026-11-14'] : ['2026-11-10']);
+        assert.deepEqual(told, corrected ? ['2026-11-10?', '2026-11-14'] : ['2026-11-10?'], 'not read yet, it is not sure');
     });
 
     // …AND WHAT THE NEWSLETTER'S ☰ BUTTON IS TOLD. The card told it the upload's OWN date, so on a device
@@ -514,12 +511,12 @@ describe('a receipt says whether staff will be shown the upload', () => {
     });
 
     test('the newest of its kind tells `onUploaded` its own date', async () => {
-        /** @type {string[]} */ const told = [];
+        /** @type {any[]} */ const told = [];
         const els = card({ uploadFn: async () => 'url', noun: 'Newsletter', newest: async () => ({ date: '2026-11-03' }),
-            successMsg: CIRCULAR, onUploaded: (/** @type {string} */ iso) => { told.push(iso); } });
+            successMsg: CIRCULAR, onUploaded: (/** @type {any[]} */ ...said) => { told.push(said); } });
         await pick(els, pdf('newsletter.pdf'));
         await els.btn.fire('click');
-        assert.deepEqual(told, ['2026-11-10']);
+        assert.deepEqual(told, [['2026-11-10', true]], 'the newest was read, so this day stands over a later one the device knew');
     });
 });
 

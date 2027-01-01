@@ -22,7 +22,7 @@
  */
 
 import { SHARED_SCREEN } from './login-core.js';
-import { formatISO, londonNow } from './date-format.js';
+import { formatISO, formatDayMonthYear, parseISODate, londonNow } from './date-format.js';
 import { lsGet, lsSet } from './ls.js';
 import { roleCard } from './role-card.js';
 import { initNavPanel } from './nav-panel.js';
@@ -40,7 +40,8 @@ import { initPdfViewer } from './pdf-viewer.js';
 import { PROPOSALS } from './newlink-proposals.js';
 import { COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS as ALL_PERSONAS, NOTES, PACK } from './newlink-data.js';
 import { CHANGES, TODAY_TIMES, guidePersonas, newShiftTimes } from './newlink-guide.js';
-import { STARTS, TIMETABLE_STARTS, PACK_BASE, FILM, FOR_WHOM, chosenProposal, pageLine, linkStarted, refusalWords } from './newlink-config.js';
+import { teamMembers } from './roster-data.js';
+import { STARTS, START_DAY, TIMETABLE_STARTS, PACK_BASE, FILM, FOR_WHOM, chosenProposal, pageLine, linkStarted, refusalWords, weekToStart, weeksDecided } from './newlink-config.js';
 import { renderStatus, renderList, renderChanges, renderDiffers, renderWeeks, renderPersonas, renderPersonaChips,
     renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, renderFilmParts, designName, glanceFile, personaStatus, weeksStatus, weeksTitle,
     renderDays, renderSheetNote, FOR_ALL_THREE } from './newlink-render.js';
@@ -86,6 +87,7 @@ export function init() {
 function start(member, admitted) {
     // Offered only to a reader the Links Selector admits.
     calendarLinks = navGatesFor(member).canOpenSelector;
+    reader = teamMembers.find(m => m.name === member) ?? null;
     /** @type {(() => void)|null} */
     let openAboutLightbox = null;
     initNavPanel({
@@ -248,6 +250,8 @@ function wireFilm() {
 
 /** Whether this reader is offered the Links Selector (set by `start`, read by every redraw). */
 let calendarLinks = false;
+/** The reader's own row, for whether their move is in the app yet; null for somebody with none. @type {import('./roster-data.js').TeamMember|null} */
+let reader = null;
 
 /**
  * The address word the Links Selector sends a proposal's sheet code in (links-selector-app.js → NEWLINK_WEEKS;
@@ -306,8 +310,9 @@ function wireChoices(cards) {
         setHTML('nlPersonaPanel', renderPersonas(PERSONAS, GUIDE_COLUMNS, persona));
     };
     const drawWeeks = () => {
-        setHTML('nlWeeksKey', renderWeeksKey([WINNER], { started: weeksStarted }));
-        setHTML('nlWeeksPanel', `<div class="nl-weeks-one is-chosen" data-weeks="${WINNER.id}" tabindex="-1">${renderWeeks(WINNER, { calendar: calendarLinks, winner: WINNER.id, started: weeksStarted, halves: true })}</div>`);
+        const own = weekToStart(reader);
+        setHTML('nlWeeksKey', renderWeeksKey([WINNER], { started: weeksStarted, decided: weeksDecided(), own }));
+        setHTML('nlWeeksPanel', `<div class="nl-weeks-one is-chosen" data-weeks="${WINNER.id}" tabindex="-1">${renderWeeks(WINNER, { calendar: calendarLinks, winner: WINNER.id, started: weeksStarted, onRosterFrom: own ? formatDayMonthYear(parseISODate(START_DAY)) : '', halves: true })}</div>`);
         setHTML('nlWeeksTabs', renderWeeksTabs(OTHERS, design));
         setHTML('nlOtherWeeks', renderAllWeeks(OTHERS, design, { winner: WINNER.id }));
     };

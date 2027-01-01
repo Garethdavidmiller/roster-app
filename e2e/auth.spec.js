@@ -1850,3 +1850,22 @@ test('signed out: nothing behind the sign-in card can be reached, on any page', 
         expect(await page.evaluate(() => [...document.querySelectorAll('main, [role="main"]')].filter(m => m.checkVisibility({ visibilityProperty: true })).length), `${url}: at most one main landmark`).toBeLessThanOrEqual(1);
     }
 });
+
+// SIGN OUT MEANS IT AT ONCE. Its push record has up to two and a half seconds to go on a weak signal, and the page closed inside them left the person signed in
+// on that device for sixty days (1 Jan 2027).
+test('sign out: the session has gone while the page still waits for this device’s notification record', async ({ page, context }) => {
+    await context.grantPermissions(['notifications']);
+    // Safari has neither of these in a tab, only in an installed app, which this stands for.
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.Notification ??= class {}; w.PushManager ??= class {};
+        Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => true });
+        Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' });
+        Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: new Promise(() => {}), controller: null, addEventListener() {}, register: () => new Promise(() => {}), getRegistration: async () => undefined } }); });
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/settings.html');
+    await expect(page.locator('#contactCard')).toBeVisible();
+    await openMenu(page);
+    const held = () => page.evaluate(() => [location.pathname, localStorage.getItem('myb_admin_session') === null]);
+    await page.locator('#navSignOutBtn').click();
+    await expect.poll(held, { intervals: [50], timeout: 1400 }).toEqual(['/settings.html', true]);
+    await expect(page).toHaveURL(/\/(?:index\.html)?$/, { timeout: 5000 });
+});

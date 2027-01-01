@@ -27,4 +27,6 @@ body.not-found-page {
 .nf-go:focus-visible { outline-offset: 3px; }
 .nf-go-arrow { font-size: 18px; line-height: 1; }
 @media (hover: hover) and (pointer: fine) { .nf-go:hover { background: var(--primary-blue-dark); } }
+/* Windows High Contrast drops the fills and shadows that draw them. */
+@media (forced-colors: active) { .nf-card { border: 1px solid CanvasText; } .nf-go { border: 1px solid ButtonText; } }
 @media print { body.not-found-page { background: white; } .nf-card { box-shadow: none; } }

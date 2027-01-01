@@ -335,7 +335,7 @@ test('paycalc: the sign-in card\'s guide link is inert while a sign-in is in fli
 test('paycalc: the period picker names the period the page is computing', async ({ page }) => {
     const errors = collectFatalErrors(page);
     // A payslip with one either side of it (test audit, 7 Nov 2026). On the real clock, once today's
-    // payslip is the last one the calculator holds (from mid-February 2027, until 2027/28 is added to
+    // payslip is the last one the calculator holds (until the next tax year is added to
     // TAX_YEARS), the second → is disabled and the click waits out the test's whole timeout.
     await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
     await seedSession(page);
@@ -642,8 +642,11 @@ test('the calendar is read again after more than five minutes away', async ({ pa
 });
 
 test('a page left open past its payday offers the way to the payslip being earned now', async ({ page }) => {
-    await openInvented(page, { name: 'D. Dayexample', clock: '2026-12-17T09:00:00Z', payday: '2026-12-18' });
+    await openInvented(page, { name: 'D. Dayexample', clock: '2026-12-10T09:00:00Z', payday: '2026-12-18' });
     await expect(page.locator('#todayPeriodBtn')).toBeHidden();
+    const offered = () => page.locator('#ytdSrcSelect option').evaluateAll(all => all.map(o => o.textContent).filter(w => /18 Dec/.test(w ?? '')).length);
+    expect(await offered(), 'premise: not before its cut-off').toBe(0);
     await backAt(page, '2026-12-19T09:00:00Z');
     await expect(page.locator('#todayPeriodBtn')).toBeVisible();
+    expect(await offered(), 'the payslip paid since is not in “From which payslip?”').toBe(1);
 });

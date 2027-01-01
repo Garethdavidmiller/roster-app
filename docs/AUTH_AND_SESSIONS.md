@@ -257,7 +257,7 @@ app staying signed in (invariant 2; 26 Nov 2026).
 - **On an ordinary open the current password is asked for from the start**, since Firebase changes a password only after a
   recent sign-in. A member this device has seen the server confirm on their own password is not asked again; a sign-in
   forgets that note before it reads, so a reset ends with the member asked again.
-- **Until the password is set the step comes up on every open of every page that runs it.** "Continue for now" appears at once
+- **Until the record says the password is set the step comes up on every open of every page that runs it.** "Continue for now" appears at once
   on a failure no typing can fix — a rate limit, a network failure, a timeout, a save whose outcome is unknown, or another
   account signed in (`passwordChangeFailure`'s `escape`) — and otherwise after three failed saves (`ESCAPE_AFTER_FAILURES`);
   it stamps nothing. **Nobody is signed out to hurry it** (owner, 25 Jul 2026).
@@ -267,7 +267,8 @@ app staying signed in (invariant 2; 26 Nov 2026).
   "I chose my own" note land sends it again at its next sign-in, dated then, so after a reset the record can say "own" of an
   account on its surname. Choosing one puts the record right.
 - Accepted: the compel marker is consumed before the identity is known, so a member whose session does not settle in time
-  loses that sign-in's cycle; their next open asks again.
+  loses that sign-in's cycle; their next open asks again, unless the record wrongly says "own" (above): then the next
+  sign-in does.
 
 ### The admin reset (break-glass)
 

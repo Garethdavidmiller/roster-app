@@ -66,6 +66,8 @@ export const newlink = async (/** @type {Page} */ p) => { await seedMemberSessio
 
 /** Tick a day and give it a type. @type {(p: Page, date: string, type: string) => Promise<void>} */
 const typed = async (p, date, type) => { await p.locator(`#day-cb-${date}`).check({ force: true }); await p.waitForTimeout(200); await p.locator(`.day-row[data-date="${date}"] .pill-${type}`).click(); await p.waitForTimeout(450); };
+/** A page that is not for this login, and the card that says so. @param {Page} p @param {string} name @param {string} url */
+const refused = async (p, name, url) => { await seedMemberSession(p, name); await on(p); await p.goto(url); await p.locator('.role-card:not(.hidden)').waitFor(); };
 /** Admin as a manager, who has no line of their own to open on: nobody is chosen (27 Dec 2026). */
 const asManager = async (/** @type {Page} */ p) => {
     const n = await withInventedMember(p, { name: 'M. Maexample', role: 'Management', hidden: true, managerOnly: true }); await withManagers(p, [n]);
@@ -309,6 +311,12 @@ export const STATES = {
     'hard-other-staff': async p => { await withOtherStaff(p, 'Q. Example'); await seedMemberSession(p, 'Q. Example'); await p.addInitScript(() => localStorage.removeItem('myb_roster_selected_member')); await suppressCalendarNotices(p); await on(p); await p.goto('/'); await p.locator('.first-run-prompt').waitFor(); },
     'hard-member-admin': async p => { const n = await withInventedMember(p, { name: LONG }); await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0)); await seedMemberSession(p, n); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500); },
     'admin-nobody-chosen': asManager,
+    // ── "Not for your login": a page's own card, which no check had read (1 Jan 2027) ──
+    'refused-admin': async p => { await withOtherStaff(p, 'Q. Example'); await refused(p, 'Q. Example', '/admin.html'); },
+    'refused-pay-other-staff': async p => { await withOtherStaff(p, 'Q. Example'); await refused(p, 'Q. Example', '/paycalc.html'); },
+    'refused-pay-dispatcher': async p => { await refused(p, await withInventedMember(p, { role: 'Dispatcher', rosterType: 'dispatcher' }), '/paycalc.html'); },
+    'refused-newlink': async p => { await refused(p, await withInventedMember(p, { rosterType: 'bilingual', bilingualContract: true }), '/newlink.html'); },
+    'refused-selector': async p => { await refused(p, await withInventedMember(p, { rosterType: 'bilingual', bilingualContract: true }), '/links-selector.html'); },
     'hard-manager-long-week': async p => { await asManager(p); await p.locator('#fieldMember').selectOption('G. Miller'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500);
         for (const [d, t] of [['2026-12-08', 'other'], ['2026-12-09', 'annual_leave'], ['2026-12-10', 'shift'], ['2026-12-11', 'sick']]) await typed(p, d, t); },
     // Boxing Day and two bank holidays, the days open: the longest names on the list (owner's screenshot, 26 Dec 2026).

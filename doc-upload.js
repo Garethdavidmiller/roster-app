@@ -124,11 +124,8 @@ export function isPdfFile(f) {
  *   btnLabel: string,
  *   logPrefix: string,
  *   maxDateOffsetDays?: number,               // date cap = today + this (default 0). Huddle: 1
- *   isAccepted?: (f: File) => boolean,        // default: a PDF or a Word (.docx) file
- *   rejectTypeMsg?: string,
- *   sigMismatchMsg?: string,                  // shown on a SIGNATURE_MISMATCH upload error
  *   whereToCheck?: string|((iso: string) => string),  // where to look after a sign-out mid-upload
- *   onUploaded?: (iso: string) => void,       // after the upload: the newest date of its kind the page now knows
+ *   onUploaded?: (iso: string, sure: boolean) => void,   // after the upload: the newest date of its kind the page now knows; `sure`: the newest was read
  *   transform?: (file: File, ctx: { setBtnText: (t: string) => void })
  *               => Promise<{ extraArgs?: any[], abortMsg?: string }>,  // e.g. DOCX→HTML → [htmlContent]
  *   noun?: string,                            // the kind, as the receipt names it ('Circular') — with `newest`
@@ -143,11 +140,6 @@ export function initDocUploadCard(cfg) {
   const uploadBtn = /** @type {HTMLButtonElement} */ (document.getElementById(cfg.uploadBtnId));
   const feedback  = document.getElementById(cfg.feedbackId);
   if (!dateInput || !fileInput || !uploadBtn || !feedback || !fileLabel) return;
-
-  const isAccepted   = cfg.isAccepted    || (f => isPdfFile(f) || isDocxUpload(f));
-  const rejectTypeMsg = cfg.rejectTypeMsg || 'Please choose a PDF or Word (.docx) file';
-  const sigMismatchMsg = cfg.sigMismatchMsg
-    || 'That file isn’t a valid PDF or Word document — please choose the original file';
 
   // Default and max are recomputed on every submit, NOT frozen at page-init. A tab left open overnight would
   // otherwise upload an untouched date under YESTERDAY, OVERWRITING that day's document, or refuse a correctly typed
@@ -236,7 +228,7 @@ export function initDocUploadCard(cfg) {
       uploadBtn.disabled = true;
       return;
     }
-    if (!isAccepted(file))            { _reject(rejectTypeMsg); return; }
+    if (!isPdfFile(file) && !isDocxUpload(file)) { _reject('Please choose a PDF or Word (.docx) file'); return; }
     if (file.size > MAX_UPLOAD_BYTES) { _reject(`File too large — maximum ${MAX_UPLOAD_MB} MB`); return; }
     _nameFile(file.name);
     uploadBtn.disabled = false;
@@ -253,7 +245,6 @@ export function initDocUploadCard(cfg) {
     if (dateInput.max && date > dateInput.max) {
       _say(cfg.maxDateOffsetDays === 1
         ? 'That date is too far ahead — choose today or tomorrow.'
-        : cfg.maxDateOffsetDays ? 'That date is too far ahead — choose an earlier date.'
         : 'That date is in the future — choose today or an earlier date.', 'err');
       return;
     }
@@ -300,18 +291,18 @@ export function initDocUploadCard(cfg) {
       await runGatedWrite(() => cfg.uploadFn(date, file, cfg.currentUser || '', ...extraArgs));
       const shown = formatDayMonthYear(parseISODate(date)), plain = cfg.successMsg(shown, date);
       /** The receipt, and THE NEWEST THE PAGE NOW KNOWS, not merely what was filed: a back-dated upload must not hand
-       *  the Newsletter's ☰ button its own old date, which would hide it. @param {string|null} newer */
-      const receipt = newer => {
+       *  the Newsletter's ☰ button its own old date, which would hide it. @param {string|null} newer @param {boolean} sure */
+      const receipt = (newer, sure) => {
         if (newer && cfg.noun) _say(hiddenByNewerLine(cfg.noun, shown, formatDayMonthYear(parseISODate(newer))), 'warn');
         else _say(plain, 'ok');
-        cfg.onUploaded?.(newer ?? date);
+        cfg.onUploaded?.(newer ?? date, sure);
       };
       const inTime = await newest.inTime();
-      receipt(_newerThan(date, inTime));
+      receipt(_newerThan(date, inTime), !!inTime);
       // AN ANSWER AFTER THE THREE SECONDS puts the receipt right, while it is still the one on screen.
       if (!inTime) newest.answer.then(late => {
         const newer = _newerThan(date, late);
-        if (newer && feedback.textContent === plain) receipt(newer);
+        if (newer && feedback.textContent === plain) receipt(newer, true);
       });
       fileInput.value = '';
       _nameFile(null);
@@ -328,7 +319,7 @@ export function initDocUploadCard(cfg) {
           ? asksReload('Someone else saved a newer file for this date. Reload the page to see it, then upload again only if yours should replace it.')
           : _e?.code === 'upload/unconfirmed'
             ? asksReload('Couldn’t confirm it was saved — the connection dropped. Reload the page to see whether it’s there, and upload again if it isn’t.')
-            : _e?.message === 'SIGNATURE_MISMATCH' ? sigMismatchMsg : `Upload failed — ${failureAdvice(_e)}`), 'err');
+            : _e?.message === 'SIGNATURE_MISMATCH' ? 'That file isn’t a valid PDF or Word document — please choose the original file' : `Upload failed — ${failureAdvice(_e)}`), 'err');
       uploadBtn.disabled = false;
     } finally {
       uploadBtn.textContent = cfg.btnLabel;

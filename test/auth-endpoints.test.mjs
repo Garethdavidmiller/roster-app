@@ -2319,7 +2319,7 @@ test('the module never reaches for a broadcast sender', () => {
     // A static twin of the first case. A refactor could bring in the broadcast sender on a path no behavioural test
     // exercises — an error path, a "no targets" fallback — and finding that out in production is a leak, so the
     // import surface is pinned too.
-    // COMMENTS ARE STRIPPED FIRST (v23.62), as `link-designer-rotation-parity` and `card-header-parity` do: naming
+    // COMMENTS ARE STRIPPED FIRST (v23.62), as `card-header-parity` does: naming
     // the forbidden sender is how a module explains why it uses the other one, and this guard fired on the sentence
     // "sendTargetedPush, never fanOutPush" in the reset endpoint's own header. A guard that punishes its own
     // explanation gets satisfied by deleting the explanation, so the code is what it reads.
@@ -2395,7 +2395,7 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
         const [unstamped, wrongTier] = rosterCfg.processMembers.filter((n) => !SETS.adminSet.has(n));
         const { eps } = build({ existingUsers: fullyProvisioned().map((u) =>
             u.displayName === unstamped ? { ...u, customClaims: undefined }
-                : u.displayName === wrongTier ? { ...u, customClaims: { name: wrongTier } } : u) });
+                : u.displayName === wrongTier ? { ...u, customClaims: { name: wrongTier, member: wrongTier, admin: true } } : u) });
         const out = await call(eps.getAccountSetupGaps, getReq());
         assert.deepEqual(new Set(out.body.setUp.map((g) => JSON.stringify(g))),
             new Set([{ name: unstamped, why: 'unstamped' }, { name: wrongTier, why: 'claims' }].map((g) => JSON.stringify(g))));

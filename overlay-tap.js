@@ -16,7 +16,9 @@
  *      notice's card closed it for good, marked as seen by somebody who never saw it; one on the unsaved-work offer's
  *      Discard deleted the kept work. So what nobody asked for takes no taps for its first `ONE_GESTURE_MS` (`arriving`).
  *
- * A key press, a screen reader's activation and a click made in code (`detail` 0) are answers and always count.
+ * A key press, a screen reader's activation and a click made in code (`detail` 0) are answers and always count; ENTER HELD
+ * DOWN is one press. Its repeats are clicks to Chrome and Edge, so half a second on a ✕ answered "Delete?", then "Delete
+ * anyway" on the bar that had just taken the keyboard, then the next row's (1 Jan 2027).
  * No imports: a leaf. Tests: overlay-tap.test.mjs, e2e/double-tap.spec.js.
  */
 
@@ -65,6 +67,10 @@ globalThis.document?.addEventListener?.('click', e => {
     if (isSameGesture(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
     else if (/** @type {Element|null} */ (e.target)?.closest?.(FOLDS)) noteOpened();
 }, true);
+
+/** A key that is still down presses nothing twice. @param {KeyboardEvent} e */
+export const dropHeldEnter = e => { if (e.repeat && e.key === 'Enter' && /** @type {Element|null} */ (e.target)?.closest?.('button, summary, [role="button"]')) { e.preventDefault(); e.stopPropagation(); } };   // stopped too: some hear Enter themselves, and a card opened and shut at every repeat
+globalThis.document?.addEventListener?.('keydown', dropHeldEnter, true);
 
 /** Does this click follow a link HERE: the main button, no key asking for a new tab, a window or a download? @param {MouseEvent} e */
 export const isPlainClick = e => (e.button ?? 0) === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;

@@ -21,7 +21,7 @@
 
 import { ROTATING_LINES, proposalDisplayName } from './newlink-proposals.js';
 import { startDate, preferenceAsk, WEEK_WHY } from './links-selector-core.js';
-import { STARTS, linkStarted, startQualifier, chosenProposal } from './newlink-config.js';
+import { STARTS, linkStarted, startQualifier, chosenProposal, weeksDecided } from './newlink-config.js';
 import { formatISO, formatDayMonthYear, DAY_NAMES_FULL, londonNow } from './date-format.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 
@@ -30,7 +30,7 @@ const START_WORDS = `${DAY_NAMES_FULL[START.getDay()]} ${formatDayMonthYear(STAR
 
 /** The panel's words today. */
 function selectorTips() {
-    const started = linkStarted(STARTS, formatISO(londonNow()));
+    const started = linkStarted(STARTS, formatISO(londonNow())), decided = weeksDecided();
     const ask = preferenceAsk();   // '' after its last day
     return {
         title: 'How to read the Links Selector',
@@ -40,10 +40,11 @@ function selectorTips() {
                 { icon: '🗓️', html: `The <strong>new CEA link</strong>, ${proposalDisplayName(chosenProposal())}, drawn on dates the way the Calendar draws your roster, so you can see what your months will look like.` },
                 { icon: '🔁', html: `A <strong>link</strong> is the set of weeks everyone works through in turn, numbered 1 to ${ROTATING_LINES}. A week here is a week on the New CEA Link page, and a line on the printed sheet.` },
                 { icon: '🛡️', html: started ? '<strong>The new link has started.</strong> Your own shifts are on the Calendar. Nothing you choose here is saved anywhere but this device.'
-                    : '<strong>Not on your roster yet.</strong> Your own roster carries on as it is until the new link starts, and nothing you choose here is saved anywhere but this device.' },
+                    : `<strong>${decided ? 'Not started yet.' : 'Not on your roster yet.'}</strong> Your own roster carries on as it is until the new link starts, and nothing you choose here is saved anywhere but this device.` },
             ] },
             { heading: 'How to use it', items: [
                 { icon: '1️⃣', html: started ? `Choose the <strong>week</strong> you started on, on ${START_WORDS}, or any other to see it.`
+                    : decided ? `Choose the <strong>week</strong> you start on, on ${START_WORDS}, or any other to see it. ${WEEK_WHY}`
                     : `Choose the <strong>week</strong> you’d start on, from ${START_WORDS}${startQualifier()}. ${WEEK_WHY}<ul><li>Who starts on which week is decided later, so try a few.</li>${ask && `<li>${ask}</li>`}</ul>` },
                 { icon: '⬇️', html: `Each Sunday you move on to the next week, and after week ${ROTATING_LINES} comes week 1. Swipe, or use the ‹ › arrows beside the month, or tap the month’s name to choose one.` },
                 { icon: '👆', html: 'Select a day to see its shift, its week and what it means. The 🚩 button goes back to the month the link starts.' },

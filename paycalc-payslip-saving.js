@@ -25,7 +25,7 @@ import { runCalcBackPay, syncBackPayForViewedYear } from './paycalc-backpay.js';
 import { confirmDialog } from './overlay.js';
 import { SK, pcPrefix, periodKey, parseSavedPeriod, ytdPayKey, ytdTaxKey, ytdSrcKey } from './paycalc-migrations.js';
 import { HM_PAIRS, moneyFieldText } from './paycalc-format.js';
-import { commitFocusedField } from './paycalc-inputs.js';
+import { commitFocusedField, hmPair } from './paycalc-inputs.js';
 import { emptyPeriodData, readFormData, writeFormData, planSettingWrite } from './paycalc-form-data.js';
 import { planPeriodSave, periodSaveQuestion, fieldsOfUnits, formChangedSince } from './paycalc-period-merge.js';
 import { takeDownSatWarn } from './paycalc-hours-inputs.js';
@@ -36,8 +36,6 @@ import { unreadLine, unreadPart, paintUnread } from './paycalc-unread.js';
 import { refreshYtdSrc } from './paycalc-ytd-card.js';
 import { setDisclosure } from './paycalc-disclosures.js';
 import { unsavedCalendarCats } from './paycalc-calendar-figures.js';
-
-const boxText = (/** @type {string} */ id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value.trim();
 
 /**
  * @param {{ adj: ReturnType<typeof import('./paycalc-hours-inputs.js').createAdjSign>, calculate: () => void, showPayslip: () => void,
@@ -59,7 +57,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
    *  with it, the calendar's none checked (as `fillFromRoster` does): all noughts alone would take the whole payslip out of the year so far. */
   function _tickCalendarsNone() {
     const was = parseSavedPeriod(_base.raw).data;
-    const empty = HM_PAIRS.every(({ hId, mId }) => !boxText(hId) && !boxText(mId));
+    const empty = HM_PAIRS.every(({ hId, mId }) => { const r = hmPair(hId, mId); return !(r.h > 0) && !(r.m > 0); });   // no HOURS: a “0” typed in a box is none
     if (was && empty && HM_PAIRS.some(({ cat, hId, mId }) => !typed.has(cat) && (Number(was[hId]) > 0 || Number(was[mId]) > 0))) {
       const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck')); if (tick) tick.checked = true;
     }
@@ -72,7 +70,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   let _asking = false;   // a merge question is open: no save until it is answered
   /** Figures a page gone unread has on screen only, for Try again: a merge answer refused (`_answer`), or the form
    *  under "Not saved" (`_becomeUnread`).
-   *  @typedef {{ pNum: number, baseRaw: string|null, data: Record<string, any>, gold: Set<string> }} HeldForm */
+   *  @typedef {{ pNum: number, baseRaw: string|null, data: Record<string, any>, gold: Set<string>, mine: Set<string> }} HeldForm `mine`: the rows they typed, or emptied */
   /** @type {HeldForm|null} */
   let _held = null;
   /** Figures the device refused on a payslip since left, by its number: put back, and saved again, when it is next opened.
@@ -149,7 +147,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   /** Commit a merge answer; held if the gate refused it because the page went unread.
    *  @param {number} pNum @param {string|null} baseRaw @param {Record<string, any>} data @param {string[]} fromDisk */
   function _answer(pNum, baseRaw, data, fromDisk) {
-    if (!_commit(pNum, data, fromDisk) && unreadNow()) _held = { pNum, baseRaw, data, gold: _goldFields() };
+    if (!_commit(pNum, data, fromDisk) && unreadNow()) _held = { pNum, baseRaw, data, gold: _goldFields(), mine: new Set(typed) };
   }
   /** After a fresh load that READ: paint the held answer back and save it as an edit would.
    *  @param {HeldForm} held */
@@ -158,6 +156,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     clearRosterSuggestedAll();       // writeFormData expects the gold highlights cleared first
     adj.negative = writeFormData(held.data).adjNegative;
     for (const id of held.gold) document.getElementById(id)?.classList.add('roster-suggested');
+    for (const cat of held.mine) typed.add(cat);   // the list of those began again with the payslip
     const p = periodByNum(held.pNum);
     _paintDefaultPension(held.data.pension == null ? p : null);
     if (p) applyPensionOptOutUI(p);
@@ -170,7 +169,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     if (_held) { _leftUnsaved.set(_held.pNum, _held); return; }
     if (!_formPNum || unreadNow() || !_line.aboutForm) return;
     const data = _readForm(_formPNum, _base.raw);
-    if (formChangedSince(_base, data, _goldFields())) _leftUnsaved.set(_formPNum, { pNum: _formPNum, baseRaw: _base.raw, data, gold: _goldFields() });
+    if (formChangedSince(_base, data, _goldFields())) _leftUnsaved.set(_formPNum, { pNum: _formPNum, baseRaw: _base.raw, data, gold: _goldFields(), mine: new Set(typed) });
   }
   /** …and is opened again. @param {number} pNum */
   function _bringBackUnsaved(pNum) {
@@ -319,7 +318,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
    *  @param {import('./paycalc-unread.js').UnreadPart} part */
   function _becomeUnread(part) {
     const pNum = currentPeriodNum(), data = _readForm(pNum, _base.raw);
-    if (_line.aboutForm && !unreadNow() && formChangedSince(_base, data, _goldFields())) _held = { pNum, baseRaw: _base.raw, data, gold: _goldFields() };
+    if (_line.aboutForm && !unreadNow() && formChangedSince(_base, data, _goldFields())) _held = { pNum, baseRaw: _base.raw, data, gold: _goldFields(), mine: new Set(typed) };
     setUnread(part); _periodLoadWasCorrupt = true;
     _line.fail(unreadLine(part), { retry: _loadAgain });
     paintUnread(part); updateSaveStatus(currentPeriodNum()); calculate();

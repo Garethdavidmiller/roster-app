@@ -13,6 +13,7 @@
  * download, so it goes through Microsoft's Office Online viewer (officeViewerUrl).
  */
 import { createLightbox, registerPopInterceptor } from './overlay.js';
+import { lockCardId } from './calendar-lock-slot.js';
 import { savedCopyNote, signInButton, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
 import { getLatestCircular, getLatestNewsletter, isSafeStorageUrl, resolveDocumentOpenUrl, fetchSignedDocumentUrl } from './firebase-client.js';
 import { recordOpen } from './usage-reporter.js';
@@ -91,7 +92,7 @@ function _orAfter(p, ms) {
  *   authReady — resolves once a Firebase session exists; awaited before the read (AUTH_AND_SESSIONS.md → "The
  *   two-phase load (E1)"). Defaults to already-resolved.
  *   accessDecided — settles at the Calendar's first ANSWER on access: a grant, or a refusal. Until then a shut gate
- *   reads "Loading…", not "sign in": a signed-in member's identity takes a moment to restore. NO ANSWER never settles
+ *   says the roster hasn't opened yet, not "sign in": a signed-in member's identity takes a moment to restore. NO ANSWER never settles
  *   it (CALENDAR_DATA.md 11), so put no time limit on it here: one would tell a member whose decision is merely slow
  *   to sign in.
  */
@@ -112,8 +113,8 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     let _openSeq = 0;
     /**
      * The document a locked tap asked for — finished by the grant. It SURVIVES a close on purpose: the locked message
-     * sits over the sign-in card, so closing it is the only way to reach the form. A tap closed while it still said
-     * "Loading…" is given up (`onClose`).
+     * sits over the sign-in card, so closing it is the only way to reach the form. A tap closed while it was
+     * still waiting for an answer is given up (`onClose`).
      *  @type {string|null}
      */
     let _pendingKey = null;
@@ -203,8 +204,8 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         // LOCKED: no read is attempted, not even from the cache, which the rules cannot see.
         if (!docAccess.has()) {
             _pendingKey = key; _pendingFromLoad = fromLoad;
-            if (_decided) showLocked(d);
-            else { _waitingSeq = seq; showMessage('Loading…', 'doc-viewer-loading'); }
+            if (_decided || lockCardId() === 'calendarLock') showLocked(d);   // …or they went to the sign-in card themselves
+            else { _waitingSeq = seq; showMessage(`Your roster hasn’t opened yet. The ${d.label} will open here when it does.`, 'doc-viewer-empty'); }   // not "Loading…": with no signal it has no end
             lb.open();
             return;
         }
@@ -317,7 +318,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     // A CARRIED TAP IS FOR THE SIGN-IN'S RELOAD ALONE. `pagehide` cannot tell `finishSignIn`'s reload from a manual
     // one, so the record is written on every unload while the lock holds a tap; the NEXT load tells them apart. After
     // a sign-in it is granted, and the grant opens the document (`onChange`); still locked, the tap is dropped without
-    // a word. So a carried tap is HELD, not shown, until the decision. A tap made on THIS load, still on "Loading…"
+    // a word. So a carried tap is HELD, not shown, until the decision. A tap made on THIS load, still waiting
     // when the answer comes, now says what unlocks it.
     Promise.resolve(accessDecided).catch(() => {}).then(() => {
         _decided = true;

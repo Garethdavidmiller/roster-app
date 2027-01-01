@@ -582,7 +582,7 @@ test('every refusal the readers can return has its own sentence, and none falls 
         'not-sealed', 'changed-since-made', 'cannot-check-seal', 'duplicate-person', 'unknown-person', 'bad-date', 'bad-day',
         'duplicate-day', 'outside-sheet', 'sunday-leave', 'christmas-leave', 'bad-leave-year', 'more', 'bad-field',
         'sum-used', 'sum-column-e', 'sum-remaining', 'sum-corrected', 'sum-no-row']);
-    // Every `code: '…'` and `sum-…` in the module is in the list above, so a new refusal without words fails here.
+    // Every `code: '…'` and `sum-…` in the module is in the list above, so a new refusal without words fails here. A code it RETURNS bare (`dayRefusal`'s) is listed by hand.
     const src = (await import('node:fs')).readFileSync(new URL('./al-leave-file.js', REPO_ROOT_URL), 'utf8');
     for (const m of src.matchAll(/code: '([a-z-]+)'/g)) assert.ok(emitted.has(m[1]), `no sentence checked for ${m[1]}`);
     for (const m of src.matchAll(/out\.push\('([a-z-]+)'\)/g)) assert.ok(emitted.has(`sum-${m[1]}`), `no sentence checked for sum-${m[1]}`);

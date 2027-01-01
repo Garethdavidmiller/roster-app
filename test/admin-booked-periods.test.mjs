@@ -574,6 +574,18 @@ describe('periodDelete — what a row\'s ✕ deletes, and the line that says so'
             assert.deepEqual([r.ids.sort(), r.said], [['mon', 'pm', 'pt', 'tue'], '✓ Deleted 2 days of Annual Leave for Q. Example']);
         });
 
+        // INSIDE the leave, where the one above stands beside it: it went with the period, the Calendar showed the base pattern's turn on a day the roster printed as rest, and the receipt said the
+        // leave had set it (1 Jan 2027). One the same upload wrote with the leave still goes with it.
+        it('a Sunday the PDF printed as rest inside the leave stays when the leave goes', () => {
+            const r = ask([of('ps', SUN, 'correction', 'RD', pdf), of('sat', SAT, 'annual_leave', 'AL'), of('mon', MON, 'annual_leave', 'AL')], SAT, MON, 2);
+            assert.deepEqual([r.ids.sort(), r.said], [['mon', 'sat'], '✓ Deleted 2 days of Annual Leave for Q. Example']);
+            const own = ask([of('ps', SUN, 'correction', 'RD', pdf), of('sat', SAT, 'annual_leave', 'AL', pdf), of('mon', MON, 'annual_leave', 'AL', pdf)], SAT, MON, 2);
+            assert.deepEqual(own.ids.sort(), ['mon', 'ps', 'sat']);
+            // Their own rest day over the PDF's goes, and the day still shows Rest: it is not "back on the roster".
+            const over = ask([of('ps', SUN, 'correction', 'RD', pdf), of('sun', SUN, 'correction', 'RD', { createdAt: { seconds: 1_785_000_000 } }), of('sat', SAT, 'annual_leave', 'AL'), of('mon', MON, 'annual_leave', 'AL')], SAT, MON, 2);
+            assert.deepEqual([over.ids.sort(), over.said], [['mon', 'sat', 'sun'], '✓ Deleted 2 days of Annual Leave for Q. Example']);
+        });
+
         it('a rest day the PDF printed under hand-made Sunday work is neither taken nor said to be back', () => {
             const r = ask([of('p', SUN, 'correction', 'RD', pdf), of('work', SUN, 'rdw', '09:00-17:00'),
                 of('sat', SAT, 'annual_leave', 'AL'), of('mon', MON, 'annual_leave', 'AL')], SAT, MON, 2);

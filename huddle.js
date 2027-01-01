@@ -93,7 +93,7 @@ export function initHuddleUpload({ currentUser, afterUpload = () => {}, askToCon
         successMsg: date => `Huddle uploaded for ${date} — staff can open it from ☰ →\u00a0Daily Huddle`,
         btnLabel: 'Upload Huddle', logPrefix: 'Huddle',
         // This device's latest Huddle at once (doc-dates.js), then the page's row (operations-status-chips.js).
-        onUploaded: iso => { noteUploaded('huddle', iso); afterUpload(); },
+        onUploaded: (iso, sure) => { noteUploaded('huddle', iso, sure); afterUpload(); },
         whereToCheck: '☰ →\u00a0Daily Huddle',
         // A later Huddle already filed (tomorrow's, sent the evening before) hides this one from staff. The receipt
         // names it by the day it is FOR (`huddleForDate`), as every reader does: the flow's evening Huddle, filed

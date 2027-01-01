@@ -1511,6 +1511,15 @@ describe('Year to Date figures must fit the tax code before the cumulative metho
     assert.equal(at(normalWay + 2).usingCumulative, true, '£2 over still fits');
     assert.equal(at(normalWay + 2.01).usingCumulative, false, '£2.01 over does not');
     assert.deepEqual(at(normalWay + 2.01).ytdMisfit, { expected: normalWay, paid: normalWay + 2.01 });
+    // £2.00 to the penny is within it, also where the subtraction leaves dust: 65.40 − 63.40 is more than 2 to a computer, as it is across every power of two.
+    let crossed = 0;
+    for (let pay = 600000; pay < 1400000; pay += 97) {
+      const due = dueBy('1257L', T26, pay / 100, 5), paid = Math.round((due + 2) * 100) / 100;
+      if (!(paid - due > 2)) continue;
+      crossed++;
+      assert.equal(computeTax(2000, '1257L', T26, { ytdPay: pay / 100, ytdTax: paid, periodN: 6 }).ytdMisfit, null, `£${paid} against £${due}`);
+    }
+    assert.ok(crossed > 5, `premise: ${crossed} figures leave dust`);
   });
 
   // UNDER THE CODE TOO (owner decision). It was read as a code lowered mid-year and collected in

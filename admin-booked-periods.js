@@ -51,7 +51,9 @@ export function periodDelete({ overrides, type, memberName, start, end, isRestGa
     const more = days - listed;
     const older = ids.filter(id => !own.includes(id));
     const olderOn = datesOf(older, () => true);
-    const sundays = datesOf(own, o => o.type === 'correction');
+    // A Sunday still at rest under what goes (a roster PDF printed it so) is not back on the roster.
+    const gone = new Set(ids), sundays = datesOf(own, o => o.type === 'correction')
+        .filter(d => !overrides.some(o => o.memberName === memberName && o.date === d && o.value === 'RD' && !gone.has(o.id)));
     // The booking receipt's own words, so a delete undoes what the receipt said.
     const what = type === 'annual_leave' ? `day${listed !== 1 ? 's' : ''} of Annual Leave` : `absence day${listed !== 1 ? 's' : ''}`;
     const one = sundays.length === 1;

@@ -200,8 +200,9 @@
         .month-jump-month.is-chosen { background: white; font-weight: 700; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 58%, white); }
         /* This month's gold dot, under its name: beside it, it took a column off the row at larger text. */
         .month-jump-month.is-now::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent-gold); }
+        .month-jump-month[aria-disabled="true"] { background: none; color: var(--text-light); cursor: default; }
         .month-jump-month:focus-visible { outline-offset: -2px; }
-        @media (hover: hover) and (pointer: fine) { .month-jump-month:not(.is-chosen):hover { background: color-mix(in oklab, var(--primary-blue) 7%, white); } }
+        @media (hover: hover) and (pointer: fine) { .month-jump-month:not(.is-chosen, [aria-disabled="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 7%, white); } }
         @media (forced-colors: active) { .month-jump-month.is-chosen { border: 2px solid Highlight; } .month-jump-month.is-now::after { background: CanvasText; } }
         /* A phone held sideways: the year and "This month" share a row and the months go four across, so the card needs no
            scrolling and its ✕ stays clear of the year's arrow. */

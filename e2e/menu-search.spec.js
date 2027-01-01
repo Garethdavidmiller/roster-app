@@ -287,3 +287,13 @@ test('the results pass axe: an answer, places and guides, nothing found, everyth
         await page.locator('#navGuideSearchInput').fill('');
     }
 });
+
+test('Enter in the search box goes to the results, and the next Tab is the first of them', async ({ page }) => {
+    await seedMemberSession(page, 'G. Miller');
+    await page.setViewportSize({ width: 900, height: 700 });   // the menu that slides in, not the rail
+    await page.goto('/');
+    await search(page, 'leave');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(page.locator(`${results} .nav-panel-link`).first(), 'the keyboard was sent back to the top of the menu').toBeFocused();
+});

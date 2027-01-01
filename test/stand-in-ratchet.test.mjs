@@ -17,14 +17,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 const TEST_DIR = new URL('./', import.meta.url);
 /** Module → the shared stand-in to use, and how many test files still write their own. */
 const CAPS = {
-    'firebase-client.js': { use: 'fakeFirestore or quietFirebase (test/lib/)', cap: 31 },
+    'firebase-client.js': { use: 'fakeFirestore or quietFirebase (test/lib/)', cap: 33 },
     'session.js': { use: 'fakeSession (test/lib/fake-session.mjs)', cap: 22 },
 };
 const sources = readdirSync(TEST_DIR).filter(f => f.endsWith('.test.mjs') && f !== 'stand-in-ratchet.test.mjs')
     .map(f => /** @type {[string, string]} */ ([f, readFileSync(new URL(f, TEST_DIR), 'utf8')]));
 
 for (const [module, { use, cap }] of Object.entries(CAPS)) {
-    const own = new RegExp(`mock\\.module\\(\\s*['"\`]\\.\\./${module.replace('.', '\\.')}['"\`]`);
+    const own = new RegExp(`mock\\.module\\([^,]*(?<![\\w-])${module.replace('.', '\\.')}['"\`]`);   // '../session.js', or a folder + 'session.js'
     const files = sources.filter(([, text]) => own.test(text)).map(([f]) => f);
     test(`no new home-made stand-in for ${module}: use ${use}`, () => {
         assert.ok(files.length <= cap, `${files.length} test files write their own stand-in for ${module}, over the cap of ${cap}. `

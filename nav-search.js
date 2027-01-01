@@ -265,7 +265,8 @@ export function initNavSearch({ guides, gates, currentPage, openHere }) {
         if (e.key === 'Escape' && box.value) { e.stopPropagation(); clear(); }
         // THE KEYBOARD'S SEARCH KEY PUTS THE KEYBOARD AWAY: results arrive as you type, and on an iPhone it covers
         // them. Not mid-IME composition, where Enter commits the characters.
-        if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); box.blur(); }
+        // To the results, or the next Tab starts again at the menu's top.
+        if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); box.blur(); if (!results.hidden) { results.tabIndex = -1; results.focus({ preventScroll: true }); } }
     });
 
     // RESTORED WHEN THE DRAWER NEXT OPENS, not as it closes, or the menu reappears while it slides away.

@@ -112,7 +112,7 @@ const Y2627 = (/** @type {number} */ to) => payslips(50, to);
 const bpCard = o => ({ year: '2026/27', grade: 'cea', mode: 'compute', pct: '', oldR: '', newR: '', oldL: '', newL: '', manual: '',
     paidIn: '', inc: '', ...o });
 
-// The Year to Date figures each case types. Each Tax Paid is what 1257L takes, worked the normal way, on its Taxable
+// The Year to Date figures each case types. Each Tax Paid is within £2 of what 1257L takes, worked the normal way, on its Taxable
 // Pay by the payslip it came from — so it FITS (invariant 18) — unless the case is about one that does not.
 // Literals, never worked out here: an input that moves with the tables would hide the change this guard exists
 // to see.

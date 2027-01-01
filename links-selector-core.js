@@ -363,16 +363,17 @@ export function openingMonth(today = londonNow()) {
  * @param {string} search the page's `location.search`
  * @param {{ line?: unknown }|null} stored what this device kept
  * @param {{ code: string }} [chosen] the new link; the pages pass nothing
+ * @param {number|null} [own] the reader's own starting week, once decided (`weekToStart`): before a week this device kept from trying them
  * @returns {{ line: number, ignored: Array<'proposal'|'line'|'view'>, view: 'month'|'year'|'mine',
  *   month: { year: number, month: number }|null }}
  */
-export function initialChoice(search, stored, chosen = chosenProposal()) {
+export function initialChoice(search, stored, chosen = chosenProposal(), own = null) {
     const params = new URLSearchParams(search || '');
     const num = (/** @type {unknown} */ v) => {
         const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,2}$/.test(v) ? Number(v) : NaN;
         return Number.isInteger(n) && n >= 1 && n <= ROTATING_LINES ? n : null;
     };
-    const line = num(params.get('line')) ?? num(stored?.line) ?? 1;
+    const line = num(params.get('line')) ?? own ?? num(stored?.line) ?? 1;
     /** @type {Array<'proposal'|'line'|'view'>} */
     const ignored = [];
     if (params.has('proposal') && params.get('proposal') !== chosen.code) ignored.push('proposal');

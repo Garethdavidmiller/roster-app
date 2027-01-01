@@ -58,11 +58,13 @@ const _isRealIso = (iso) => isoDayNumber(iso) !== null;
 /**
  * This device has just uploaded a document: keep its date unless a later one is already known — an older issue filed
  * for the record must not stand in for a newer one. The card hands over the newest date it knows (doc-upload.js
- * `onUploaded`).
- * @param {DocKind} kind @param {string} date 'YYYY-MM-DD'
+ * `onUploaded`). `newest`: the server has just said this IS the newest, so its day stands even where this device knew a
+ * later one: that was the evening Huddle this upload has replaced.
+ * @param {DocKind} kind @param {string} date 'YYYY-MM-DD' @param {boolean} [newest]
  */
-export function noteUploaded(kind, date) {
+export function noteUploaded(kind, date, newest = false) {
     if (!_isRealIso(date)) return;
+    if (newest) { recordDocDate(kind, date); return; }
     const known = docDate(kind);
     if (_isRealIso(known) && known >= date) return;   // ISO dates order as strings
     recordDocDate(kind, date);

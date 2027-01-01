@@ -47,8 +47,7 @@ header is the toggle.
   Admin's leave banner use `--al-text`) and let the tint and border keep the badge's identity.
 - **Never `opacity`** to mute text — it cannot meet AA. When a badge fails, look for an **ancestor `opacity`** before
   recolouring it: axe composites it, and no colour choice survives.
-- **Documented exclusion:** the calendar's faint **other-month day numbers** are `aria-hidden` decorative context (the "not this month" cue), so they are `.exclude('.other-month')`d in the calendar
-  scan. The **Links Selector**'s scans take the same one.
+- **No element is excluded.** The calendar's other-month day numbers were, until 1 January 2027: they meet AA now, and an exclusion hid it if they stopped.
 - A focus ring inside an `overflow: hidden` pill is drawn inside the button (`outline-offset: -2px`), or it is clipped.
 
 ### Fades the scan cannot see — the roster review table
@@ -137,5 +136,5 @@ directly must update the control's ARIA state too, or it reports `aria-expanded=
 
 ## Waived rules
 
-No blanket rule waivers, and one element exclusion (`.other-month`, #2). When accepting anything else, add a `GLOBAL_WAIVERS` entry or a
-page `exclude` in `axe.spec.js` **with a one-line reason**, and record it here.
+No blanket rule waivers, and no element exclusion. When accepting anything else, add a `GLOBAL_WAIVERS` entry or a
+page waiver (`pageWaivers`) in `axe.spec.js` **with a one-line reason**, and record it here.

@@ -54,7 +54,7 @@ import { isChristmasWorkRecord } from './christmas-leave.js';
 import { formatISO, londonClock, parseISODate, sundayOf } from './date-format.js';
 
 /** Maximum length of a single shift. */
-const MAX_SHIFT_MINS = 12 * 60;
+export const MAX_SHIFT_MINS = 12 * 60;
 /** Minimum rest between the end of one shift and the start of the next. */
 const MIN_REST_MINS = 12 * 60;
 /** The most days at work in a row (owner decision). */
