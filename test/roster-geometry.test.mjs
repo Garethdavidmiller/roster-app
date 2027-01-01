@@ -1087,6 +1087,9 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         // …however long its words: one line the width of its cell lost whatever the whole row prints above it.
         const long = await read([...rosterPage(ROSTER), `BT /F1 9 Tf ${COL_X[6]} 590 Td (RDW) Tj ET`, `${VX[4]} 582 m ${VX[5]} 582 l S`]);
         assert.equal(long.find(r => r.name === 'S. Siexample')?.cells[6], 'RDW | 08:00-16:00');
+        // …nor a note printed across three days: a rule between rows crosses half of them at least.
+        const across = await read([...rosterPage(ROSTER), `BT /F1 9 Tf ${COL_X[6]} 590 Td (RDW) Tj ET`, `${VX[4]} 582 m ${VX[7]} 582 l S`]);
+        assert.equal(across.find(r => r.name === 'S. Siexample')?.cells[6], 'RDW | 08:00-16:00');
         // The same page with every row rule drawn as eight separate cell borders.
         const pieces = rosterPage(ROSTER).flatMap(l => {
             const m = /^25\.3 (\S+) m 822\.5 \1 l S$/.exec(l);

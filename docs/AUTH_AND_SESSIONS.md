@@ -267,7 +267,8 @@ app staying signed in (invariant 2; 26 Nov 2026).
   "I chose my own" note land sends it again at its next sign-in, dated then, so after a reset the record can say "own" of an
   account on its surname. Choosing one puts the record right.
 - Accepted: the compel marker is consumed before the identity is known, so a member whose session does not settle in time
-  loses that sign-in's cycle; their next open asks again.
+  loses that sign-in's cycle; their next open asks again, unless the record wrongly says "own" (above): then the next
+  sign-in does.
 
 ### The admin reset (break-glass)
 

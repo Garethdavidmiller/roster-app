@@ -1062,6 +1062,10 @@ describe('the file and the week the form will send', () => {
         assert.ok($('#rosterParseFeedback').classList.contains('huddle-feedback--err'));
         assert.equal($('#rosterParseBtn').disabled, true);
         assert.equal($('#rosterFileInput').files.length, 0);
+        // …and an empty one, a cloud file not yet on this device: sent, it came back as "Request body is empty".
+        await choose({ name: 'week-25.pdf', size: 0 });
+        assert.equal($('#rosterParseFeedback').textContent, 'That PDF is empty — please choose the original file');
+        assert.equal($('#rosterParseBtn').disabled, true);
     });
 
     test('a PDF over the cap is refused; one at the cap is taken, its name shown', async () => {
