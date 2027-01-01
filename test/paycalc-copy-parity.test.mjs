@@ -221,10 +221,10 @@ describe('a row or a card says what it is for, and only that', () => {
         for (const t of tips) assert.doesNotMatch(t, /Clear all entries[^.]*undo|undo[^.]*Clear all entries/i, t.slice(0, 80));
     });
 
-    test('"Copy as text" says where the copy can go — a new phone or the Home Screen app, not only a web address', () => {
-        // The card moves figures to "a new phone or web address", and on an iPhone to the Home Screen app's own copy.
+    test('"Copy as text" says where the copy can go — a new phone or the Home Screen app, not only another browser', () => {
+        // The card moves figures to a new phone or browser, and on an iPhone to the Home Screen app's own copy.
         const said = /(['"])Copied\.[^;]*;/.exec(readFileSync(new URL('./paycalc-transfer-card.js', REPO_ROOT_URL), 'utf8'))?.[0] ?? '';   // to the end of the statement
-        for (const place of [/phone/, /Home Screen app/, /web address/, /Restore a backup/]) assert.match(said, place);
+        for (const place of [/phone/, /Home Screen app/, /browser/, /Restore a backup/]) assert.match(said, place);
     });
 
     test('the payslip check calls each hours line what its Hours row says it shows as', async () => {

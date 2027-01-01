@@ -120,10 +120,10 @@ function gate() {
 }
 
 let _n = 0;
-/** A store with its own cache and coverage record, plus the renderer spies it was initialised with. */
 /** The banner's words for each state are al-allowance-state.js's, shared with the Calendar's leave panel. */
 const sheetLine = await import('../al-allowance-state.js');
 
+/** A store with its own cache and coverage record, plus the renderer spies it was initialised with. */
 async function freshStore() {
     // What the page knows of the allowances is kept in al-allowance-state.js, one account per page: a fresh store is a fresh page.
     sheetLine.resetAllowanceKnowledge();
@@ -382,7 +382,7 @@ describe('2 · the cache claims to know what it never read', () => {
         _handler = async () => [row('a1', 'A. One', '2026-09-01'), row('a2', 'A. One', '2026-09-02')];
         await store.loadOverrides({ member: 'A. One' });
 
-        await store.landWrite([], ['a1'], () => {});
+        store.landWrite([], ['a1'], () => {});
         assert.deepEqual(store.getAllOverrides().map(o => o.id), ['a2']);
         assert.equal(store.coversAllStaff(), false, 'removing a row learns nothing about anybody');
         assert.equal(store.hasOverrideAuthorityFor('B. Two'), false, 'a delete must not make the cache claim it holds another member');
@@ -393,8 +393,8 @@ describe('2 · the cache claims to know what it never read', () => {
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];
         await store.loadOverrides({ member: 'A. One' });
 
-        await store.landWrite([row('a9', 'A. One', '2026-09-09')], ['a1'], () => {});
-        await store.landWrite([row('a9', 'A. One', '2026-09-09'), row('a10', 'A. One', '2026-10-01')], [], () => {});   // a9 again, as after a load
+        store.landWrite([row('a9', 'A. One', '2026-09-09')], ['a1'], () => {});
+        store.landWrite([row('a9', 'A. One', '2026-09-09'), row('a10', 'A. One', '2026-10-01')], [], () => {});   // a9 again, as after a load
         assert.deepEqual(store.getAllOverrides().map(o => o.id), ['a10', 'a9'], 'each record once, newest first, the replaced one gone');
         assert.equal(store.coversAllStaff(), false);
     });
@@ -404,7 +404,7 @@ describe('2 · the cache claims to know what it never read', () => {
 describe('2a · a write that lands while a read is running (landWrite)', () => {
     // Every save and every delete on the page comes through here. The read's snapshot was taken before the write, so
     // landing last it brings a deleted record back, or drops a saved one, until a reload.
-    test('the older snapshot is corrected: what was deleted stays gone, what was saved stays, and both are drawn again', async () => {
+    test('the older snapshot is corrected: what was deleted stays gone, what was saved stays, and the read draws them so', async () => {
         const { store } = await freshStore();
         _handler = async () => [row('a1', 'A. One', '2026-09-01'), row('a2', 'A. One', '2026-09-02')];
         await store.loadOverrides({ member: 'A. One' });
@@ -413,28 +413,48 @@ describe('2a · a write that lands while a read is running (landWrite)', () => {
         const reading = store.loadOverrides({ everyone: true });
         await tick();
         /** @type {string[][]} */ const drawn = [];
-        const landed = store.landWrite([row('a3', 'A. One', '2026-09-03')], ['a1'], () => { drawn.push(store.getAllOverrides().map(o => o.id)); });
+        const draw = () => { drawn.push(store.getAllOverrides().map(o => o.id)); };
+        store.initOverrideStore({ renderTable: draw, renderWeekGrid: () => {}, holdsWork: () => false, onAfterLoad: () => {} });
+        assert.equal(store.landWrite([row('a3', 'A. One', '2026-09-03')], ['a1']), undefined, 'there is nothing for a caller to wait for');
         assert.deepEqual(drawn, [['a3', 'a2']], 'drawn at once: the reader does not wait for the read');
         held.release([row('a1', 'A. One', '2026-09-01'), row('a2', 'A. One', '2026-09-02'), row('b1', 'B. Two', '2026-08-01')]);
-        await Promise.all([reading, landed]);
-        assert.deepEqual(drawn[1], ['a3', 'a2', 'b1'], 'the read brought the deleted record back, or lost the saved one');
-        assert.deepEqual(store.getAllOverrides().map(o => o.id), ['a3', 'a2', 'b1']);
+        await reading;
+        assert.deepEqual(drawn.slice(1), [['a3', 'a2', 'b1']], 'the read drew the deleted record back, or lost the saved one, even for a moment');
+    });
+
+    // Back on the page after five minutes, the person on screen is read again; “All staff” is pressed, and queues. A booking made then was put back only
+    // once the LAST read landed, so the first one's answer took it off the page between the two.
+    test('with two reads queued, the first to land keeps it too; and a read asked for after it landed is believed over it', async () => {
+        const { store } = await freshStore();
+        const first = gate(), second = gate();
+        _handler = async () => first.promise;
+        const one = store.loadOverrides({ member: 'A. One' });
+        await tick();
+        _handler = async () => second.promise;
+        const two = store.loadOverrides({ everyone: true });
+        store.landWrite([row('a3', 'A. One', '2026-09-03')], []);
+        first.release([row('a1', 'A. One', '2026-09-01')]);
+        await one;
+        assert.deepEqual(store.getAllOverrides().map(o => o.id), ['a3', 'a1'], 'gone from the page until the second read landed');
+        second.release([row('a1', 'A. One', '2026-09-01')]);   // a colleague has deleted a3 since
+        await two;
+        assert.deepEqual(store.getAllOverrides().map(o => o.id), ['a1'], 'this read began after the save landed, so it is the newer of the two');
     });
 
     test('every landed write takes the last one\'s Undo away, before anything is drawn (admin-undo.js)', async () => {
         const { store } = await freshStore();
         /** @type {string[]} */ const order = [];
         store.initOverrideStore({ renderTable: () => {}, renderWeekGrid: () => {}, holdsWork: () => false, onAfterLoad: () => {}, onLanded: () => { order.push('undo gone'); } });
-        await store.landWrite([row('a3', 'A. One', '2026-09-03')], [], () => { order.push('drawn'); });
-        await store.landWrite([], ['a3'], () => { order.push('drawn'); });
+        store.landWrite([row('a3', 'A. One', '2026-09-03')], [], () => { order.push('drawn'); });
+        store.landWrite([], ['a3'], () => { order.push('drawn'); });
         assert.deepEqual(order, ['undo gone', 'drawn', 'undo gone', 'drawn']);
     });
 
-    // `landNow`: a booking and a leave-year move answer at once (1 Jan 2027), so what the read draws over afterwards is put right by nobody but this.
-    test('landNow waits for nothing, and once the read lands draws the week and the leave figures again, on what was saved', async () => {
+    test('the read draws the list, the week and the leave figures on what was saved, and never the week over staged work', async () => {
         const { store } = await freshStore();
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];
         /** @type {string[]} */ let order = []; let busy = false;
+        Object.assign(_els, { fieldMember: { value: 'A. One' }, fieldDate: { value: '2026-09-01' } });
         const has = () => store.getAllOverrides().some(o => o.id === 'a3');
         store.initOverrideStore({ renderTable: () => { order.push(`list ${has()}`); }, renderWeekGrid: () => { order.push(`week ${has()}`); }, holdsWork: () => busy,
             onAfterLoad: () => { order.push(`leave ${has()}`); }, onLanded: () => {} });
@@ -445,38 +465,29 @@ describe('2a · a write that lands while a read is running (landWrite)', () => {
             const reading = store.loadOverrides({ everyone: true });
             await tick();
             order = [];
-            assert.equal(store.landNow([row('a3', 'A. One', '2026-09-03')], []), undefined, 'nothing to wait for');
+            store.landWrite([row('a3', 'A. One', '2026-09-03')], []);
             assert.deepEqual(order, ['list true'], 'the list at once; the week is its writer\'s (syncWeekAfterOwnWrite)');
             held.release([row('a1', 'A. One', '2026-09-01')]);
-            await reading; await tick();
-            assert.deepEqual(order.slice(-(busy ? 2 : 3)), busy ? ['list true', 'leave true'] : ['list true', 'week true', 'leave true'], 'the last word is what was saved; staged work is never drawn over');
-            assert.ok(order.includes('leave false'), 'premise: the read did draw its older snapshot first');
+            await reading;
+            assert.deepEqual(order.slice(1), busy ? ['list true', 'leave true'] : ['list true', 'week true', 'leave true']);
             _handler = async () => [row('a1', 'A. One', '2026-09-01')];
         }
     });
 
-    test('with no read running it is drawn once; a read that FAILS, or a redraw that throws after it, does not fail the write', async () => {
+    test('a read that FAILS leaves what was saved as it is, and the next read starts afresh', async () => {
         const { store } = await freshStore();
         await store.loadOverrides({ member: 'A. One' });
-        let drawn = 0;
-        await store.landWrite([row('a3', 'A. One', '2026-09-03')], [], () => { drawn++; });
-        assert.equal(drawn, 1);
         const held = gate();
         _handler = async () => held.promise;
         const reading = store.loadOverrides({ everyone: true });
         await tick();
-        const landed = store.landWrite([], ['a3'], () => { drawn++; });
+        store.landWrite([row('a3', 'A. One', '2026-09-03')], []);
         held.release(/** @type {any} */ (Promise.reject(new Error('dropped'))));
-        await Promise.all([reading, landed]);
-        assert.deepEqual([drawn, store.getAllOverrides().length], [2, 0], 'nothing landed, so nothing is drawn over what the failed read says');
-        const again = gate();
-        _handler = async () => again.promise;
-        const second = store.loadOverrides({ everyone: true });
-        await tick();
-        const after = store.landWrite([], [], () => { if (++drawn === 4) throw new Error('redraw'); });
-        again.release([]);
-        await Promise.all([second, after]);
-        assert.equal(drawn, 4);
+        await reading;
+        assert.deepEqual(store.getAllOverrides().map(o => o.id), ['a3']);
+        _handler = async () => [];
+        await store.loadOverrides({ everyone: true });
+        assert.deepEqual(store.getAllOverrides(), [], 'the list of what landed was kept past the reads it was for');
     });
 });
 
@@ -863,10 +874,12 @@ describe('6 · a delete compares what it removes with what the page showed, in O
         await assert.rejects(store.deleteIfUnchanged(store.asShown([al.id])), refused(store));
     });
 
-    test('already gone on the server → no difference; nothing is refused', async () => {
+    test('already gone on the server → no difference; nothing is refused, and it is named, so an Undo leaves it gone', async () => {
         const store = await seed([al]);
-        await store.deleteIfUnchanged(store.asShown([al.id]));
+        assert.deepEqual([...await store.deleteIfUnchanged(store.asShown([al.id]))], [al.id], 'an Undo would bring back what a colleague had cancelled');
         assert.equal(_server.has(al.id), false);
+        serverWrite(al.id, { ...al });
+        assert.deepEqual([...await store.deleteIfUnchanged(store.asShown([al.id]))], [], 'this one was deleted here');
     });
 
     test('an id the page does not hold, with a record under it on the server → refused: nobody was shown it', async () => {
@@ -1076,7 +1089,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
     test('a day that showed nothing and still holds nothing → written, in ONE transaction, never a batch', async () => {
         const store = await seed([]);
         const res = await store.commitChecked(saveDay(), { shownFor: () => null, line });
-        assert.deepEqual(res, { checked: true, done: false });
+        assert.deepEqual(res, { checked: true, done: false, goneFirst: new Set() });
         assert.equal(fs.txRuns, 1);
         assert.equal(batchCommits(), 0, 'an online save went out unchecked');
         assert.equal(_server.get(FIXED)?.value, '07:00-15:00');
@@ -1105,13 +1118,14 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         assert.equal(_server.has(FIXED), false);
     });
 
-    test('a day that showed an IMPORT, unchanged → written, and the import it replaces deleted', async () => {
-        const imp = { id: 'import-1', memberName: 'G. Miller', date: DAY, type: 'shift', value: '06:20-14:20', note: '', source: 'roster_import', createdAt: { toMillis: () => 1 } };
-        const store = await seed([imp]);
-        serverWrite('import-1', { ...imp });
-        const res = await store.commitChecked(saveDay(['import-1']), { shownFor: () => imp, line });
+    // (A roster PDF's entry is never what a save replaces, since v31.05: `idsReplacedBy`.)
+    test('a day that showed an OLDER hand-made record, unchanged → written, and the one it replaces deleted', async () => {
+        const older = { id: 'older-1', memberName: 'G. Miller', date: DAY, type: 'shift', value: '06:20-14:20', note: '', source: 'manual', createdAt: { toMillis: () => 1 } };
+        const store = await seed([older]);
+        serverWrite('older-1', { ...older });
+        const res = await store.commitChecked(saveDay(['older-1']), { shownFor: () => older, line });
         assert.equal(res.checked, true);
-        assert.equal(_server.has('import-1'), false);
+        assert.equal(_server.has('older-1'), false);
         assert.equal(_server.get(FIXED)?.value, '07:00-15:00');
     });
 
@@ -1127,7 +1141,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         const store = await seed([]);
         fs.landsUnanswered = 1;
         const res = await store.commitChecked(saveDay(), { shownFor: () => null, line });
-        assert.deepEqual(res, { checked: true, done: true });
+        assert.deepEqual(res, { checked: true, done: true, goneFirst: new Set() });
         assert.equal(fs.txRuns, 2, 'premise: the function ran again after the commit landed');
         assert.deepEqual(named, [], 'a save that landed was reported as a colleague\'s change');
     });
@@ -1175,16 +1189,16 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         assert.equal(_server.get('k1')?.type, 'sick', 'the colleague\'s change was deleted');
     });
 
-    test('"already done" needs the copies it replaces GONE too — the same record beside a live import is a change', async () => {
-        // The record this save would write is on the server — but so is the import it was to replace, so it
+    test('"already done" needs the copies it replaces GONE too — the same record beside a live older one is a change', async () => {
+        // The record this save would write is on the server — but so is the older one it was to replace, so it
         // did not land as this save; something else wrote it. Refused, rather than reported done over a day
         // still holding the copy the page meant to remove.
-        const imp = { id: 'import-1', memberName: 'G. Miller', date: DAY, type: 'shift', value: '06:20-14:20', note: '', source: 'roster_import', createdAt: { toMillis: () => 1 } };
-        const store = await seed([imp]);
-        serverWrite('import-1', { ...imp });
+        const older = { id: 'older-1', memberName: 'G. Miller', date: DAY, type: 'shift', value: '06:20-14:20', note: '', source: 'manual', createdAt: { toMillis: () => 1 } };
+        const store = await seed([older]);
+        serverWrite('older-1', { ...older });
         serverWrite(FIXED, { ...rec(), createdAt: null });
-        await assert.rejects(store.commitChecked(saveDay(['import-1']), { shownFor: () => imp, line }), refused(store));
-        assert.equal(_server.has('import-1'), true);
+        await assert.rejects(store.commitChecked(saveDay(['older-1']), { shownFor: () => older, line }), refused(store));
+        assert.equal(_server.has('older-1'), true);
     });
 
     test('`mustBeAbsent` yields to a ROW given for the same id — the record the page showed is what is expected', async () => {
@@ -1200,7 +1214,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         const store = await seed([]);
         serverWrite(FIXED, rec({ type: 'annual_leave', value: 'AL', changedBy: 'S. Siexample' }));
         const res = await offline(() => store.commitChecked(saveDay(), { shownFor: () => null, line }));
-        assert.deepEqual(res, { checked: false, done: false });
+        assert.deepEqual(res, { checked: false, done: false, goneFirst: new Set() });
         assert.equal(fs.txRuns, 0, 'a transaction never queues on the device');
         assert.equal(batchCommits(), 1);
         assert.equal(_server.get(FIXED)?.value, '07:00-15:00', 'the trade, stated: offline cannot ask, so the later save stands');
@@ -1215,7 +1229,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
             (/** @type {any} */ e) => e.code === 'unavailable');
         assert.equal(batchCommits(), 0, 'a lone delete was queued');
         const res = await offline(() => store.commitChecked(saveDay(['old-1']), { shownFor: () => null, line }));
-        assert.deepEqual(res, { checked: false, done: false });
+        assert.deepEqual(res, { checked: false, done: false, goneFirst: new Set() });
         assert.equal(batchCommits(), 1);
     });
 
@@ -1223,7 +1237,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         const store = await seed([]);
         fs.failTransactions({ error: Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' }) });
         const res = await store.commitChecked(saveDay(), { shownFor: () => null, line });
-        assert.deepEqual(res, { checked: false, done: false });
+        assert.deepEqual(res, { checked: false, done: false, goneFirst: new Set() });
         assert.equal(batchCommits(), 1);
         assert.equal(_server.get(FIXED)?.value, '07:00-15:00');
     });
@@ -1302,7 +1316,7 @@ describe('8 · a checked write waits for the saves this device has not sent yet 
         fs.ownWritesSent = Promise.resolve(false);
         const save = (/** @type {any} */ w) => w.set(refOf(ID), { ...leaveData, createdAt: null });
         const res = await store.commitChecked(save, { shownFor: () => null, line: 'changed' });
-        assert.deepEqual(res, { checked: false, done: false });
+        assert.deepEqual(res, { checked: false, done: false, goneFirst: new Set() });
         assert.equal(fs.txRuns, 0, 'it was checked against a server that has not got this device\'s earlier saves');
         assert.equal(batchCommits(), 1);
     });

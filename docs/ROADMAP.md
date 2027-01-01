@@ -296,15 +296,14 @@ Three options are drawn. Each keeps 4 days and 35 hours every week, but works on
 What link design itself still has open is on the `Linksdesigner` repository's first page.
 
 ### Files and folders — the app in a folder of its own
-**Status:** Planned (owner, 23 Dec 2026) · **Owner:** Gareth · **Trigger:** Balanced V6 is on the roster, and GitHub Pages is off · **Review:** 31 March 2027
+**Status:** Planned (owner, 23 Dec 2026) · **Owner:** Gareth · **Trigger:** Balanced V6 is on the roster (GitHub Pages has been off since 1 January 2027) · **Review:** 31 March 2027
 
 The names are right (a prefix like `paycalc-` does a folder's job, and `FILE_INDEX.md` routes); the top folder is not: over 400
 files, nearly all the app's, among the tools and settings. In order, each its own release:
 
 1. **The app in `app/`**, and `hosting.public` pointed at it. Today everything is published unless `firebase.json`'s `ignore`
    list names it, so a new private file could go public by mistake; then only what is inside is. No web address changes and
-   the app's own imports stand; the paths in tests, scripts, workflows and `.claude/rules` globs move. After Pages, which
-   publishes from the top folder.
+   the app's own imports stand; the paths in tests, scripts, workflows and `.claude/rules` globs move.
 2. **The Calendar's `index-*.css` files take the `calendar-` prefix** its code has. With step 1.
 
 **Not a folder per page:** well over a thousand imports would change, for nothing a member of staff would see.

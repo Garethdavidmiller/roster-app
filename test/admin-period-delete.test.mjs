@@ -67,7 +67,8 @@ function held() {
 /** @type {any[][]} */ let commits;
 /** @type {any[]} */ let confirms;
 /** @type {string[]} */ let toasts;
-/** @type {(shown: any[]) => Promise<any>} */ let commit;
+/** @type {(shown: any[]) => Promise<Set<string>>} */ let commit;
+/** What the Undo was given to put back. @type {any[]} */ let undoes;
 
 /** The rows each delete handed the week grid. @type {any[][]} */ let synced;
 /** Rest days on the member's line, for `isRestGap` — asked of that member alone. @type {string[]} */ let restDays;
@@ -84,15 +85,15 @@ function build({ sessionReady = Promise.resolve(), signedIn = () => true, cleare
         landDelete: (ids, draw) => { order.push(`removed ${[...ids].join(',')}`); draw(); },
         afterDelete: () => { order.push('redrawn'); },
         syncWeek: (rows) => { order.push('week'); synced.push(rows); return cleared(); },
-        offerUndo: (_line, _landed, m) => { toasts.push(m); },
+        offerUndo: (_line, landed, m) => { toasts.push(m); undoes.push(...(landed.removed ?? [])); },
     });
 }
 
 beforeEach(() => {
     _figures = 'loaded';
     overrides = [leave('2026-11-02'), leave('2026-11-03')];
-    order = []; commits = []; confirms = []; toasts = []; synced = []; restDays = []; _planned = []; _overage = null;
-    commit = async () => {};
+    order = []; commits = []; confirms = []; toasts = []; undoes = []; synced = []; restDays = []; _planned = []; _overage = null;
+    commit = async () => new Set();
     mock.timers.enable({ apis: ['setTimeout'] });
 });
 afterEach(() => { mock.timers.reset(); });
@@ -109,6 +110,13 @@ describe('a period delete', () => {
         assert.equal(fb.attrs['aria-live'], 'off', 'so it is heard from there, once');
         assert.deepEqual(synced, commits, 'the week is handed the rows that went, or their days go on comparing with records that are gone');
         assert.equal(btn.disabled, false, 'the control is given back');
+        assert.deepEqual(undoes, commits[0], 'and the Undo can put each of them back');
+    });
+
+    it('a day a colleague had already cancelled is not one the Undo puts back', async () => {
+        commit = async () => new Set([overrides[0].id]);
+        await build()('annual_leave', WHO, '2026-11-02', '2026-11-03', fakeEl(), fakeEl(), 2, { resume: () => {} });
+        assert.deepEqual(undoes.map(o => o.date), ['2026-11-03']);
     });
 
     it('says so where the days left behind now cost the new year: a Spare week over New Year, its December deleted', async () => {
@@ -123,6 +131,11 @@ describe('a period delete', () => {
             await del('annual_leave', WHO, NY[0], NY[3], fb, fakeEl(), 4, { resume: () => {} });
             assert.match(fb.textContent, /^✓ Deleted 4 days of Annual Leave for Q\. Tester — 4 days back to 2026, 2 days from 2027$/);
             assert.deepEqual(toasts, [fb.textContent]);
+            // …before the sentence about a Sunday that went with it, not after its full stop (1 Jan 2027).
+            const at = { seconds: 1_790_000_000 };
+            overrides = [...NY.map(d => ({ ...leave(d), createdAt: at })), { id: 'sun', memberName: WHO, date: '2026-12-27', type: 'correction', value: 'RD', source: 'manual', createdAt: at }];
+            await build()('annual_leave', WHO, NY[0], NY[3], fb, fakeEl(), 4, { resume: () => {} });
+            assert.match(fb.textContent, /for Q\. Tester — 4 days back to 2026, 2 days from 2027\. Sun 27 Dec, set as a rest day for this leave, is back on the roster\.$/);
         } finally { members[1] = { name: WHO }; }
     });
 

@@ -262,6 +262,8 @@ describe('guardNamedSession', () => {
             set();
             try { log.length = 0; fire('online'); assert.deepEqual(log, [], `${what} was thrown away by a reload`); }
             finally { unset(); }
+            fire('online');
+            assert.deepEqual(log, ['reload'], `${what}, then left: the next return of the signal opens the page`);
         }
     });
 
@@ -438,9 +440,10 @@ describe('guardNamedSession', () => {
         // (page-start.test.mjs: the card and the guard are each handed it), so the call site has one thing to pass.
         const src = readFileSync(new URL('./newlink-app.js', REPO_ROOT_URL), 'utf8');
         const about = optionOf(callArgs(src, localName(src, 'startPage')), 'about');
-        // `footnote` is read as a TOP-LEVEL option of the `about` object itself: anywhere deeper (a nested
-        // `{ note: { footnote: … } }`) the card never reads it, and a regex over the text could not tell.
-        assert.ok(isExplanation(src, /^\{\.\.\.([\w$]+)/.exec(about)?.[1]) && optionOf(about, 'footnote') === localName(src, 'SHARED_SCREEN'),
+        // The object ITSELF, never a copy of it: its lines are worked out as each card is drawn. `footnote` is read as a TOP-LEVEL
+        // option of it: anywhere deeper the card never reads it, and a regex over the text could not tell.
+        const its = new RegExp(`const ${about} = Object\\.freeze\\((\\{.*\\})\\);`).exec(src)?.[1] ?? '';
+        assert.ok(/^[\w$]+$/.test(about ?? '') && /^\{ get lines\(\) /.test(its) && /\}, footnote: ([\w$]+) \}$/.exec(its)?.[1] === localName(src, 'SHARED_SCREEN'),
             `the cards New CEA Link opens do not say what the page is, or end on the shared-screen line (about: ${about})`);
     });
 
@@ -1135,7 +1138,7 @@ describe('onReturnToPage — an installed app is not reloaded when it is reopene
 });
 
 // unsaved-draft.js — THE KEPT COPY ITSELF
-// The module's own suite lives here, beside the trigger that writes it: its rules are the five in
+// The module's own suite lives here, beside the trigger that writes it: its rules are those in
 // its header, and each test below names the one it holds. The browser half — a real hide, a reload
 // and the question on screen — is e2e/admin-unsaved-work.spec.js.
 const ud = await import('../unsaved-draft.js');

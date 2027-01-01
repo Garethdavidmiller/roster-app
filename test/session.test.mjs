@@ -1991,6 +1991,12 @@ describe('a silent re-sign-in after an admin reset', () => {
         store.delete(FLAG_);
     });
 
+    test('a RENEWED session is dated by the day it began, not by the expiry its renewal moved', async () => {
+        store.set(AUTH_KEY, JSON.stringify({ name: 'G. Sample', ver: SESSION_VER, createdAt: NOW - 50 * 86_400_000, expiry: NOW - 3_600_000 + SESSION_MS }));
+        _resetAtMs = NOW - 2 * 3_600_000;
+        assert.equal(await ensureFirebaseSession('G. Sample'), false, 'begun before the reset, renewed after it: let back in with the surname');
+    });
+
     test('a session written before `createdAt` existed is dated from its expiry', async () => {
         store.set(AUTH_KEY, JSON.stringify({ name: 'G. Sample', ver: SESSION_VER, expiry: NOW - 3 * 86_400_000 + SESSION_MS }));
         _resetAtMs = NOW - 86_400_000;

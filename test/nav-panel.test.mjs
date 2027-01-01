@@ -77,12 +77,14 @@ const popInterceptors = [];
 let holdsEntry = () => false;
 /** What opened by itself, and so took no taps at first. */
 let arrivals = 0;
+/** How often the page was let go of by what had held it still. */
+let letGo = 0;
 /** What the drawer asked over the page, in the app's own dialog. @type {any[]} */
 const asked = [];
 mock.module('../overlay.js', {
     namedExports: {
         lockBodyScroll: () => { scrollLocks += 1; }, unlockBodyScroll: () => { scrollUnlocks += 1; },
-        holdPageBehind: (/** @type {any[]} */ ...what) => { held.push(what); let on = true; return () => { if (on) held.splice(held.indexOf(what), 1); on = false; }; }, letGoOfTheGone: () => {},
+        holdPageBehind: (/** @type {any[]} */ ...what) => { held.push(what); let on = true; return () => { if (on) held.splice(held.indexOf(what), 1); on = false; }; }, letGoOfTheGone: () => { letGo += 1; },
         pushEntry: (/** @type {any} */ state) => history.pushState(state, ''),
         suppressNextPop: () => { popsSuppressed += 1; }, registerPopInterceptor: (/** @type {() => boolean} */ claims, /** @type {() => boolean} */ holds) => { popInterceptors.push(claims); holdsEntry = holds; },   // v16.23 pop-ownership hooks
         isPlainClick, openPlaceHere: () => {}, arriving: () => { arrivals += 1; }, confirmDialog: async (/** @type {any} */ o) => { asked.push(o); return true; },
@@ -280,7 +282,9 @@ describe('resetNavPanel consumes a live drawer entry (v25.06, whole-app review)'
         let backs = 0;
         global.history = /** @type {any} */ ({ pushState() {}, back() { backs += 1; } });
         resettable().on.click();   // opens: pushes the drawer's entry
+        letGo = 0;
         resetNavPanel();
+        assert.equal(letGo, 1, 'the page an open menu or pop-up held still was left held, its owner gone');
         assert.equal(backs, 1, "the open drawer's entry is consumed");
         mountDrawer({ onSignOut: () => {} });
         global.history = /** @type {any} */ ({ pushState() {}, back() { backs += 1; } });

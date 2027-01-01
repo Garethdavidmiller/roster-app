@@ -9,9 +9,11 @@
 //
 // What it is for (owner, 29 Nov 2026): finding the tests and code that break when the date moves on, before it
 // does. On 29 Nov 2026 a sweep with it found a test that would have failed from 1 January 2027 and another from 2028.
-// date-ahead.yml runs the unit and Functions tests under it every week, at the next New Year and three months on.
+// date-ahead.yml runs the unit, Functions and phone browser tests under it every week, at the next New Year and three months on.
 //
-// Only the Node clock moves: a browser test's page keeps the real date, so the browser lanes are not run this way.
+// A BROWSER TEST'S PAGE HAS A CLOCK OF ITS OWN: e2e/fixtures.js sends `moveClock` into every page it opens, by the same
+// `clockDelta`, so the test and its page agree. Until 1 Jan 2027 only Node's moved, and a browser test that failed in every week
+// whose Monday is a rest day was found by reading, two days before it would have held every release.
 //
 // WHAT IT DOES NOT MOVE — do not rely on these under a shifted clock (each still reads the real date, or is not a
 // ShiftedDate):
@@ -27,10 +29,17 @@
 // Set but empty is refused too: a workflow step that lost its value would run every test at today's date, and pass.
 const target = Date.parse(process.env.TEST_NOW ?? '');
 if (process.env.TEST_NOW !== undefined && Number.isNaN(target)) throw new Error(`shift-clock: TEST_NOW is not a date: ${process.env.TEST_NOW}`);
-if (!Number.isNaN(target)) {
+
+/** How far this process's clock is moved, in milliseconds: 0 without TEST_NOW. */
+export const clockDelta = Number.isNaN(target) ? 0 : target - Date.now();
+
+/**
+ * Move "now", here, by `delta`. SELF-CONTAINED, every name inside it its own: Playwright sends its SOURCE to the page.
+ * @param {number} delta
+ */
+export function moveClock(delta) {
     const RealDate = Date;
-    const delta = target - RealDate.now();
-    /** A Date whose "now" is TEST_NOW, moving forward in real time. */
+    /** A Date whose "now" is moved, and goes forward in real time. */
     class ShiftedDate extends RealDate {
         /** @param {...any} args */
         constructor(...args) {
@@ -47,3 +56,4 @@ if (!Number.isNaN(target)) {
         apply: () => new RealDate(RealDate.now() + delta).toString(),
     })));
 }
+if (clockDelta) moveClock(clockDelta);

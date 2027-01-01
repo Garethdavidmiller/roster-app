@@ -97,9 +97,23 @@ test('a TEST_NOW that is not a date stops the run, rather than testing at the re
 test('every test step of the weekly run loads the moved clock AND is given its date: without the date it would run at today\'s, and pass', () => {
     const steps = readFileSync(new URL('.github/workflows/date-ahead.yml', REPO_ROOT_URL), 'utf8').split(/^ +- (?=name:|uses:|run:)/m)
         .filter(step => /^ *run: npm (test|run test)/m.test(step));
-    assert.equal(steps.length, 2, 'the unit and hygiene step, and the Functions one');
+    assert.equal(steps.length, 3, 'the unit and hygiene step, the Functions one, and the phone pages');
     for (const step of steps) {
         assert.match(step, /^ +TEST_NOW: \$\{\{ steps\.date\.outputs\.now \}\}$/m, step.split('\n')[0]);
         assert.match(step, /^ +NODE_OPTIONS: --import \$\{\{ github\.workspace \}\}\/scripts\/shift-clock\.mjs$/m, step.split('\n')[0]);
     }
+});
+
+// A PAGE'S CLOCK IS ITS OWN: the fixture sends it `moveClock`, as source, so a name it borrowed from this module would throw there, and a
+// page left on today's date would pass (1 Jan 2027).
+test('the same move reaches a browser page: sent as source it works alone, and the browser fixture sends it', () => {
+    const r = runShifted(undefined, `const { moveClock, clockDelta } = await import(${JSON.stringify(SHIFT)});
+        const moved = (await import('node:vm')).runInNewContext('(' + moveClock + ')(86400000 * 400); [Date.now(), new Date().getTime(), typeof Date(), new Date(0).getTime()]', { performance: { timeOrigin: 0 } });
+        console.log(JSON.stringify({ clockDelta, now: Date.now(), moved }));`);
+    assert.equal(r.status, 0, r.err);
+    const { clockDelta, now, moved } = JSON.parse(r.out);
+    assert.equal(clockDelta, 0, 'without TEST_NOW nothing moves');
+    for (const at of moved.slice(0, 2)) assert.ok(Math.abs(at - now - 86400000 * 400) < 5000, String(at - now));
+    assert.deepEqual(moved.slice(2), ['string', 0]);
+    assert.match(readFileSync(new URL('e2e/fixtures.js', REPO_ROOT_URL), 'utf8'), /if \(clockDelta\) await page\.context\(\)\.addInitScript\(moveClock, clockDelta\);/);
 });

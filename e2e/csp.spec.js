@@ -64,6 +64,8 @@ for (const path of PAGES) {
         // Waited for, not read once: a page that sends itself on as it starts is still between documents.
         await expect(page.locator('meta[http-equiv="Content-Security-Policy"]'), `${path} must carry a <meta> CSP`).not.toHaveCount(0);
 
+        // Its scripts asked for, or the quiet below would be a page that had not started.
+        await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').filter(e => /\.js(?:$|\?)/.test(e.name)).length), `${path}: its scripts`).toBeGreaterThan(0);
         // Give the ES-module graph + the runtime Firebase SDK import/connect time to attempt their
         // loads under the live policy. A CSP refusal fires synchronously when the load is attempted;
         // an unreachable host merely fails the network (NOT a violation), so this stays robust

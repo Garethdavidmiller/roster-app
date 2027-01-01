@@ -220,11 +220,11 @@ export function dayAfter(d, days) { return new Date(d.getFullYear(), d.getMonth(
  * The line a payslip that spans a change of grade carries under its rate, or '' for any other. The verb follows the
  * date ("changes" while it is ahead), and with more than one change no date is named, because one would be wrong. ''
  * too when any day has no rate: there is no blend to explain.
- * @param {{ parts: GradePart[], rateOf: (grade: string) => number|null|undefined, start: Date, today: Date }} o
- *   start — the payslip's first day; today — the date the verb is read against
+ * @param {{ parts: GradePart[], rateOf: (grade: string) => number|null|undefined, end: Date, today: Date }} o
+ *   end — the payslip's last day, which the change is counted back from: a joiner's days do not begin with the payslip; today — the date the verb is read against
  * @returns {string}
  */
-export function gradeSplitLine({ parts, rateOf, start, today }) {
+export function gradeSplitLine({ parts, rateOf, end, today }) {
   const counted = parts.filter(x => x.days > 0);
   if (counted.length < 2) return '';
   // Null also where a day has no grade or no rate.
@@ -236,7 +236,7 @@ export function gradeSplitLine({ parts, rateOf, start, today }) {
   });
   const when = counted.length === 2
     ? (() => {
-        const on = dayAfter(start, counted[0].days);
+        const on = dayAfter(end, 1 - counted[1].days);
         return `${dayNumber(on) > dayNumber(today) ? 'changes' : 'changed'} on ${formatWeekdayDate(on, true)}, part-way through this payslip`;
       })()
     : 'changed more than once during this payslip';

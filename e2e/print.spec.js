@@ -17,11 +17,13 @@
  * geometry tests skip elsewhere. The print-media DOM tests run everywhere, which matters — WebKit
  * is the engine half this station reads on, and it is where the `beforeprint` assumption came from.
  */
-import { test, expect, forcePasswordSet } from './fixtures.js';
+import { test, expect, forcePasswordSet, withRosterRows } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, waitForPageSettled, signInThroughOverlay, paintedContrast } from './helpers.js';
 import { openAbout } from './calendar-helpers.js';
 import { sheetCount, mediaBox, textRuns, contentStreams } from './pdf-sheets.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
+import { teamMembers } from '../roster-data.js';
 
 /** A4 portrait in points, to the nearest whole number: 595 × 842. Landscape is the transpose. */
 const A4_W = 595, A4_H = 842;
@@ -664,6 +666,38 @@ test('a sign-in box left focused prints as it does unfocused @print', async ({ p
 // lets the column take the longest. So "no nowrap" is not the rule; the rule is that nothing clips. Each
 // name is asserted three ways: no ellipsis, nothing hiding overflow, and the ink itself — a Range's box,
 // which an ellipsis cannot fool the way scrollWidth did — inside its cell.
+// Safari sends no `beforeprint` for AirPrint, and the Calendar is left open for days: its sheet, pinned up, said it was printed when the page was opened (1 Jan 2027).
+test('a month is dated when it is printed, not when the page was opened, with no beforeprint to say so @print', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-01-01T06:00:00Z'));
+    await seedMemberSession(page);
+    await page.goto('/index.html');
+    await expect(page.locator('.calendar-day.today')).toBeVisible({ timeout: 20_000 });
+    const dated = page.locator('.header');
+    await expect(dated, 'premise').toHaveAttribute('data-print-date', /1 January 2027 · 06:00/);
+    await page.clock.setFixedTime(new Date('2027-01-04T14:05:00Z'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(dated, 'come back to').toHaveAttribute('data-print-date', /4 January 2027 · 14:05/);
+    await page.clock.setFixedTime(new Date('2027-01-04T14:20:00Z'));
+    await page.locator('.month-year').dispatchEvent('pointerdown');
+    await expect(dated, 'left on screen, then touched').toHaveAttribute('data-print-date', /14:20/);
+});
+
+// The loading band is white and crosses the whole cell, its times included: on paper it stops wherever the sweep had got to (1 Jan 2027).
+test('a month printed while it is still loading prints its shifts, not the loading band @print', async ({ page }) => {
+    await seedMemberSession(page);
+    await page.goto('/index.html');
+    const day = page.locator('.calendar-day:not(.other-month)').nth(1);
+    await expect(day).toBeVisible({ timeout: 20_000 });
+    const band = () => page.evaluate(() => {
+        const days = [...document.querySelectorAll('.calendar-day:not(.other-month)')];
+        days[1].parentElement?.classList.add('calendar-fetching');   // as calendar-initial-fetch.js puts it on
+        return getComputedStyle(days[1], '::after').content;
+    });
+    expect(await band(), 'premise: on screen the band is drawn').toBe('""');
+    await page.emulateMedia({ media: 'print' });
+    expect(await band()).not.toBe('""');
+});
+
 test('no team-view name is truncated on paper @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
@@ -1327,6 +1361,9 @@ test('satin paper: Team week is one landscape sheet headed by its week and grade
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
     await page.setViewportSize({ width: 1280, height: 800 });
+    // Twenty-five of them, whoever leaves: the premise below was the real roster's, one leaver from failing a release that had nothing to do with it.
+    const ceas = teamMembers.filter(m => m.role === 'CEA' && !m.hidden).length;
+    await withRosterRows(page, Array.from({ length: Math.max(0, 25 - ceas) }, (_, i) => inventedRow({ name: `Q. Rowexample${i}`, currentWeek: i + 1 })));
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: true }); });
     await page.goto('/index.html');

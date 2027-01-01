@@ -260,8 +260,9 @@ Each document is a Firestore doc (`circulars/{date}` etc.) **plus** a Storage fi
    it as a pull request once CI passes. The same applies to every `git push origin main` below.
 2. **Emergency local redeploy** (if Actions itself is the problem), only from a checkout of today's
    `main` with step 1's revert in it — `git pull` first, because `firebase deploy` uploads the
-   `functions/` folder it runs in:
+   `functions/` folder it runs in, and reads it with its packages in place:
    ```
+   (cd functions && npm ci)
    firebase deploy --only functions --project myb-roster
    ```
 3. Check function logs to confirm recovery: **Console → Functions → Logs**, or

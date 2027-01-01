@@ -641,6 +641,18 @@ test('paycalc: the payslip has none of its only special-rate hours — it is sti
     await expect(tick).not.toBeChecked();
     expect(await saved()).toMatchObject({ rdwH: 8, noSpecialHours: false });
 });
+// …AND THE OTHER WAY: kept as "none", an answer gives it hours, and Undo left it with neither, so "Not entered yet".
+test('paycalc: a payslip ticked “No special-rate hours” is given 8h by the check, then Undo — the tick comes back with it', async ({ page }) => {
+    const none = JSON.stringify({ ...JSON.parse(savedHours({ satH: 0, otH: 0, otM: 0, rdwH: 0 })), noSpecialHours: true });
+    const pc = await openInvented(page, { name: 'C. Checkexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', fields: { rosterType: 'fixed', currentWeek: 4 }, seed: { p59: none, ...YTD_18_DEC } });
+    const saved = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null'), `${pc}p59`), tick = page.locator('#noSpecialCheck');
+    await expect(tick, 'premise').toBeChecked();
+    await walkCheck(page, 'S more !rdw =8 add-missing');
+    expect(await saved()).toMatchObject({ rdwH: 8, noSpecialHours: false });
+    await page.locator('#payCheck [data-do="undo"]').click();
+    await expect(tick).toBeChecked();
+    expect(await saved()).toMatchObject({ rdwH: 0, noSpecialHours: true });
+});
 
 /** An invented supervisor on the 18 December page, and what an ambassador's rate would make of the same hours: worked out by the page itself, given that grade in Settings, then put back. @param {import('@playwright/test').Page} page */
 async function openSupervisor(page) {

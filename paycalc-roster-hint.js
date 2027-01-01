@@ -380,8 +380,9 @@ function _suggestionOrNone(p, member) {
  * Fill one category from the roster suggestion. It overwrites: a row tap is an explicit act.
  * @param {string} cat - Category key (e.g. 'sat', 'rdw').
  * @param {Function} autosave - Coordinator autosave callback.
+ * @param {Set<string>} [typed] as `fillFromRoster`
  */
-export function fillCategoryFromRoster(cat, autosave) {
+export function fillCategoryFromRoster(cat, autosave, typed = new Set()) {
   const p = viewedPeriod();
   if (!p) return;
   const s = getRosterSuggestion(p, getLoggedMember());
@@ -398,6 +399,7 @@ export function fillCategoryFromRoster(cat, autosave) {
     _mergeRosterSnap(currentPeriodNum(), [{ hId, mId, hVal, mVal }]);
   }
   autosave();
+  typed.delete(cat);
   // Programmatic value changes fire no input listeners, so the row's "→" would not turn to "✓".
   updateRosterHint();
 }
@@ -408,13 +410,13 @@ export function fillCategoryFromRoster(cat, autosave) {
  * and back pay. Saving needs an explicit act: typing anything, or a Fill.
  * @param {Period} p - the payslip the fetch is for
  * @param {string} memberName
- * @param {{ calculate: () => void, touchedSinceFetch: () => Iterable<string>, loadWasCorrupt: () => boolean }} coordinator
- *   touchedSinceFetch — the rows the member typed in or cleared while the fetch was in flight: those stay as they are,
+ * @param {{ calculate: () => void, typed: Set<string>, loadWasCorrupt: () => boolean }} coordinator
+ *   typed — the rows the member typed in or cleared on this visit: those stay as they are,
  *   and the rest are filled, or the estimate would depend on who was faster; loadWasCorrupt — the payslip's saved blob was unreadable (paycalc-payslip-saving.js says why).
  *   Both are read when the fetch ANSWERS, not when it starts.
  * @returns {Promise<void>}
  */
-export function refreshFromCalendarInBackground(p, memberName, { calculate, touchedSinceFetch, loadWasCorrupt }) {
+export function refreshFromCalendarInBackground(p, memberName, { calculate, typed, loadWasCorrupt }) {
   const fetchedPNum = p.num;
   return fetchOverridesForPeriod(p, memberName).then(status => {
     if (status === 'cancelled') return;
@@ -432,7 +434,7 @@ export function refreshFromCalendarInBackground(p, memberName, { calculate, touc
     // other answer only blank rows are filled (`_rowsToKeep`).
     const complete = status === 'loaded';
     // A row emptied meanwhile is left empty, or a cleared auto-fill would be silently reinstated.
-    const keep = new Set([...touchedSinceFetch(), ...(complete ? [] : _rowsToKeep(fetchedPNum))]);
+    const keep = new Set([...typed, ...(complete ? [] : _rowsToKeep(fetchedPNum))]);
     if (s) { _applyRosterSuggestion(s, false, { clearZeros: complete, keep }); calculate(); updateRosterHint(); }   // the hint again AFTER the fill
   });
 }
@@ -443,8 +445,10 @@ let _fillInFlight = false;
 /**
  * "Fill from calendar" / "Replace with calendar values": every category.
  * @param {Function} autosave - Coordinator autosave callback.
+ * @param {Set<string>} [typed] the rows that are the member's on this visit (paycalc-app.js). What this fills or clears is the calendar's again, or a
+ *   record deleted later left a figure typed once and since replaced (1 Jan 2027)
  */
-export async function fillFromRoster(autosave) {
+export async function fillFromRoster(autosave, typed = new Set()) {
   if (_fillInFlight) return;
   const pNum = currentPeriodNum();
   const p = periodByNum(pNum);
@@ -479,15 +483,18 @@ export async function fillFromRoster(autosave) {
   // Clear and replace only when the calendar data is COMPLETE: on the usual pattern alone either could wipe real hours
   // whose recorded changes failed to load, so the member's own figures stay, and the receipt says so.
   const complete = getOverridesFetchState(p) === 'loaded';
-  const { gone } = unsavedCalendarCats(pNum);
+  // Hours saved and gone from the calendar: on its complete answer only, like every other clearing.
+  const gone = complete ? unsavedCalendarCats(pNum).gone : [];
   const { written, cleared, kept } = _applyRosterSuggestion(s, true,
     { clearZeros: complete, keep: since.length || !complete ? new Set([...since, ...(complete ? [] : _rowsToKeep(pNum, true))]) : null });
   // Emptied on screen already, so the save below is what takes them off: said with the rest.
   cleared.push(...gone.filter(cat => !_hasEntry(cat)));
+  for (const cat of cleared) typed.add(cat);   // the save takes these off as the empty boxes they are, never carries them
   // THE CALENDAR'S NONE, CHECKED (as paycalc-fill-year.js writes it): all noughts alone would take the payslip out of the year so far.
   const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));
   if (tick && complete && s.none && cleared.length && !HM_PAIRS.some(({ cat }) => _hasEntry(cat))) tick.checked = true;
   autosave();
+  for (const cat of [...written, ...cleared]) typed.delete(cat);
   // Row states first: the receipt below replaces the hint's words.
   updateRosterHint();
   const hint = document.getElementById('rosterHintText');

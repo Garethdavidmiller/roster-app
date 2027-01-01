@@ -45,14 +45,14 @@ export const NAV_PLACES = Object.freeze(/** @type {NavPlace[]} */ ([
     { page: 'calendar', card: 'team', icon: '👥', title: 'Team View', sub: 'Who is working each day',
         words: 'who whos working colleague everyone else other staff duty shift today tomorrow cover week early late night' },
     { page: 'calendar', card: 'leave', icon: '🏖️', title: 'Annual Leave', sub: 'Taken, booked and left',
-        words: 'al holiday holidays many much days left remaining balance allowance entitlement taken' },
+        words: 'al holiday holidays many much days left remaining balance allowance entitlement taken carry over unused' },
 
     { page: 'admin', card: 'change-shift', icon: '✏️', title: 'Change a Shift',
         words: 'swap swapped colleague mutual overtime rdw rest day working times start finish hours edit amend correct wrong training trg induction union meeting team other spare bank turn record extra sunday ot' },
     { page: 'admin', card: 'book-annual-leave', icon: '🏖️', title: 'Record Annual Leave',
         words: 'al book booking holiday holidays vacation time day days week off add request' },
     { page: 'admin', card: 'record-sick-days', icon: '🪑', title: 'Record Absence',
-        words: 'sick sickness ill illness poorly unwell absent call ring off day days child childcare bereavement funeral compassionate yesterday today' },
+        words: 'sick sickness ill illness poorly unwell absent call phone ring fit note off day days child childcare bereavement funeral compassionate yesterday today' },
     { page: 'admin', card: 'overridesCard', icon: '📋', title: 'Saved Changes',
         words: 'delete remove cancel undo mistake wrong history list view recorded leave holiday absence sick sickness' },
 

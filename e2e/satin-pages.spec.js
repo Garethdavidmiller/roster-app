@@ -1550,7 +1550,7 @@ test('satin pages: the type audit — every card page: nothing under 11px, every
     await stubUsageReads(page);
     /** @type {string[]} */
     const faults = [];
-    for (const [url, who] of [['/settings.html', 'G. Miller'], ['/paycalc.html', 'G. Miller'], ['/admin.html', 'G. Miller'], ['/operations.html', ADMIN]]) {
+    for (const [url, who] of [['/settings.html', 'G. Miller'], ['/paycalc.html', 'G. Miller'], ['/admin.html', 'G. Miller'], ['/operations.html', ADMIN], ['/newlink.html', 'G. Miller']]) {
         await (url === '/operations.html' ? seedSession(page, who) : seedMemberSession(page, who));
         await page.goto(url);
         await drawn(page);   // its sections wired, where 1.2s guessed: opened before that, a header's click opens nothing
@@ -3401,7 +3401,7 @@ test('satin pages: Settings draws its insides as Satin does — a note tile, one
 // long as they stood open: the printed masthead wrote `hidden` over `hidden`, which woke the title pills' check, whose class
 // changes woke the masthead — 180 to 420 changes a second, a forced layout every frame, on a phone's battery. Nothing on
 // screen shows it, so it is counted here: once a page has settled, two quiet seconds hold no change at all.
-for (const url of ['/', '/admin.html', '/settings.html', '/operations.html', '/paycalc.html', '/newlink.html', '/links-selector.html']) {
+for (const url of APP_PAGES.map(p => p.url)) {
     test(`satin pages: ${url} is still once it has settled — nothing redraws itself for ever`, async ({ page }, info) => {
         onPhone(info);
         await seedMemberSession(page, 'G. Miller');

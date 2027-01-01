@@ -111,7 +111,8 @@
             0%   { background-position: -400px 0; }
             100% { background-position:  400px 0; }
         }
-        .calendar-fetching .calendar-day::after {
+        /* On screen only: a month printed while it loads had this white band across its times. */
+        @media screen { .calendar-fetching .calendar-day::after {
             content: '';
             position: absolute;
             inset: 0;
@@ -126,7 +127,7 @@
             animation: shimmer 1.4s linear infinite;
             pointer-events: none;
             border-radius: inherit;
-        }
+        } }
         @media (prefers-reduced-motion: reduce) {
             .calendar-fetching .calendar-day::after { animation: none; }
         }

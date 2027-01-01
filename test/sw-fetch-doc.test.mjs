@@ -152,7 +152,7 @@ async function navigate(o) {
         const held = [.../** @type {Map<string, Response>} */ (stores.get(CACHE))].filter(([k]) => !k.endsWith('__precache-complete'));
         return Object.fromEntries(await Promise.all(held.map(async ([k, r]) => [k.slice(new URL(scope).href.length), await r.clone().text()])));
     };
-    return { res, body: await res.clone().text(), fetches, fetchModes, kept };
+    return { res, body: await res.clone().text(), fetches, fetchModes, kept, stored: () => stores.get(CACHE) };
 }
 
 const SDK_VERSION = /const FIREBASE_SDK_VERSION = '([^']+)'/.exec(SW_SRC)?.[1];
@@ -308,6 +308,28 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
             } }), { status: 200, headers: { 'content-type': 'text/html' } }),
         });
         assert.equal(body, '<h1>Settings, whole</h1>');
+    });
+
+    // Half a second, because a network that answers at once has its page stored before the older copy is looked for, and the two are then one.
+    test('a page that answers in half a second is the page, never the older copy it raced', async () => {
+        const { body } = await navigate({ path: '/settings.html', older: { './settings.html': '<h1>older settings</h1>' },
+            network: () => after(500 / SPEED, () => new Response('<h1>Settings, this release</h1>', { headers: { 'content-type': 'text/html' } })) });
+        assert.equal(body, '<h1>Settings, this release</h1>');
+    });
+
+    // Firebase answers /index.html with a redirect to /, and a browser refuses a page that says it was redirected when it asked for no redirect to be
+    // followed: the installed app would not open at all. So neither what is served nor what is kept for the next time may say so.
+    test('a page that came by a redirect is served, and kept, as a plain one', async () => {
+        const redirected = (/** @type {Response} */ r) => { const copy = r.clone.bind(r); Object.defineProperty(r, 'redirected', { value: true }); r.clone = () => redirected(copy()); return r; };
+        const r = await navigate({ path: '/index.html', network: async () => redirected(new Response('<h1>Calendar</h1>', { headers: { 'content-type': 'text/html' } })) });
+        assert.equal(r.res.redirected, false, 'served');
+        assert.deepEqual(await r.kept(), { 'index.html': '<h1>Calendar</h1>' });
+        assert.equal(r.stored().get(`${SCOPE}index.html`).redirected, false, 'kept');
+    });
+
+    test('the app’s own address opens from the copy of index.html the release keeps, with nothing asked of the network', async () => {
+        const r = await navigate({ path: '/', cached: { './index.html': '<h1>Calendar</h1>' }, network: () => Promise.reject(new TypeError('Failed to fetch')) });
+        assert.deepEqual([r.body, r.fetches], ['<h1>Calendar</h1>', []]);
     });
 
     // The path a tap takes when the site is DOWN but the phone is online: the app, not the server's error page.

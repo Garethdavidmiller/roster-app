@@ -133,8 +133,9 @@ describe('whoIsOnWith', () => {
             { key: 'mid',        day: '12:00-16:00', worksDay: true },   // starts 12:00, ends 16:00
             { key: 'mid-same',   day: '12:00-16:00', worksDay: true },   // the same shift — after 'mid', as given
             { key: 'mid-short',  day: '12:00-15:00', worksDay: true },   // starts 12:00, finishes first
+            { key: 'early-long', day: '05:00-17:00', worksDay: true },   // starts first and finishes after most: by the finish alone it came fourth
         ]);
-        assert.deepEqual(together.map(t => t.key), ['early', 'mid-short', 'mid', 'mid-same', 'long', 'late']);
+        assert.deepEqual(together.map(t => t.key), ['early-long', 'early', 'mid-short', 'mid', 'mid-same', 'long', 'late']);
     });
 
     test('rule 5: yesterday\'s overnight starts before midnight, so it comes before today\'s earliest', () => {

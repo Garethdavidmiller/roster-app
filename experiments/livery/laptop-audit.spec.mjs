@@ -35,7 +35,7 @@ const PAGES = /** @type {Array<[string, string, string]>} */ ([
     ['operations', '/operations.html', '#huddleUploadCard'],
     ['settings', '/settings.html', '#contactCard'],
     ['newlink', '/newlink.html', '#nlWeeksCard'],
-    ['selector', '/links-selector.html?proposal=LC-26-T10&line=7', '.calendar-grid'],
+    ['selector', '/links-selector.html?proposal=MB-26-V6&line=7', '.calendar-grid'],
     ['guide', '/staff-guide.html', 'main'],
     ['signin', '/admin.html', '#loginOverlay'],
     ['frontdoor', '/', 'main'],

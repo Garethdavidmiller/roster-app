@@ -3120,6 +3120,19 @@ describe('the browser tests\' stand-in answers as these rules do', () => {
         assert.deepEqual(Object.keys(RECORDS).sort(), [...cols].sort());
     });
 
+    // A LIST IS ITS OWN QUESTION: a rule may give one record and refuse the collection, and every refusal above asks for one record. Let anybody
+    // list them and a member reads every colleague's work email, who is still on the surname password, and who is locked out.
+    test('who may list a whole collection: the calendar, the three documents and the allowances, and nothing else but to an admin', async () => {
+        const open = ['overrides', 'huddles', 'circulars', 'newsletters', 'alAllowances'];
+        /** @type {Record<string, string[]>} */ const listed = {};
+        for (const [who, held] of Object.entries(claims)) {
+            const { db } = await both(held); listed[who] = [];
+            for (const col of cols) if (await may(getDocs(collection(db, col)))) listed[who].push(col);
+        }
+        assert.deepEqual(listed, { nobody: [], member: open, manager: open,
+            admin: cols.filter(c => !['pushSubscriptions', 'errorLogNotice', 'oneOffPushes', 'recoveryCodes'].includes(c)) });
+    });
+
     for (const [who, held] of Object.entries(claims)) test(`a read, a create, a change and a delete in every collection, asked by ${who === 'nobody' ? who : `a${who === 'admin' ? 'n' : ''} ${who}`}`, async () => {
         const wrong = [];
         for (const col of cols) for (const about of [ME, OTHER]) {

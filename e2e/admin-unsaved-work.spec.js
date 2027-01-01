@@ -7,7 +7,7 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { seedSessionOnce, chooseType, clickInView, seedMemberSession, waitForReadsToLand } from './helpers.js';
-import { openAdminOnDecember, openAdminOnThisWeek, openMenu, drawerAsDialog } from './admin-helpers.js';
+import { openAdminOnDecember, openAdminOnThisWeek, openMenu, drawerAsDialog, setVisibility, reloadPastLeaveSite } from './admin-helpers.js';
 
 // Admin signed out BEFORE asking about unsaved week-grid edits (v24.52, page-session.js): the drawer
 // released the session and the push record, and only the reload that followed met `beforeunload` —
@@ -254,21 +254,6 @@ test('admin: with staged edits, the About panel\'s links ask before leaving — 
 // are kept whenever the page is hidden and offered on the next load — to the same member only, and
 // never put back without asking (unsaved-draft.js). Driven through a real hide, the state and then
 // the event as iOS sends them, and a real reload.
-/** @param {import('@playwright/test').Page} page @param {'hidden'|'visible'} state */
-async function setVisibility(page, state) {
-    await page.evaluate((s) => {
-        Object.defineProperty(document, 'visibilityState', { value: s, configurable: true });
-        document.dispatchEvent(new Event('visibilitychange'));
-    }, state);
-}
-/** Reload past the browser's own "Leave site?", which the staged rows arm on a desktop engine.
- *  @param {import('@playwright/test').Page} page */
-async function reloadPastLeaveSite(page) {
-    const accept = (/** @type {import('@playwright/test').Dialog} */ d) => d.accept().catch(() => {});
-    page.on('dialog', accept);
-    await page.reload();
-    page.off('dialog', accept);
-}
 const ADMIN_DRAFT = 'myb_draft_admin_G.%20Miller';
 
 // A NOTIFICATION'S "RELOAD" RELOADS, AND IS THE ONE QUESTION (confirm review, Nov 2026). A tap whose page is

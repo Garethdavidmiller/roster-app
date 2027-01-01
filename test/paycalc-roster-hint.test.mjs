@@ -757,7 +757,7 @@ test('a suggestion the member emptied comes back gold on the next visit, and is 
     const saved = JSON.stringify({ satH: 0, satM: 0, sunH: 0, sunM: 0 });
     _store.set(periodKey(58), saved);
     recordCalendarFigures(58);
-    const done = refreshFromCalendarInBackground(/** @type {any} */ ({ num: 58 }), 'A', { calculate: () => {}, touchedSinceFetch: () => [], loadWasCorrupt: () => false });
+    const done = refreshFromCalendarInBackground(/** @type {any} */ ({ num: 58 }), 'A', { calculate: () => {}, typed: new Set(), loadWasCorrupt: () => false });
     _resolveFetch('loaded');
     await done;
     assert.deepEqual([_els.satH.value, _els.satM.value, _els.sunH.value], ['16', '50', '17']);
@@ -860,7 +860,7 @@ describe('the background refresh a period change starts', () => {
     /** @type {number} */ let _calcs = 0;
     /** @param {{ touched?: string[], corrupt?: boolean }} [o] */
     const coord = ({ touched = [], corrupt = false } = {}) => ({
-        calculate: () => { _calcs++; }, touchedSinceFetch: () => touched, loadWasCorrupt: () => corrupt });
+        calculate: () => { _calcs++; }, typed: new Set(touched), loadWasCorrupt: () => corrupt });
     beforeEach(() => { _calcs = 0; });
 
     test('the calendar\'s complete "none" takes a stale gold figure off the screen, and the £ is recalculated', async () => {

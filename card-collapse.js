@@ -282,14 +282,16 @@ let landed = null;
 
 /**
  * Arrive at the place the address names, on ANY page, once its cards are wired. A card with an arrival of its own (Pay's
- * four, Operations' three) has had it by then. A button's fragment is taken off, or a reload would press it again.
+ * four, Operations' three) has had it by then. A button's fragment is taken off, or a reload would press it again: also where there is nothing to press,
+ * the place being the one on screen (`data-place-shown`: Team View left open), or a reload after leaving it pressed it then (1 Jan 2027).
  */
 export function landOnPlace() {
     const id = window.location.hash.slice(1);
     const at = id && id !== landed ? reach(id) : null;
-    if (!at) return;
+    const unmark = () => history.replaceState(history.state, '', window.location.pathname + window.location.search);
+    if (!at) { if (id && [...document.querySelectorAll('[data-place-shown]')].some(el => /** @type {HTMLElement} */ (el).dataset.placeShown === id)) unmark(); return; }
     landed = id;
-    if (at.dataset.place) { history.replaceState(history.state, '', window.location.pathname + window.location.search); at.click(); return; }
+    if (at.dataset.place) { unmark(); at.click(); return; }
     const head = at.querySelector('.card-header-toggle'), body = head?.querySelector('[aria-controls]')?.getAttribute('aria-controls') ?? head?.getAttribute('aria-controls');
     if (head?.id && body) openCardNamedByHash(id, body, head.id);
     else if (at.matches('.card, .content-card')) at.scrollIntoView({ block: 'start' });

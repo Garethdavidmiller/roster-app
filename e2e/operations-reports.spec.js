@@ -416,8 +416,6 @@ test('operations: App speed lists the newest versions and adds the rest up as on
     await page.addInitScript(() => {
         const samples = {};
         for (let v = 0; v < 7; v++) samples[`30_0${v}|calendar|ready|lt500ms|standalone|ios`] = 120;
-        // And one from before CLEAN_TIMINGS_FROM, timed the other way: never added into the rows after it (24h review).
-        samples['24_90|calendar|ready|lt500ms|standalone|ios'] = 120;
         samples['30_06|calendar|domReady|lt500ms|standalone|ios'] = 960;
         window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples } } };
     });
@@ -426,7 +424,7 @@ test('operations: App speed lists the newest versions and adds the rest up as on
     const speed = page.locator('#pageSpeedContent');
     await expect(speed).toContainText('By app version — Usable');
     const block = speed.locator('.speed-rows').filter({ hasText: 'v30.06' });
-    await expect(block.locator('.speed-row--why .speed-row-name')).toHaveText(['v30.06', 'v30.05', 'v30.04', 'v30.03', 'Earlier versions', 'v24.90']);
+    await expect(block.locator('.speed-row--why .speed-row-name')).toHaveText(['v30.06', 'v30.05', 'v30.04', 'v30.03', 'Earlier versions']);
     await expect(block.locator('.speed-row--why', { hasText: 'Earlier versions' }).locator('.speed-row-sub')).toHaveText(/^360\b/);
 });
 
@@ -828,20 +826,14 @@ test('operations: no App Speed row label is truncated at phone width', async ({ 
     expect(clipped, 'App Speed labels clipped at 390px — the row cannot be read').toEqual([]);
 });
 
-test('operations: App speed states the stored-copy share against the versions that can count it', async ({ page }) => {
-    /*
-     * THE WIRING for the v24.89 fix (the 48-hour review). The share is pinned in perf-stats.test.mjs;
-     * what it cannot see is the card using it. The card used to divide by `ready` across EVERY
-     * version, so in the month the copy began to be counted, three weeks of opens from versions that
-     * cannot report one sat under it: 360 copies over 1,900 opens printed 19%, when the 600 opens
-     * that could have reported one make it 60%.
-     */
+test('operations: App speed states the stored-copy share of this page\'s own opens', async ({ page }) => {
+    // THE WIRING: the share is pinned in perf-stats.test.mjs; what it cannot see is the card using it, and on this page's opens alone.
     await page.addInitScript(() => {
         window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: {
-            '24_84|calendar|ready|lt500ms|standalone|4g':          1300,
+            '24_85|paycalc|ready|lt500ms|standalone|4g':            300,
             '24_85|calendar|ready|lt500ms|standalone|4g':           600,
             '24_85|calendar|rosterSnapshot|lt500ms|standalone|4g':  360,
-            '24_84|calendar|domReady|lt500ms|standalone|4g':       1300,
+            '24_85|paycalc|domReady|lt500ms|standalone|4g':         300,
             '24_85|calendar|domReady|lt500ms|standalone|4g':        600,
         } } } };
     });
@@ -849,10 +841,9 @@ test('operations: App speed states the stored-copy share against the versions th
     await page.goto('/operations.html');
     const speed = page.locator('#pageSpeedContent');
     await expect(speed).toContainText('Before the sign-in check');
-    // It names the group it divides by — "Usable" opens on the versions that record a copy — which it
-    // got wrong ("Calendar opens") until the App Speed review.
+    // It names the group it divides by: the opens counted under “Usable”.
     await expect(speed).toContainText(/60% of the opens counted under “Usable” (this|last) month\./);
-    await expect(speed, 'the all-version divisor — the figure this fixes').not.toContainText('19%');
+    await expect(speed, 'every page\'s opens under one page\'s copies').not.toContainText('40%');
 });
 
 test('operations: App speed shows no stored-copy block when no copy was shown', async ({ page }) => {
@@ -870,19 +861,14 @@ test('operations: App speed shows no stored-copy block when no copy was shown', 
     await expect(speed).not.toContainText('Before the sign-in check');
 });
 
-test('operations: App speed times the wait after a release, from the version that times it', async ({ page }) => {
+test('operations: App speed times the wait after a release, for this page alone', async ({ page }) => {
     /*
-     * THE RULE TESTED, THE WIRING NOT — this is the wiring. The recorder's half is pinned in
-     * perf-reporter.test.mjs and the version floor in perf-stats.test.mjs; what neither sees is the
-     * card reading THIS page's waits, from the version that times a wait, and saying so.
-     *
-     * The numbers make a wrong read visible: the row must count 36 — not 436 (the older version's
-     * background loads folded in), and not 186 (paycalc's added). And it states NO share of the
-     * opens above any more: a reload nobody watched is not in "Usable", so the ratio meant nothing.
+     * THE RULE TESTED, THE WIRING NOT — this is the wiring. The recorder's half is pinned in perf-reporter.test.mjs; what it
+     * cannot see is the card reading THIS page's waits: the row must count 36, not 186 (paycalc's added). And it states NO
+     * share of the opens above: a reload nobody watched is not in "Usable", so the ratio meant nothing.
      */
     await page.addInitScript(() => {
         window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: {
-            '24_97|calendar|readyUpdate|3-8s|standalone|4g':     400,
             '24_98|calendar|readyUpdate|lt500ms|standalone|4g':   30,
             '24_98|calendar|readyUpdate|1-3s|standalone|4g':       6,
             '24_98|paycalc|readyUpdate|1-3s|standalone|4g':      150,

@@ -266,11 +266,11 @@ const _deleteOverage = (rows) => planAlDelete({ rows, members: teamMembers, over
 
 /** A delete has landed: the list and the week follow it, then `_onAfterSave`, which asks whether anything is still staged.
  *  @param {string[]} ids @param {any[]} shown the records deleted @param {string} [said] how a whole delete is said, with
- *  its Undo: gone in 6 seconds unless a change it cleared is named @returns {string[]} the days whose staged change went */
-function _landDelete(ids, shown, said) {
+ *  its Undo: gone in 6 seconds unless a change it cleared is named @param {Set<string>} [goneFirst] somebody else's deletes, not the Undo's @returns {string[]} the days whose staged change went */
+function _landDelete(ids, shown, said, goneFirst = new Set()) {
     /** @type {string[]} */ const cleared = [];
     landWrite([], ids, () => { renderTable(); cleared.push(..._onOwnWrite(shown)); _onAfterSave(); });
-    if (said) { _sayList(withClearedDays(said, cleared), 'success', cleared.length ? 0 : 6000); _offerUndo({ removed: shown }, said); }
+    if (said) { _sayList(withClearedDays(said, cleared), 'success', cleared.length ? 0 : 6000); _offerUndo({ removed: shown.filter(o => !goneFirst.has(o?.id)) }, said); }
     return cleared;
 }
 
@@ -308,9 +308,9 @@ async function _deleteRow(btn, confirmed, atPress) {
     btn.textContent = '…';
     try {
         // Compared and deleted in ONE transaction, so a colleague's edit cannot land between.
-        await _sendAlone(() => withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false }));
+        const goneFirst = await _sendAlone(() => withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false }));
         const what = deleted ? ` ${formatDisplay(deleted.date)} (${TYPES[deleted.type]?.label ?? deleted.type}) for ${deleted.memberName}` : '';
-        _landDelete(ids, shown, `✓ Deleted${what}${_olderCopies(ids.length - 1)}`);
+        _landDelete(ids, shown, `✓ Deleted${what}${_olderCopies(ids.length - 1)}`, goneFirst);
         if (hadFocus && focusStillWith(btn)) _refocusAfterDelete(pos);
     } catch (err) {
         console.error('[Admin] Delete failed:', err);
@@ -389,7 +389,7 @@ function _initOverridesTable() {
         bulkDeleteBtn.disabled = true;
         bulkDeleteBtn.textContent = `Deleting ${picked.length}…`;
         /** @type {string[]} */
-        const committed = []; let landed = 0;   // ids, and whole chunks, already deleted
+        const committed = [], /** @type {Set<string>} */ goneFirst = new Set(); let landed = 0;   // ids, and whole chunks, already deleted
         try {
             // Re-runnable, resuming after the chunks committed. Each chunk is ONE transaction, and several are first
             // checked WHOLE, so only an edit racing the chunks can leave it part done.
@@ -397,13 +397,13 @@ function _initOverridesTable() {
                 const stale = chunks.length > 1 && !landed ? await staleDeleteVerdict([...shown.values()]) : null;
                 if (stale) throw Object.assign(new Error(stale), { code: DELETE_REFUSED, line: stale });
                 for (const chunk of chunks.slice(landed)) {
-                    await deleteIfUnchanged(chunk.map(id => shown.get(id)));
+                    (await deleteIfUnchanged(chunk.map(id => shown.get(id)))).forEach(id => goneFirst.add(id));
                     committed.push(...chunk); landed++;
                 }
             }), { batched: chunks.length > 1, held: false }));
             const older = ids.filter(id => !picked.includes(id)).map(id => shown.get(id));
             _landDelete(ids, [...shown.values()], `✓ Deleted ${picked.length} saved change${picked.length !== 1 ? 's' : ''}${_olderCopies(older.length,
-                _olderWhere(picked.map(id => shown.get(id)), older))}`);
+                _olderWhere(picked.map(id => shown.get(id)), older))}`, goneFirst);
             refocus = document.getElementById('listFeedback');
         } catch (err) {
             console.error('[Admin] Bulk delete failed:', err);

@@ -50,13 +50,12 @@ const { notifSupported, getNotifState, peekNotifState, enableNotifications, disa
  * @param {boolean} [cfg.swFails]     serviceWorker.ready rejects
  * @param {boolean} [cfg.subscribeFails] pushManager.subscribe rejects
  * @param {string}  [cfg.endpoint]
- * @param {string}  [cfg.hostname]    where the page is served from (default the main address)
  */
 function setupEnv(cfg = {}) {
     const {
         apis = true, ios = false, standalone = true, permission = 'default',
         requestResult = 'granted', hasSub = false, swFails = false, subscribeFails = false,
-        endpoint = 'https://fcm.googleapis.com/push/ABC', keyless = false, hostname = 'myb-roster.web.app',
+        endpoint = 'https://fcm.googleapis.com/push/ABC', keyless = false,
     } = cfg;
 
     // Real PushSubscriptions expose getKey(); a keyless one (some Android builds) returns null.
@@ -89,7 +88,6 @@ function setupEnv(cfg = {}) {
     const win = {
         matchMedia: (/** @type {string} */ q) => ({ matches: q.includes('standalone') ? standalone : false }),
         navigator: nav,
-        location: { hostname },
     };
     if (apis) { /** @type {any} */ (win).Notification = Notification; /** @type {any} */ (win).PushManager = PushManager; }
 

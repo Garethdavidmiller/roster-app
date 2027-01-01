@@ -256,10 +256,8 @@ test('the VAPID public key is identical in functions/index.js and notif.js', () 
 
 test('every served page carries the noindex meta, matching the X-Robots-Tag header', () => {
     // Same contract as the mirrored CSP (csp-meta-parity.test.mjs), applied to a second header: the
-    // X-Robots-Tag in firebase.json only reaches Firebase Hosting, so the GitHub Pages staff mirror —
-    // which cannot serve headers — would keep every page indexable if the meta were ever dropped or a
-    // NEW page shipped without it. robots.txt cannot cover the mirror either (it is only honoured at an
-    // ORIGIN root, and the mirror lives under /roster-app/), so this meta is that origin's ONLY signal.
+    // X-Robots-Tag in firebase.json travels with a response, this with the page itself, so a copy served from
+    // anywhere that sends no headers still says it.
     const header = readFileSync(join(ROOT, 'firebase.json'), 'utf8').match(
         /"key":\s*"X-Robots-Tag",\s*"value":\s*"([^"]+)"/);
     assert.ok(header, 'X-Robots-Tag header missing from firebase.json — the Firebase Hosting half of the contract');

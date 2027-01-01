@@ -34,7 +34,7 @@
 // The check above was RUN RATHER THAN REMEMBERED for one session and then remembered again: it
 // depended on somebody typing `npm run test:live`. The hourly `production-currency.yml` asks a
 // different question — is the served VERSION the one on main? — and would read a stuck splash or a
-// module 404 as perfectly current, because `roster-data.js` still downloads fine. So a GitHub
+// module 404 as perfectly current, because `app-version.js` still downloads fine. So a GitHub
 // runner now opens these pages, asked every four hours and about three times a day in practice. There the browser reaches the internet on its
 // own, and that is the point: the runner sets `LIVE_REQUIRE_DIRECT=1`, under which a run that would
 // have to relay FAILS instead. A relayed pass on a schedule would report green while quietly not

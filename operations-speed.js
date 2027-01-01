@@ -21,7 +21,7 @@ import { sessionReady } from './session.js';
 import { withClaimRetry, getPerfStats } from './firebase-client.js';
 import {
     SPEED_GROUPS, withPct, perfVerdict, summarisePerfBy, PERF_DIMENSIONS, summariseEarlyRoster, earlyRosterShareLabel,
-    summariseUpdateOpens, CLEAN_TIMINGS_FROM, perfRecordFullness,
+    summariseUpdateOpens, perfRecordFullness,
     compactPct, THIN_SAMPLE, summariseLeftBeforeReady, summariseDocOpens,
 } from './perf-stats.js';
 import { escapeHtml } from './html-utils.js';
@@ -263,8 +263,7 @@ const earlyRosterRows = (samples, page, windowLabel) => {
 
 /**
  * AFTER A RELEASE: the Calendar reloads onto an update while nobody is looking, so what is timed is the wait somebody
- * then had (perf-reporter.js), and only from UPDATE_OPENS_FROM: older versions timed the background load. No share of
- * the opens above: a reload nobody watched is not in "Usable", so the counts are different populations.
+ * then had (perf-reporter.js). No share of the opens above: a reload nobody watched is not in "Usable", so the counts are different populations.
  * @param {Record<string, number>} samples @param {string} page
  */
 const updateOpenRows = (samples, page) => {
@@ -289,18 +288,8 @@ const combinedRow = (rows, label) => {
     return { label, ...withPct({ quick, ok, slow }) };
 };
 
-/**
- * The newest few version rows, and the rest added up — never across `CLEAN_TIMINGS_FROM`, which times an open
- * differently: a row from before it stays a row of its own (`afterSplit`, perf-stats.js).
- * @param {Array<BandRow & { afterSplit?: boolean }>} all newest first @returns {BandRow[]}
- */
-const versionRowsShown = (all) => {
-    const tail = all.slice(VERSION_ROWS_SHOWN);
-    const before = tail.filter(r => r.afterSplit === false);
-    const since = tail.filter(r => r.afterSplit !== false);
-    const rest = since.length > 1 ? [combinedRow(since, 'Earlier versions')] : since;
-    return [...all.slice(0, VERSION_ROWS_SHOWN), ...rest, ...before];
-};
+/** The newest few version rows, and the rest added up. @param {BandRow[]} all newest first, more than one over the few @returns {BandRow[]} */
+const versionRowsShown = (all) => [...all.slice(0, VERSION_ROWS_SHOWN), combinedRow(all.slice(VERSION_ROWS_SHOWN), 'Earlier versions')];
 
 /**
  * One page's "Usable" opens split one way. Usable, not "Code loaded": every update brings a fresh download, so a
@@ -310,7 +299,7 @@ const versionRowsShown = (all) => {
 const breakdownRows = (samples, page, dimension) => {
     const isVersion = dimension === 'version';
     const { rows: split } = summarisePerfBy(samples, { page, metric: 'ready', dimension,
-        minSamples: isVersion ? VERSION_ROW_OPENS : THIN_SAMPLE, splitAt: CLEAN_TIMINGS_FROM });
+        minSamples: isVersion ? VERSION_ROW_OPENS : THIN_SAMPLE });
     // An open from before the app recorded the device is said in a line, not a row.
     const unrecorded = dimension === 'device' ? split.find(r => r.value === 'unknown') : null;
     const all = unrecorded ? split.filter(r => r !== unrecorded) : split;

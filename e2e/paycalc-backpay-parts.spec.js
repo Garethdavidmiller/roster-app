@@ -188,7 +188,7 @@ test('back pay: a year whose award has no date is "Estimated … could land", on
     await page.locator('#bpBannerTick').check();
     await expect(page.locator('#bpBannerText')).toHaveText(/Includes estimated back pay lump sum of £/);
     await expect(page.locator('#summary .sum-bp')).toContainText(/estimate/i);
-    await expect(page.locator('#netLabel')).toContainText(/estimated/i);
+    await expect(page.locator('#netLabel')).toHaveText('💷 Estimated take-home pay (includes estimated back pay)');
     // The wrong payslip picked, then put right, leaves the member's own figure where it was.
     await page.locator('#bpModeManual').check();
     await page.locator('#bpManualAmt').fill('333.33');

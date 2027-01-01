@@ -43,7 +43,7 @@ const [OCT, NOV] = [firstPNumOf(TY26) + 7, firstPNumOf(TY26) + 8];
 const NodeEvent = globalThis.Event;   // before the page's own is installed
 /** @type {() => void} */ let restore;
 /** @type {ReturnType<typeof createPayslipSaving>} */ let form;
-/** @type {string[]} */ let touched;
+/** The rows that are the member's own on this visit (paycalc-app.js). @type {Set<string>} */ let typed;
 /** The adjustment's + or −. @type {ReturnType<typeof createAdjSign>} */ let sign;
 let forgot = 0, priced = 0;
 const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (doc.getElementById(id));
@@ -62,7 +62,7 @@ const type = (/** @type {Record<string, string>} */ boxes) => { for (const [id, 
 
 beforeEach(() => {
     _ls.clear(); for (const s of Object.values(refuse)) s.clear();
-    setUnread(null); asked = []; answer = null; touched = []; forgot = 0; priced = 0;
+    setUnread(null); asked = []; answer = null; typed = new Set(); forgot = 0; priced = 0;
     const d = domFrom(BODY); doc = d.document; restore = installDom(d.document, d.window);
     win = new EventTarget(); /** @type {any} */ (globalThis).window = win;
     /** @type {any} */ (doc).getElementsByName = (/** @type {string} */ n) => doc.querySelectorAll(`[name="${n}"]`);
@@ -70,7 +70,7 @@ beforeEach(() => {
     box('periodSelect').innerHTML = `<option value="${OCT}" selected>x</option>`;
     sign = createAdjSign();
     form = createPayslipSaving({ adj: sign, calculate: () => { priced++; }, showPayslip: () => show(), repaintSheets: () => {},
-        touched: cats => { touched.push(...cats); }, forgetCheck: () => { forgot++; } });
+        typed, forgetCheck: () => { forgot++; } });
     loadSettings();
     show(OCT);
 });
@@ -86,6 +86,25 @@ test('what is typed is stored, and said so only once it reads back', () => {
     assert.equal(status(), '⚠ Not saved — try again');
     assert.equal(kept(OCT, 'satH'), '7');
     assert.equal(form.busy(), true, 'an update would reload over the 8');
+});
+
+// The calendar's own refresh empties a box whose record has been deleted, and the line says the saved hours are kept until they are taken off. A new pension
+// figure then saved the empty box over them, and the payslip left the year so far (1 Jan 2027).
+test('hours the calendar took off the screen stay saved through a save for anything else, until the member or a Replace takes them off', () => {
+    type({ rdwH: '8', rdwM: '30', satH: '3' });
+    const gone = () => { box('rdwH').value = ''; box('rdwM').value = ''; typed.clear(); };   // as paycalc-roster-hint.js → refreshFromCalendarInBackground leaves it
+    gone();
+    type({ pensionAmt: '170' });
+    assert.deepEqual([kept(OCT, 'rdwH'), kept(OCT, 'rdwM'), kept(OCT, 'satH')], ['8', '30', '3']);
+    assert.match(status(), /^✓ Entries saved, but your calendar no longer has the Rest Day Working hours/);
+    typed.add('rdw');
+    type({ rdwH: '', rdwM: '' });
+    assert.equal(Number(kept(OCT, 'rdwH')), 0, 'emptied by hand, or by Replace');
+    assert.match(status(), /^✓ Entries saved for this payslip/);
+    type({ rdwH: '8' }); gone();
+    /** @type {HTMLInputElement} */ (doc.getElementById('noSpecialCheck')).checked = true;
+    type({ satH: '' });
+    assert.equal(Number(kept(OCT, 'rdwH')), 0, 'the tick says there are none');
 });
 
 test('figures the device refused are held while another payslip is open, then put back and saved', () => {
@@ -271,7 +290,7 @@ test('Clear, confirmed, deletes the entries, empties the form and tells the page
     assert.equal(_ls.has(periodKey(OCT)), false);
     assert.equal(box('satH').value, '');
     assert.equal(_ls.has(snapKey(OCT)), false, 'the same hours typed by hand later would come back gold, as the calendar’s');
-    assert.ok(touched.includes('sat'), 'a late calendar answer would refill the row');
+    assert.ok(typed.has('sat'), 'a late calendar answer would refill the row');
     assert.equal(forgot, 1);
     assert.equal(sign.negative, false, 'the next adjustment typed would come off the pay');
 });

@@ -995,8 +995,7 @@ test('guides: a link to a section near the end of a page lights its own chip unt
         .toHaveAttribute('aria-current', 'true');
 });
 
-// The guides carry no in-page links, so a hash changes in place only by hand, or by Back across such a change —
-// where the position comes from history, not from a link. It ends the link's answer, and the bar follows the reader:
+// A hash changed in place by hand, or by Back across such a change, takes its position from history, not from a link. It ends the link's answer, and the bar follows the reader:
 // here, at the bottom of the page, the last chip.
 test('guides: a hash changed in place lets a link\'s chip go', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 1800 });

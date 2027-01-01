@@ -27,6 +27,7 @@ test('the day predicates — bank holiday, Christmas, Easter, payday, cut-off', 
         [isBankHoliday, d(2026, 4, 4), false, 'isBankHoliday: 4 Apr 2026 (Saturday before Easter)'],
         [isChristmasDay, d(2026, 12, 25), true, 'isChristmasDay: 25 Dec'],
         [isChristmasDay, d(2026, 12, 26), false, 'isChristmasDay: 26 Dec'],
+        [isChristmasDay, d(2026, 11, 25), false, 'isChristmasDay: 25 Nov'],
         [isEasterSunday, d(2026, 4, 5), true, 'isEasterSunday: 5 Apr 2026'],
         [isEasterSunday, d(2026, 4, 6), false, 'isEasterSunday: 6 Apr 2026 (Easter Monday)'],
         // FIRST_PAYDAY = 13 Feb 2026, a Friday; its cut-off is 6 days back, Saturday 7 Feb.

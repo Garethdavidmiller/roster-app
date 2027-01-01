@@ -204,8 +204,8 @@ below a tab check. **Reinstall if the manifest changed this release**: a change 
       notification tap and the Huddle closed too. On the Calendar nothing adds a step to the history
       but an open panel, so needing a second press means a step was left behind.
 - [ ] **A notification tap opens the app, not a Chrome tab** — with the app open, in the background
-      and closed. Install from myb-roster.web.app: notifications are never turned on at the old address
-      (`notif.js`), and a phone is the only place that shows a tap landing in the right window.
+      and closed. Install from myb-roster.web.app, the only address: a phone is the only place that shows
+      a tap landing in the right window.
 - [ ] **A guide's ⤓ PDF button opens Android's print dialog**, and *Save as PDF* carries the
       sections' text, not a list of headings. (`print-guard.js` stops only an installed iPhone,
       which cannot print; this is the check that an installed Android app can.)

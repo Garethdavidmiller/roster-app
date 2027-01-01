@@ -442,9 +442,8 @@ test('every grey chip wears the same fill, hairline and ink', () => {
 //
 // v28.25 MADE THE MIGRATION (owner: "Do 4", the three levels of depth). Every shadow that LIFTS something
 // went onto a preset, and the three bars pinned to the bottom of the screen onto one `--shadow-up`; 25
-// became 7. What is left is not depth: two white RINGS round the app icon, and five EDGE shadows that mark
-// where content scrolls under something pinned (the drawer's side, Admin's sticky member bar, the Link
-// Designer's save row, sticky column and table head). Each has a direction or a negative spread that no
+// became 7. What is left is not depth: white RINGS round the app icon, and EDGE shadows that mark
+// where content scrolls under something pinned (the drawer's side, Admin's sticky member bar). Each has a direction or a negative spread that no
 // preset has.
 //
 // WHAT COUNTS. A `box-shadow` whose value carries a literal `rgba(`/`rgb(` colour and no token, or a

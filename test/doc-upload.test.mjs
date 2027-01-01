@@ -12,8 +12,8 @@
  * failed" about a document the engine had just judged may be live.
  *
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/doc-upload.test.mjs
- * session.js / roster-data.js are mocked only so the module loads in Node (its Firebase transitive
- * import can't); claim-retry.js, date-format.js, documents-client.js and upload-commit.js are real.
+ * session.js and firebase-client.js are mocked only so the module loads in Node (the Firebase imports
+ * can't); claim-retry.js, date-format.js, documents-client.js and upload-commit.js are real.
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';

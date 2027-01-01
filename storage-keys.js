@@ -8,7 +8,7 @@
  */
 
 /** The member selected in the roster view, shared by the Calendar and Admin so the two stay in sync. Whoever signs in
- *  next starts without it, and without `TEAM_VIEW` (session.js → `saveSession`). */
+ *  next starts without it, `TEAM_VIEW` and `VIEWED_MONTH_AT` (session.js → `saveSession`). */
 export const SELECTED_MEMBER = 'myb_roster_selected_member';
 
 /**
@@ -16,6 +16,10 @@ export const SELECTED_MEMBER = 'myb_roster_selected_member';
  * spelling silently boots a Team View member into the month grid.
  */
 export const TEAM_VIEW = 'myb_team_view';
+
+/** When the Calendar's browsed month was stored, in ms (calendar-state.js). Without it the stored month is not believed, so dropping this one key is how
+ *  whoever signs in next opens on today's. */
+export const VIEWED_MONTH_AT = 'myb_roster_month_at';
 
 /**
  * The member's OWN roster, kept so the Calendar opens instantly (calendar-snapshot.js). DELETED by session.js

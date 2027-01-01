@@ -126,7 +126,8 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           tested=false
-          today=$(date -u +%F)   # the runners' day, which is the one the dated tests read
+          london() { TZ=Europe/London date "$@" +%F; }   # the day the dated tests read (scripts/remove-after.mjs)
+          today=$(london)
           # Each question limited to 30s: one that is never answered must cost the full gate, not this job.
           ask() { timeout 30 gh api "$@" 2>/dev/null || true; }
           tree=$(ask "repos/$REPO/git/commits/$SHA" --jq .tree.sha)
@@ -135,8 +136,8 @@ jobs:
             runs=$(ask "repos/$REPO/actions/artifacts?name=tested-tree-$tree&per_page=100" \
               --jq '.artifacts[] | select(.expired == false) | .workflow_run.id')
             for run in $runs; do
-              made=$(ask "repos/$REPO/actions/runs/$run" --jq '.path + " " + .head_repository.full_name + " " + .created_at[0:10]')
-              if [ "$made" = ".github/workflows/e2e.yml $REPO $today" ]; then
+              made=$(ask "repos/$REPO/actions/runs/$run" --jq '.path + " " + .head_repository.full_name + " " + .created_at')
+              if [ "${made% *}" = ".github/workflows/e2e.yml $REPO" ] && [ "$(london -d "${made##* }")" = "$today" ]; then
                 echo "run $run of e2e.yml passed this gate's jobs on this exact tree today — they stand aside"
                 tested=true
                 break

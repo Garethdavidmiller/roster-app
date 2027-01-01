@@ -1812,11 +1812,27 @@ test.describe('sign-in audit: nobody is told something untrue, or loses what the
     }
 });
 
+// The card a lost session brings covers whatever panel was open, which heard the same key, closed, and its own step back took the place of the trip to the
+// calendar: Escape did nothing until it was pressed again (1 Jan 2027).
+test('Escape on a sign-in card that came up over an open panel goes to the calendar, the first time', async ({ page }) => {
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true }; });
+    await page.goto('/settings.html');
+    await expect(page.locator('#contactCard')).toBeVisible({ timeout: 20_000 });
+    await openMenu(page);
+    await page.locator('#navTravelSites button.nav-panel-link--travel').click();
+    await expect(page.locator('#travelSheet.visible'), 'premise: a panel is open').toBeVisible();
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.revokeAuth());
+    await expect(page.locator('#loginOverlay.visible')).toBeVisible({ timeout: 20_000 });
+    await page.locator('#loginPassword').press('Escape');
+    await expect(page).toHaveURL(/\/(?:index\.html)?$/, { timeout: 5_000 });
+});
+
 // NOTHING BEHIND THE SIGN-IN CARD CAN BE REACHED (audit, 22 Dec 2026). The full-page card covers the page; on Pay, New CEA Link and
 // the Links Selector the page was drawn beneath it and only covered, so Pay's 21 controls — the hours boxes among them —
 // stood in the accessibility tree before anybody had signed in. shared-login.css → THE PAGE BEHIND A FULL-PAGE DOOR.
 test('signed out: nothing behind the sign-in card can be reached, on any page', async ({ page }) => {
-    for (const url of ['/', '/admin.html', '/settings.html', '/paycalc.html', '/operations.html', '/newlink.html', '/links-selector.html']) {
+    for (const url of APP_PAGES.map(p => p.url)) {
         await page.goto(url);
         await expect(page.locator('#loginOverlay.visible'), `${url}: premise`).toBeVisible();
         const behind = () => page.evaluate(() => [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')]

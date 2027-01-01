@@ -179,11 +179,11 @@ export const PERF_DIMENSIONS = {
  * Break ONE page's samples down by one dimension, in `summarisePerf`'s bands and row shape. **Rows carry their own
  * `total` and the card must show it**: four samples can read 100% slow and mean nothing.
  * @param {Record<string, number>} samples raw `analytics/perf_<month>.samples`
- * @param {{ page: string, metric?: string, dimension: 'mode'|'version'|'device', minSamples?: number, splitAt?: string }} opts
- *   `minSamples` and `splitAt` only affect `version` — see `_bucketVersions`.
- * @returns {{ total: number, rows: Array<{ value: string, label: string, afterSplit?: boolean } & ReturnType<typeof withPct>> }}
+ * @param {{ page: string, metric?: string, dimension: 'mode'|'version'|'device', minSamples?: number }} opts
+ *   `minSamples` only affects `version` — see `_bucketVersions`.
+ * @returns {{ total: number, rows: Array<{ value: string, label: string } & ReturnType<typeof withPct>> }}
  */
-export function summarisePerfBy(samples, { page, metric = 'domReady', dimension, minSamples = 0, splitAt = '' }) {
+export function summarisePerfBy(samples, { page, metric = 'domReady', dimension, minSamples = 0 }) {
     const dim = PERF_DIMENSIONS[dimension];
     // NO PROTOTYPE: the value comes from a sample KEY any signed-in session can write, and `…|__proto__` would drop
     // its row while still counting in `total`.
@@ -205,7 +205,7 @@ export function summarisePerfBy(samples, { page, metric = 'domReady', dimension,
         (groups[value] || (groups[value] = { quick: 0, ok: 0, slow: 0 }))[group] += n;
         total += n;
     }
-    if (dimension === 'version') return { total, rows: _bucketVersions(groups, minSamples, splitAt) };
+    if (dimension === 'version') return { total, rows: _bucketVersions(groups, minSamples) };
 
     const keys = Object.keys(groups);
     const order = /** @type {string[]} */ (dim.order);
@@ -225,22 +225,17 @@ export function summarisePerfBy(samples, { page, metric = 'domReady', dimension,
 /**
  * Roll the versions into buckets big enough to mean something. Walk newest→oldest, closing a bucket once it holds
  * enough, so the release being judged is not diluted by old ones. The oldest remainder MERGES into the previous
- * bucket, unless it is the only one. NO ROW CROSSES `splitAt`: timings are taken differently from CLEAN_TIMINGS_FROM,
- * so a bucket closes at the split even when thin, and each row says its side (`afterSplit`).
+ * bucket, unless it is the only one.
  * @param {Record<string, {quick:number, ok:number, slow:number}>} groups
  * @param {number} minSamples
- * @param {string} [splitAt] a version; '' for none
  */
-function _bucketVersions(groups, minSamples, splitAt = '') {
+function _bucketVersions(groups, minSamples) {
     const versions = Object.keys(groups).sort(_compareVersionsDesc);
-    const floor = splitAt ? versionNumber(splitAt) : 0;
-    const after = (/** @type {string} */ ver) => floor > 0 && versionNumber(ver) >= floor;
     /** @type {Array<{ newest: string, oldest: string, quick: number, ok: number, slow: number }>} */
     const buckets = [];
     /** @type {{ newest: string, oldest: string, quick: number, ok: number, slow: number }|null} */
     let cur = null;
     for (const v of versions) {
-        if (cur && after(v) !== after(cur.newest)) { buckets.push(cur); cur = null; }
         if (!cur) cur = { newest: v, oldest: v, quick: 0, ok: 0, slow: 0 };
         cur.oldest = v;
         cur.quick += groups[v].quick; cur.ok += groups[v].ok; cur.slow += groups[v].slow;
@@ -248,7 +243,7 @@ function _bucketVersions(groups, minSamples, splitAt = '') {
     }
     if (cur) {
         const last = buckets[buckets.length - 1];
-        if (last && after(last.newest) === after(cur.newest)) {
+        if (last) {
             last.oldest = cur.oldest;
             last.quick += cur.quick; last.ok += cur.ok; last.slow += cur.slow;
         } else {
@@ -258,7 +253,6 @@ function _bucketVersions(groups, minSamples, splitAt = '') {
     return buckets.map(b => ({
         value: b.newest,
         label: b.newest === b.oldest ? _versionText(b.newest) : `${_versionText(b.oldest)}–${_versionText(b.newest)}`,
-        ...(floor > 0 ? { afterSplit: after(b.newest) } : {}),
         ...withPct(b),
     }));
 }
@@ -290,9 +284,6 @@ export const EARLY_ROSTER = /** @type {const} */ ([
 export function summariseEarlyRoster(samples, { page }) {
     return _summariseMetricRows(samples, page, EARLY_ROSTER);
 }
-
-/** The first app version that reports `rosterSnapshot`. */
-export const EARLY_ROSTER_FROM = '24.85';
 
 /**
  * A version as one comparable number, THE PAGES' ONE ORDER OF THEM (the worker cannot import it: `isOlderVersion`,
@@ -347,37 +338,28 @@ export function compactPct(pct, count, total) {
 }
 
 /**
- * How often a member was shown the stored copy, in words: `rosterSnapshot` over `ready`, BOTH counted only from
- * EARLY_ROSTER_FROM (every version's `ready` as divisor gives far too low a share), and only once there are enough
+ * How often a member was shown the stored copy, in words: `rosterSnapshot` over `ready`, and only once there are enough
  * opens to make a claim (THIN_SAMPLE).
  * @param {Record<string, number>} samples @param {{ page: string }} opts @returns {string|null}
  */
 export function earlyRosterShareLabel(samples, { page }) {
-    const counted = _fromVersion(samples, EARLY_ROSTER_FROM);
-    const ready = _pageRow(counted, page, 'ready')?.total ?? 0;
+    const ready = _pageRow(samples, page, 'ready')?.total ?? 0;
     if (ready < THIN_SAMPLE) return null;
-    return shareLabel(_pageRow(counted, page, 'rosterSnapshot')?.total ?? 0, ready);
+    return shareLabel(_pageRow(samples, page, 'rosterSnapshot')?.total ?? 0, ready);
 }
 
 /**
  * AFTER A RELEASE — how long a person waited for a page an update had just reloaded. The Calendar reloads onto an
- * update while nobody looks, so from UPDATE_OPENS_FROM such a reload is timed from coming back to the page; earlier
- * versions timed the background load. One watched from its start also counts in "Usable". No share of all opens: a
+ * update while nobody looks, so such a reload is timed from coming back to the page. One watched from its start also counts in "Usable". No share of all opens: a
  * background reload is not in `ready`, so the ratio would mean nothing.
  */
 export const UPDATE_OPENS = /** @type {const} */ ([
     { metric: 'readyUpdate', label: 'Until usable', sub: 'from coming back to the page, or from the reload if somebody watched it' },
 ]);
 
-/**
- * The first app version that times `readyUpdate` as the wait. MUST be the release that shipped the recorder change
- * (perf-reporter.js); an earlier figure would mix two measurements.
- */
-export const UPDATE_OPENS_FROM = '24.98';
-
 /** @param {Record<string, number>} samples @param {{page: string}} opts */
 export function summariseUpdateOpens(samples, { page }) {
-    return _summariseMetricRows(_fromVersion(samples, UPDATE_OPENS_FROM), page, UPDATE_OPENS);
+    return _summariseMetricRows(samples, page, UPDATE_OPENS);
 }
 
 /**
@@ -428,13 +410,6 @@ export function summariseDocOpens(samples) {
     const sum = (/** @type {'total'|'failed'|'left'} */ f) => rows.reduce((n, r) => n + r[f], 0);
     return { rows, shown: sum('total'), failed: sum('failed'), left: sum('left') };
 }
-
-/**
- * FROM THIS VERSION a load nobody watched, and time spent typing, are left out of every page timing
- * (perf-reporter.js), so no version row crosses it (`_bucketVersions`). It MUST be the release that shipped the
- * recorder change.
- */
-export const CLEAN_TIMINGS_FROM = '24.98';
 
 /** Firestore refuses a document over 1 MiB, or with more than 20,000 fields; every map entry is a field. */
 const PERF_RECORD_LIMIT_BYTES = 1024 * 1024;

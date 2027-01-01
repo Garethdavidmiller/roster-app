@@ -427,8 +427,8 @@ export function guardNamedSession({ page, pageLabel, member, established, about 
         showSignIn(heldLockReason({ online: navigator.onLine, authStatus: status, authError: error }) === 'no-answer' ? 'no-answer' : 'unconfirmed');
         // THE SIGNAL COMING BACK OPENS THE PAGE, on an allowance of its own, and never over a sign-in under way.
         const onOnline = () => {
+            if (signInUnderWay()) return;   // still listening: one that fails leaves the next return to open the page
             window.removeEventListener('online', onOnline);
-            if (signInUnderWay()) return;
             if (lateReloadAllowed(Date.now(), ONLINE_RELOAD) === 'reload') reloadForIdentity();
         };
         window.addEventListener('online', onOnline);

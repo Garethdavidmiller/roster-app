@@ -142,13 +142,6 @@
                 scroll-padding-block: 28px;
             }
 
-            /* Column wrappers become flex containers with tighter gap */
-            .col-main,
-            .col-side {
-                display: flex;
-                flex-direction: column;
-            }
-
             /* Fix 6: sticky sidebar — action cards stay visible as the week grid grows.
                max-height + overflow-y stops bottom cards being unreachable on short screens.
                `--side-foot`: the room under it — 20px, or the Unsaved bar's while that is up. */

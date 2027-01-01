@@ -62,6 +62,22 @@ describe('a scheduled check that fails says so in an issue', () => {
     const OWN_WAY = ['live-health.yml', 'production-currency.yml'];
     const scheduled = readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && /^ {2}schedule:/m.test(workflow(f)));
     test('the scheduled workflows are found', () => assert.ok(scheduled.length >= 8, scheduled.join(' ')));
+    test('each runs at least every week, and the two that watch the live site all day, every day', () => {
+        for (const file of scheduled) {
+            const crons = [...workflow(file).matchAll(/^ {4}- cron: '(\S+) (\S+) (\S+) (\S+) (\S+)'/gm)];
+            assert.ok(crons.length, `${file}: no schedule read`);
+            for (const [whole, , hour, dayOfMonth, month, weekday] of crons) {
+                assert.deepEqual([dayOfMonth, month], ['*', '*'], `${file}: ${whole.trim()} skips weeks`);
+                if (OWN_WAY.includes(file)) assert.ok(weekday === '*' && /^\*(\/[1-4])?$/.test(hour), `${file}: ${whole.trim()} leaves the site unwatched`);
+            }
+        }
+    });
+    test('a rules deploy that fails is a failed run: nothing after either command, and no step let off', () => {
+        const deploy = deployWorkflow('deploy-rules.yml').jobs.get('deploy') ?? '';
+        assert.deepEqual([...deploy.matchAll(/npx firebase deploy.*/g)].map(m => m[0]),
+            ['npx firebase deploy --only firestore:rules,firestore:indexes --project myb-roster', 'npx firebase deploy --only storage --project myb-roster']);
+        assert.doesNotMatch(deploy, /continue-on-error/);
+    });
     for (const file of scheduled.filter(f => !OWN_WAY.includes(f))) {
         test(`${file}: a failed or timed-out job reaches report-failure.yml`, () => {
             const src = workflow(file);
@@ -73,8 +89,10 @@ describe('a scheduled check that fails says so in an issue', () => {
             assert.equal(own?.[1] ?? cond, "failure() || contains(needs.*.result, 'cancelled')");
             if (own) assert.match(deployWorkflow(file).jobs.get(own[2]) ?? '', new RegExp(`^ {4}outputs:\\n {6}${own[3]}: `, 'm'), `${own[2]} declares no ${own[3]}`);
             assert.match(job, /issues: write/);
-            const needs = /needs: ([\w-]+)/.exec(job)?.[1];
-            assert.match(src, new RegExp(`^ {2}${needs}:$`, 'm'), 'it waits for a job that exists');
+            // EVERY other job, so none can fail with nobody told, but one that says of itself that it only reports (`continue-on-error`).
+            const needs = (/^ {4}needs: \[?([\w, -]+)\]?$/m.exec(job)?.[1] ?? '').split(/, */);
+            const others = [...deployWorkflow(file).jobs].filter(([j, body]) => j !== 'report' && !/^ {4}continue-on-error: true$/m.test(body)).map(([j]) => j);
+            assert.deepEqual(needs.sort(), others.sort(), 'it waits for every job there is');
             const label = /label: ([\w-]+)/.exec(job)?.[1];
             const sharing = scheduled.filter(f => workflow(f).includes(`label: ${label}\n`));
             assert.deepEqual(sharing, [file], 'two checks under one label hide each other');
@@ -228,7 +246,7 @@ describe('a failed deploy is announced, whenever it fails', () => {
                 + 'and `failure()` alone does not fire when the deploy ran out of time.');
             // Hosting reads its deploy job's own result (10 Nov 2026): its tests run in jobs of their
             // own, and one of those cut off means nothing was uploaded — "did not go out" is then true.
-            assert.match(block, /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'deployed' \|\| )?(?:contains\(needs\.\*\.result, 'cancelled'\)|needs\.deploy\.result == 'cancelled') && 'cancelled' \|\| (?:needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed' \|\| )?'failure' \}\}[ \t]*$/m,
+            assert.match(block, /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'deployed' \|\| )?(?:contains\(needs\.\*\.result, 'cancelled'\)|needs\.deploy\.result == 'cancelled') && 'cancelled' \|\| (?:needs\.deploy\.outputs\.(?:uploaded == 'success' && 'unconfirmed'|begun == '(?:success|failure)' && 'partly') \|\| )?'failure' \}\}[ \t]*$/m,
                 `${file}: report-failure must tell the notice how the deploy ended — a deploy cut off `
                 + 'part-way is not one that "did not go out"');
             // Without issues:write the reporter runs and the API call fails — a notifier that
@@ -333,6 +351,19 @@ if (a[0] === 'issue' && (a[1] === 'create' || a[1] === 'comment')) {
             assert.doesNotMatch(body, /did not deploy|did \*\*not\*\* go out/);
             assert.match(calls, /^issue create --title ⚠️ Deploy not confirmed — Firebase Hosting /m);
             assert.match(notice({}).calls, /^issue create --title ⚠️ Deploy failed — Firebase Hosting did not update /m, 'CONTROL');
+        });
+
+        test('one that failed with its parts going out is never said not to have gone out: Firestore\'s rules go before Storage\'s, each function on its own', () => {
+            const { body, calls } = notice({ RESULT: 'partly', TARGET: 'Firestore/Storage rules' });
+            assert.match(body, /\*\*Firestore\/Storage rules failed part-way through deploying\.\*\*/);
+            assert.doesNotMatch(body, /did not deploy|did \*\*not\*\* go out/);
+            assert.match(calls, /^issue create --title ⚠️ Deploy stopped part-way — Firestore\/Storage rules /m);
+            for (const [file, step, id, when] of /** @type {const} */ ([['deploy-rules.yml', 'Deploy Firestore rules and indexes', 'firestore', 'success'], ['deploy-functions.yml', 'Deploy to Firebase', 'release', 'failure']])) {
+                const { block } = jobBlock(file, 'deploy');
+                assert.ok(block.includes(`- name: ${step}\n        id: ${id}\n`), file);
+                assert.match(block, new RegExp(`^ {6}begun: \\$\\{\\{ steps\\.${id}\\.outcome \\}\\}`, 'm'), file);
+                assert.ok(jobBlock(file, 'report-failure').block.includes(`needs.deploy.outputs.begun == '${when}' && 'partly'`), file);
+            }
         });
 
         test('a release that went out in a run that failed elsewhere says so', () => {
@@ -900,7 +931,7 @@ for (const [file, wantGate] of /** @type {[string, string[]][]} */ ([
         test('the notice says "cut off part-way" only when the deploy job itself was', () => {
             // A gate job cut off means nothing was uploaded, which is the plain "did not deploy" notice.
             assert.match(jobs.get('report-failure') ?? '',
-                /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'deployed' \|\| )?needs\.deploy\.result == 'cancelled' && 'cancelled' \|\| (?:needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed' \|\| )?'failure' \}\}[ \t]*$/m,
+                /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'deployed' \|\| )?needs\.deploy\.result == 'cancelled' && 'cancelled' \|\| (?:needs\.deploy\.outputs\.(?:uploaded == 'success' && 'unconfirmed'|begun == '(?:success|failure)' && 'partly') \|\| )?'failure' \}\}[ \t]*$/m,
                 "report-failure must pass the deploy job's own result: a cancelled gate job uploaded nothing");
         });
 
@@ -1015,7 +1046,7 @@ describe('the Hosting deploy skips only what the PR lane proved, on the same tre
         assert.match(job, /actions\/artifacts\?name=tested-tree-\$tree&/,
             'the deploy must look for exactly the name e2e.yml\'s tested job writes');
         assert.match(job, /select\(\.expired == false\)/, 'an expired record has no file and proves nothing');
-        assert.match(job, /\[ "\$made" = "\.github\/workflows\/e2e\.yml \$REPO \$today" \]/,
+        assert.match(job, /if \[ "\$\{made% \*\}" = "\.github\/workflows\/e2e\.yml \$REPO" \] && \[ "\$\(london -d "\$\{made##\* \}"\)" = "\$today" \]; then/,
             'a record counts only if e2e.yml made it, in this repository: a fork\'s pull request runs here too, and can '
             + 'upload an artifact under any name');
         assert.doesNotMatch(job, /actions\/checkout@/, 'the proof check needs no checkout');
@@ -1100,7 +1131,7 @@ describe('the deploy workflows serialise rather than race', () => {
         });
     }
 
-    test('the four deploys do NOT share one group', () => {
+    test('the three deploys do NOT share one group', () => {
         // They touch different targets and are meant to fire together; CLAUDE.md's backend-first
         // ordering note is written against them running in parallel. A shared "deploy" group would
         // serialise all three on every release and buy nothing.
@@ -1157,7 +1188,7 @@ describe('deploy workflows only run from main', () => {
             const { start, block: job } = jobBlock(wf, 'not-main');
             assert.ok(start > -1, `${wf}: no not-main job, so a branch run that displaced a waiting main deploy goes green`);
             assert.match(job, /^ {4}if: github\.ref != 'refs\/heads\/main'[ \t]*$/m, `${wf}: not-main must run exactly when the deploy does not`);
-            assert.match(job, /::error title=Nothing was (deployed|published)::[^\n]*Run workflow, on main/, `${wf}: not-main must say what to do`);
+            assert.match(job, /::error title=Nothing was deployed::[^\n]*Run workflow, on main/, `${wf}: not-main must say what to do`);
             assert.match(job, /^\s+exit 1[ \t]*$/m, `${wf}: not-main must FAIL the run — a green run that did nothing is the silence it exists to end`);
             assert.match(job, /^ {4}permissions: \{\}[ \t]*$/m, `${wf}: not-main needs no token at all`);
         });

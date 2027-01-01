@@ -1,6 +1,6 @@
 // @lane unit
 /**
- * Unit tests for admin-overrides.js pure/near-pure exports.
+ * Unit tests for admin-overrides.js: its rules, and its two saves driven whole.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/admin-overrides.test.mjs
  *
  * firebase-client.js is the shared pretend one (test/lib/fake-firestore.mjs) — the real one imports Firebase from CDN
@@ -323,7 +323,7 @@ describe('recordRangeOverrides — the page’s cache drops what the booking rep
         // What Saved Changes and Recorded dates delete with the leave: its own copies, never the import.
         const gone = [...withManualDuplicates([FIXED])];
         assert.deepEqual(gone, [FIXED]);
-        await landWrite([], gone, () => {});
+        landWrite([], gone, () => {});
         assert.deepEqual([buildMemberDateMap('G. Miller').get(DAY)?.type, buildMemberDateMap('G. Miller').get(DAY)?.value], ['shift', '09:00-17:00']);
     });
 
@@ -1576,16 +1576,14 @@ describe('a save is not undone by a load that started before it', () => {
         const loading = loadOverrides({ everyone: true });
         await Promise.resolve();                   // let it reach the awaited getDocs
 
-        // The save is STARTED, not awaited: without the fix it runs to completion here (its batch
-        // commits and it mutates the cache); with the fix it commits and then parks on the load.
-        // Either way the load resolves LAST, which is the ordering the bug needs.
-        const saving = executeSave([{ memberName: 'G. Miller', date: '2026-09-01', type: 'rdw', value: '06:20-14:00' }], []);
-        for (let i = 0; i < 20; i++) await Promise.resolve();   // drain the commit's microtasks
+        // IT ENDS WITHOUT THE READ (1 Jan 2027): parked on it, the page said “Saving 1 change…” under its own “✓ 1 change saved”, and
+        // refused the Undo beside it, for as long as the read took. The load lands LAST, which is the ordering the loss needs.
+        await executeSave([{ memberName: 'G. Miller', date: '2026-09-01', type: 'rdw', value: '06:20-14:00' }], []);
+        assert.equal(isSaveInFlight(), false, 'the week is free the moment its save has landed');
 
         // The server snapshot was taken BEFORE the save, so it does not contain the new row.
         gate.resolve([{ id: 'old-1', memberName: 'G. Miller', date: '2026-08-01', type: 'annual_leave', value: 'AL' }]);
         await loading;
-        await saving;
 
         const dates = getAllOverrides().map(o => o.date);
         assert.ok(dates.includes('2026-09-01'),
@@ -1594,12 +1592,11 @@ describe('a save is not undone by a load that started before it', () => {
 });
 
 // ── …AND A WEEK THE READER MOVED TO IN THAT WAIT IS NOT REDRAWN BY THE SAVE (A9) ────────────────────
-// "Only the view this save came from" was decided once, BEFORE the wait above, so a navigation that
-// landed inside the wait was redrawn by the save anyway — over whatever was staged there. The week is
+// A navigation that landed while the save was being sent was redrawn by it, over whatever was staged there. The week is
 // held still while its own save is sending, so nothing can be staged there now; this is the second lock.
 // The store's renderers are not wired in this file, so every redraw seen here is the save's own.
 describe('a save redraws only the view it came from (A9)', () => {
-    test('a week the reader moved to while the save waited on a running load is left alone', async () => {
+    test('a week the reader moved to while the save was being sent is left alone', async () => {
         setAllOverrides([]);
         mockAuth.currentUser = { getIdToken: async () => 'tok' };
         const member = { value: 'G. Miller' }, date = { value: '2026-09-07' };
@@ -1613,17 +1610,11 @@ describe('a save redraws only the view it came from (A9)', () => {
             id === 'fieldMember' ? member : id === 'fieldDate' ? date : id === 'weekNavLabel' ? label : null;
         global.document.createElement = el;
         try {
-            const gate = openGetDocsGate();
-            const loading = loadOverrides({ everyone: true });
-            await Promise.resolve();
-            const saving = executeSave([{ memberName: 'G. Miller', date: '2026-09-08', type: 'rdw', value: '06:20-14:00' }], []);
-            for (let i = 0; i < 20; i++) await Promise.resolve();
-            assert.match(label.textContent, /Sep(?: 2026)?$/, 'premise: the save drew its own week as it was committed');
-            date.value = '2026-10-12';        // the reader moves to another week while the save waits
-            label.textContent = 'moved';      // …which that navigation drew
-            gate.resolve([]);
-            await loading;
-            await saving;
+            const save = (/** @type {string} */ day) => executeSave([{ memberName: 'G. Miller', date: day, type: 'rdw', value: '06:20-14:00' }], []);
+            await save('2026-09-08');
+            assert.match(label.textContent, /Sep(?: 2026)?$/, 'premise: a save draws its own week');
+            fs.onCommit = () => { date.value = '2026-10-12'; label.textContent = 'moved'; };   // the reader moves, and that draws
+            await save('2026-09-09');
             assert.equal(label.textContent, 'moved', 'the save redrew a week it did not come from');
         } finally {
             global.document.getElementById = getElementById;
@@ -1633,10 +1624,8 @@ describe('a save redraws only the view it came from (A9)', () => {
 });
 
 // ── AND NOT DUPLICATED BY ONE THAT FINISHES LATE (v21.42, external review) ────────────────────────
-// The v21.41 fix above closed one ordering and opened its inverse. Waiting means the load's snapshot
-// can be NEWER than the commit — it went to the server after the batch landed — so it already contains
-// the saved document. The continuation then appended `newDocs` blindly on top of it and the same
-// Firestore id sat in the cache twice.
+// The load's snapshot can be NEWER than the commit — it went to the server after the batch landed — so it already contains
+// the saved document. Appended blindly on top of it, the same Firestore id sat in the cache twice.
 // Nothing is duplicated in Firestore and the effective shift is unharmed. What breaks is everything
 // that COUNTS rows: the Saved Changes list, AL taken and booked, the entitlement figures a manager
 // books against.
@@ -1933,6 +1922,25 @@ describe('the week grid records who made the change, not whom it is for', () => 
         assert.ok(written, 'the save wrote nothing — the assertion below would prove nothing');
         assert.equal(written.changedBy, RECORDER, 'the editor, not the member, made this change');
     });
+
+    // A day cleared here that a colleague had cleared first: “gone is no difference”, and the Undo then wrote their cancelled leave back (1 Jan 2027).
+    test('the Undo of a cleared week puts back what this save removed, never what a colleague already had', async () => {
+        const { initOverrides } = await import('../admin-overrides.js');
+        /** @type {any[]} */ const offered = [];
+        const bare = global.document;
+        global.document = /** @type {any} */ ({ ...bare, addEventListener: () => {}, removeEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [] });
+        try {
+            initOverrides({ currentUser: RECORDER, currentIsAdmin: true, currentIsManager: false, showSuccess: () => {}, showError: () => {},
+                onAfterSave: () => {}, markChanged: () => {}, onEditRow: () => {}, offerUndo: (_line, landed) => { offered.push(landed); } });
+        } finally { global.document = bare; }
+        const leave = (/** @type {string} */ id, /** @type {string} */ date) => ({ id, memberName: MEMBER, date, type: 'annual_leave', value: 'AL', source: 'manual', createdAt: new Date(1) });
+        setAllOverrides([leave('theirs', '2026-06-15'), leave('ours', '2026-06-16')]);
+        _server.delete('theirs');
+        mockAuth.currentUser = /** @type {any} */ ({ uid: 'mgr', getIdToken: async () => {} });
+        await executeSave([], ['theirs', 'ours']);
+        assert.equal(_server.size, 0, 'premise: both are gone');
+        assert.deepEqual(offered[0]?.removed.map((/** @type {any} */ r) => r.id), ['ours']);
+    });
 });
 
 // ── SIGNED OUT AT THE MOMENT OF THE SAVE (test audit, 22 Dec 2026) ───────────────────────────────
@@ -2053,7 +2061,7 @@ describe('an Undo of a delete, as it reaches the server', () => {
         t.mock.method(performance, 'now', () => now);
         setAllOverrides(rows);
         await deleteIfUnchanged(rows);
-        await landWrite([], rows.map(r => r.id), () => {});
+        landWrite([], rows.map(r => r.id), () => {});
         assert.equal(_server.size, 0, 'premise: they are gone');
         createUndo({ doc: { createElement: node, createTextNode: () => ({}) }, members: [WHO], getOverrides: getAllOverrides, by: () => DELETED_BY,
             send: (write) => write(), afterWrite() {}, syncWeek: () => [], mayImport: () => true, toast: (said, button = null) => { foot.push({ said, button }); } })

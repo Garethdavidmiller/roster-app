@@ -145,7 +145,7 @@ body[data-app-page="newlink"] .nl-count--cover { background: color-mix(in oklab,
 #nlDifferList > .nl-note { margin-top: 12px; }
 @media (min-width: 1024px) {
     .nl-differ { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; row-gap: 8px; }
-    .nl-differ-one { padding: 2px 0 14px; }
+    .nl-differ-one { padding: 2px 0 14px; align-items: start; }
     .nl-differ-one + .nl-differ-one { border-top: 0; }
     @supports (grid-template-rows: subgrid) {
         .nl-differ-one { grid-row: span 3; grid-template-rows: subgrid; }
@@ -341,7 +341,7 @@ body[data-app-page="newlink"] .nl-flag { display: inline-flex; align-items: cent
 .nl-key { list-style: none; color: var(--text-mid); font-size: var(--type-small); margin: 12px 0 0; display: grid; gap: 6px; }
 #nlWeeksKey .nl-note { margin: 6px 0 12px; }
 @media screen { .nl-key li { display: flex; align-items: flex-start; gap: 8px; color: var(--text-dark); font-size: var(--type-label); } }
-@media (max-width: 1023px) { #nlWeeksKey .nl-key { margin-top: 4px; } #nlWeeksKey .nl-note { margin: 8px 0 0; } }
+@media (max-width: 1023px) { #nlWeeksKey .nl-key { margin-top: 0; } #nlWeeksKey .nl-note { margin: 8px 0 0; } }
 @media screen and (min-width: 600px) and (min-height: 500px) { #nlWeeksKey .nl-key { margin-top: 0; } }
 @media screen and (min-width: 1024px) {
     #nlWeeksKey .nl-key { display: flex; flex-wrap: wrap; gap: 6px 22px; }
@@ -508,13 +508,15 @@ body[data-app-page="newlink"] .pdf-viewer-close { grid-column: 3; grid-row: 1; j
    border in the theme's own colours. A
    chosen tile or tab is stated by shared-base.css's one rule for every chosen control; a `var(--…)` here would be forced
    away too (native-surface-parity.test.mjs contract 14).
-   - The three counts and the new shift times: each is a box drawn by its fill and an inset shadow.
+   - The three counts, the new shift times and a week's days: each is a box drawn by its fill and an inset shadow. The squares of the weeks' key go: with
+     every colour the theme's own they are four boxes alike, and the words beside them still say which day is which.
    - The viewer's ✕ and zoom buttons, and its two Try again buttons: the theme repaints a button's fill as ButtonFace, the
      same as the panel around it.
    - The film's Play triangle and its line of parts are fills alone, so they opt out and take the theme's ink: a part still to
      come is a ring, one played a full dot. */
 @media (forced-colors: active) {
-    :is(.nl-count, .nl-time, .nl-files, .nl-side) { border: 1px solid CanvasText; }
+    :is(.nl-count, .nl-time, .nl-files, .nl-side, .nl-d) { border: 1px solid CanvasText; }
+    .nl-swatch { display: none; }
     .nl-files > li + li { border-top: 1px solid CanvasText; }
     :is(.nl-film-card, .nl-film-mark) { border: 1px solid ButtonText; }
     :is(.nl-film-mark, .nl-stop)::before { forced-color-adjust: none; background: ButtonText; }
@@ -574,7 +576,7 @@ body[data-app-page="newlink"] .pdf-viewer-close { grid-column: 3; grid-row: 1; j
     #nlDifferCard, #nlMeansCard { break-inside: auto; }
     #nlDifferCard { break-before: page; }
     .nl-differ-one, .nl-persona, .nl-side, .nl-change { break-inside: avoid; }
-    /* "Pick the one most like you" is for the tiles, and paper has none: it prints all six. */
+    /* "Pick the one most like you" is for the tiles, and paper has none: it prints the one pressed, or all six. */
     #nlMeansCard .hint { display: none; }
     .nl-gists li { line-height: 1.5; }
     .nl-persona + .nl-persona { margin-top: 22px; }

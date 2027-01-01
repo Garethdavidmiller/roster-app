@@ -59,9 +59,10 @@ const CARDS = ['nlWeeks', 'nlCommon', 'nlMeans', 'nlPack', 'nlDiffer', 'nlHow'];
 
 /**
  * What the page is and who it is for, on the sign-in card (login-overlay.js → `about`) and on the refusal card, so
- * the two read as one door. It names nobody as deciding anything (newlink-config.js → WHO IS IN CHARGE).
+ * the two read as one door. It names nobody as deciding anything (newlink-config.js → WHO IS IN CHARGE). Read as each is drawn, as the
+ * Links Selector's: a page left open into February went on promising January on the card a lost session brings (1 Jan 2027).
  */
-const ABOUT = Object.freeze({ lines: Object.freeze([pageLine(), ...FOR_WHOM]) });
+const ABOUT = Object.freeze({ get lines() { return [pageLine(), ...FOR_WHOM]; }, footnote: SHARED_SCREEN });
 
 /** Called by newlink-boot.js. Exported so a test can import without running. */
 export function init() {
@@ -73,7 +74,7 @@ export function init() {
     // Decided from the LOCAL session: the auth store is often still initialising, and a role-gated page must not
     // treat "pending" as "allowed". A shared link brings colleagues it is not for, so the refusal keeps the
     // session: a real view, signed in, guarded, counted.
-    startPage({ page: 'newlink', label: 'New CEA Link', about: { ...ABOUT, footnote: SHARED_SCREEN }, refusalKeepsSession: true,
+    startPage({ page: 'newlink', label: 'New CEA Link', about: ABOUT, refusalKeepsSession: true,
         run: (member) => start(member, true),
         refuse: (_decision, { member }) => start(/** @type {string} */ (member), false) });
 }

@@ -362,7 +362,10 @@ test('paycalc: a filled figure whose record has gone — the save line names it,
     await expect(page.locator('#rosterRows .roster-row--matched').first(), 'premise: every row left matches, which alone hides the button').toBeVisible();
     await expect(button).toHaveText('Replace with calendar values');
     await expect(button).toBeEnabled();
-    const net = await page.locator('#netDisplay').textContent();
+    const net = await page.locator('#netDisplay').textContent(), pension = page.locator('#pensionAmt'), was = await pension.inputValue();
+    for (const v of ['99.99', was]) { await pension.fill(v); await pension.blur(); }   // saved, for something else
+    expect(await saved(), 'a new pension figure took the hours with it').toBe(8);
+    await expect(status).toContainText('your calendar no longer has the Rest Day Working hours');
     await button.click();
     await expect(page.locator('#rosterHintText')).toContainText(/cleared Rest Day Working/i);
     expect(await saved()).toBe(0);
@@ -1156,4 +1159,14 @@ test('paycalc: Clear all entries while the calendar is still answering stays cle
     await expect(page.locator('#rosterStateBadge'), 'premise: the answer has landed').toHaveText(/Includes recorded changes/);
     for (const id of ['satH', 'sunH', 'rdwH', 'otH']) await expect(page.locator(`#${id}`), id).toHaveValue('');
     expect(errors).toHaveLength(0);
+});
+
+test('after the year is filled, the payslip on screen still has its own recorded changes', async ({ page }) => {
+    await openInvented(page, { name: 'L. Lateexample', clock: '2026-11-07T09:00:00Z', payday: '2026-10-23',
+        docs: [{ id: 'a', memberName: 'L. Lateexample', date: '2026-10-07', type: 'rdw', value: '06:00-14:00', source: 'manual' }] });
+    await expect(page.locator('#rosterStateBadge')).toHaveText(/Includes recorded changes/);
+    await page.locator('#fillYearBtn').click();
+    await expect(page.locator('#ytdYearSoFar .yearso-receipt')).toContainText('Filled');
+    await expect(page.locator('#rosterStateBadge')).toHaveText(/Includes recorded changes/);
+    await expect(page.locator('#rosterRows [data-cat="rdw"]')).toBeVisible();
 });

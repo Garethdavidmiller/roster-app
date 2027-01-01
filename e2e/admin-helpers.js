@@ -85,3 +85,19 @@ export async function deskAdmin(page, size, docs = []) {
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
 }
+
+/** The page put away, or come back to, the state and then the event as iOS sends them. @param {import('@playwright/test').Page} page @param {'hidden'|'visible'} state */
+export async function setVisibility(page, state) {
+    await page.evaluate((s) => {
+        Object.defineProperty(document, 'visibilityState', { value: s, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+}
+/** Reload past the browser's own "Leave site?", which the staged rows arm on a desktop engine.
+ *  @param {import('@playwright/test').Page} page */
+export async function reloadPastLeaveSite(page) {
+    const accept = (/** @type {import('@playwright/test').Dialog} */ d) => d.accept().catch(() => {});
+    page.on('dialog', accept);
+    await page.reload();
+    page.off('dialog', accept);
+}

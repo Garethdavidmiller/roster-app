@@ -272,8 +272,10 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         if (e.key === 'Escape') {
             if (_signingIn) return;
             if (codeMode.isOpen()) { e.stopPropagation(); codeMode.leave(); return; }   // one step back, not off the page
-            // It goes where the back control goes, and is spent there: the page beneath must not answer it too.
-            if (alternative && !leadBtn) { e.stopPropagation(); alternative.onSelect(); }
+            // It goes where the back control goes, and is spent there: the page beneath must not answer it too. Over an open About, its own step back
+            // took the place of this one, and Escape did nothing (1 Jan 2027).
+            e.stopPropagation();
+            if (alternative && !leadBtn) alternative.onSelect();
             else window.location.href = backLink.getAttribute('href') || './';
             return;
         }

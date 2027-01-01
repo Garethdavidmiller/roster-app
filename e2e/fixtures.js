@@ -29,6 +29,7 @@ import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { keepToChangedPages } from './changed-pages.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { CONFIG } from '../roster-data.js';
+import { clockDelta, moveClock } from '../scripts/shift-clock.mjs';
 
 // The Firebase SDK stub — every gstatic entrypoint is served this one module. It is a real file
 // (test-fixtures/e2e-firebase-stub.js, whose header says what it answers) so ESLint and the type-checker
@@ -192,6 +193,7 @@ export const test = base.extend({
     // Registered inside the `page` fixture, so the routes are in place before the first page.goto().
     page: async ({ page }, use, info) => {
         await clearOfMidnight(info);
+        if (clockDelta) await page.context().addInitScript(moveClock, clockDelta);   // run as at a later date (TEST_NOW, date-ahead.yml)
         await routeAppPage(page);
         keepToChangedPages(page, info);
         await use(page);

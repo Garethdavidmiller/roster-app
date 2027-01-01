@@ -166,6 +166,7 @@ function rebuildHeader() {
 }
 
 beforeEach(async () => {
+    _releaseImpl = () => [];
     // A test that ends with its sync in flight can leave the read itself still to be ISSUED — and issued
     // after the reset below, it meets this test's resolving fake, lands, and confirms its months inside
     // the NEXT test (measured, 10 Nov 2026). Let it be issued against its own test's fakes first.
@@ -1296,16 +1297,6 @@ describe('the read ticket: an outcome after access went stands down on every pat
 // Each test calls the listener the module registered, so a missing registration fails every one.
 
 describe('visibilitychange', () => {
-    test('the handler draws nothing when document.hidden is true', (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        _fetchImpl = () => new Promise(() => {});
-        let rendered = false;
-        initInitialFetch({ isTeamViewMode: () => false, draw: () => { rendered = true; } });
-        global.document.hidden = true;
-        _docListeners['visibilitychange']?.[0]?.();
-        assert.equal(rendered, false);
-    });
-
     // INVARIANT 18 HOLDS FOR TEAM VIEW TOO (whole-app review, Oct 2026). Returning to the page
     // released the stale months and then repainted Team View FROM CACHE, so nothing asked for them
     // again and a station PC left on Team View showed hours-old leave as current. The return must

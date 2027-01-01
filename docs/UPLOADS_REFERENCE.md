@@ -204,7 +204,7 @@ request/response reference and the pipeline in outline.
 - **CORS:** `cors: ADMIN_FUNCTION_ORIGINS` (`functions/index.js`), defence-in-depth on top of the token; add any new
   hosting domain there. (`ingestHuddle` keeps `cors: false` — server-to-server.)
 - **Usually no AI at all:** where the grid places every member, the cells are read by fixed rules
-  (`functions/roster-grid-read.js`). One unplaced name, a day header not read Sunday to Saturday, or one row
+  (`functions/roster-grid-read.js`). A name printed on the sheet that no row could be given, a day header not read Sunday to Saturday, or one row
   matched by two members (`buildCellTable`) sends the whole document to the AI, which is given the PDF itself
   because extracted text loses the columns.
 - **AI model and settings:** `MODEL_REQUEST` in `functions/roster-prompt.js`, whose header holds the reasoning

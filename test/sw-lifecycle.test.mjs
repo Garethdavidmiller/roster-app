@@ -259,6 +259,12 @@ describe('service worker — a PARTIAL warm-up keeps the fallback and retries (v
         assert.equal(w.stores.get(CACHE)?.has(MARKER), false, 'a marker now would stop the next wake retrying the gap');
     });
 
+    test('a file that came by a redirect is kept as a plain one: Firebase answers /index.html with one, and the kept copy is what opens the app', async () => {
+        const w = boot({ seed: { [CACHE]: {} }, network: url => { const r = okAsset(); if (url.endsWith('/index.html')) Object.defineProperty(r, 'redirected', { value: true }); return Promise.resolve(r); } });
+        await warmupDone(w);
+        assert.equal(w.stores.get(CACHE)?.get(`${ORIGIN}/index.html`)?.redirected, false);
+    });
+
     test('CONTROL: everything cached — the old cache goes, and the marker is written', async () => {
         const w = boot({ seed: { [CACHE]: {}, [OLD_CACHE]: { './index.html': 'old release' } }, network: () => Promise.resolve(okAsset()) });
         await warmupDone(w);

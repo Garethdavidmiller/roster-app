@@ -1527,8 +1527,7 @@ describe('parseSetupActionFlags', () => {
                 Buffer.isBuffer(body) ? 'a Buffer body' : 'a string body');
         }
     });
-    // THE PREVIEWED UIDS (review D1). Absent is a client older than them, and keeps the old sweep;
-    // anything sent that is not a list of uids is an EMPTY list, which disables nobody.
+    // THE PREVIEWED UIDS (review D1). Absent, or anything that is not a list of uids, is an EMPTY list, which disables nobody.
     test('confirmUids: a list is its distinct non-empty strings, and none or anything else is empty', () => {
         assert.deepEqual(parseSetupActionFlags({ removeOrphans: true }, null).confirmUids, []);
         assert.deepEqual(parseSetupActionFlags({ confirmUids: ['a', 'b', 'a', '', 7, null, 'c'] }, null).confirmUids, ['a', 'b', 'c']);

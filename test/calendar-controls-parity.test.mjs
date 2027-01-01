@@ -23,7 +23,7 @@
 //   6. no keyframe animates a custom property, which Safari does not pass on.
 //
 // And, beyond the control rows, the scales css-tokens.md states, each found off them in index.css by
-// the whole-app review (10 Nov 2026) — this is the stylesheet's only static test, so they live here:
+// the whole-app review (10 Nov 2026):
 //   7. every transition takes its times and curves from the motion tokens;
 //   8. every overlay panel wears a glass sheet's corner, never the card's;
 //   9. Team View's arrows are the month view's: their corner, fill, colour and weight;

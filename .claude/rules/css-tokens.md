@@ -692,8 +692,7 @@ holds them. Each recipe's reasoning is beside it in `shared.css`:
 - **`caret-color`** — `--primary-blue` on `input, textarea, select`.
 - **Dictionary underlines** — `spellcheck="false"` on `<body>`, once per served page: no field takes
   prose (hours, minutes, rates, money, times, a tax code, names, an address), and it inherits to
-  fields built in JS. The three legacy redirect stubs have no fields and are
-  exempt by name.
+  fields built in JS.
 
 **The guides load none of the app's stylesheets**, so `guide-shell.css` restates the scrollbar (own
 `--scroll-thumb` token) and `::selection`, `::placeholder` and `caret-color` (own `--placeholder`

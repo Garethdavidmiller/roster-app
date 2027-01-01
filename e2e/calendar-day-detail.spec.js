@@ -87,12 +87,10 @@ test('day detail: names the roster it was changed from, and opens at full size',
         .toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
 });
 
-// THE CHANGE'S CAPTION READS ON THE GLASS (whole-app review, 10 Nov 2026). "Changed from the base roster" is
-// 10px white on the panel's see-through glass, and at 55% it measured 4.3–4.4:1 over the light calendar
-// card: under the 4.5:1 its size needs, the one caption the Oct 2026 contrast pass left behind. axe rates
-// text on a see-through sheet as incomplete, so this reads the ground the browser painted BESIDE the
-// caption and composites the caption's own colour on it, as the browser does.
-test('day detail: the "Changed from the base roster" caption clears 4.5:1 on the glass over the calendar', async ({ page }) => {
+// THE CHANGE'S CAPTION READS (whole-app review, 10 Nov 2026). "Changed from the base roster" is the panel's smallest line, and measured
+// 4.3–4.4:1 where its size needs 4.5:1. The panel is opaque paper since; this still reads the ground the browser painted BESIDE the
+// caption, whatever it is made of, and composites the caption's own colour on it.
+test('day detail: the "Changed from the base roster" caption clears 4.5:1 on its ground', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
     await seedMember(page);
@@ -123,7 +121,7 @@ test('day detail: the "Changed from the base roster" caption clears 4.5:1 on the
         const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
         g.drawImage(img, 0, 0);
         const d = g.getImageData(0, 0, c.width, c.height).data;
-        // The ground: the outer 13px of the 16px margin each side of the caption, every row — glass, no glyph.
+        // The ground: the outer 13px of the 16px margin each side of the caption, every row — ground, no glyph.
         /** @type {number[]} */ const xs = [];
         for (let k = 0; k < 13; k++) xs.push(k, c.width - 1 - k);
         let n = 0; const sum = [0, 0, 0];
@@ -143,7 +141,7 @@ test('day detail: the "Changed from the base roster" caption clears 4.5:1 on the
         return (hi + 0.05) / (lo + 0.05);
     }, [shot, colour]);
     await lab.close();
-    expect(ratio, `the caption measured ${ratio.toFixed(2)}:1 on its glass`).toBeGreaterThanOrEqual(4.5);
+    expect(ratio, `the caption measured ${ratio.toFixed(2)}:1 on its ground`).toBeGreaterThanOrEqual(4.5);
 });
 
 // A change WITHIN one shift kind — a time tweak, probably the commonest change there is. The rostered badge shows its
@@ -267,7 +265,7 @@ test('day detail: the day markers carry the calendar\'s own icons', async ({ pag
 });
 
 // WHOSE DAY (18 Nov 2026). The Calendar shows a colleague's days as readily as the reader's own, and on a
-// phone the glass blurs the picker that names them, so the panel says whose day it is, as the leave panel
+// phone the panel covers the picker that names them, so it says whose day it is, as the leave panel
 // says whose leave: under the date, clear of the ✕ the date clears, and in the dialog's name. A name picked
 // later is the one the next panel names — the cells carry it, so a redraw must too. Names are read from the
 // page, never written here.
