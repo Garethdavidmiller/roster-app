@@ -41,7 +41,7 @@ const HELD = [
         file: 'operations.html', holds: /<label for="huddleFileInput"[^>]*>Choose file<\/label>/ },
     { decision: 'Pay: a suggestion the member emptied comes back gold on the next visit',
         words: '"Stay as is" (22 Dec 2026; undone by an audit in v31.35, put back 27 Dec 2026)', file: 'paycalc-roster-hint.js',
-        holds: /const keep = new Set\(\[\.\.\.typed, \.\.\.\(complete \? \[\] : _rowsToKeep\(fetchedPNum\)\)\]\);/ },
+        holds: /const keep = new Set\(\[\.\.\.HM_PAIRS\.map\(hm => hm\.cat\)\.filter\(isTouched\), \.\.\.\(complete \? \[\] : _rowsToKeep\(fetchedPNum\)\)\]\);/ },
     { decision: 'Pay: the card that keeps and moves a member\'s figures is "Move Your Pay Data", and its line leads with keeping a copy',
         words: 'a title starting "Back up" read as back pay data, beside "Pay Rise Back Pay" (paycalc-transfer-card.js → NAMING)', file: 'paycalc.html',
         holds: /id="payTransferCard">[\s\S]{0,300}?<\/span> Move Your Pay Data<\/h2>\s*(?:<div[^>]*>)?<span class="hint">Keep a copy\b/ },

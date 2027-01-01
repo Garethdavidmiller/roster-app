@@ -36,7 +36,7 @@ import { premiumSource, premiumStillToEstimate } from './paycalc-hpp-rough.js';
 import { hppPayslipForTaxYear } from './paycalc-hpp-schedule.js';
 import { viewedAwardTaxYear, awardMayLandOn, bpState } from './paycalc-backpay.js';
 import { SK, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
-import { fdShort, fmt } from './paycalc-format.js';
+import { fdShort, fmt, HM_PAIRS } from './paycalc-format.js';
 import { renderYearCard } from './paycalc-year-card.js';
 import { hhmmDec, paintTaxCodeWarning, setHtml } from './paycalc-inputs.js';
 import { readOtherAdj, syncNoSpecialTick } from './paycalc-form-data.js';
@@ -49,6 +49,7 @@ import { checkFigures, hoursAsSlip } from './paycalc-check.js';
 import { checkKey, lastToCheck, nextToAsk, otherPayslips, payslipName } from './paycalc-check-saved.js';
 import { updateYtdNote } from './paycalc-ytd-card.js';
 import { ytdPayoff } from './paycalc-ytd-payoff.js';
+import { isCalendars } from './paycalc-row-owner.js';
 
 /**
  * The "Coming up" rows for the payslip on screen (paycalc-lumps-coming.js → lumpsComing). The premium's figure is the
@@ -221,7 +222,7 @@ function _paintEstimate({ p, ty, thresholds, rate, parts, peer, otherAdj, bp, hp
       usingCumulative,
       srcLabel: ytdFrom,
       bpAmount: bpThisPeriod, hppAmount: hppForPeriod,
-      hoursFromCalendar: !!document.querySelector('#hoursCard .roster-suggested'),
+      hoursFromCalendar: HM_PAIRS.some(({ cat }) => isCalendars(cat)),
     }));
   }
 

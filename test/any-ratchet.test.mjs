@@ -130,7 +130,7 @@ const ANY_CEILINGS = {
     'paycalc-payslip-saving.js':          2,
     'paycalc-period-merge.js':            2,
     'paycalc-result-headline.js':         2,
-    'paycalc-roster-hint.js':             4,
+    'paycalc-roster-hint.js':             1,
     'paycalc-store.js':                   2,
     'paycalc-transfer.js':                1,
     'paycalc-year-card.js':               4,

@@ -211,7 +211,7 @@ describe('rule 4 — fills are marked, and the written shape is the schema\'s', 
         assert.equal(w.data.actualNet, null, 'the full emptyPeriodData shape rides along');
         assert.equal(isDataEmpty(w.data), false, 'a fill must not write the empty shape');
         assert.equal(w.snap.satH, 4); assert.equal(w.snap.rdwH, 8);
-        assert.ok('sunH' in w.snap, 'the snapshot mirrors _saveRosterSnap: every pair key present');
+        assert.ok('sunH' in w.snap, 'every row is in the note, a nought the calendar gives included');
     });
 
 });

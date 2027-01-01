@@ -6,7 +6,7 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '31.89';
+const APP_VERSION = '31.90';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on the live site: assets, notification icons and URLs resolve against it, so the app would work in a folder too.
@@ -397,6 +397,7 @@ const APP_FILES = [
     'paycalc-roster-hint.js',
     'paycalc-roster-rows.js',
     'paycalc-roster-suggestions.js',
+    'paycalc-row-owner.js',
     'paycalc-save-line.js',
     'paycalc-settings-inputs.js',
     'paycalc-settings.js',

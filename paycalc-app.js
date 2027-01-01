@@ -74,6 +74,7 @@ import { ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { wireBannerTicks, premiumBoxWaiting } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { markUnsavedCalendarFigures } from './paycalc-calendar-figures.js';
+import { forgetOwners } from './paycalc-row-owner.js';
 import { wireYtdCard, refreshYtdSrc } from './paycalc-ytd-card.js';
 import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleDisclaimer } from './paycalc-disclosures.js';
 
@@ -166,9 +167,6 @@ export function init() {
     onBackPayChange(() => calculate());
 
     const _adj = createAdjSign();   // the adjustment's intended sign, kept apart from its value
-    /** The hours rows that are the member's on this visit: typed in or emptied by hand, or cleared. A late calendar answer leaves those alone.
-     *  A Fill hands its rows back to the calendar. @type {Set<string>} */
-    const _typedRows = new Set();
     /** The latest background read of the recorded changes (`_readRecordedChanges`), and the earlier payslips asked for besides (`_daysOf`). */
     let _calendarAsked = Promise.resolve();
     /** @type {Set<number>} */ const _earlierAsked = new Set();
@@ -177,7 +175,7 @@ export function init() {
     const _readRecordedChanges = (p, name) => {
         _earlierAsked.clear();   // one that failed is asked for again with it
         _calendarAsked = refreshFromCalendarInBackground(p, name, {
-          calculate, typed: _typedRows, loadWasCorrupt: _saving.loadWasCorrupt });
+          calculate, loadWasCorrupt: _saving.loadWasCorrupt });
     };
     /** The same for the payslip on screen, again: after a year fill, and on coming back to a page an installed app has kept
      *  open, for days sometimes, or a shift recorded since is missing under "✓ Includes recorded changes". */
@@ -245,7 +243,6 @@ export function init() {
       if (_rvl) _rvl.href = `./?date=${formatISO(p.start)}`;
 
       if (session2?.name) {
-        _typedRows.clear();
         _readRecordedChanges(p, session2.name);
       }
 
@@ -263,7 +260,7 @@ export function init() {
     // ── THE PAYSLIP ON SCREEN, KEPT (paycalc-payslip-saving.js) ──
     const _saving = createPayslipSaving({ adj: _adj, calculate: () => calculate(), showPayslip: onPeriodChange,
       repaintSheets: () => { for (const repaint of Object.values(_sheets)) repaint(); },
-      typed: _typedRows, forgetCheck: (num) => { const p = periodByNum(num); if (p) _check.forget(checkKey(p)); } });
+      forgetCheck: (num) => { const p = periodByNum(num); if (p) _check.forget(checkKey(p)); } });
     const { autosave, persistSetting } = _saving;
     _payBusy = _saving.busy;
 
@@ -276,7 +273,7 @@ export function init() {
       _adj.paint();
       if (v) setDisclosure('hoursShowMore', 'hoursExtra', true);   // never money added in a closed fold
       autosave();
-    }, goTo: goToPayslip, keepOnly: (fields) => persistSetting(fields)(),
+    }, goTo: goToPayslip, keepOnly: (fields) => persistSetting(fields)(), handBack: (cat) => _saving.handBack(cat),
     agree: (num, cat) => { const back = agreeWithPayslip(num, cat); calculate(); return back && ((look = false) => { const done = back(look); if (!look) calculate(); return done; }); } });
     /** An earlier payslip's days, for what it is still owed: its recorded changes are read once the page's own are IN HAND. The first reads of a visit go out before the sign-in is back and are refused, and only the page's own is asked for again. @param {number} num */
     const _daysOf = (num) => {
@@ -348,7 +345,7 @@ export function init() {
     /** @type {HTMLElement} */ (document.getElementById('rosterDaysToggle')).addEventListener('click', toggleRosterDays);
 
     // The Hours card's own boxes (paycalc-hours-inputs.js).
-    wireHoursInputs({ autosave, touched: (cats) => { for (const cat of cats) _typedRows.add(cat); } });
+    wireHoursInputs({ autosave });
     // What the payslip check keeps of the payslip persists with it (paycalc-check-card.js types into these).
     for (const field of [...Object.values(KEPT_FIELD), ASK_FIELD, MATCH_FIELD]) document.getElementById(`${field}Input`)?.addEventListener('input', autosave);
 
@@ -388,13 +385,13 @@ export function init() {
 
     // Roster fill, through wireIosTap: iOS cancels a bare click as the keyboard drops.
     const _fillBtn = document.getElementById('fillFromRosterBtn');
-    if (_fillBtn) wireIosTap(_fillBtn, () => fillFromRoster(autosave, _typedRows));
+    if (_fillBtn) wireIosTap(_fillBtn, () => fillFromRoster(autosave));
 
     // Delegated on #rosterRows, which survives re-renders.
     const _rosterRows = document.getElementById('rosterRows');
     if (_rosterRows) wireIosTap(_rosterRows, e => {
       const catBtn = /** @type {Element} */ (e.target).closest('[data-cat]');
-      if (catBtn) fillCategoryFromRoster(/** @type {HTMLElement} */ (catBtn).dataset.cat || '', autosave, _typedRows);
+      if (catBtn) fillCategoryFromRoster(/** @type {HTMLElement} */ (catBtn).dataset.cat || '', autosave);
     });
 
     wireSettingsInputs({ calculate, autosave, persistSetting, becomeUnread: _saving.becomeUnread });
@@ -475,7 +472,7 @@ export function init() {
     requestPersistentStorage(pcPrefix());
     initYearCard({
       // Reload the visible form ONLY if the fill wrote it: its rows are the calendar's again, as after its own Fill, unless they have moved to it since.
-      wrote: (r) => { if ([...r.filled, ...r.checked].some((/** @type {any} */ p) => p.num === currentPeriodNum())) { if (r.began === currentPeriodNum()) _typedRows.clear(); _saving.load(currentPeriodNum()); } },
+      wrote: (r) => { if ([...r.filled, ...r.checked].some((/** @type {any} */ p) => p.num === currentPeriodNum())) { if (r.began === currentPeriodNum()) forgetOwners(); _saving.load(currentPeriodNum()); } },
       readCalendar: _readCalendarAgain,
       unsaved: _saving.onScreenOnly,
       afterFill: () => {

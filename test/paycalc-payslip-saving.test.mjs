@@ -28,7 +28,7 @@ mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createPayslipSaving } = await import('../paycalc-payslip-saving.js');
 const { createAdjSign } = await import('../paycalc-hours-inputs.js');
-const { snapKey } = await import('../paycalc-roster-hint.js');
+const { giveRow, isCalendars, isTouched, snapKey } = await import('../paycalc-row-owner.js');
 const { SK, bpKey, periodKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
 const { periodByNum } = await import('../paycalc-periods.js');
@@ -43,7 +43,6 @@ const [OCT, NOV] = [firstPNumOf(TY26) + 7, firstPNumOf(TY26) + 8];
 const NodeEvent = globalThis.Event;   // before the page's own is installed
 /** @type {() => void} */ let restore;
 /** @type {ReturnType<typeof createPayslipSaving>} */ let form;
-/** The rows that are the member's own on this visit (paycalc-app.js). @type {Set<string>} */ let typed;
 /** The adjustment's + or −. @type {ReturnType<typeof createAdjSign>} */ let sign;
 let forgot = 0, priced = 0;
 const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (doc.getElementById(id));
@@ -62,7 +61,7 @@ const type = (/** @type {Record<string, string>} */ boxes) => { for (const [id, 
 
 beforeEach(() => {
     _ls.clear(); for (const s of Object.values(refuse)) s.clear();
-    setUnread(null); asked = []; answer = null; typed = new Set(); forgot = 0; priced = 0;
+    setUnread(null); asked = []; answer = null; forgot = 0; priced = 0;
     const d = domFrom(BODY); doc = d.document; restore = installDom(d.document, d.window);
     win = new EventTarget(); /** @type {any} */ (globalThis).window = win;
     /** @type {any} */ (doc).getElementsByName = (/** @type {string} */ n) => doc.querySelectorAll(`[name="${n}"]`);
@@ -70,7 +69,7 @@ beforeEach(() => {
     box('periodSelect').innerHTML = `<option value="${OCT}" selected>x</option>`;
     sign = createAdjSign();
     form = createPayslipSaving({ adj: sign, calculate: () => { priced++; }, showPayslip: () => show(), repaintSheets: () => {},
-        typed, forgetCheck: () => { forgot++; } });
+        forgetCheck: () => { forgot++; } });
     loadSettings();
     show(OCT);
 });
@@ -92,13 +91,13 @@ test('what is typed is stored, and said so only once it reads back', () => {
 // hours came back as the member's own beside the day they had moved to, and were paid twice (v31.84, for an hour on 1 Jan 2027).
 test('hours the calendar took off the screen go at the next save; the last of them leaves the payslip entered, with none', () => {
     type({ rdwH: '8', rdwM: '30', satH: '3' });
-    const gone = () => { box('rdwH').value = ''; box('rdwM').value = ''; typed.clear(); };   // as paycalc-roster-hint.js → refreshFromCalendarInBackground leaves it
+    const gone = () => { box('rdwH').value = ''; box('rdwM').value = ''; for (const cat of ['rdw', 'sat']) giveRow(cat, null); };   // as paycalc-roster-hint.js → refreshFromCalendarInBackground leaves it
     gone();
     type({ pensionAmt: '170' });
     const tick = /** @type {HTMLInputElement} */ (doc.getElementById('noSpecialCheck'));
     assert.deepEqual([Number(kept(OCT, 'rdwH')), Number(kept(OCT, 'rdwM')), kept(OCT, 'satH'), tick.checked], [0, 0, '3', false]);
     assert.match(status(), /^✓ Entries saved for this payslip/);
-    type({ satH: '' }); type({ rdwH: '8', satH: '' }); gone(); typed.add('sat');
+    type({ satH: '' }); type({ rdwH: '8', satH: '' }); gone(); giveRow('sat', 'member');
     type({ pensionAmt: '171' });
     assert.deepEqual([Number(kept(OCT, 'rdwH')), kept(OCT, 'noSpecialHours')], [0, 'true'], 'all noughts and no tick is “Not entered yet”: its whole pay leaves the year so far');
     for (const zero of [{ otH: '0' }, { satM: '00' }]) {   // a nought left in a box is no hours, and hid the tick
@@ -107,7 +106,7 @@ test('hours the calendar took off the screen go at the next save; the last of th
         assert.equal(kept(OCT, 'noSpecialHours'), 'true', JSON.stringify(zero));
         type({ otH: '', satM: '' });
     }
-    tick.checked = false; type({ rdwH: '8' }); typed.add('rdw'); box('rdwH').value = ''; type({ pensionAmt: '172' });
+    tick.checked = false; type({ rdwH: '8' }); giveRow('rdw', 'member'); box('rdwH').value = ''; type({ pensionAmt: '172' });
     assert.equal(tick.checked, false, 'emptied by hand, the tick is theirs to give');
 });
 
@@ -129,8 +128,8 @@ test('figures the device refused are held while another payslip is open, then pu
 test('a row emptied by hand while the device refused it comes back emptied, and the tick stays theirs to give', () => {
     type({ rdwH: '8' });
     refuse.write.add(periodKey(OCT));
-    typed.add('rdw'); type({ rdwH: '' });
-    show(NOV); typed.clear();
+    giveRow('rdw', 'member'); type({ rdwH: '' });
+    show(NOV);
     refuse.write.clear();
     show(OCT);
     assert.deepEqual([Number(kept(OCT, 'rdwH')), kept(OCT, 'noSpecialHours')], [0, 'false']);
@@ -138,13 +137,13 @@ test('a row emptied by hand while the device refused it comes back emptied, and 
 
 // A row the CALENDAR emptied is not one they emptied: held and brought back, the payslip lost its last hours with no tick, and left the year so far (1 Jan 2027).
 test('a row the calendar emptied, held while the device refused it, is not taken for one they emptied', () => {
-    type({ rdwH: '8' }); typed.clear();
+    type({ rdwH: '8' });
     refuse.write.add(periodKey(OCT));
     type({ rdwH: '' });
-    show(NOV); typed.clear();
+    show(NOV);
     refuse.write.clear();
     show(OCT);
-    assert.equal(typed.has('rdw'), false, 'the calendar’s emptying was put down to them');
+    assert.equal(isTouched('rdw'), false, 'the calendar’s emptying was put down to them');
 });
 
 // The version a held figure is compared with is the one it was TYPED over. Compared with what is stored now, another tab's
@@ -302,7 +301,7 @@ test('another tab’s write elsewhere, and a Back Pay card that will not be read
     assert.match(status(), /Pay Rise Back Pay/);
 });
 
-test('Clear, confirmed, deletes the entries, empties the form and tells the page whose rows those now are', (t) => {
+test('Clear, confirmed, deletes the entries, empties the form and makes its rows the member’s', (t) => {
     sign.negative = true;
     type({ satH: '7', otherAdj: '20' });
     _ls.set(snapKey(OCT), JSON.stringify({ satH: 7, satM: 0 }));
@@ -315,7 +314,7 @@ test('Clear, confirmed, deletes the entries, empties the form and tells the page
     assert.equal(_ls.has(periodKey(OCT)), false);
     assert.equal(box('satH').value, '');
     assert.equal(_ls.has(snapKey(OCT)), false, 'the same hours typed by hand later would come back gold, as the calendar’s');
-    assert.ok(typed.has('sat'), 'a late calendar answer would refill the row');
+    assert.ok(isTouched('sat'), 'a late calendar answer would refill the row');
     assert.equal(forgot, 1);
     assert.equal(sign.negative, false, 'the next adjustment typed would come off the pay');
 });
@@ -368,9 +367,137 @@ test('a setting the device refused says so, and stays said until that field is s
 
 test('a setting saves only its own field, never the calendar’s suggestion on screen', () => {
     type({ satH: '7' });
-    box('sunH').value = '6'; box('sunH').classList.add('roster-suggested');
+    box('sunH').value = '6'; giveRow('sun', 'calendar');
     box('slSkipCheck').checked = true;
     form.persistSetting(['slSkip'])();
     assert.equal(kept(OCT, 'slSkip'), 'true');
     assert.notEqual(kept(OCT, 'sunH'), '6');
+});
+
+// WHOSE A FIGURE IS, where two records of it disagreed (1 Jan 2027, each seen on the page; paycalc-row-owner.js).
+test('minutes typed over the calendar’s hours stay the member’s, whatever else is saved after', () => {
+    _ls.set(periodKey(OCT), JSON.stringify({ rdwH: 8, rdwM: 30, satH: 9 }));
+    _ls.set(snapKey(OCT), JSON.stringify({ rdwH: 8, rdwM: 0, satH: 8, satM: 0 }));   // a payslip filled, then corrected, before v25.68
+    show(OCT);
+    assert.deepEqual([isCalendars('rdw'), isCalendars('sat')], [false, false], 'one box of the two matches the note');
+    type({ pensionAmt: '170' });
+    assert.equal(_ls.get(snapKey(OCT)), '{}', 'noted as the calendar’s, the next visit puts the calendar’s own 8h back');
+});
+
+test('the calendar’s figure another window saved is still the calendar’s here, and the figure it typed is not', () => {
+    const hear = (/** @type {string} */ key) => win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key }));
+    for (const cat of ['rdw', 'sun']) giveRow(cat, 'calendar');
+    type({ rdwH: '8', sunH: '6' });
+    const was = JSON.parse(_ls.get(periodKey(OCT)) ?? '{}');
+    _ls.set(periodKey(OCT), JSON.stringify({ ...was, rdwH: 9, rdwM: 30 }));
+    hear(periodKey(OCT));
+    assert.equal(box('rdwH').value, '9');
+    _ls.set(snapKey(OCT), JSON.stringify({ rdwH: 9, rdwM: 30 }));   // it typed the same 6h of Sunday, so that is its own now
+    hear(snapKey(OCT));
+    assert.deepEqual([isCalendars('rdw'), isCalendars('sun')], [true, false]);
+    type({ pensionAmt: '170' });
+    assert.equal(_ls.get(snapKey(OCT)), '{"rdwH":9,"rdwM":30}');
+});
+
+test('a row typed here, and one the calendar suggests and nobody has saved, are not the other window’s to say', () => {
+    type({ satH: '7' }); giveRow('sat', 'member');
+    box('sunH').value = '6'; giveRow('sun', 'calendar');
+    _ls.set(snapKey(OCT), JSON.stringify({ satH: 7, satM: 0 }));
+    win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: snapKey(OCT) }));
+    assert.deepEqual([isTouched('sat'), isCalendars('sun')], [true, true]);
+});
+
+// @guards pay-row-owner-other-window
+test('a figure typed over the calendar’s in a window this one never heard from is taken as typed', () => {
+    giveRow('rdw', 'calendar');
+    type({ rdwH: '8' });
+    _ls.set(periodKey(OCT), JSON.stringify({ ...JSON.parse(_ls.get(periodKey(OCT)) ?? '{}'), rdwH: 3 }));
+    _ls.set(snapKey(OCT), '{}');
+    type({ pensionAmt: '170' });
+    assert.deepEqual([box('rdwH').value, isCalendars('rdw'), _ls.get(snapKey(OCT))], ['3', false, '{}'], 'kept as the calendar’s, the next visit replaces it');
+});
+
+test('a clear in another window, not taken up here, does not make the calendar’s figures the member’s', () => {
+    giveRow('sun', 'calendar');
+    type({ sunH: '6', satH: '7' });
+    box('satH').value = '8';   // typed, and not saved: so the clear is asked about, not followed
+    _ls.delete(periodKey(OCT)); _ls.delete(snapKey(OCT));
+    for (const key of [periodKey(OCT), snapKey(OCT)]) win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key }));
+    assert.deepEqual([box('satH').value, isCalendars('sun')], ['8', true]);
+});
+
+test('figures the device refused come back whose they were: the calendar’s, and a row emptied by hand', () => {
+    refuse.write.add(periodKey(OCT));
+    giveRow('sun', 'calendar'); giveRow('rdw', 'member');
+    type({ sunH: '6', satH: '8' });
+    show(NOV);
+    assert.deepEqual([isCalendars('sun'), isTouched('rdw')], [false, false], 'another payslip’s are its own');
+    refuse.write.clear();
+    show(OCT);
+    assert.deepEqual([box('sunH').value, isCalendars('sun'), isTouched('rdw')], ['6', true, true]);
+    assert.equal(_ls.get(snapKey(OCT)), '{"sunH":6,"sunM":0}');
+});
+
+// The next five were found by a fresh review of the one record, before it was released: each needs a second window, or a device that refuses.
+const hearNote = () => win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: snapKey(OCT) }));
+
+test('a whole-hours calendar figure, "8" and "00" in its boxes, is still the calendar’s when another window saves', () => {
+    for (const cat of ['sat', 'sun', 'bh']) giveRow(cat, 'calendar');
+    type({ satH: '8', satM: '00', sunH: '0', sunM: '30', bhH: '8', bhM: '05' });
+    const note = JSON.parse(_ls.get(snapKey(OCT)) ?? '{}');
+    _ls.set(snapKey(OCT), JSON.stringify({ ...note, otH: 1, otM: 0 }));
+    hearNote();
+    assert.deepEqual(['sat', 'sun', 'bh'].map(isCalendars), [true, true, true]);
+});
+
+/** The payslip check's Undo of a calendar row: its hours typed back, then the row handed back (paycalc-check-card.js → hoursBack). */
+const undoTo8 = () => { giveRow('rdw', 'member'); type({ rdwH: '8' }); form.handBack('rdw'); };
+
+test('a row an Undo puts back is the calendar’s once it is saved, and noted so', () => {
+    giveRow('rdw', 'member'); type({ rdwH: '6' });
+    undoTo8();
+    assert.deepEqual([isCalendars('rdw'), _ls.get(snapKey(OCT))], [true, '{"rdwH":8,"rdwM":0}']);
+});
+
+test('an Undo the device refused is held as work, and is there on the way back', () => {
+    giveRow('rdw', 'member'); type({ rdwH: '6' });
+    refuse.write.add(periodKey(OCT));
+    undoTo8();
+    assert.equal(_ls.get(snapKey(OCT)), '{}', 'the 6h still stored was the member’s, and is not noted as the calendar’s');
+    show(NOV);
+    assert.equal(form.busy(), true, 'an update would reload over it');
+    refuse.write.clear();
+    show(OCT);
+    assert.deepEqual([box('rdwH').value, kept(OCT, 'rdwH')], ['8', '8']);
+});
+
+test('an Undo another window’s figure is asked about keeps this screen’s, when that is the answer', async () => {
+    giveRow('rdw', 'member'); type({ rdwH: '6' });
+    _ls.set(periodKey(OCT), JSON.stringify({ ...JSON.parse(_ls.get(periodKey(OCT)) ?? '{}'), rdwH: 7 }));
+    answer = true;
+    undoTo8();
+    await settle();
+    assert.deepEqual([asked.length, box('rdwH').value, kept(OCT, 'rdwH')], [1, '8', '8']);
+});
+
+test('a row made blank on this visit stays blank through another window’s save, and a clear the device refused', () => {
+    giveRow('rdw', 'member'); giveRow('ot', 'member');
+    type({ rdwH: '8', satH: '7' });
+    _ls.set(periodKey(OCT), JSON.stringify({ ...JSON.parse(_ls.get(periodKey(OCT)) ?? '{}'), rdwH: 0 }));
+    win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: periodKey(OCT) }));
+    assert.deepEqual([box('rdwH').value, isTouched('rdw')], ['', true], 'a late calendar answer would fill it again');
+    form.load(OCT);
+    assert.deepEqual([isTouched('rdw'), isTouched('ot')], [true, true], 'the same visit, read again');
+    show(OCT);
+    assert.deepEqual([isTouched('rdw'), isTouched('ot')], [false, false], 'opened again, the calendar may suggest it');
+});
+
+test('a Fill the device refused is held as work too: the calendar’s figures, and nothing typed', () => {
+    type({ satH: '3' });
+    refuse.write.add(periodKey(OCT));
+    giveRow('sat', 'calendar'); type({ satH: '8' });
+    show(NOV);
+    refuse.write.clear();
+    show(OCT);
+    assert.deepEqual([box('satH').value, kept(OCT, 'satH'), isCalendars('sat')], ['8', '8', true], 'the old 3h came back under “Entries saved”');
 });

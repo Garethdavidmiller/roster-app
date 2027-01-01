@@ -172,8 +172,7 @@ export function showPeerDays(days) {
 }
 
 /**
- * Write a saved period back into the form. The caller clears the roster-suggested highlighting FIRST
- * (`clearRosterSuggestedAll()`; importing it here would drag in a large module graph).
+ * Write a saved period back into the form. The caller then says whose each row is (`readOwners`, paycalc-row-owner.js).
  * `only` writes just the named SAVED fields: a merge with another tab's save must not rewrite the box being typed in
  * ("7." would become "7").
  * @param {any} d a saved period object (or `emptyPeriodData()`)

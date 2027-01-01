@@ -92,6 +92,20 @@ const ENTRIES = [
         replace: '',
         breaks: 'a pay figure the phone refused, brought back later, writes over another tab\'s newer one with no question',
     },
+    {
+        id: 'pay-row-owner-both-boxes',
+        file: 'paycalc-row-owner.js',
+        find: ' && Number(_box(mId)?.value) === m;',
+        replace: ';',
+        breaks: 'minutes typed over the calendar\'s hours become the calendar\'s, and the next visit puts its own figure back',
+    },
+    {
+        id: 'pay-row-owner-other-window',
+        file: 'paycalc-payslip-saving.js',
+        find: '    readOwners(pNum, unitIds);',
+        replace: '    ',
+        breaks: 'a figure typed in another window is kept as the calendar\'s here, and the calendar\'s goes over it',
+    },
     // ── WHO A PUSH REACHES (functions/) ────────────────────────────────────────────────────────
     {
         id: 'pay-reminder-own-account',

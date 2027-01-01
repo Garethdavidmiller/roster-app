@@ -16,6 +16,7 @@ import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, hoursTextToHM } from './paycalc-inputs.js';
 import { setStatus } from './status-text.js';
 import { showPeerDays } from './paycalc-form-data.js';
+import { giveRow } from './paycalc-row-owner.js';
 
 /**
  * The adjustment's ± sign: the INTENDED sign, kept apart so the box can hold a plain amount. One per page start; the
@@ -98,14 +99,13 @@ export function takeDownSatWarn() { const warn = document.getElementById('satWar
  *  @param {string} id @returns {string[]} HM_PAIRS `cat`s */
 export const rowsTouched = id => HM_PAIRS.filter(p => id === 'noSpecialCheck' || p.hId === id || p.mId === id).map(p => p.cat);
 
-/**
- * Wire the Hours card's pairs and the peer stepper.
- * @param {{ autosave: () => void, touched: (cats: string[]) => void }} deps `touched` names the rows really typed in, so a
- *   calendar read still in flight leaves those alone and fills the rest
- */
-export function wireHoursInputs({ autosave, touched }) {
-    // On 'input', so programmatic .value fills never trip it.
-    /** @type {HTMLElement|null} */ (document.getElementById('hoursCard'))?.addEventListener('input', e => touched(rowsTouched(/** @type {HTMLElement} */ (e.target).id)), true);   // CAPTURE: before the box's own autosave, which records the rows emptied
+/** Wire the Hours card's rows and the peer stepper. @param {{ autosave: () => void }} deps */
+export function wireHoursInputs({ autosave }) {
+    // AN EDIT MAKES ITS WHOLE ROW THE MEMBER'S (paycalc-row-owner.js), in the CAPTURE phase: before the save and the pricing below ask whose it is.
+    // On 'input', so what the calendar writes never trips it.
+    /** @type {HTMLElement|null} */ (document.getElementById('hoursCard'))?.addEventListener('input', e => {
+      for (const cat of rowsTouched(/** @type {HTMLElement} */ (e.target).id)) giveRow(cat, 'member');
+    }, true);
 
     // Saturday: warned as typed, capped when either box is left (onHhMm says why).
     /** @type {HTMLElement} */ (document.getElementById('satH')).addEventListener('input', () => { onHhMm('satH','satM','satWarn', { cap: false }); autosave(); });
@@ -131,15 +131,6 @@ export function wireHoursInputs({ autosave, touched }) {
     // Through wireIosTap, like the period arrows: the field in hand commits first.
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('peerMinus')), () => stepPeer(-1, autosave), { releaseFocus: true });
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('peerPlus')),  () => stepPeer(1, autosave), { releaseFocus: true });
-
-    // An edit makes the whole PAIR the member's: both lose the highlight in the CAPTURE phase, before calculate() reads
-    // the class for the "Hours from calendar" chip.
-    document.getElementById('hoursCard')?.addEventListener('input', e => {
-      const pair = HM_PAIRS.find(p => p.hId === /** @type {HTMLElement} */ (e.target).id || p.mId === /** @type {HTMLElement} */ (e.target).id);
-      if (!pair) return;
-      for (const id of [pair.hId, pair.mId]) document.getElementById(id)?.classList.remove('roster-suggested');
-      // The hint bar is NOT refreshed here: it reads what is SAVED, and the bubbling autosave refreshes it.
-    }, true);
 }
 
 /**
