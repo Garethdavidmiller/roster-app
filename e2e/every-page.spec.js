@@ -22,8 +22,7 @@
  *   - an app page marks itself usable (`waitForPageSettled`, which also knows the pages that
  *     settle on something else, or a beat later);
  *   - the Calendar is opened by a signed-in member, so it must draw the month, not a sign-in card;
- *   - a guide shows its <main> text;
- *   - an old address lands on the page it now points to.
+ *   - a guide shows its <main> text.
  * And on every one, NO UNCAUGHT EXCEPTION from the first byte to the settled page (`pageerror`: a
  * throw, or a rejected promise nothing handled). Console messages are not counted: a page reports a
  * failed read there and carries on, which is the app working, and the stubbed Firebase makes reads
@@ -31,7 +30,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, waitForPageSettled } from './helpers.js';
-import { APP_PAGES, GUIDE_PAGES, RETIRED_REDIRECTS } from '../scripts/app-pages.mjs';
+import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 
 /**
  * Every uncaught exception the page throws, collected from before its first byte.
@@ -73,21 +72,5 @@ for (const g of GUIDE_PAGES) {
         await expect(main).toBeVisible();
         expect(((await main.textContent()) ?? '').trim().length, `${g.file} shows no text`).toBeGreaterThan(500);
         expect(thrown, `${g.file} threw while it opened`).toEqual([]);
-    });
-}
-
-for (const r of RETIRED_REDIRECTS) {
-    // The page it lands on: '/' (the archived Overtime page's and the retired Trains page's) is the Calendar.
-    const target = r.to.replace(/^\//, '');
-    const served = target || 'index.html';
-    test(`${r.file}, an old address, lands on ${served}`, async ({ page }) => {
-        const thrown = thrownBy(page);
-        await page.goto(`/${r.file}`);
-        await expect(page).toHaveURL(new RegExp(`/${target.replace(/\./g, '\\.')}$`));
-        // A guide shows its text to anybody; an app page (the Calendar) keeps its
-        // main hidden behind the sign-in card, so there it is enough to have landed on the page itself.
-        if (APP_PAGES.some(p => p.file === served)) await expect(page).not.toHaveTitle(/moved|archived/);
-        else await expect(page.locator('main')).toBeVisible();
-        expect(thrown, `${r.file} threw on its way to ${served}`).toEqual([]);
     });
 }

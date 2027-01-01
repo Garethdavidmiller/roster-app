@@ -21,7 +21,7 @@
 // via `testIgnore`); it needs the hosting emulator, which `npm run test:csp` wires up.
 
 import { test, expect } from '@playwright/test';
-import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
+import { APP_PAGES, GUIDE_PAGES, RETIRED_REDIRECTS } from '../scripts/app-pages.mjs';
 
 /**
  * Every app page and guide, from scripts/app-pages.mjs (v24.52). Firebase Hosting 301s '/index.html' -> '/', so the
@@ -76,5 +76,15 @@ for (const path of PAGES) {
             ...consoleCsp.map(t => ({ directive: 'console', blocked: t, source: '' })),
         ];
         expect(all, `CSP violations on ${path}:\n${JSON.stringify(all, null, 2)}`).toEqual([]);
+    });
+}
+
+// AN OLD ADDRESS IS SENT ON BY THE HOSTING ITSELF. Each had a page of its own that redirected until January 2027; now the 301 in
+// firebase.json is the whole of it for a browser with no worker, and this is the one lane that serves that file's rules.
+for (const { file, to } of RETIRED_REDIRECTS) {
+    test(`/${file}, an old address, is answered with a 301 to ${to}`, async ({ request }) => {
+        const res = await request.get(`/${file}`, { maxRedirects: 0 });
+        expect([res.status(), res.headers()['location']]).toEqual([301, to]);
+        expect((await request.get(`/${file}`)).status(), 'and there is a page there').toBe(200);
     });
 }
