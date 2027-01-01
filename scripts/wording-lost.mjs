@@ -91,7 +91,8 @@ export function lostFrom(file, before, after) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const git = (/** @type {string[]} */ ...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28 });
     const base = process.argv[2] ?? git('merge-base', 'origin/main', 'HEAD').trim();
-    const files = git('diff', '--name-only', base).split('\n').filter(f => /^(?:functions\/)?[\w-]+\.(?:html|js)$/.test(f) && f !== 'guide-index.js');
+    const files = git('diff', '--name-only', '--no-renames', base)   // a renamed file lists its old name too, whose words are the ones lost
+        .split('\n').filter(f => /^(?:functions\/)?[\w-]+\.(?:html|js)$/.test(f) && f !== 'guide-index.js');
     let n = 0;
     for (const f of files) {
         if (!git('ls-tree', base, '--', f)) continue;   // a new file lost nothing

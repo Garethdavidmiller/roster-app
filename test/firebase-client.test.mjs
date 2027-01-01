@@ -1130,6 +1130,15 @@ describe('probeResetAtMs — every way the probe ends', () => {
         replies(json(200, { idToken: 'rest-token' }), new TypeError('Failed to fetch'));
         assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), null);
     });
+    test('a request nobody answers is unknown once its time is up, whichever of the two it is', async () => {
+        for (const first of [[], [json(200, { idToken: 'rest-token' })]]) {
+            const left = [...first], asked = fetches.length;
+            fetchReply = () => left.shift() ?? /** @type {any} */ (new Promise((_, no) => { fetches.at(-1)?.init.signal.addEventListener('abort', () => no(new DOMException('', 'AbortError'))); }));
+            const answer = await Promise.race([fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 40), new Promise(r => { setTimeout(() => r('still waiting'), 3_000).unref?.(); })]);
+            assert.equal(answer, null);
+            assert.equal(fetches.length - asked, first.length + 1, 'premise: the request that hung was made');
+        }
+    });
     test('a rejected password, and a throttle, are named as such', async () => {
         replies(json(400, { error: { message: 'INVALID_LOGIN_CREDENTIALS' } }));
         assert.equal(await fc.probeResetAtMs(EMAIL, 'spexample', MEMBER, 2_000), 'credential');

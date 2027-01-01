@@ -351,28 +351,6 @@ html {
     text-size-adjust: 100%;
 }
 
-/* CHRISTMAS 2026 — TEMPORARY (owner, 1 Dec 2026: "until December 31st"). A faint tile of plain white trees, stars and snowflakes over
-   the navy behind every app page, while festive.js puts `festive` on <html> (1–31 Dec 2026, London). One
-   picture written into the CSS (CSP img-src allows data:), so nothing more is downloaded and it works offline.
-   It SCROLLS with the page, never `background-attachment: fixed` (a fixed background repaints the whole
-   page on every scroll). The shapes are drawn white at 10% (owner's choice of two prototypes: plain shapes over emoji, which go
-   muddy this faint and differ between iPhone and Android), below every line of text and every card. Each page's own
-   `body { background: … }` sets only the colour; this, at (0,1,2), adds the picture over it. Not printed.
-   Delete with festive.js after 31 December. */
-/* The tile, written once (a second copy is where one drifts), for the canvas and the DRAWER (owner, 1 Dec 2026:
-   the drawer paints its own navy, and its head again, so both hid the page's tile). The head goes clear in the
-   season so the tile runs unbroken under it: it is the drawer's own navy either way, and nothing scrolls beneath it. */
-html.festive { --festive-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='white' opacity='0.1'%3E%3Cg transform='translate%2826 30%29'%3E%3Cpath d='M0-11 7 0H3.5L9 8H-9L-3.5 0H-7Z'/%3E%3Crect x='-1.8' y='8' width='3.6' height='4'/%3E%3C/g%3E%3Cg transform='translate%28116 52%29'%3E%3Cpolygon points='0,-9 2.6,-3 9,-2.8 4,1.6 5.6,8 0,4.4 -5.6,8 -4,1.6 -9,-2.8 -2.6,-3'/%3E%3C/g%3E%3Cg transform='translate%2864 108%29'%3E%3Cg stroke='white' stroke-width='1.6' stroke-linecap='round' fill='none'%3E%3Cpath d='M0-10V10M-8.7-5 8.7 5M-8.7 5 8.7-5'/%3E%3Cpath d='M-3-7.5 0-4.5 3-7.5M-3 7.5 0 4.5 3 7.5'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%28146 142%29'%3E%3Cpath d='M0-11 7 0H3.5L9 8H-9L-3.5 0H-7Z'/%3E%3Crect x='-1.8' y='8' width='3.6' height='4'/%3E%3C/g%3E%3Cg transform='translate%2824 160%29 scale%28.7%29'%3E%3Cpolygon points='0,-9 2.6,-3 9,-2.8 4,1.6 5.6,8 0,4.4 -5.6,8 -4,1.6 -9,-2.8 -2.6,-3'/%3E%3C/g%3E%3Cg transform='translate%28150 12%29 scale%28.6%29'%3E%3Cg stroke='white' stroke-width='1.6' stroke-linecap='round' fill='none'%3E%3Cpath d='M0-10V10M-8.7-5 8.7 5M-8.7 5 8.7-5'/%3E%3Cpath d='M-3-7.5 0-4.5 3-7.5M-3 7.5 0 4.5 3 7.5'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
-html.festive body, html.festive .nav-panel {
-    background-image: var(--festive-tile);
-    background-size: 180px 180px;
-    background-repeat: repeat;
-}
-/* …and a page's sign-in, whose own navy starts under the masthead: the tile goes on from where the page's stops. */
-html.festive body :is(#loginOverlay, #pwForceOverlay).visible:not(.login-overlay--inline) { background-image: var(--festive-tile); background-size: 180px 180px; background-position: 0 calc(-56px - max(3px, env(safe-area-inset-top))); }
-html.festive .nav-panel-head { background-color: transparent; }
-@media print { html.festive body, html.festive .nav-panel { background-image: none; } }
-
 @supports (hanging-punctuation: first) { :root { --wrap-prose: wrap; } }
 
 /* Balance headings and avoid orphan lines in prose; ignored where unsupported. :where() keeps the

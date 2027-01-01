@@ -47,7 +47,7 @@
       #payTransferCard,
       .field-hint, .net-hint, .net-ytd, .pay-check,
       .no-special-row .h-sub, .no-special-row:not(:has(input:checked)),
-      #settingsBody .toggle-row:not(:has(input:checked)), .h-sub-how,
+      #settingsBody .toggle-row:not(:has(input:checked)), #slSkipRow:not(:has(input:checked)), .h-sub-how,
       .privacy-note-standalone, .guide-footer-link,
       #rosterHintBar, .joiner-notice, #stickyTotal,
       .banner-optin, .banner-link, .bp-banner-note, #lumpsComing,

@@ -430,6 +430,31 @@ describe('2a · a write that lands while a read is running (landWrite)', () => {
         assert.deepEqual(order, ['undo gone', 'drawn', 'undo gone', 'drawn']);
     });
 
+    // `landNow`: a booking and a leave-year move answer at once (1 Jan 2027), so what the read draws over afterwards is put right by nobody but this.
+    test('landNow waits for nothing, and once the read lands draws the week and the leave figures again, on what was saved', async () => {
+        const { store } = await freshStore();
+        _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+        /** @type {string[]} */ let order = []; let busy = false;
+        const has = () => store.getAllOverrides().some(o => o.id === 'a3');
+        store.initOverrideStore({ renderTable: () => { order.push(`list ${has()}`); }, renderWeekGrid: () => { order.push(`week ${has()}`); }, holdsWork: () => busy,
+            onAfterLoad: () => { order.push(`leave ${has()}`); }, onLanded: () => {} });
+        for (busy of [false, true]) {
+            await store.loadOverrides({ member: 'A. One' });
+            const held = gate();
+            _handler = async () => held.promise;
+            const reading = store.loadOverrides({ everyone: true });
+            await tick();
+            order = [];
+            assert.equal(store.landNow([row('a3', 'A. One', '2026-09-03')], []), undefined, 'nothing to wait for');
+            assert.deepEqual(order, ['list true'], 'the list at once; the week is its writer\'s (syncWeekAfterOwnWrite)');
+            held.release([row('a1', 'A. One', '2026-09-01')]);
+            await reading; await tick();
+            assert.deepEqual(order.slice(-(busy ? 2 : 3)), busy ? ['list true', 'leave true'] : ['list true', 'week true', 'leave true'], 'the last word is what was saved; staged work is never drawn over');
+            assert.ok(order.includes('leave false'), 'premise: the read did draw its older snapshot first');
+            _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+        }
+    });
+
     test('with no read running it is drawn once; a read that FAILS, or a redraw that throws after it, does not fail the write', async () => {
         const { store } = await freshStore();
         await store.loadOverrides({ member: 'A. One' });

@@ -407,7 +407,7 @@
     --dur-fast: 0.12s;
     --dur-med:  0.15s;
     --dur-base: 0.2s;
-    --dur-slow: 0.25s;  /* disclosure arrows, a sheet's slide */
+    --dur-slow: 0.25s;  /* a sheet's slide */
     --dur-slower: 0.3s; /* content reveals: a card's body opening */
 
     /* Stacking order: every overlay takes one of these, never a number of its own. */

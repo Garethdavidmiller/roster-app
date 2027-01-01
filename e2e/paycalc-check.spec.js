@@ -622,6 +622,26 @@ test('paycalc: a bank holiday missed on the page makes Basic Pay different first
     await expect(page.locator('#otherAdj'), 'and Basic Pay was never patched on the way').toHaveValue(/^0?$/);
 });
 
+// ONE KIND OF SPECIAL HOURS, AND THE PAYSLIP HAS NONE (whole-app check, 1 Jan 2027): saved as all noughts, the payslip was "Not entered yet" again, and a whole
+// payslip's pay left "This tax year so far".
+test('paycalc: the payslip has none of its only special-rate hours — it is still entered, with the page’s own tick, and Undo puts both back', async ({ page }) => {
+    const pc = await openInvented(page, { name: 'C. Checkexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18',
+        fields: { rosterType: 'fixed', currentWeek: 4 },   // Monday to Friday: the calendar suggests nothing of its own
+        seed: { p59: savedHours({ satH: 0, otH: 0, otM: 0, rdwH: 8 }), ...YTD_18_DEC } });
+    const saved = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null'), `${pc}p59`), tick = page.locator('#noSpecialCheck');
+    expect(await saved(), 'premise: the day worked is all it has').toMatchObject({ rdwH: 8, satH: 0, otH: 0, sunH: 0, bhH: 0, bhOtH: 0, boxH: 0 });
+    await walkCheck(page, 'DD');
+    while (await now(page).textContent() !== 'RDW 1.25') await walkCheck(page, 'S');
+    await walkCheck(page, 'D =0 theirs');
+    await expect(page.locator('#rdwH')).toHaveValue('');
+    await expect(tick).toBeChecked();
+    expect(await saved()).toMatchObject({ rdwH: 0, rdwM: 0, noSpecialHours: true });
+    await page.locator('#payCheck [data-do="undo"]').click();
+    await expect(page.locator('#rdwH')).toHaveValue('8');
+    await expect(tick).not.toBeChecked();
+    expect(await saved()).toMatchObject({ rdwH: 8, noSpecialHours: false });
+});
+
 /** An invented supervisor on the 18 December page, and what an ambassador's rate would make of the same hours: worked out by the page itself, given that grade in Settings, then put back. @param {import('@playwright/test').Page} page */
 async function openSupervisor(page) {
     const pc = await openInvented(page, { name: ME, clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', fields: { role: 'CES', rosterType: 'ces' },

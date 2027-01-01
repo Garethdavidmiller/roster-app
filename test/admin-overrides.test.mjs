@@ -519,14 +519,12 @@ describe('the leave-year choice — what is written', () => {
         assert.ok(!('leaveYear' in _server.get(FIXED)), 'this day stays on its own year');
     });
 
-    test('REFUSED when a colleague has since moved an IMPORTED January day — its import deleted, its fixed id written', async () => {
-        // External review of v26.58: a colleague's move of an imported day deletes the import and writes the day at its
-        // fixed id (`idsReplacedBy`). The sibling check read only the import's id, found it gone — which counts as no
-        // difference — and never read the fixed id, so the second move went ahead and the year went one over.
+    test('REFUSED when a colleague has since moved an IMPORTED January day — written at its fixed id, beside the import', async () => {
+        // External review of v26.58: a colleague's move of an imported day writes the day at its fixed id, the import left
+        // standing (since v31.05). The sibling check read only the import's id, found it unchanged, and never read the fixed id, so the second move went ahead and the year went one over.
         const OTHER = '2027-01-07', OTHER_ID = 'import-sib', OTHER_FIXED = 'm_2027-01-07_G.%20Miller';
         seed([leave(), leave({ id: OTHER_ID, date: OTHER, source: 'roster_import' })]);
-        _server.delete(OTHER_ID);   // the colleague's move: the import gone…
-        _server.set(OTHER_FIXED, { ...leave({ date: OTHER }), leaveYear: 2026, changedBy: 'S. Manager' });   // …the day at its fixed id
+        _server.set(OTHER_FIXED, { ...leave({ date: OTHER }), leaveYear: 2026, changedBy: 'S. Manager' });   // the colleague's move: the day at its fixed id
         delete _server.get(OTHER_FIXED).id;
         // NAMED: "This day has changed" is untrue of the day pressed, and sends the reader looking at the wrong one.
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
@@ -2089,5 +2087,36 @@ describe('an Undo of a delete, as it reaches the server', () => {
         assert.equal(fs.units.filter(u => u.kind === 'batch').length, 0, 'an Undo was held to land unchecked');
         assert.match(said, /You appear to be offline/);
         assert.ok(button, 'and it can be pressed again');
+    });
+});
+
+// 1 Jan 2027: with "All staff" still being read on a slow signal, a booking the server had went on saying "Saving…", held every other save and had no Undo.
+describe('a booking, and a leave-year move, answer as soon as they are saved, whatever else is being read', () => {
+    const NAME = 'Q. Fixedexample';
+    const settled = async (/** @type {Promise<any>} */ p) => {
+        let done = false;
+        p.then(() => { done = true; }, () => { done = true; });
+        for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r));
+        return done;
+    };
+    beforeEach(() => { /** @type {any} */ (auth).currentUser = { uid: 'u1' }; });
+    for (const [what, seed, save, holds] of /** @type {[string, any[], () => Promise<any>, (o: any) => boolean][]} */ ([
+        ['a range booking', [], () => recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: NAME, dates: ['2027-02-09'], changedBy: 'X' }),
+            (o) => o.date === '2027-02-09' && o.type === 'annual_leave'],
+        ['a January day moved to last year’s allowance', [{ id: 'j1', memberName: NAME, date: '2027-01-12', type: 'annual_leave', value: 'AL', source: 'manual' }],
+            () => setLeaveYear({ memberName: NAME, date: '2027-01-12', leaveYear: 2026, changedBy: 'X' }), (o) => o.date === '2027-01-12' && o.leaveYear === 2026],
+    ])) test(what, async () => {
+        setAllOverrides(seed);
+        const older = seed.map(r => ({ ...r }));
+        const gate = openGetDocsGate();
+        const reading = loadOverrides({ everyone: true });
+        const commits = fs.commits.length;
+        const saving = save();
+        assert.equal(await settled(saving), true, 'still waiting for a read that has nothing to do with it');
+        assert.equal(fs.commits.length, commits + 1, 'premise: and it was saved');
+        assert.ok(getAllOverrides().some(holds), 'the page has it');
+        gate.resolve(older);
+        await reading; await settled(Promise.resolve());
+        assert.ok(getAllOverrides().some(holds), 'the older answer took it off the page');
     });
 });

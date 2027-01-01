@@ -87,8 +87,8 @@ export function init() {
             // `setStatus`, or a screen reader announces the tick as a word.
             if (el) {
                 setStatus(el, chip);
-                // The colour is set only here, with the words, so the two cannot disagree. shared-overlays.css (THE
-                // STATUS STRIP) colours `ok` and `action`/`blocked`; every other tone stays neutral.
+                // The colour is set only here, with the words, so the two cannot disagree. settings.css
+                // colours `ok` and `action`/`blocked`; every other tone stays neutral.
                 el.dataset.tone = tone;
             }
         }

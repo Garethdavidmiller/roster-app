@@ -270,7 +270,7 @@ test('admin: a save that is waiting for the server says so, and the notice clear
     await expect(notice, 'an unconfirmed write must never be called saved').not.toContainText(/saved/i);
     await expect(notice).toHaveAttribute('role', 'status');
     // The button stays disabled while the write is unconfirmed: freeing it would invite a second
-    // save of the same days, and every save mints new document ids.
+    // save of the same days over the first.
     await expect(page.locator('#saveBtn')).toBeDisabled();
     // …and so is the sticky bar (v24.23): its Discard stayed live, and a "discarded" save landed anyway.
     await expect(page.locator('#stagedDiscardBtn')).toBeDisabled();

@@ -156,7 +156,7 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 .steps li span.step-part { display: block; margin-top: 6px; font-size: inherit; }
 @media print { .steps li span { color: var(--mid); } }
 .steps li span strong { color: var(--text); }
-/* A LONG ADDRESS BREAKS RATHER THAN WIDENS THE PAGE under Android's largest text ("rail@ffestiniogtravel.com"). An emphasised
+/* A LONG ADDRESS BREAKS RATHER THAN WIDENS THE PAGE under Android's largest text ("raildeliverygroup.com/rst/europe-and-fip"). An emphasised
    run is where an address or a long name sits; `anywhere` breaks it only when it cannot fit a line, so at the
    ordinary size nothing moves. */
 .steps li span b, .detail-body b { overflow-wrap: anywhere; }
@@ -606,8 +606,8 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
        means. */
     body[data-print-country] > .content > *:not(.is-print-country) { display: none !important; }
 
-    /* THE SOURCE BANNER GOES WITH ITS CARDS. It names the page's one unsettled claim, so it prints with
-       a country only when that card carries the unresolved callout the banner is about. */
+    /* THE SOURCE BANNER GOES WITH ITS CARDS. It names the page's unsettled claims, so it prints with
+       a country only when that card carries an unresolved callout. */
     body[data-print-country]:not(:has(.is-print-country .fip-unresolved)) > .source-banner { display: none !important; }
 
     /* A SEARCH PRINTS ITS CARDS AND THE KEY RULES (owner, 18 Nov 2026; fip-guide.js, beside

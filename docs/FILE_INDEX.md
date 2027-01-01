@@ -252,7 +252,6 @@ roster-app/
 ├── auth-policy.js ← which pages an identity may open. CLIENT UX only: the server rules are the boundary
 ├── sw-register.js ← service-worker registration and update lifecycle
 ├── splash-watchdog.js ← CLASSIC recovery script for every app page, for when its modules fail
-├── festive.js ← Christmas 2026's background pattern; temporary
 ├── error-reporter.js ← uncaught errors → `clientErrors`. **Never call it bare**
 ├── last-error.js ← the last error caught, for the bug-report email
 ├── fetch-timeout.js ← the time bound on every Cloud Function call. **Never say a timed-out WRITE failed: it may have landed**
@@ -735,7 +734,7 @@ roster-app/
 │   ├── satin-day-kind.test.mjs ← the day sheet's tint is the tapped cell's kind
 │   ├── windows-emoji.test.mjs ← only Windows takes the emoji, and all of it offline
 │   ├── satin-badge-kinds.test.mjs ← every shift kind is dressed by every Satin badge family
-│   ├── one-layer-parity.test.mjs ← the shared styles and Operations' are drawn once, and hold nothing only Admin has
+│   ├── one-layer-parity.test.mjs ← each page's styles and the shared ones are drawn once, and hold nothing only Admin has
 │   ├── warm-connections.test.mjs ← connections re-opened while typing
 │   ├── satin-join-fresh.test.mjs ← every stylesheet parses: no prose escaped from a comment
 │   ├── admin-week-head.test.mjs ← the heading on its real markup
@@ -953,7 +952,7 @@ roster-app/
 │   ├── guide-back.test.mjs ← where a guide's ‹ goes
 │   ├── module-parse.test.mjs ← every root module parses as an ES module
 │   ├── admin-al-projection.test.mjs / admin-al-spare-note.test.mjs / admin-shift-types.test.mjs / al-allowance-state.test.mjs / al-line-move.test.mjs / al-swapped-days.test.mjs / calendar-about.test.mjs / calendar-al-lightbox.test.mjs / calendar-first-grant.test.mjs / calendar-member-messages.test.mjs / calendar-month-nav.test.mjs / calendar-swipe-hint.test.mjs ← the modules of those names
-│   └── claim-retry.test.mjs / display-mode.test.mjs / email-utils.test.mjs / festive.test.mjs / html-utils.test.mjs / mirror-gate.test.mjs / nav-rail.test.mjs / notice-photo-viewer.test.mjs / number-utils.test.mjs / old-address.test.mjs / password-force.test.mjs / paycalc-hpp-view.test.mjs / paycalc-year-summary.test.mjs / roster-geometry.test.mjs / roster-grid-read.test.mjs ← the modules of those names
+│   └── claim-retry.test.mjs / display-mode.test.mjs / email-utils.test.mjs / html-utils.test.mjs / mirror-gate.test.mjs / nav-rail.test.mjs / notice-photo-viewer.test.mjs / number-utils.test.mjs / old-address.test.mjs / password-force.test.mjs / paycalc-hpp-view.test.mjs / paycalc-year-summary.test.mjs / roster-geometry.test.mjs / roster-grid-read.test.mjs ← the modules of those names
 ├── e2e/ ← the Playwright suites, with Firebase stubbed unless a row says otherwise. NOT part of `npm test`
 │   ├── calendar-day-detail.spec.js ← the day panel: what a day is, its actions, one Back out
 │   ├── calendar-documents.spec.js ← the document buttons, drawer rows and viewers
@@ -1207,7 +1206,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `about-lightbox.js` — `UPDATE_STATUS` · `showUpdateStatus` · `initAboutLightbox` · `wireHeaderLogo`
 - `account-calls.js` — `RESET_NOT_SENT` · `buildAccountCalls`
 - `admin-al-banner.js` — `createAlBanner`
-- `admin-al-projection.js` — `projectAlBooking` · `yearShiftWords` · `bookingTally` · `rangeSkippedDays` · `replacedWords` · `rangeSundayCorrections` · `rangeWorkedSundays` · `workedSundayWords` · `workedSundayLine` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `figuresTrust` · `projectAlOverage` · `bookingOverage`
+- `admin-al-projection.js` — `projectAlBooking` · `yearShiftWords` · `deleteShiftWords` · `bookingTally` · `rangeSkippedDays` · `replacedWords` · `rangeSundayCorrections` · `rangeWorkedSundays` · `workedSundayWords` · `workedSundayLine` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `figuresTrust` · `projectAlOverage` · `bookingOverage`
 - `admin-al-spare-note.js` — `spareShiftNote` · `spareDaysOf` · `spareWeekDaysOf`
 - `admin-al-week-save.js` — `planAlLeave` · `planAlWeekSave` · `planAlDelete`
 - `admin-al-year.js` — `alFigureYear`
@@ -1227,7 +1226,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-leave-year.js` — `leftWords` · `leaveYearPanelHtml` · `initLeaveYearPanel`
 - `admin-notice.js` — `LEAVE_NOTICE` · `showLeaveNotice`
 - `admin-override-coverage.js` — `emptyCoverage` · `withMember` · `withAll` · `hasAuthorityFor` · `coversEveryone` · `replaceMemberSlice` · `mergeCappedRead` · `unreadLine`
-- `admin-override-store.js` — `allowanceFiguresState` · `allowanceFiguresHeld` · `whenAllowanceFigures` · `onAllowanceFiguresSettled` · `initOverrideStore` · `whenOverridesReady` · `isOverrideCacheLoaded` · `hasOverrideAuthorityFor` · `OVERRIDES_QUERY_CAP` · `getAllOverrides` · `landWrite` · `coversAllStaff` · `loadFailedFor` · `isTruncated` · `setAllOverrides` · `idsReplacedBy` · `withManualDuplicates` · `deleteChunks` · `whenLoadSettled` · `loadOverrides` · `CHANGED_ELSEWHERE_LINE` · `UNCHECKED_DELETE_LINE` · `staleDeleteVerdict` · `DELETE_REFUSED` · `deleteFailureLine` · `asShown` · `commitIfUnchanged` · `deleteIfUnchanged` · `commitChecked` · `LEAVE_YEAR_CHANGED_LINE` · `ensureMemberLoaded`
+- `admin-override-store.js` — `allowanceFiguresState` · `allowanceFiguresHeld` · `whenAllowanceFigures` · `onAllowanceFiguresSettled` · `initOverrideStore` · `whenOverridesReady` · `isOverrideCacheLoaded` · `hasOverrideAuthorityFor` · `OVERRIDES_QUERY_CAP` · `getAllOverrides` · `landWrite` · `landNow` · `coversAllStaff` · `loadFailedFor` · `isTruncated` · `setAllOverrides` · `idsReplacedBy` · `withManualDuplicates` · `deleteChunks` · `whenLoadSettled` · `loadOverrides` · `CHANGED_ELSEWHERE_LINE` · `UNCHECKED_DELETE_LINE` · `staleDeleteVerdict` · `DELETE_REFUSED` · `deleteFailureLine` · `asShown` · `commitIfUnchanged` · `deleteIfUnchanged` · `commitChecked` · `LEAVE_YEAR_CHANGED_LINE` · `ensureMemberLoaded`
 - `admin-overrides.js` — `PILL_TYPES` · `renderTable` · `resetTableMemberFilter` · `renderWeekGrid` · `updateWeekNavLabel` · `updateSaveBtn` · `resetBulkPills` · `_hasStagedEdits` · `setSaveInFlight` · `isSaveInFlight` · `sendAlone` · `sendingDays` · `getAllOverrides` · `whenOverridesReady` · `hasOverrideAuthorityFor` · `loadOverrides` · `ensureMemberLoaded` · `buildMemberDateMap` · `initOverrides` · `writeBlock` · `refusedLine` · `executeSave` · `getEffectiveShift` · `validateShiftRules` · `recordRangeOverrides` · `formatDisplay`
 - `admin-own-write.js` — `initOwnWrite` · `ownWriteRowAction` · `syncWeekAfterOwnWrite` · `clearedDaysLine` · `withClearedDays`
 - `admin-period-dates.js` — `addDays` · `isRestGap` · `fmtPeriodDate` · `fmtPeriodRange` · `formatDisplay` · `namedDays` · `keepWholeParts` · `keepWholeHtml` · `tuckStops` · `retryButtonHtml` · `receiptListNode`
@@ -1329,7 +1328,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `email-utils.js` — `isValidEmail` · `CONTACT_EMAIL_MAX` · `isChilternWorkEmail` · `emailMayBeAnyDomain` · `contactEmailProblem` · `contactEmailProblemWords` · `workEmailLocalPart` · `workEmailFrom`
 - `error-reporter.js` — `MAX_ERRORS_PER_LOAD` · `ERROR_LIMIT_MESSAGE` · `initErrorReporter` · `_resetReporterForTest`
 - `feedback-line.js` — `holdFeedback` · `fadeFeedback`
-- `festive.js` — `FESTIVE_FROM` · `FESTIVE_UNTIL` · `londonDayKey` · `isFestive` · `markFestive`
 - `fetch-timeout.js` — `FETCH_TIMEOUT_CODE` · `FETCH_ABORTED_CODE` · `DEFAULT_FETCH_TIMEOUT_MS` · `fetchWithTimeout` · `fetchBytesWhileArriving` · `isFetchTimeout` · `serverError` · `serverAnswer` · `serverRefusal`
 - `file-drop.js` — `nameChosenFile` · `acceptFileDrops`
 - `fip-guide.js` — none
@@ -1436,7 +1434,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-backpay-state.js` — `BP_FIELDS` · `readBpFields` · `bpFieldWrites` · `resolveAuthoritativeRates` · `blobFitsGrade` · `allRatesOnRecord` · `resolvePaidInPeriod` · `newerSaveAction`
 - `paycalc-backpay.js` — `awardMayLandOn` · `viewedAwardTaxYear` · `applyBpMode` · `prefillBackPay` · `restoreBpState` · `raiseByPercent` · `calcBackPay` · `bpState` · `onBackPayChange` · `runCalcBackPay` · `applyBpRisePct` · `refreshBackPayCard` · `syncBackPayForViewedYear`
 - `paycalc-boot.js` — none
-- `paycalc-breakdown.js` — `plainTaxCode` · `shownTaxCode` · `taxCodeNotRecognised` · `fmtHrsMins` · `buildSummaryRows` · `standInNote` · `scottishStandIn` · `buildLoanLines` · `ytdMisfitNote` · `buildBreakdownRows` · `notEnteredNames` · `notEnteredRow` · `breakdownRoundingNote` · `buildProvChips` · `buildBreakBar`
+- `paycalc-breakdown.js` — `plainTaxCode` · `shownTaxCode` · `taxCodeNotRecognised` · `fmtHrsMins` · `buildSummaryRows` · `scottishStandIn` · `buildLoanLines` · `ytdMisfitNote` · `buildBreakdownRows` · `notEnteredNames` · `notEnteredRow` · `breakdownRoundingNote` · `buildProvChips` · `buildBreakBar`
 - `paycalc-calc.js` — `P_YR` · `RATE_125` · `RATE_150` · `RATE_300` · `TAX_YEARS` · `TAX_BY_YEAR` · `NI_BY_YEAR` · `SL_BY_YEAR` · `SCOTTISH_TAX_BY_YEAR` · `PENSION_STEPS` · `AWARD_RATES` · `GRADES` · `awardRatesFor` · `awardFromForYear` · `isPreAwardPeriod` · `getRateForPeriod` · `HPP_FRACTION` · `HPP_PERCENT` · `shownPennies` · `calcBandedTax` · `offsetOf` · `pNumAt` · `firstPNumOf` · `lastPNumOf` · `getTaxYearForOffset` · `taxYearForPeriod` · `periodInTaxYear` · `getThresholds` · `getLondonAllowanceForPeriod` · `getPensionForPeriod` · `calcProRateFactor` · `proRateDays` · `capHours` · `computeGross` · `countedHours` · `payslipGross` · `readTaxCode` · `freePayWeek` · `YTD_FIT_TOLERANCE` · `computeTax` · `computeNI` · `computeSL` · `loanThreshold` · `pricePayslip` · `takeHomeInputs`
 - `paycalc-calendar-figures.js` — `unsavedCalendarFigures` · `unsavedCalendarCats` · `markUnsavedCalendarFigures` · `fillReceiptWords`
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
@@ -1449,11 +1447,11 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-check-parts.js` — `nb` · `said` · `dec` · `act` · `acts` · `next` · `pair` · `link` · `lead` · `had` · `hads` · `box` · `WHY` · `why` · `face` · `row` · `minsIn` · `agrees` · `daysOn` · `WHO` · `LUMP` · `claimWords`
 - `paycalc-check-rate.js` — `paidAt` · `gradeAt` · `rateHtml` · `sameHoursHtml` · `rateAsk` · `rateNote`
 - `paycalc-check-saved.js` — `checkKey` · `payslipName` · `nextToAsk` · `otherPayslips` · `lastToCheck` · `agreeWithPayslip`
-- `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `MATCH_FIELD` · `matchText` · `readMatch` · `ASK_FIELD` · `MOVABLE` · `askText` · `readAsk` · `PENCE` · `movedOut` · `checkFigures` · `newCheck` · `checkFrom` · `answerFor` · `minsOn` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
+- `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `MATCH_FIELD` · `matchText` · `readMatch` · `ASK_FIELD` · `askText` · `readAsk` · `PENCE` · `movedOut` · `checkFigures` · `newCheck` · `checkFrom` · `answerFor` · `minsOn` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
 - `paycalc-clear-confirm.js` — `createClearConfirm`
 - `paycalc-disclosures.js` — `setDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleDisclaimer`
 - `paycalc-fill-year.js` — `FETCH_TIMEOUT_MS` · `answerWithin` · `fillablePeriods` · `fillYearFromCalendar` · `fillYearReceipt`
-- `paycalc-form-data.js` — `emptyPeriodData` · `syncNoSpecialTick` · `pensionToStore` · `readOtherAdj` · `readFormData` · `settingFieldsWrite` · `planSettingWrite` · `writeFormData`
+- `paycalc-form-data.js` — `emptyPeriodData` · `syncNoSpecialTick` · `pensionToStore` · `readOtherAdj` · `readFormData` · `settingFieldsWrite` · `planSettingWrite` · `showPeerDays` · `writeFormData`
 - `paycalc-format.js` — `fdShort` · `fdLong` · `fdRange` · `estimated` · `lumpsIncluded` · `listWords` · `plural` · `fmt` · `gapInWords` · `moneyFieldText` · `unpricedLeftOut` · `fmtRate` · `fdList` · `clampMinute` · `minutesFieldText` · `decimalToHM` · `HM_PAIRS` · `HOURS_LABELS` · `hasSavedComparison` · `isDataEmpty`
 - `paycalc-grade-setting.js` — `getGradeSetting` · `gradeSettingRead` · `gradeDaysFor` · `isPeriodPriced` · `unpricedLineFor` · `getContr` · `getEffectiveContr` · `getProRateFactor` · `asSignedInMember` · `holdPageMember` · `getLoggedMember` · `gradeToOffer` · `payslipWords` · `saveGradeSetting` · `loadGradeSetting`
 - `paycalc-grade.js` — `FROM_ROSTER` · `chosenGrade` · `chooseAnotherGrade` · `gradeFromText` · `parseGradeFrom` · `earlierGradeLine` · `otherGradeLine` · `printedGrade` · `gradeDays` · `payslipPriced` · `byDays` · `settingFromLegacy` · `windowGrade` · `dayAfter` · `gradeSplitLine` · `rosterStretches` · `unpricedPayslipLine` · `rosterGradeLine` · `gradeChangeNote`

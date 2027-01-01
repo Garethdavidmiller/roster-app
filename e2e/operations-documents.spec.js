@@ -388,13 +388,13 @@ test('operations: a file dropped on a card is chosen there, and dropped anywhere
 
     // Its own picker's rules: a roster is a PDF only, and a card mid-upload takes nothing.
     await drag('#rosterUploadCard', 'roster.docx');
-    await expect(page.locator('#parseFeedback, #rosterUploadBody .huddle-feedback--err').first()).toContainText('Please choose a PDF file');
+    await expect(page.locator('#rosterUploadBody .huddle-feedback--err').first()).toContainText('Please choose a PDF file');
     await page.evaluate(() => { /** @type {HTMLInputElement} */ (document.getElementById('huddleFileInput')).disabled = true; });
     expect(await drag('#huddleUploadCard', 'Second.pdf')).toEqual({ stopped: true, lit: [] });
     await expect(page.locator('#huddleFileName')).toHaveText('Huddle.pdf');
 
     // Off the cards, and on a card with no file to take, the page stays. Words dragged into a box are the browser's own.
-    for (const sel of ['main', 'body', '#acctCard, #accountStatusCard, #errorLogCard']) expect(await drag(sel, 'stray.pdf'), sel).toEqual({ stopped: true, lit: [] });
+    for (const sel of ['main', 'body', '#accountStatusCard, #errorLogCard']) expect(await drag(sel, 'stray.pdf'), sel).toEqual({ stopped: true, lit: [] });
     expect((await drag('main', '', true)).stopped, 'dragged words').toBe(false);
     // Carried off the page, which not every browser says: the card goes out by itself.
     await drag('#circularUploadCard', 'Circular.pdf', true);

@@ -183,7 +183,6 @@ export const teamMembers = [
     { name: 'M. Bowler',               currentWeek: 8,  rosterType: 'ces',        role: 'CES' },
     // Three phases, each a dated move: fixed pattern 2; the main link on wk10; then the CES link, where
     // `currentWeek: 9` is REFERENCE-ANCHORED — W. Cummings's own base value — not the week shown that day.
-    // The row sits among the CES because every list draws a grade in this file's order.
     // ⚠️ `role` is the grade NOW: the pickers, Team Week and the roster import's name lists read it as of
     // the release, past weeks included (OPERATIONS_REFERENCE.md → "A member changes grade"). `roleHistory`
     // dates the grade before it for anything that must know the grade on a day, through `roleOn`.

@@ -966,10 +966,6 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         } finally { signInScript = []; signOutGate = null; }
     });
 
-    test('premise: a grade with two members to switch between', () => {
-        assert.ok(grade && A && B && A !== B);
-    });
-
     test('the grade and name pickers, and their triggers, are inert while the sign-in is in flight — and come back after', async () => {
         const card = mount(A);
         assert.equal(card.name.value, A, 'premise: the preset chose the person');

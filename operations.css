@@ -38,7 +38,7 @@ body:not(.auth-ready) .app-header { display: none; }
 body.auth-ready .container { display: grid; }
 
 /* ── Needs attention strip ─────────────────────────────────────────────────────────────────
-   The shared STATUS STRIP (shared-overlays.css): the band, its line and its green/amber tone are Settings'
+   The shared STATUS STRIP (shared-cards.css): the band, its line and its green/amber tone are Settings'
    summary's (owner, 29 Nov 2026). It holds, when something is wrong, one 44px row a thing to do, each with the same
    count chip as the card it opens. No author `display:` on the strip: the module toggles `hidden`. */
 #attentionStrip { margin-bottom: 12px; }

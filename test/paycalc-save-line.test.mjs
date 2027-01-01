@@ -239,6 +239,17 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
             { text: 'No entries saved for this payslip', cls: 'unsaved' });
     });
 
+    // 1 Jan 2027: a record deleted after a Fill left the card's £ without the hours, the year so far with them, and "✓ Entries saved" over both.
+    test('hours saved here that the calendar no longer has are named, with both ways on; figures to be saved are said first', () => {
+        const say = (/** @type {string[]} */ gone, more = {}) => saveStatusWords({ failure: null, saved: saved({ rdwH: 8, otH: 2, satH: 3 }), defaultPension: DEF, gone, ...more });
+        assert.deepEqual(say(['rdw']), { cls: 'unsaved',
+            text: '✓ Entries saved, but your calendar no longer has the Rest Day Working hours. Select Replace with calendar values to take them off, or type them in again to keep them.' });
+        assert.match(say(['ot', 'rdw']).text, /no longer has the Overtime and Rest Day Working hours\./);
+        assert.match(say(['sat', 'ot', 'rdw']).text, /no longer has the Rostered Saturday, Overtime and Rest Day Working hours\./);
+        assert.match(say(['rdw'], { unsavedShown: 1 }).text, /except 1 figure from your calendar/, 'saving that one takes the other off');
+        assert.equal(say(['rdw'], { failure: NOT_SAVED }).text, NOT_SAVED);
+        assert.equal(say([]).cls, 'saved');
+    });
     test('…never over a failure or unreadable entries, and nothing unsaved changes nothing', () => {
         assert.equal(saveStatusWords({ failure: NOT_SAVED, saved: null, defaultPension: DEF, unsavedShown: 2 }).text, NOT_SAVED);
         assert.equal(saveStatusWords({ failure: null, saved: { data: null, error: true }, defaultPension: DEF, unsavedShown: 2 }).cls, 'corrupt');

@@ -1166,10 +1166,12 @@ test('paycalc: on paper the hours carry their units, and the adjustment its £ b
         };
     });
     await page.emulateMedia({ media: null });
+    await page.locator('#peerPlus').click();
+    await expect(page.locator('#peerUnit'), 'two are days').toHaveText('days');
     expect(p.symBesideFigure, 'the £ prints beside the figure, not over it').toBe(true);
     expect(p.units, 'each hours figure prints with its unit').toEqual(['hrs', 'mins']);
     expect(p.colon, 'no clock-time colon on paper').toBe(false);
-    expect(p.peerUnit, 'the peer-training count prints with its unit').toBe('days');
+    expect(p.peerUnit, 'the peer-training count prints with its unit, and one is a day').toBe('day');
     expect(p.peerAtRight, 'and at the figure column\'s right edge').toBeLessThanOrEqual(2);
 });
 

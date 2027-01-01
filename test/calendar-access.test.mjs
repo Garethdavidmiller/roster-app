@@ -851,8 +851,8 @@ describe('a visitor with nothing is locked — there is no open, anonymous Calen
 
     test('a HUNG reconcile cannot hold the Calendar at a blank page', async (t) => {
         // The wedged-auth case. `reconcileExpiredIdentity` awaits the first auth emission with no
-        // timeout of its own, and it runs BEFORE `firstAuthUser` — so until v20.45 the 6-second
-        // ceiling that exists for exactly this sat behind an unbounded wait on the same emission
+        // timeout of its own, and it runs BEFORE the boot read (`_firstAuthUserAtBoot`) — so until v20.45 the
+        // ceiling (ACCESS_DECISION_BUDGET_MS) that exists for exactly this sat behind an unbounded wait on the same emission
         // and could never fire. The decision must still resolve: a locked Calendar is recoverable,
         // a page that never decides is not.
         t.mock.timers.enable({ apis: ['setTimeout'] });

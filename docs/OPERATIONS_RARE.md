@@ -116,18 +116,16 @@ at its next update. `.claude/rules/notifications.md` → "The Pages mirror takes
 - **The Pay Calculator's one way through.** A browser holding Pay figures at the mirror is told so on `moved.html` and
   offered `paycalc.html?keep=pay` there, to save a backup (💾 Move Your Pay Data): storage belongs to an address, so
   those figures would otherwise be stranded.
-- **Who still comes in this way** (owner, 23 Dec 2026). The page's button adds `from=old` (`from=old-pay` while no copy
-  of the figures is known to be saved), and the Calendar's install notice then opens again, naming what is left behind
-  (`old-address.js`).
+- **Who still comes in this way** (owner, 23 Dec 2026). The page's button adds `from=old`, and the Calendar's install notice
+  then opens again, naming what is left behind (`old-address.js`).
 - **Every committed file, `docs/` included** — which nothing in the app reads.
 
 **How it is published.** `deploy-mirror.yml` publishes only the commit a SUCCESSFUL "Deploy Firebase Hosting" run
-released, proves the live mirror serves that version, and reports a failure on the `deploy-failure` issue. It stands
-down if Pages is switched back to building from the branch, which is what the root `.nojekyll` is for. By hand: Actions
-→ "Deploy GitHub Pages mirror" → Run workflow, from `main`.
+released, and reports a failure on the `deploy-failure` issue. By hand: Actions → "Deploy GitHub Pages mirror" → Run
+workflow, from `main`.
 
-**Turning Pages off — on 1 January 2027.** The address closes on Thursday 31 December 2026 (owner, 26 Dec 2026), and
-`moved.html` says so. In one change, in this order:
+**Turning Pages off — due since 1 January 2027.** The address closed on 31 December 2026 (owner, 26 Dec 2026), and its
+pages say it could stop working any day. In one change, in this order:
 
 1. **Turn off Pages** (Settings → Pages) and delete `.github/workflows/deploy-mirror.yml` and `.nojekyll` in the same
    change (the workflow fails, by design, when it cannot read the Pages setting).
@@ -137,10 +135,12 @@ down if Pages is switched back to building from the branch, which is what the ro
 3. **Delete what only the mirror used**: `mirror-gate.js` and its tag on every page and guide, `moved.html`,
    `mirror-moved.css`, `mirror-move-words.js`, `retireMirrorPush` (`service-worker.js`); and who came in that way —
    `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's words for them (`old`, `install-notice.js`).
-4. **Take the old address out of the checks that read it**, or they report an outage: `production-currency.yml` (every
-   hour), `e2e/live.spec.js` (which `live-health.yml` runs) and the warning at the end of `deploy-hosting.yml`'s live check.
+4. **Take the old address out of the checks that read it**, or they report an outage: `production-currency.yml`,
+   `e2e/live.spec.js` and the warning at the end of `deploy-hosting.yml`'s live check.
+5. **Then what only speaks of it**: the `mirror` result (`deploy-hosting.yml`, `report-deploy-failure`), `live-health.yml`'s issue
+   text, the mirror's tests in `workflow-hygiene.test.mjs` (they fail without `deploy-mirror.yml`), and three reasons in `generate-copies.mjs`.
 
-**Silent if forgotten:** Pay Calculator figures still at the mirror go with it, so remind anyone who has some first.
+**Silent if forgotten:** Pay figures still there go with it: remind anyone who has some.
 
 ## The staff PIN (retired)
 

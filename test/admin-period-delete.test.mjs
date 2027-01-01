@@ -31,6 +31,8 @@ mock.module('../admin-al-week-save.js', {
 });
 
 const { createPeriodDelete } = await import('../admin-period-delete.js');
+const { CONFIG, getBaseShift } = await import('../roster-data.js');
+const { inventedRow } = await import('../test-fixtures/invented-members.mjs');
 const { DELETE_REFUSED, CHANGED_ELSEWHERE_LINE } = await import('../admin-override-store.js');
 
 const WHO = 'Q. Tester';
@@ -107,6 +109,21 @@ describe('a period delete', () => {
         assert.equal(fb.attrs['aria-live'], 'off', 'so it is heard from there, once');
         assert.deepEqual(synced, commits, 'the week is handed the rows that went, or their days go on comparing with records that are gone');
         assert.equal(btn.disabled, false, 'the control is given back');
+    });
+
+    it('says so where the days left behind now cost the new year: a Spare week over New Year, its December deleted', async () => {
+        const NY = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
+        const spare = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, w) => inventedRow({ name: WHO, currentWeek: w + 1 }))
+            .find(m => NY.every(d => getBaseShift(m, new Date(`${d}T12:00:00`)) === 'SPARE'));
+        assert.ok(spare, 'premise: some week is Spare over New Year 2026/27');
+        members[1] = /** @type {any} */ (spare);
+        try {
+            overrides = NY.map(leave);
+            const del = build(), fb = fakeEl();
+            await del('annual_leave', WHO, NY[0], NY[3], fb, fakeEl(), 4, { resume: () => {} });
+            assert.match(fb.textContent, /^✓ Deleted 4 days of Annual Leave for Q\. Tester — 4 days back to 2026, 2 days from 2027$/);
+            assert.deepEqual(toasts, [fb.textContent]);
+        } finally { members[1] = { name: WHO }; }
     });
 
     // Which Sundays go with a period is decided on the MEMBER'S rest days (`computePeriodDeleteIds`): a booking to the

@@ -396,7 +396,7 @@ describe('which payslips the window contains', () => {
     test('the FIRST payslip of the award year is a fraction of the others', () => {
         // Invariant 14 (VAL-PAY-001). A period is 28 days of shifts and the award backdates to 1 April, so the year's
         // first payslip is mostly March work and owes only the days from the 1st. Counting it whole made the app 19%
-        // high against the real payslip. The line that does it: `windowFactor: awardWindowFactor(p, _backdateDate)`.
+        // high against the real payslip. The line that does it: `windowFactor: awardWindowFactor(p, backdate)` (paycalc-backpay-accrual.js).
         const exp = expectedLump();
         const flat = expectedLump({ windowFactor: false });
         assert.ok(flat.total - exp.total > 50,
@@ -418,7 +418,7 @@ describe('which payslips the window contains', () => {
     test('the breakdown is exactly the award window — nothing from last year, nothing on or after the award date', () => {
         // AFTER THE AWARD DATE, TWO filters keep a payslip out, and while every award in `TAX_YEARS` has a payment
         // date on record they are REDUNDANT with each other, so neither can be pinned alone:
-        //   · `_capPNum = Math.min(bpPNum - 1, todaysPeriodNum())` — in the month the lump lands you are already
+        //   · `_estimate`'s `cap`, `Math.min(pNum - 1, todaysPeriodNum())` — in the month the lump lands you are already
         //     paid at the new rate, so the paid-in payslip owes nothing;
         //   · `awardWindow`'s award-date test (`p.payday >= awardFrom`) — a payslip already paid at the new rate
         //     owes no arrears.
@@ -490,7 +490,7 @@ describe('the award window', () => {
 
 describe('the lump is never claimed without a payslip to put it on', () => {
     test('no paid-in period → the figure is computed and reported as landing nowhere', () => {
-        // `newBpPNum` gates both returned money fields. The coordinator adds `bpAmount` to whichever payslip `bpPNum`
+        // The paid-in payslip gates both returned money fields. The coordinator adds `bpAmount` to whichever payslip `bpPNum`
         // names, so a non-zero amount with a zero period is money on an arbitrary payslip. The card still SHOWS the
         // total — the estimate stays discoverable — so the on-screen figure is asserted to be non-zero too.
         openCard({ paidIn: null });
@@ -567,7 +567,7 @@ describe('manual mode returns what the member typed, and nothing else', () => {
         // The manual branch is where the figure is a number the member typed, not one the app computed, so a gate that
         // stopped reading would put a stated £ on whatever payslip is open. No payslip means none in the member's hand,
         // so "Enter the amount from your payslip" is closed and the card falls back to working it out: that gate
-        // (`_payslipExists`) is the ONLY one — the manual branch relies on it for its paid-in payslip.
+        // (`_offerManual`) is the ONLY one — the manual branch relies on it for its paid-in payslip.
         openCard({ mode: 'manual', paidIn: null });
         els.backPayPeriod.options.length = 0;
         els.bpManualAmt.value = '1,234.56';

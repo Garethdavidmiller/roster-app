@@ -413,7 +413,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     }
 }
 /* A bar too long for its window WRAPS instead of scrolling, from 641px. The Staff Guide's 11
-   chips need about 1,100px and the Pay Calculator Guide's 9 about 910px. On a phone the row scrolls
+   chips need about 1,250px and the Pay Calculator Guide's 10 about 1,170px (1 Jan 2027). On a phone the row scrolls
    under a thumb, as every guide's does, but on a desktop the bar hides its scrollbar, so a mouse would
    never learn a chip past the edge existed — and a section nobody can discover is the failure the
    guides are for. 641px, not the column's 800: a window snapped to half a laptop screen is 683–768px

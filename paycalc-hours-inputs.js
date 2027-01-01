@@ -14,6 +14,7 @@ import { getEffectiveContr } from './paycalc-settings.js';
 import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, hoursTextToHM } from './paycalc-inputs.js';
 import { setStatus } from './status-text.js';
+import { showPeerDays } from './paycalc-form-data.js';
 
 /**
  * The adjustment's ± sign: the INTENDED sign, kept apart so the box can hold a plain amount. One per page start; the
@@ -84,7 +85,7 @@ function onHhMm(hId, mId, warnId, { cap = true } = {}) {
 /** The peer-training count, kept from 0 to 10. @param {number} delta @param {() => void} autosave */
 function stepPeer(delta, autosave) {
   const el = /** @type {HTMLElement} */ (document.getElementById('peerVal'));
-  el.textContent = String(Math.max(0, Math.min(10, +el.textContent + delta)));
+  showPeerDays(String(Math.max(0, Math.min(10, +el.textContent + delta))));
   autosave();
 }
 

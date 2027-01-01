@@ -1013,6 +1013,15 @@ test('a page that warns on unload also asks before a drawer or About-panel link 
     }
 });
 
+// …AND THE OTHER WAY ROUND (1 Jan 2027): the browser's own prompt could be deleted from Settings or Admin with every
+// suite green, and closing the tab on a computer then took a staged week or a typed password without a word.
+test('a page that asks before a link leaves also warns on unload, but the Pay Calculator', () => {
+    const asks = APP_PAGE_ENTRIES.map(p => p.coordinator).filter(c => /\baskBeforeLeavingByLink\(/.test(codeOf(c)));
+    assert.ok(asks.length >= 4, 'premise: the pages with work to lose were found');
+    // Pay keeps what is typed as it is typed, so nothing is lost by closing it.
+    assert.deepEqual(asks.filter(c => !/\bwarnOnUnload\(/.test(codeOf(c))), ['paycalc-app.js']);
+});
+
 test('every page with a named sign-in follows it with guardNamedSession', () => {
     // The Calendar (its own access gate, calendar-access.js) and the Pay Calculator (a SOFT policy that never asks for a login)
     // are the two deliberate exceptions — their own headers say why. Everybody else re-asks for a

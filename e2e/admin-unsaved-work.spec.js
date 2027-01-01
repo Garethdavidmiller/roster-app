@@ -42,6 +42,8 @@ test('admin: signing out with unsaved edits asks first, and a Cancel keeps the s
 
 // A save READS before it writes, and until 27 Dec 2026 the question in that wait was about edits not sent.
 test('admin: signing out while a save is still at its first read says a change is saving', async ({ page }) => {
+    // A week whose Monday this line works: on its rest days leave is refused at once, and nothing is sending (it would have failed in 13 weeks of 2027, from 3 January).
+    await page.clock.setFixedTime(new Date('2026-11-10T12:00:00Z'));
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsDelayByQuery: { alAllowances: 60_000 } }; });
     await seedSessionOnce(page, 'G. Miller');
     await page.goto('/admin.html');

@@ -54,8 +54,7 @@ test.describe('new link', () => {
 
     // The page passes TODAY to the status line (test audit, 7 Nov 2026): the tenses are renderStatus's unit tests, and what
     // only a browser shows — that the page hands it the real date AS IT LOADS — is read in the tests below, each on its own
-    // day: 20 December ("comes back on a later day", and "which design was chosen"), January ("left open past midnight")
-    // and February (its second half).
+    // day: 20 December ("comes back on a later day", and "which design was chosen") and January ("left open past midnight"). February's words are newlink-render.test.mjs's.
 
     // AN INSTALLED APP IS NOT RELOADED WHEN IT IS REOPENED (iPhone audit, Nov 2026): iOS keeps it resident for days, and
     // the status was worked out once, at load. It is drawn again whenever the page comes back — and only when the day
@@ -108,6 +107,19 @@ test.describe('new link', () => {
         await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(/^\s*The new link$/);
         // "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE (15 Dec 2026), and the other two stay proposals either side of the start
         await expect(page.locator(`.nl-weeks-one[data-weeks="${OTHER.id}"] .nl-flag`)).toContainText('A proposal — not your roster');
+    });
+
+    // …and its head line turns with the card: January gone with no day agreed, "from January 2027" stood over a card that had stopped saying it (1 Jan 2027).
+    test('left open past the end of January with no start day agreed, its first line stops naming January', async ({ page }) => {
+        await agreeStartDay(page, false);
+        await page.clock.install({ time: new Date('2027-01-31T23:59:00Z') });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        const line = page.locator('main > .sp-page-head .sp-door-line');
+        await expect(line).toContainText('from January 2027');
+        await page.clock.runFor(2 * 60 * 1000);
+        await expect(line).toContainText('Its start day is not agreed yet.');
+        await expect(line).not.toContainText('January');
     });
 
     // THE TENSE ON A LONDON CLOCK: the last minute of December still says what carries on until the start; the first of

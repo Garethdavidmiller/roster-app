@@ -68,7 +68,7 @@ export const readMatch = text => Object.fromEntries((typeof text === 'string' ? 
 /** The saved field of what is to be asked about, and its box (rule 4). */
 export const ASK_FIELD = 'askAbout';
 /** The lines whose £ can be taken as the payslip's ("Use £…"): they have no box of their own, so the difference is carried in "Any other payslip adjustment". */
-export const MOVABLE = Object.freeze(['basic', 'london']);
+const MOVABLE = Object.freeze(['basic', 'london']);
 /** What is to be asked about, as it is saved: which of the two payslips it is, then the minutes the payslip shows for each line the member keeps their
  *  own of ("hours rdw:0 ot:300"; `hpp:0`, no premium on it), the rate it was paid at where that is not theirs ("rate:21486", paycalc-check-rate.js), then what it has of an EARLIER payslip's (`late`: paycalc-check-owed.js rule 3),
  *  then the PENCE the payslip pays differently on a line taken as its own, with what the adjustment box held then ("basic:-24636 other:-24636": `moved`, `carried`). '' for nothing to

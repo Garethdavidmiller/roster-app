@@ -240,8 +240,8 @@ manager or the admin anyone's. Design and switch (`LEAVE_YEAR_CHOICE`): `leave-y
 (docs/DATA_MODEL.md).
 
 - **Every January, from January 2026** (owner, 15 Nov 2026). The panel lists this year's January and next year's.
-- **A day cannot move to a year with no days left, on the app's own figures.** For January 2026 that is only as good as
-  the 2025 leave recorded: **check the panel's 2025 figure against the depot workbook before moving a day.** The rules
+- **A day cannot move to a year with no days left, on the app's own figures.** That is only as good as the leave
+  recorded for the year before: **check the panel's figure for it against the depot workbook before moving a day.** The rules
   cannot count across records, so a request sent around the app is not checked.
 - **Against the depot workbook:** the app counts moved days in the earlier year, the workbook carries them forward as
   c/f. Next year's remaining agrees; last year's differs by exactly the moved days (AL_WORKBOOK.md §9).

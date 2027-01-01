@@ -105,6 +105,41 @@ test('a deleted leave booking comes back in one press, and a later save takes th
     expect(back).toEqual(LEAVE.map(d => [d, 'annual_leave']));
 });
 
+// TWO WRITERS NOBODY PRESSED UNDO AFTER (whole-app check, 1 Jan 2027): each hands over what its days held before, and either record could be dropped with every test
+// green. Undo would then have deleted the absence and left the leave gone.
+test('Undo after an absence booked over leave puts the leave back, and takes off the day that had nothing', async ({ page }) => {
+    await open(page);
+    const BARE = '2027-02-08';   // worked, with nothing recorded
+    await page.locator('#sickToggleHeader').click();
+    for (const [id, day] of [['sickFrom', BARE], ['sickTo', LEAVE[2]]]) {
+        await page.locator(`#${id}`).evaluate((e, v) => { /** @type {HTMLInputElement} */ (e).value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, day);
+    }
+    await page.locator('#sickSaveBtn').click();
+    const wrote = () => page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites ?? []).map((/** @type {any} */ w) => [w.data.date, w.data.type]));
+    await expect(page.locator('#saveToast.visible')).toContainText('Recorded 4');
+    expect(await wrote(), 'premise: three days of leave and a working day, all absent').toEqual([BARE, ...LEAVE].map(d => [d, 'sick']));
+    await press(undo(page));
+    await expect(page.locator('#sickFeedback')).toContainText('Undone');
+    expect((await wrote()).slice(4)).toEqual(LEAVE.map(d => [d, 'annual_leave']));
+    const gone = await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths.at(-1));
+    expect(gone, 'the day that held nothing holds nothing again').toContain(BARE);
+});
+
+test('Undo after a week save that changed one day and removed another puts both back', async ({ page }) => {
+    await open(page);
+    const OTHER = '2027-01-15';
+    await page.locator(`#day-cb-${OTHER}`).check({ force: true });
+    await page.locator(`.day-row[data-date="${OTHER}"] .pill-annual_leave`).click();
+    await page.locator(`.day-row[data-date="${DAY}"] .pill-annual_leave`).click();   // its own type again: a removal
+    await expect(page.locator(`.day-row[data-date="${DAY}"]`), 'premise').toContainText('Removing');
+    await page.locator('#stagedSaveBtn, #saveBtn').filter({ visible: true }).first().click();
+    await expect(page.locator('#formFeedback')).toContainText('2 changes');
+    await press(undo(page));
+    await expect(page.locator('#formFeedback')).toContainText('Undone');
+    expect(await last(page), 'the removed day is back, whole').toMatchObject({ id: ID, type: 'annual_leave', value: 'AL', replacedType: 'shift', leaveYear: 2026 });
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths.at(-1)), 'and the new one is off again').toContain(OTHER);
+});
+
 /** WHERE THE MESSAGE STANDS IS MEASURED WITH ITS SLIDE OFF. Safari can hold a slide partway for half a second and say nothing is moving, so
  *  no wait is long enough: one test read the message 20px low, another 10px (28 Dec 2026). That it then appears in place is
  *  admin-layout.spec.js's. @param {import('@playwright/test').Page} page */

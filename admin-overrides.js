@@ -34,7 +34,7 @@ import { stagedDayChanges } from './admin-day-change.js';
 export { PILL_TYPES, renderTable, resetTableMemberFilter,
          renderWeekGrid, updateWeekNavLabel, updateSaveBtn, resetBulkPills, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendAlone, sendingDays };
 // All but `isOverrideCacheLoaded`, a test seam nothing in the app asks.
-import { initOverrideStore, getAllOverrides, landWrite, loadFailedFor,
+import { initOverrideStore, getAllOverrides, landWrite, landNow, loadFailedFor,
          whenOverridesReady, whenLoadSettled, hasOverrideAuthorityFor,
          loadOverrides, ensureMemberLoaded, idsReplacedBy, withManualDuplicates, commitChecked, DELETE_REFUSED } from './admin-override-store.js';
 export { getAllOverrides, whenOverridesReady, hasOverrideAuthorityFor,
@@ -417,7 +417,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
         res.delIds.forEach(id => deletedIds.add(id));
     }
 
-    await landWrite(newDocs, deletedIds, renderTable);
+    landNow(newDocs, deletedIds);
     // The week follows the booking: a change staged on a booked day is cleared and named, never saved over the leave.
     const cleared = syncWeekAfterOwnWrite(newDocs);
     return { workingCount: workingDates.length, sundayCount: sundayCorrections.length, cleared,

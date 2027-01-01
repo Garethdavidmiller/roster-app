@@ -343,6 +343,34 @@ test('paycalc: the stale-RDW clear — the emptied RDW box is not counted, the S
     await expect(page.locator('#saveStatus')).toHaveText(/^✓ Entries saved, except 1 figure from your calendar/);
 });
 
+// THE KIND OF WORK GONE ALTOGETHER (whole-app check, 1 Jan 2027). A rest day worked, filled and saved, then deleted in Admin: the box emptied on screen only, the card's £ left
+// it out, the saved entries and the year so far kept it, and the page said "✓ Entries saved", ticked every row and hid the button.
+test('paycalc: a filled figure whose record has gone — the save line names it, Replace takes it off what is saved, and typing it keeps it', async ({ page }) => {
+    await openJuly(page);
+    await page.locator('#fillFromRosterBtn').click();
+    await expect(page.locator('#rdwH'), 'premise: the rest day worked, filled').toHaveValue('8');
+    const saved = async () => (await page.evaluate(() => JSON.parse(localStorage.getItem('myb_pc_gmiller_p'
+        + /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value) ?? '{}'))).rdwH;
+    expect(await saved(), 'premise: and saved').toBe(8);
+    await page.evaluate(() => sessionStorage.setItem('noRdw', '1'));
+    await page.reload();
+    await calendarLoaded(page);
+    await expect(page.locator('#rdwH')).toHaveValue('');
+    expect(await saved(), 'looking at a payslip saves nothing').toBe(8);
+    const status = page.locator('#saveStatus'), button = page.locator('#fillFromRosterBtn');
+    await expect(status).toHaveText(/^✓ Entries saved, but your calendar no longer has the Rest Day Working hours\. Select Replace with calendar values/);
+    await expect(page.locator('#rosterRows .roster-row--matched').first(), 'premise: every row left matches, which alone hides the button').toBeVisible();
+    await expect(button).toHaveText('Replace with calendar values');
+    await expect(button).toBeEnabled();
+    const net = await page.locator('#netDisplay').textContent();
+    await button.click();
+    await expect(page.locator('#rosterHintText')).toContainText(/cleared Rest Day Working/i);
+    expect(await saved()).toBe(0);
+    await expect(page.locator('#netDisplay'), 'the £ above had left it out already').toHaveText(net ?? '');
+    await expect(status).toHaveText('✓ Entries saved for this payslip');
+    await expect(button).toBeHidden();
+});
+
 // Fill this tax year from Calendar (v22.06)
 // The rules are unit-tested (paycalc-fill-year.test.mjs); only a browser can prove the WIRING —
 // that the button the "Not entered yet" line offers runs the real engine against the real

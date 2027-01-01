@@ -7,12 +7,12 @@
  * No mocks. A small fake row, drawn with the same pills (`PILL_TYPES`) and Other chips
  * (`OTHER_FLAVOURS` + Spare) the week grid draws, is handed to the REAL `restrictDayPills` and the
  * REAL row state (`_activateRow`, `prefillRow`, admin-week-row-state.js). The browser half — the row
- * as the page builds it, and a Sunday or Boxing Day Spare saved through it — is e2e/admin-week-grid.spec.js.
+ * as the page builds it, and a Sunday Spare saved through it — is e2e/admin-week-grid.spec.js.
  *
  * Organised by what a wrong answer costs:
  *   1. A CHANGE OFFERED THAT CANNOT BE SAVED, or saved where it must not be: leave, absence or a plain
  *      shift on a Sunday, an Other day on a Sunday or Boxing Day, anything before the start date.
- *   2. A CHANGE THE SAVES ALLOW, REFUSED AT THE PILL: Spare on a Sunday or Boxing Day (owner, Nov 2026)
+ *   2. A CHANGE THE SAVES ALLOW, REFUSED AT THE PILL: Spare on a Sunday (owner, Nov 2026; never on Boxing Day since 19 Nov 2026)
  *      — the saves took one, and the grid's dead Other pill was the only route to it.
  *   3. A DISABLED CONTROL WITH NO REASON: the reason goes in each one's accessible name.
  */
