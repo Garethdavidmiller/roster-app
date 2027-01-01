@@ -101,7 +101,7 @@ const CAPS = {
     'docs/NEW_LINK_START.md':                9_000,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/OPERATIONS_RARE.md':               11_500,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/PHONE_RELEASE_CHECKLIST.md':       19_000,   // 23 Dec 2026: one page from two (12,000 + 10,500)
-    'docs/KNOWN_LIMITATIONS.md':             52_000,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
+    'docs/KNOWN_LIMITATIONS.md':             50_000,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/LATENCY.md':                       4_000,   // 23 Dec 2026: November's sign-in figures, from the archive copy deleted that day. 22 Dec 2026: the tap and download findings, both still binding
     'docs/UPLOADS_REFERENCE.md':               22_000,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/MAINTENANCE_CALENDAR.md':          17_300,   // 23 Dec 2026: RAISED 17,000 -> 17,300, four new dated jobs (Satin Part 3, Pages off, Link Designer's back end, the import's model). 19 Dec 2026: lowered, the whole-app docs check deduplicated it.

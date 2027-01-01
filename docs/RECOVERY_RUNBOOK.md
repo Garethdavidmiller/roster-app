@@ -68,7 +68,7 @@ record an hour ago". To turn it on:
   gcloud firestore databases update --database='(default)' --project=myb-roster --enable-pitr
   ```
 
-To export a snapshot from any moment in the window: playbook A step 2 (`--snapshot-time`).
+To read the database at any moment in the window: playbook A step 2 (`--snapshot-time`).
 
 ### 2. Scheduled Firestore backups — **ON since 19 Sep 2026**
 
@@ -77,7 +77,7 @@ To export a snapshot from any moment in the window: playbook A step 2 (`--snapsh
 ```
 gcloud firestore backups schedules create \
   --database='(default)' --project=myb-roster \
-  --recurrence=weekly --retention=14w
+  --recurrence=weekly --day-of-week=SUN --retention=14w
 ```
 
 Restores go to a **new** database (you can't overwrite `(default)` from a backup) — see the
@@ -199,15 +199,15 @@ spare is deleted, because it is a second copy of everybody's data. If a screen l
    Admin → **Change a Shift** (or the AL / Absence card) → set the correct value → save.
    If you ever copy a record back by hand instead, keep its ORIGINAL id (`m_<date>_<encoded name>`, `manualOverrideId`,
    override-id.js): a manual record under a random id is the duplicate that counts a day of leave twice.
-2. **If you don't know the old value and PITR is on**, export a snapshot from before the
-   change and read it. The time is UTC, a whole minute, and within the last 7 days; the bucket must exist first ("Before you
-   need it", section 3, makes it):
+2. **If you don't know the old value and PITR is on**, copy the database as it was before the change into a new one, and read
+   it there. The time is UTC, a whole minute, and within the last 7 days:
    ```
-   gcloud firestore export gs://myb-roster-backups/pitr-snap \
-     --snapshot-time=2026-07-11T09:00:00Z --project=myb-roster
+   gcloud firestore databases clone --project=myb-roster \
+     --source-database='projects/myb-roster/databases/(default)' \
+     --snapshot-time=2026-07-11T09:00:00Z --destination-database=look-back
    ```
-   Inspect that export (or import it into a throwaway database) to read the old `value`,
-   then re-enter it via Admin as in step 1.
+   Read the old `value` in the Firebase Console (pick `look-back` in the database list), re-enter it via Admin as in step 1,
+   then delete the copy: `gcloud firestore databases delete --database=look-back --project=myb-roster`.
 3. **Never** import a whole snapshot back into the live database to fix one override — it
    would overwrite everyone else's newer changes.
 
@@ -221,8 +221,8 @@ spare is deleted, because it is a second copy of everybody's data. If a screen l
    or **Use new roster**. Save.
 3. If a wrong value was already *manually* re-saved on top, fix that day via **Change a
    Shift** (playbook A).
-4. Only if the correct source PDF is unavailable *and* PITR is on: export a pre-upload
-   snapshot (playbook A step 2) to read the affected days, then re-enter them.
+4. Only if the correct source PDF is unavailable *and* PITR is on: read the affected days in a copy from before the
+   upload (playbook A step 2), then re-enter them.
 
 ### C. A Link Design was lost or corrupted
 
@@ -397,6 +397,17 @@ has no field for a custom claim; only the Admin SDK can set one.
 
 ---
 
+### K. A secret has leaked, or must change
+
+A function goes on using the OLD value until it is deployed again, so say **yes** when `firebase functions:secrets:set` offers to re-deploy.
+
+- **`HUDDLE_SECRET`**: set a new one (UPLOADS_REFERENCE.md → Secret setup), and at once paste it into BOTH HTTP actions of the Power Automate flow. Until
+  the two match, every Huddle is refused (401). Send a test Huddle.
+- **`ANTHROPIC_API_KEY`**: make a new key at Anthropic, set it, re-deploy, then delete the old one there.
+- **`VAPID_PRIVATE_KEY`**: never on its own. Its public half is typed in `functions/index.js` and `notif.js`, and everybody has to turn notifications on again.
+
+---
+
 ## Restore from an export or backup (the last resort)
 
 Use only when a record genuinely can't be re-entered by hand and PITR-read isn't enough.
@@ -505,7 +516,7 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 | Broken live site (or the notice "App website — not loading") | Revert the commit and bump; Console → Hosting → Rollback is the stopgap | git + Firebase Console |
 | Everything failing at once | Check status pages; wait; don't redeploy | status.firebase.google.com |
 | Auth silently failing | Check API-key referrer allowlist | GCP → Credentials |
-| Genuine data loss | PITR snapshot export → read → re-enter by hand | gcloud |
+| Genuine data loss | A PITR copy (playbook A step 2) → read → re-enter by hand | gcloud |
 
 ---
 

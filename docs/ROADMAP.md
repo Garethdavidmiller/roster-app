@@ -127,6 +127,11 @@ written down before telemetry starts, so they cannot be chosen after seeing the 
 
 When its boxes may drop the lines that say what changed: DECISIONS.md → "Pay's first-visit Settings, and the Railcard's corrections".
 
+### The Annual Gold Card and First Class (OWNER DECISION)
+**Status:** Blocked on an owner decision · **Owner:** Gareth · **Review:** Feb 2027
+
+National Rail gives two answers: GUIDE_SOURCES.md → `rc-gold-first`. Keep the card's own page's (Standard and First), or mark it a Conflict.
+
 ### Passwords — reset your own, and no more surname passwords (Tracks C6, C5 and C2)
 **Status:** Planned (owner, 26 Dec 2026) · **Owner:** Gareth · **Blocker:** two weeks' use for step 2, a way to send
 email for step 3 · **Design and status of record:** `SECURITY_RELEASE_PLAN.md` → Track C and its rows

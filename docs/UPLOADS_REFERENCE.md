@@ -65,9 +65,10 @@ Body:
 firebase login
 firebase use myb-roster
 node -e "console.log(require('crypto').randomUUID())"   # make a secret
-firebase functions:secrets:set HUDDLE_SECRET            # paste it
-cd functions && npm install
+firebase functions:secrets:set HUDDLE_SECRET            # paste it, and say yes to re-deploying
 ```
+
+Then paste it into both HTTP actions of the flow. To change it later: RECOVERY_RUNBOOK.md, playbook K.
 
 To find it later: Google Cloud Console → Security → Secret Manager, project `myb-roster`.
 

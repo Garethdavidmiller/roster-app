@@ -535,7 +535,7 @@ roster-app/
 ├── CLAUDE.md · docs/OPERATIONS_REFERENCE.md · docs/KNOWN_LIMITATIONS.md · docs/ROADMAP.md ← the four VERSION-STAMPED docs
 ├── README.md ← the FRONT DOOR: commands and test lanes
 ├── docs/ ← every other document; `ARCHITECTURE.md` is the index. Hosting leaves it out
-│   ├── archive/ ← never the authority: only files a live reader still needs, listed in its README
+│   ├── archive/ ← its README alone: where each deleted document is in git, and how to read one
 │   ├── DECISIONS.md ← what is already DECIDED, and why; a reopened one MOVES back to ROADMAP.md
 │   ├── DECISION_MAP.md ← where each decision is made, who asks it, which test catches it. START HERE to change a rule
 │   ├── ARCHITECTURE.md ← the INDEX: which document is authoritative, the `EXC-*` table, the four status words

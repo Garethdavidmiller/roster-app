@@ -51,15 +51,19 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
    *  the box, its pension is kept, not the lock's £0.00. Never a second, unchecked read: its failure would store
    *  null over it. @param {number} pNum @param {string|null} diskRaw */
   const _readForm = (pNum, diskRaw) => { const p = periodByNum(pNum);
-    const form = readFormData({ adjNegative: adj.negative, periodDefaultPension: p ? periodDefaultPension(p) : null,
-      savedPension: parseSavedPeriod(diskRaw).data?.pension ?? null });
-    // HOURS THE CALENDAR TOOK OFF THE SCREEN ARE STILL THE SAVED ONES (paycalc-calendar-figures.js, rule 3), whatever else this save is for. As
-    // THIS FORM last had them: another tab's since are the merge's to bring in.
-    const saved = parseSavedPeriod(_base.raw).data;
-    if (saved && !form.noSpecialHours) for (const { cat, hId, mId } of HM_PAIRS) {
-      if (!typed.has(cat) && boxText(hId) === '' && boxText(mId) === '') Object.assign(form, { [hId]: saved[hId] ?? form[hId], [mId]: saved[mId] ?? form[mId] });
+    return readFormData({ adjNegative: adj.negative, periodDefaultPension: p ? periodDefaultPension(p) : null,
+      savedPension: parseSavedPeriod(diskRaw).data?.pension ?? null }); };
+
+  /** WHAT IS SAVED IS WHAT IS ON SCREEN, a row the calendar has emptied included: kept from the saved copy instead (v31.84, for an hour), its hours came
+   *  back as the member's own beside the day they had moved to, and were paid twice. Where that row was the last, "No special-rate hours" is ticked
+   *  with it, the calendar's none checked (as `fillFromRoster` does): all noughts alone would take the whole payslip out of the year so far. */
+  function _tickCalendarsNone() {
+    const was = parseSavedPeriod(_base.raw).data;
+    const empty = HM_PAIRS.every(({ hId, mId }) => !boxText(hId) && !boxText(mId));
+    if (was && empty && HM_PAIRS.some(({ cat, hId, mId }) => !typed.has(cat) && (Number(was[hId]) > 0 || Number(was[mId]) > 0))) {
+      const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck')); if (tick) tick.checked = true;
     }
-    return form; };
+  }
 
   // ── TWO TABS, ONE PAYSLIP (paycalc-period-merge.js): `_base` is the stored payslip this form was last in step
   // with. A save merges against it, so a stale tab never writes over another's; what both changed is asked about.
@@ -183,6 +187,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     const disk = lsGetChecked(periodKey(pNum));
     if (!disk.ok) { _notSaved(pNum, NOT_SAVED, 'form', autosave); return; }
     const diskRaw = disk.value;
+    _tickCalendarsNone();
     const plan = planPeriodSave({ base: _base, diskRaw, form: _readForm(pNum, diskRaw), suggested: _goldFields() });
     if (plan.kind === 'write') { _commit(pNum, plan.data, plan.fromDisk); return; }
     // Nothing there, in a browser that will not keep anything: not a clear, so no question.
