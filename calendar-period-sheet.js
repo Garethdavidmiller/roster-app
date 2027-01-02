@@ -31,7 +31,7 @@ import { formatDayMonth, formatWeekdayDate, formatISO, londonNow } from './date-
 import { getPeriods } from './paycalc-periods.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
 import {
-    KINDS, payslipsAt, periodNumbers, yearNumbers, whenIs, hoursText, hoursSaid, daysText, heroLabel, soFarLine, untimedLine, christmasLine,
+    KINDS, payslipsAt, periodNumbers, yearNumbers, whenIs, hoursText, hoursSaid, daysText, heroLabel, soFarLine, untimedLine, freeLeaveLine,
 } from './calendar-period-numbers.js';
 
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
@@ -77,7 +77,7 @@ const SHEET_HTML = `
                 <div class="pn-bar" id="periodSheetBar" aria-hidden="true"></div>
                 <ul class="pn-counts" role="list" id="periodSheetCounts" aria-label="Days of each kind"></ul>
                 <p class="pn-note" id="periodSheetUntimed" hidden></p>
-                <p class="pn-note" id="periodSheetChristmas" hidden></p>
+                <p class="pn-note" id="periodSheetLeave" hidden></p>
                 <h3 class="pn-sub" id="periodSheetEach"></h3>
                 <div class="pn-tablewrap">
                     <table class="pn-table" aria-labelledby="periodSheetEach">
@@ -340,7 +340,7 @@ function draw() {
     $('periodSheetAcross').textContent = !known ? '' : sum.timedDays ? `over ${daysText(sum.timedDays)}` : 'no shifts with times';
     line($('periodSheetSoFar'), known ? soFarLine(soFar) : '');
     line($('periodSheetUntimed'), untimedLine(sum));
-    line($('periodSheetChristmas'), christmasLine(sum));
+    line($('periodSheetLeave'), freeLeaveLine(sum));
     drawKinds(n);
     drawRows(n);
 }

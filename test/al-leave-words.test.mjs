@@ -264,7 +264,7 @@ test('the carry-over is explained, and only what it does not explain is an allow
     const placing = (/** @type {string} */ state, date = '2027-01-04', o = {}) => personNotes(person({ sheet: { ...person().sheet, carriedForward: 3 },
         days: [day({ kind: 'leave', state, date })] }), 2027, o)[0];
     assert.match(placing('not-in-app'), /tick them under “January leave” below\.$/);
-    assert.match(placing('not-in-app', undefined, { checkOnly: true }), /which days they pay for\.$/);   // no such fold is drawn on a copy only checked
+    assert.match(placing('not-in-app', undefined, { canTick: false }), /which days they pay for\.$/);   // a copy only checked draws no such fold, and one for a year with none left takes no tick
     assert.match(placing('match'), /move them on the Admin page, under “Which year’s allowance”\.$/);
     // Only a January day can be last year's, so with none on the sheet there is nowhere to send the reader.
     for (const state of ['not-in-app', 'match']) {
@@ -318,6 +318,9 @@ test('a chip for every reason a person needs a look — a closed row in that lis
     // An allowance that differs is a reason on its own, and comes first.
     assert.deepEqual(chipsFor({}, true), [{ key: 'allowance', text: 'allowance differs' }]);
     assert.equal(chipsFor({ 'not-in-app': 2 }, true)[0].key, 'allowance');
+    const rest = (/** @type {number} */ n, /** @type {number} */ toAsk) => chipsFor({ 'rest-day': n }, false, toAsk);
+    assert.deepEqual(rest(3, 2), [{ key: 'rest-day', text: '2 rest days to ask about' }, { key: 'rest-settled', text: '1 rest day, nothing recorded' }]);
+    assert.deepEqual(rest(2, 0), [{ key: 'rest-settled', text: '2 rest days, nothing recorded' }], 'answered, or never asked, it is no longer "to ask about"');
     // Agreement, Sundays and the explained carry-over get no chip.
     assert.deepEqual(chipsFor({ match: 30, sunday: 4, carried: 3 }), []);
 });

@@ -240,6 +240,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         kinds.set(name, new Map([...(kinds.get(name) ?? []), [date, kind]]));
         replan(name);
     };
+    /** The rest days whose question still stands, in a plan. @param {{ days: Array<{ state: string, date: string }> }} p @param {{ unanswered: string[] }} plan */
+    const restToAsk = (p, plan) => p.days.filter(d => d.state === 'rest-day' && plan.unanswered.includes(d.date)).length;
     /**
      * What a person's box says as it stands: its words, the figures after, what would still differ, and the writes.
      * Null when nothing is for the Save.
@@ -256,7 +258,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         const after = () => compareOver({ file, todayStr }, name, recordsAfter(records.get(name) ?? [], would));
         const january = would.writes.filter(w => w.fields?.leaveYear === file.year - 1).length;
         const a = would.allowance ? withStoredAllowance(name, would.allowance.year, would.allowance.next, after) : after();
-        const left = a.needsALook ? chipsFor(a.counts, a.allowanceDiffers) : [];
+        const left = a.needsALook ? chipsFor(a.counts, a.allowanceDiffers, restToAsk(a, would)) : [];
         return { would, words: confirmWords({ name, add: would.writes.length - swap - remove, swap, remove, overAbsence, overShift, overSwap,
             allowance: would.allowance, fromLast: january ? { days: january, year: file.year - 1 } : null }), after: afterWords(a), still: left.length ? stillDiffersWords(left) : '' };
     };
@@ -380,6 +382,12 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             return refusal ? 'check-only' : 'asked';
         },
 
+        /** How many of a person's rest days are still to ask about, as answered so far. @param {import('./al-leave-compare.js').PersonComparison} p */
+        restToAsk: p => restToAsk(p, planOf(p.name, false)),
+
+        /** Is there a January day whose allowance the admin can still choose here? @param {{ name: string }} p */
+        januaryOpen(p) { const j = refusal ? null : januaryOf(p.name); return !!j && (j.open || j.moved.length > 0); },
+
         /** Why this file cannot be saved, and the last Save with its Undo. @param {HTMLElement} root */
         summary(root) {
             if (refusal) {
@@ -444,9 +452,9 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
 
         /**
          * A person's confirmation and their figures after, at the foot of their fold.
-         * @param {import('./al-leave-compare.js').PersonComparison} p @param {HTMLElement} body
+         * @param {import('./al-leave-compare.js').PersonComparison} p @param {HTMLElement} body @param {() => void} [drawHead] their row's chips, which an answer changes
          */
-        person(p, body) {
+        person(p, body, drawHead) {
             if (refusal) return;
             const panel = el('div', 'al-sheet-save-person');
             const unanswered = el('p', 'al-sheet-explain');
@@ -466,7 +474,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 draw(); redrawBar?.();
             });
             const draw = () => {
-                january?.draw();
+                january?.draw(); drawHead?.();
                 const said = boxOf(p.name);
                 const would = said?.would ?? planOf(p.name, true);
                 const overAbsence = new Set(p.days.filter(isAbsenceQuestion).map((/** @type {import('./al-leave-compare.js').DayComparison} */ d) => d.date));

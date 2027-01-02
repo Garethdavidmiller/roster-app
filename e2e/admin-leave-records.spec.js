@@ -121,7 +121,7 @@ test('admin: a whole Spare week off is listed in full and counted as four days',
     await seedSession(page, 'G. Miller');
     await page.addInitScript(([name, week]) => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
-            docs: /** @type {string[]} */ (week).map((date, i) => ({ id: `sw${i}`, memberName: name, date, type: 'annual_leave', value: 'AL', note: '' })),
+            authUser: true, docs: /** @type {string[]} */ (week).map((date, i) => ({ id: `sw${i}`, memberName: name, date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' })),
         });
     }, [p.name, p.week]);
     await page.goto('/admin.html');
@@ -138,6 +138,9 @@ test('admin: a whole Spare week off is listed in full and counted as four days',
     await expect(rows.first().locator('.al-period-note')).toHaveText('2 Spare days not counted — a Spare week uses at most 4');
     const dates = (await rows.first().locator('.al-period-dates').textContent()) ?? '';
     expect(dates, 'the period runs Monday to Saturday — the member is off all week').toMatch(/^Mon \d+ – Sat \d+/);
+    const del = rows.first().locator('.btn-period-delete');
+    await clickInView(del); await pastDoubleTap(page); await clickInView(del);
+    await expect(page.locator('#saveToast'), 'what the row counted').toContainText(`Deleted 4 days of Annual Leave for ${p.name}, and 2 more days that were not counted`);
 });
 
 // CHRISTMAS LEAVE IS ON RECORD, NEVER COUNTED (v25.37, owner 5 Nov 2026)

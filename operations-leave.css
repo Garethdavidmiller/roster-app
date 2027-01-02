@@ -104,7 +104,7 @@
 .al-sheet-day--before-start, .al-sheet-total--before-start, .al-sheet-chip--figures, .al-sheet-total--figures {
     --al-sheet-ink: var(--conflict-strong); --al-sheet-wash: var(--al-confirm-bg);
 }
-.al-sheet-chip--mention, .al-sheet-day--mention { --al-sheet-ink: var(--text-mid); --al-sheet-wash: var(--absence-light); }
+.al-sheet-chip--mention, .al-sheet-chip--rest-settled, .al-sheet-day--mention { --al-sheet-ink: var(--text-mid); --al-sheet-wash: var(--absence-light); }
 .al-sheet-chip--worked, .al-sheet-day--worked, .al-sheet-total--worked { --al-sheet-ink: var(--rdw-text); --al-sheet-wash: var(--rdw-light); }
 .al-sheet-chip--app-only, .al-sheet-day--app-only, .al-sheet-total--app-only, .al-sheet-chip--beyond, .al-sheet-day--beyond,
 .al-sheet-total--beyond { --al-sheet-ink: var(--al-deep); --al-sheet-wash: var(--al-light); }

@@ -35,6 +35,7 @@ async function confirmA(page, fx, answer = 'swapped') {
     await expect(page.locator('#alSheetFeedback')).toHaveText(checkedWords(2));
     const a = personRow(page, fx.A.name);
     await a.locator('.al-sheet-person-head').click();
+    await expect(a.locator('.al-sheet-chips'), 'premise: still to answer').toContainText('1 rest day to ask about');
     const group = a.getByRole('radiogroup', { name: questionWords(fx.dates.restDay) });
     await group.getByRole('radio', { name: answer === 'swapped' ? SAVE_WORDS.swapped : SAVE_WORDS.free }).check();
     const add = answer === 'swapped' ? 2 : 1;
@@ -190,6 +191,7 @@ test('operations annual leave sheet: a January day taken from last year asks for
     await page.locator('#alSheetCheckBtn').click();
     const b = personRow(page, fx.B.name), again = page.locator('#alSheetCheckBtn');
     await b.locator('.al-sheet-person-head').click();
+    await expect(b).toContainText('tick them under “January leave” below');
     await b.locator('.al-sheet-january').getByRole('checkbox', { name: dayLabel(first) }).check();
     const confirm = b.getByRole('checkbox', { name: confirmWords({ name: fx.B.name, add: 3, swap: 0, fromLast: { days: 2, year: last } }) });
     await confirm.check();
@@ -215,6 +217,7 @@ test('operations annual leave sheet: a January day taken from last year asks for
         await expect(box).toBeDisabled();
     }
     await expect(b.locator('.al-sheet-january')).toContainText('so no more days can come out of it');
+    await expect(b, 'nor is the admin told to tick one').not.toContainText('tick them under “January leave”');
     await expect(b.getByRole('checkbox', { name: confirmWords({ name: fx.B.name, add: 3, swap: 0 }), exact: true })).not.toBeChecked();
     expect(await tapIsHeld(page), 'a choice that cannot stand is nothing unsaved').toBe(false);
     expect(errors).toEqual([]);
@@ -1132,7 +1135,10 @@ test('operations annual leave sheet: a rest day answered "Rest day — nothing r
     // after the Save, every way off the page asked about "unsaved changes" that a Save would never make.
     const fx = await alSheetFixture();
     await openAlSheet(page, fx.records, { writesLand: true });
-    await confirmA(page, fx, 'free');
+    const answered = await confirmA(page, fx, 'free');
+    await expect(answered.locator('.al-sheet-chips'), 'answered, so no longer “to ask about”').toContainText('1 rest day, nothing recorded');
+    await expect(answered).toContainText('Still different after it: 1 rest day, nothing recorded');
+    await expect(answered).not.toContainText('to ask about');
     expect(await tapIsHeld(page), 'premise: a confirmed person holds a tap').toBe(true);
     await page.locator('#alSheetSaveBtn').click();
     const feedback = page.locator('#alSheetFeedback');

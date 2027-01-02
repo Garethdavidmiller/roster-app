@@ -20,7 +20,7 @@
 import { teamMembers, getBaseShift } from './roster-data.js';
 import { TYPES } from './admin-shift-types.js';
 import { checkDayRules, checkShiftRules, checkDaysInARow, canOverride } from './admin-shift-rules.js';
-import { planAlLeave, planAlWeekSave } from './admin-al-week-save.js';
+import { planAlLeave, planAlWeekSave, weekYearWords } from './admin-al-week-save.js';
 import { winnersByDate, isOverrideDisplaySuppressed, isChristmasOrBoxingDay } from './override-utils.js';
 import { isSunday, parseISODate } from './date-format.js';
 import { addDays } from './admin-period-dates.js';
@@ -75,11 +75,12 @@ function shiftRules({ toSave, memberName, around, formatDate }) {
  * @param {ReturnType<typeof import('./admin-al-projection.js').figuresTrust>|null} [a.figures]  the clerks' allowance figures and how far to trust them (`figuresTrust`): with them, a year over its allowance is worked
  *   out too. The preview holds no year checked with the clerks, so it gives none
  * @returns {{ days: { errors: string[], failedDates: string[] }, rules: RulesAnswer, leave: Omit<ReturnType<typeof planAlLeave>, 'consuming'> & { overage?: any },
- *   stops: Map<string, string>, unfinished: string[], waiting: string[], changed: string[], asks: Map<string, string>, theAdminMay: boolean }}
+ *   stops: Map<string, string>, unfinished: string[], waiting: string[], changed: string[], asks: Map<string, string>, theAdminMay: boolean, years: string }}
  *   `days`, `rules` — the two sets of rules, each refusal naming its day; `leave` — what the leave in it does; `stops` — each day that stops the
  *   save, and why, without its date; `unfinished` — those of them only not finished yet; `waiting` — the days waiting for “Use a leave day”;
  *   `changed` — answered about a record that has changed since; `asks` — the days Save asks the reader to override a rule for, and the rule;
- *   `theAdminMay` — all that stops it is a rule the master admin may save past
+ *   `theAdminMay` — all that stops it is a rule the master admin may save past; `years` — what it does to each year's leave, where it gives one a day
+ *   back and takes one from another (`leaveYearWords`), and '' while anything stops it
  */
 export function weekPlan({ asked, memberName, formatDate, ovByDate, overrides, removed, whose = 'their', mayOverride = false, figures = null }) {
     const { toSave, swapAnswers } = asked, member = teamMembers.find(m => m.name === memberName);
@@ -101,7 +102,9 @@ export function weekPlan({ asked, memberName, formatDate, ovByDate, overrides, r
         const own = shiftRules({ toSave: toSave.filter(e => e.date === date), memberName, around, formatDate });
         past.set(date, own.errors.map(_bare).join('; '));
     }
+    const held = stops.size || waiting.size || leave.changedUnder.length;
     return { days, rules, leave, stops, asks, waiting: [...waiting].sort(), changed: leave.changedUnder,
+        years: held ? '' : weekYearWords({ member, memberName, overrides, toSave: leave.toSave, toDelete: removed, swapAnswers }),
         unfinished: asked.refused.filter(r => r.unfinished).map(r => r.date),
         theAdminMay: may && past === stops && !waiting.size && !days.failedDates.length && [...stops.keys()].every(d => rules.failedDates.includes(d)) };
 }

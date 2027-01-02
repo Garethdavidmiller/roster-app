@@ -12,12 +12,13 @@
 import { describe, it, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
-import { teamMembers, getBaseShift, getPatternShift, isWorkedShift } from '../roster-data.js';
+import { CONFIG, teamMembers, getBaseShift, getPatternShift, isWorkedShift } from '../roster-data.js';
+import { countedAlDates } from '../al-entitlement.js';
 import { isCutoffDate } from '../special-days.js';
 import { getPeriods } from '../paycalc-periods.js';
 import { shiftSpan } from '../team-overlap.js';
 import { formatISO } from '../date-format.js';
-import { payslipsAt, weeksOf, periodNumbers, yearNumbers, sumDays, whenIs, KINDS, hoursText, hoursSaid, heroLabel, soFarLine, untimedLine, christmasLine } from '../calendar-period-numbers.js';
+import { payslipsAt, weeksOf, periodNumbers, yearNumbers, sumDays, whenIs, KINDS, hoursText, hoursSaid, heroLabel, soFarLine, untimedLine, christmasLine, freeLeaveLine } from '../calendar-period-numbers.js';
 
 const M = /** @type {any} */ (inventedRow());
 const JOINER = /** @type {any} */ (inventedRow({ name: 'J. Sampler', startDate: new Date(2026, 9, 21) }));
@@ -176,6 +177,32 @@ describe('Christmas', () => {
         assert.equal(christmasLine(s(2, 2)), 'The 2 Annual Leave days are Christmas leave, which doesn’t come off your allowance.');
         assert.equal(christmasLine(s(1, 4)), 'One of the Annual Leave days is Christmas leave, which doesn’t come off your allowance.');
         assert.equal(christmasLine(s(2, 7)), '2 of the Annual Leave days are Christmas leave, which doesn’t come off your allowance.');
+    });
+});
+
+// A SPARE WEEK USES AT MOST FOUR (owner): the sheet said "6 Annual Leave" of a week the leave panel takes four for, and nothing why (2 Jan 2027).
+describe('a Spare week of leave', () => {
+    const DAYS = ['2026-02-09', '2026-02-10', '2026-02-11', '2026-02-12', '2026-02-13', '2026-02-14'];
+    const S = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, w) => inventedRow({ name: M.name, rosterType: 'main', role: 'CEA', currentWeek: w + 1 }))
+        .find(m => DAYS.every(d => getBaseShift(m, at(d)) === 'SPARE'));
+    const off = (/** @type {string[]} */ days) => from(Object.fromEntries(days.map(d => [d, rec(d, 'annual_leave', 'AL')])));
+    const sum = (/** @type {string[]} */ days, member = S) => sumDays(/** @type {any} */ (member), at('2026-02-08'), at('2026-02-14'), off(days));
+
+    it('the tile counts the six the grid draws, and the note says which cost nothing, by the allowance’s own rule', () => {
+        assert.ok(S, 'premise: some week of the main line is Spare from 9 to 14 February 2026');
+        const counted = countedAlDates({ overrides: DAYS.map(d => rec(d, 'annual_leave', 'AL')), member: /** @type {any} */ (S), year: 2026 }).size;
+        assert.deepEqual([sum(DAYS).kinds.al, sum(DAYS).free, counted], [6, 2, 4]);
+        assert.equal(freeLeaveLine(sum(DAYS)), '2 of the Annual Leave days don’t come off your allowance: a Spare week uses at most 4 days.');
+        assert.equal(freeLeaveLine(sum(DAYS.slice(1))), 'One of the Annual Leave days doesn’t come off your allowance: a Spare week uses at most 4 days.');
+        assert.equal(freeLeaveLine(sum(DAYS.slice(2))), '', 'four, and all four cost');
+        assert.equal(sum(DAYS, { ...S, role: 'Dispatcher' }).free, 0, 'a Dispatcher’s Spare days cost one each');
+    });
+
+    it('beside Christmas leave, both are said, and no day twice', () => {
+        const both = { ...sum(DAYS), christmas: 1, kinds: { ...sum(DAYS).kinds, al: 7 } };
+        assert.equal(freeLeaveLine(both), 'One of the Annual Leave days is Christmas leave, which doesn’t come off your allowance. '
+            + '2 of the Annual Leave days don’t come off your allowance: a Spare week uses at most 4 days.');
+        assert.equal(sumDays(M, at('2026-12-25'), at('2026-12-26'), from({})).free, 0);
     });
 });
 
