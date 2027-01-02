@@ -13,7 +13,7 @@ date is a row in `MAINTENANCE_CALENDAR.md`; retire this file with the page.
 — with the other two shortlisted proposals folded away as the record. What changes from today is `newlink-guide.js`. The
 link **starts in January 2027, not with the timetable** (owner, 2 Nov 2026; the day not yet set, owner, 8 Nov 2026).
 
-**Every setting is one line in `newlink-config.js`** — `CHOSEN`, `START_DAY` and `START_DAY_CONFIRMED` (`STARTS` follows
+**Every setting is one line in `newlink-config.js`** — `CHOSEN`, `START_DAY` and `AGREED_EARLY` (`STARTS` follows
 them), `TIMETABLE_STARTS`, `CONTACT`, `CONTACT_ROLE`, `PREFERENCE_TO`, `PREFERENCE_LAST_DAY` and `PACK_BASE` —
 each an owner decision recorded beside its line. The two preference settings are who a preferred start week goes to and
 the last day for one: moving the day moves the Calendar's notice too (its row in `calendar-notice-list.js`;
@@ -60,8 +60,9 @@ colleague onto each of the 26 lines: no day before the move changes, and every d
 **What is left is one release, once the owner has the start day and everyone's lines, LIVE before the first roster
 PDF for that week is uploaded** (offered from the Thursday before), or the sheet is judged against the old lines.
 
-1. **The day.** Set `START_DAY` and `START_DAY_CONFIRMED` (`newlink-config.js`) and `CEA2027_ROSTER_REFERENCE_DATE` (`roster-data.js`,
-   noon on that same Sunday). `roster-data.test.mjs` names each place.
+1. **The day.** Set `START_DAY` (`newlink-config.js`) and `CEA2027_ROSTER_REFERENCE_DATE` (`roster-data.js`, noon on that same
+   Sunday). `roster-data.test.mjs` names each place. The first move in step 2 makes the day agreed on both pages; agreed
+   before anybody's line is, set `AGREED_EARLY` too.
 2. **The moves.** For each colleague on the owner's list (by CONTRACT, not line: a normal CEA contract on the bilingual link
    moves too; the CEA on a fixed pattern holds one of the 26 lines but keeps the fixed hours, Monday to Friday for now
    (owner, 24 Dec 2026), so their row needs no entry unless that changes: ask again before the start), ADD a `rosterChanges` entry
@@ -78,8 +79,7 @@ PDF for that week is uploaded** (offered from the Thursday before), or the sheet
    a stored leave day now on a rest day costs nothing, and a working day now inside a holiday shows as a shift. Have
    Resources' agreement to the extra days first.
 
-**Rehearsed on 26 Dec 2026** on a private copy, every normal-contract CEA on an invented line. The app needed no change. Tests that
-had borrowed a colleague who had never moved now use an invented one (`inventedAtWorkOn`, `test-fixtures/invented-members.mjs`),
+**Rehearsed on 26 Dec 2026** on a private copy, every normal-contract CEA on an invented line. The app needed no change,
 and the quick tests passed on 17 January, 15 February, 7 April and 27 December 2027 as well.
 
 ## Booked leave on a new line
