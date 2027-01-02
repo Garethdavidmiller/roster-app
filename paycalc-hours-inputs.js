@@ -116,7 +116,7 @@ function minutesGoWithHours() {
       const row = HM_PAIRS.find(p => p.hId === id);
       at = !row ? null : away?.row.hId === id && away.turn === timesGiven(row.cat) ? away.row : { ...row, whole: !none(id), left: box(row.mId).value, off: null, typed: false };
     },
-    leave() { away = at?.off && (document.hidden || document.hasFocus?.() === false) ? { row: at, turn: timesGiven(at.cat) } : null; at = null; },
+    leave() { away = at && (document.hidden || document.hasFocus?.() === false) ? { row: at, turn: timesGiven(at.cat) } : null; at = null; },
     used(on) { if (away && on !== box(away.row.hId)) away = null; },
     /** Asked BEFORE the row is made theirs. Of the box the keyboard is in, never one the page writes (the payslip check's half hour). */
     typed(id) {
@@ -142,7 +142,10 @@ export function wireHoursInputs({ autosave }) {
     }, true);
     card?.addEventListener('focusin', e => pair.enter(/** @type {HTMLElement} */ (e.target).id));
     card?.addEventListener('focusout', () => pair.leave());
-    for (const ev of ['click', 'focusin']) document.addEventListener(ev, e => pair.used(e.target), true);   // a click too: a card's header takes no focus. Never a press, which a scroll back to the row begins with
+    // A click too: a card's header takes no focus. Never a press, which a scroll back to the row begins with. And a finger on one of Pay's own buttons, which
+    // act as it lifts and let no click follow (`wireIosTap`): heard after the button, as that is what tells it from a scroll.
+    for (const ev of ['click', 'focusin']) document.addEventListener(ev, e => pair.used(e.target), true);
+    document.addEventListener('touchend', e => { if (e.defaultPrevented) pair.used(e.target); });
 
     // Saturday: warned as typed, capped when either box is left (onHhMm says why).
     /** @type {HTMLElement} */ (document.getElementById('satH')).addEventListener('input', () => { onHhMm('satH','satM','satWarn', { cap: false }); autosave(); });

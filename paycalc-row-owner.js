@@ -86,6 +86,7 @@ export function readOwners(pNum, cats = HM_PAIRS.map(hm => hm.cat)) {
     // AS NUMBERS: a noted 0 is a blank box on a payslip just opened and "00" in a row just filled. A note of 0h 0m is the calendar suggesting nothing.
     const h = Number(note[hId]) || 0, m = Number(note[mId]) || 0, blank = [hId, mId].every(id => !_box(id)?.value.trim());
     const calendars = (h > 0 || m > 0) && Number(_box(hId)?.value) === h && Number(_box(mId)?.value) === m;
-    giveRow(cat, calendars ? 'calendar' : blank && isTouched(cat) ? 'member' : null);
+    const owner = calendars ? 'calendar' : blank && isTouched(cat) ? 'member' : null;
+    if (owner !== (_owners.get(cat) ?? null)) giveRow(cat, owner);   // read again and the same, nothing has happened to it (`timesGiven`)
   }
 }

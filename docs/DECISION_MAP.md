@@ -13,12 +13,12 @@ row to the code. “Its header” is the comment at the top of that file, or by 
 
 | Question | Decided in | Asked by | Caught by | Why |
 |---|---|---|---|---|
-| What shift has somebody on a date, before any change? | `roster-data.js` → `getBaseShift` | every page: `calendar-renderer.js`, `paycalc-roster-suggestions.js` and more | `roster-data` | `.claude/rules/roster-data.md` |
-| What does a day show, with changes and Christmas leave? | `christmas-leave.js` → `dayShown`, on `resolveDayShift` (asked alone for a week being edited) | `calendar-renderer.js`, `calendar-team-view.js`, `admin-week-editor.js` | `christmas-leave`, `calendar-team-view` | `CALENDAR_DATA.md` 19 |
+| What shift does somebody have on a date, before any change? | `roster-data.js` → `getBaseShift` | every page: `calendar-renderer.js`, `paycalc-roster-suggestions.js` and more | `roster-data` | `.claude/rules/roster-data.md` |
+| What does a day show, with changes and Christmas leave? | `christmas-leave.js` → `dayShown`, on `resolveDayShift` (alone for a week being edited) | `calendar-renderer.js`, `calendar-team-view.js`, `admin-week-editor.js` | `christmas-leave`, `calendar-team-view` | `CALENDAR_DATA.md` 19 |
 | Which record wins, when a day has two? | `override-utils.js` → `shouldReplaceOverride`, `winnersByDate` | `al-entitlement.js`, `al-leave-compare.js`, `admin-overrides.js`, `roster-review-states.js` | `override-utils` | its header |
 | What may a Sunday not hold? | `override-utils.js` → `SUNDAY_FORBIDDEN_TYPES`, `isOverrideDisplaySuppressed` | `paycalc-roster-suggestions.js`, `al-swapped-days.js`, `christmas-leave.js`, and the seven layers in `CLAUDE.md` | `override-utils`, `admin-bulk-apply` | `CLAUDE.md` |
 | Is a shift early, late or night, and what is it called? | `roster-data.js` → `getShiftKind`, `shiftBadgeParts` | `calendar-team-view.js`, `shift-words.js` | `roster-data` | `.claude/rules/roster-data.md` |
-| Which days are paydays and cut-offs? | `special-days.js` → `getPaydaysAndCutoffs`, `isPayday`, `isCutoffDate` | `calendar-renderer.js`; the next row's copy, held equal | `special-days`, `payday-cutoff-parity` | `PAYCALC_REFERENCE.md` |
+| Which days are paydays or cut-offs? | `special-days.js` → `getPaydaysAndCutoffs`, `isPayday`, `isCutoffDate` | `calendar-renderer.js`; the next row's copy, held equal | `special-days`, `payday-cutoff-parity` | `PAYCALC_REFERENCE.md` |
 | Which morning does the pay reminder go? | `functions/pay-cycle.js` → `isPayCutoffDay` | `functions/documents.js` (to whom: pay-reminder.js, beside it); settings-tips.js tells staff the day | `payday-cutoff-parity` | its header |
 | Which days are bank holidays? | `special-days.js` → `getBankHolidays`, `isBankHoliday` | `calendar-renderer.js`, `paycalc-periods.js` | `special-days` | `MAINTENANCE_CALENDAR.md` |
 | What is an Other day, and what does it pay? | `other-day.js` → `OTHER_FLAVOURS`, `resolveOtherPay` | `shift-words.js`, `admin-week-editor.js`, `paycalc-roster-suggestions.js` | `override-utils`, `paycalc-roster-suggestions` | `OTHER_DAYS.md` Phase B |

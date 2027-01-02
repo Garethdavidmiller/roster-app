@@ -143,12 +143,14 @@ describe('closing the message', () => {
 });
 
 describe('a lock', () => {
-    test('takes down what is on screen, stops what is running FIRST, and the grant brings it back with its own count', () => {
+    test('takes down what is on screen, stops what is running FIRST, and the grant brings it back with its own count', async () => {
         const p = start({ open: true });
         p.tap('circular'); since();
         onScreen = { doc: 'circular', counted: true, up: true };
         p.gate(false);
         assert.deepEqual(since(), ['shut', 'locked circular']);
+        await p.decide();
+        assert.deepEqual(since(), [], 'said already, and not again by the decision');
         p.gate(true);
         assert.deepEqual(since(), ['open circular counted', 'opened']);
     });
