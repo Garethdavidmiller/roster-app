@@ -26,7 +26,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createAdjSign, wireHoursInputs, wirePayslipExtras, takeDownSatWarn } = await import('../paycalc-hours-inputs.js');
-const { giveRow, isTouched, putOwners, readOwners } = await import('../paycalc-row-owner.js');
+const { giveRow, isTouched, putOwners } = await import('../paycalc-row-owner.js');
 const { wireSettingsInputs } = await import('../paycalc-settings-inputs.js');
 const { getEffectiveContr } = await import('../paycalc-settings.js');
 const { viewedPeriod } = await import('../paycalc-periods.js');
@@ -126,31 +126,13 @@ describe('the Hours card\'s pairs', () => {
             type('sunH', '0');
             assert.equal(row(), '0:');
         });
-        // 2 Jan 2027: 7h 30m with the 7 deleted, a look at the payslip in another app, and 6 typed: saved and paid as 6h 0m.
-        test('looking at another app is not leaving the box; anything done to the row meanwhile is', () => {
-            const look = (/** @type {() => void} */ meanwhile = () => {}) => {
-                Object.defineProperty(doc, 'hidden', { value: true, configurable: true }); away('sunH');
-                Object.defineProperty(doc, 'hidden', { value: false, configurable: true }); meanwhile(); };
-            const after = (/** @type {() => void} */ then) => { assert.deepEqual(typing('7:30', 'sunH', ''), [':']); then(); enter('sunH'); type('sunH', '6'); const is = row(); away('sunH'); return is; };
-            assert.equal(after(() => look()), '6:30');
-            assert.equal(after(() => look(() => giveRow('ot', 'calendar'))), '6:30', 'another row’s');
-            assert.equal(after(() => look(() => giveRow('sun', 'member'))), '6:', 'cleared');
-            assert.equal(after(() => look(() => { enter('otH'); away('otH'); })), '6:', 'another box first');
-            const use = (/** @type {string} */ sel, /** @type {string} */ ev) => doc.querySelector(sel)?.dispatchEvent(new Event(ev, { bubbles: true }));
-            assert.equal(after(() => look(() => use('.card-header-toggle', 'click'))), '6:', 'a card opened, which takes no focus');
-            assert.equal(after(() => look(() => use('#taxCode', 'focusin'))), '6:', 'a box outside the card');
-            const lift = (/** @type {string} */ sel) => doc.querySelector(sel)?.dispatchEvent(new Event('touchend', { bubbles: true, cancelable: true }));
-            assert.equal(after(() => look(() => lift('#peerPlus'))), '6:', 'one of Pay’s own buttons, which act as the finger lifts');
-            assert.equal(after(() => look(() => lift('#hoursCard'))), '6:30', 'the end of a scroll');
-            assert.equal(after(() => look(() => readOwners(1))), '6:30', 'the payslip read again for another window’s setting, and this row the same');
-            assert.equal(after(() => look(() => { use('#taxCode', 'pointerdown'); use('#sunH', 'click'); })), '6:30', 'a scroll back to it, and the tap on the box itself');
-            /** @type {any} */ (doc).hasFocus = () => false;   // another window in front, and this one still in sight
-            const other = after(() => { away('sunH'); /** @type {any} */ (doc).hasFocus = () => true; });
-            delete /** @type {any} */ (doc).hasFocus;
-            assert.equal(other, '6:30');
-            putOwners(new Map());   // half an hour of their own, 1 typed by mistake, a look, and put back
-            assert.deepEqual(typing(':30', 'sunH', '1'), ['1:30']); look(); enter('sunH'); type('sunH', '0');
-            assert.equal(row(), '0:30');
+        test('a look at another app takes the keyboard out of the box, so nothing is kept: the minutes are blank, to be typed again', () => {
+            assert.deepEqual(typing('7:30', 'sunH', ''), [':']); away('sunH');
+            enter('sunH'); type('sunH', '6');
+            assert.equal(row(), '6:'); away('sunH');
+            assert.deepEqual(typing(':', 'sunH', '0.5'), ['0.5:']); away('sunH');   // split as the box is left
+            assert.equal(row(), '0:30', 'premise'); enter('sunH'); type('sunH', '');
+            assert.equal(row(), ':30', 'the half hour is their own');
         });
         test('what the page or another window writes is not written over, and a box nobody is in takes nothing', () => {
             typing('17:25', 'sunH', ''); $('sunM').value = '10'; type('sunH', '8');

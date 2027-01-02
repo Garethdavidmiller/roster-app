@@ -32,17 +32,11 @@ import { HM_PAIRS } from './paycalc-format.js';
 const _owners = new Map();
 const _box = (/** @type {string} */ id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id));
 
-/** How many times each row has been given to somebody. @type {Map<string, number>} */
-const _given = new Map();
-
 /** Say whose a row is now, and show it. @param {string} cat @param {RowOwner} owner */
 export function giveRow(cat, owner) {
-  _owners.set(cat, owner); _given.set(cat, timesGiven(cat) + 1);
+  _owners.set(cat, owner);
   for (const { hId, mId } of HM_PAIRS.filter(hm => hm.cat === cat)) for (const id of [hId, mId]) _box(id)?.classList.toggle('roster-suggested', owner === 'calendar');
 }
-
-/** To tell whether anything has happened to a row since: every figure typed, filled, cleared or brought in gives it to somebody. @param {string} cat */
-export const timesGiven = cat => _given.get(cat) ?? 0;
 
 /** Is the figure in this row the calendar's? @param {string} cat */
 export const isCalendars = cat => _owners.get(cat) === 'calendar';
@@ -86,7 +80,6 @@ export function readOwners(pNum, cats = HM_PAIRS.map(hm => hm.cat)) {
     // AS NUMBERS: a noted 0 is a blank box on a payslip just opened and "00" in a row just filled. A note of 0h 0m is the calendar suggesting nothing.
     const h = Number(note[hId]) || 0, m = Number(note[mId]) || 0, blank = [hId, mId].every(id => !_box(id)?.value.trim());
     const calendars = (h > 0 || m > 0) && Number(_box(hId)?.value) === h && Number(_box(mId)?.value) === m;
-    const owner = calendars ? 'calendar' : blank && isTouched(cat) ? 'member' : null;
-    if (owner !== (_owners.get(cat) ?? null)) giveRow(cat, owner);   // read again and the same, nothing has happened to it (`timesGiven`)
+    giveRow(cat, calendars ? 'calendar' : blank && isTouched(cat) ? 'member' : null);
   }
 }

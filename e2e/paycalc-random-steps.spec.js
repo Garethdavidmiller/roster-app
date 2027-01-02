@@ -99,8 +99,8 @@ async function walkOn({ walk, load, steps, state }) {
             trail.push('opened again, and not waited for:'); select.dispatchEvent(new Event('change', { bubbles: true })); empty = new Set();
             await STEP[pick(['type', 'nought', 'empty'])](); await opened();   // saved before the calendar's figures came, which are then shown and not saved
         },
-        /** Hours half typed: deleted, another app looked at perhaps, and then the next figure. Its minutes are still its own while nothing else was used, and
-         *  after that what the row shows is what it holds: three faults in one day were minutes coming back beside another figure, or not. */
+        /** Hours half typed: deleted, another app looked at perhaps, and then the next figure. Its minutes are still its own while the keyboard has not left
+         *  the box, and after that what the row shows is what it holds: five faults in one day were minutes coming back beside another figure, or not. */
         async half() {
             const c = pick(CATS.filter(c => there(`${c}H`) && Number(box(`${c}H`).value) && Number(box(`${c}M`).value))); if (!c) return;
             const h = box(`${c}H`), m = box(`${c}M`), its = m.value, put = (/** @type {string} */ v) => { h.value = v; h.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -108,12 +108,10 @@ async function walkOn({ walk, load, steps, state }) {
             trail.push(`${c} half typed${look ? ', another app' : ''}${then ? ', then:' : ''}`); h.focus(); put(''); delete mine()[c]; empty.add(c);
             if (look) for (const hidden of [true, false]) { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }
             if (then) h.blur();
-            const before = trail.length;
             if (then === 'card') { trail.push('a card opened and shut'); for (const _ of [1, 2]) { document.getElementById('settingsToggle')?.click(); await tick(600); } } else if (then) await STEP[then]();
-            const still = !then || (look && trail.length === before);   // some do nothing with the calendar out of reach
             if (!there(`${c}H`)) return true;
             const shows = m.value, n = String(1 + Math.floor(rnd() * 9)); h.focus(); put(n); h.blur(); h.dispatchEvent(new Event('change', { bubbles: true })); trail.push(`…${n}`);
-            mine()[c] = hm(n, still ? its : shows); empty.delete(c); return true;
+            mine()[c] = hm(n, look || then ? shows : its); empty.delete(c); return true;
         },
         /** Another window changes a setting: this payslip is read again, by nobody's asking, and every row stays whose it is. */
         async elsewhere() {

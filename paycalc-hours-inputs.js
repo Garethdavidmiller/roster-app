@@ -16,7 +16,7 @@ import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, hoursTextToHM } from './paycalc-inputs.js';
 import { setStatus } from './status-text.js';
 import { showPeerDays } from './paycalc-form-data.js';
-import { giveRow, isCalendars, isTouched, timesGiven } from './paycalc-row-owner.js';
+import { giveRow, isCalendars, isTouched } from './paycalc-row-owner.js';
 
 /**
  * The adjustment's ± sign: the INTENDED sign, kept apart so the box can hold a plain amount. One per page start; the
@@ -97,27 +97,23 @@ export function takeDownSatWarn() { const warn = document.getElementById('satWar
 
 /**
  * THE MINUTES GO WITH THE HOURS: 17h 25m with its hours typed 0, or deleted, left 25 minutes saved and paid, which nobody typed (2 Jan 2027). They come back
- * if that was only the start of another figure ("08", or 17 deleted to type 16): for as long as the box is being typed in, and no longer, or a figure typed
- * later would carry minutes nobody can see. Only of a figure that HAD hours, or the calendar's: a 0 typed beside minutes of their own is half an hour, and one
- * over the calendar's half hour is none of it. A FIGURE WRITTEN WHILE THE KEYBOARD STAYS IN THE BOX (a tap on the calendar's row, another window's save) is a
- * new one: what was set aside is not its, and 30 minutes of a 7h 30m came back beside a 9 typed over the calendar's 8h 00m.
- * LOOKING AT ANOTHER APP IS NOT LEAVING THE BOX, though the page lets go of it: 7h 30m with the 7 deleted, a look at the payslip, and 6 typed is 6h 30m.
- * Anything else used on the page first is leaving it, though: 0 typed, another app, a card opened, and the 8 typed later had those 30 minutes.
- * @returns {{ enter: (id: string) => void, leave: () => void, used: (on: EventTarget|null) => void, typed: (id: string) => void }}
+ * if that was only the start of another figure ("08", or 17 deleted to type 16): while the keyboard is in the box, and no longer, or a figure typed later
+ * would carry minutes nobody can see. Only of a figure that HAD hours, or the calendar's: a 0 typed beside minutes of their own is half an hour, and one over
+ * the calendar's half hour is none of it. A figure written while the keyboard stays in the box (a tap on the calendar's row) is a new one: what was set
+ * aside is not its, and 30 minutes of a 7h 30m came back beside a 9 typed over the calendar's 8h 00m.
+ *
+ * NEVER KEPT FOR SOMEBODY WHO HAS LOOKED AT ANOTHER APP, which takes the keyboard out of the box: the minutes are blank, where they can see it, and are typed
+ * again. Keeping them was tried the same day and let old minutes back beside another figure five different ways.
+ * @returns {{ enter: (id: string) => void, leave: () => void, typed: (id: string) => void }}
  */
 function minutesGoWithHours() {
-  /** @typedef {{ cat: string, hId: string, mId: string, whole: boolean, left: string, off: string|null, typed: boolean }} TypedRow */
-  /** The row whose hours are being typed in: whether the figure had hours, its minutes as they were left, and those taken off it. @type {TypedRow|null} */ let at = null;
-  /** …and as it was when the page was put away with the keyboard in the box, and the row's turn then (`timesGiven`). @type {{ row: TypedRow, turn: number }|null} */ let away = null;
+  /** The row whose hours are being typed in: whether the figure had hours, its minutes as they were left, and those taken off it.
+   *  @type {{ cat: string, hId: string, mId: string, whole: boolean, left: string, off: string|null, typed: boolean }|null} */ let at = null;
   const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
   const none = (/** @type {string} */ id) => /^[\s0.,:]*$/.test(box(id).value);
   return {
-    enter(id) {
-      const row = HM_PAIRS.find(p => p.hId === id);
-      at = !row ? null : away?.row.hId === id && away.turn === timesGiven(row.cat) ? away.row : { ...row, whole: !none(id), left: box(row.mId).value, off: null, typed: false };
-    },
-    leave() { away = at && (document.hidden || document.hasFocus?.() === false) ? { row: at, turn: timesGiven(at.cat) } : null; at = null; },
-    used(on) { if (away && on !== box(away.row.hId)) away = null; },
+    enter(id) { const row = HM_PAIRS.find(p => p.hId === id); at = row ? { ...row, whole: !none(id), left: box(row.mId).value, off: null, typed: false } : null; },
+    leave() { at = null; },
     /** Asked BEFORE the row is made theirs. Of the box the keyboard is in, never one the page writes (the payslip check's half hour). */
     typed(id) {
       if (at?.hId !== id) return;
@@ -142,11 +138,6 @@ export function wireHoursInputs({ autosave }) {
     }, true);
     card?.addEventListener('focusin', e => pair.enter(/** @type {HTMLElement} */ (e.target).id));
     card?.addEventListener('focusout', () => pair.leave());
-    // A click too: a card's header takes no focus. Never a press, which a scroll back to the row begins with. And a finger on one of Pay's own buttons, which
-    // act as it lifts and let no click follow (`wireIosTap`): heard after the button, as that is what tells it from a scroll.
-    for (const ev of ['click', 'focusin']) document.addEventListener(ev, e => pair.used(e.target), true);
-    document.addEventListener('touchend', e => { if (e.defaultPrevented) pair.used(e.target); });
-
     // Saturday: warned as typed, capped when either box is left (onHhMm says why).
     /** @type {HTMLElement} */ (document.getElementById('satH')).addEventListener('input', () => { onHhMm('satH','satM','satWarn', { cap: false }); autosave(); });
     /** @type {HTMLElement} */ (document.getElementById('satM')).addEventListener('input', () => { clampMins('satM'); onHhMm('satH','satM','satWarn', { cap: false }); autosave(); });

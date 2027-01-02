@@ -349,8 +349,8 @@ test('paycalc: 7h 30m deleted, the calendar’s 8h taken, and 9 typed over it is
     await expect(hours).toHaveValue('9'); await expect(minutes).toHaveValue('00');
 });
 
-// The payslip is in another app, or an email: the page lets go of the box as it is put away, and the 30 minutes went with it.
-for (const [what, press, left] of [['6h 30m', '', '30'], ['6h where a card was opened first', '#settingsToggle', ''], ['6h where a + was pressed first', '#peerPlus', '']]) test(`paycalc: 7h 30m with the 7 deleted, a look at another app, and 6 typed is ${what}`, async ({ page }, info) => {
+// The payslip is in another app, or an email: the page lets go of the box as it is put away. Nothing is kept for it unseen (paycalc-hours-inputs.js).
+test('paycalc: 7h 30m with the 7 deleted, a look at another app, and 6 typed is 6h, its minutes blank to be typed again', async ({ page }) => {
     await openJuly(page);
     const hours = page.locator('#rdwH'), minutes = page.locator('#rdwM');
     await hours.fill('7'); await minutes.fill('30'); await minutes.blur();
@@ -360,9 +360,11 @@ for (const [what, press, left] of [['6h 30m', '', '30'], ['6h where a card was o
     await putAway(true);
     await expect(hours, 'premise: the page let go of the box').not.toBeFocused();
     await putAway(false);
-    if (press) await page.locator(press)[isTouchProject(info) ? 'tap' : 'click']();   // a finger: Pay's own buttons send no click after one
     await hours.click(); await page.keyboard.type('6');
-    await expect(hours).toHaveValue('6'); await expect(minutes).toHaveValue(left);
+    await expect(hours).toHaveValue('6'); await expect(minutes).toHaveValue('');
+    await minutes.click(); await page.keyboard.type('30');
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(hours).toHaveValue('6');
 });
 
 // The same payslip read again is the same visit: a tax code changed in another window brought the calendar's hours back in gold, and the next save paid them.
