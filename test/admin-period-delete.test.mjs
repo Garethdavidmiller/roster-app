@@ -136,6 +136,10 @@ describe('a period delete', () => {
             overrides = [...NY.map(d => ({ ...leave(d), createdAt: at })), { id: 'sun', memberName: WHO, date: '2026-12-27', type: 'correction', value: 'RD', source: 'manual', createdAt: at }];
             await build()('annual_leave', WHO, NY[0], NY[3], fb, fakeEl(), 4, { resume: () => {} });
             assert.match(fb.textContent, /for Q\. Tester — 4 days back to 2026, 2 days from 2027\. Sun 27 Dec, set as a rest day for this leave, is back on the roster\.$/);
+            // An absence taken off leave a roster upload still holds: the days said are leave's, not absence's.
+            overrides = [{ ...leave(NY[0]), source: 'roster_import' }, ...NY.slice(1, 5).map(leave), { id: 'ill', memberName: WHO, date: NY[0], type: 'sick', value: 'SICK', source: 'manual', createdAt: at }];
+            await build()('sick', WHO, NY[0], NY[0], fb, fakeEl(), 1, { resume: () => {} });
+            assert.match(fb.textContent, /^✓ Deleted 1 .*absence.* — Annual Leave: 1 day from 2026, 1 day back to 2027$/i);
         } finally { members[1] = { name: WHO }; }
     });
 

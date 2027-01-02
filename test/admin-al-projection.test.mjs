@@ -24,11 +24,11 @@ import { getBaseShift, getPatternShift, isWorkedShift, CONFIG } from '../roster-
 import { getBankHolidays, isBankHoliday } from '../special-days.js';
 import { inventedAtWorkOn, inventedRow } from '../test-fixtures/invented-members.mjs';
 import { formatISO } from '../date-format.js';
-import { projectAlBooking, projectAlOverage, bookingOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, rangeWorkedSundays, workedSundayWords, projectAbsenceRange, yearShiftWords, deleteShiftWords, alsoNote, sundayShiftWords,
+import { projectAlBooking, projectAlOverage, bookingOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, rangeWorkedSundays, workedSundayWords, projectAbsenceRange, yearShiftWords, deleteYearWords, deleteYearsSaid, alsoNote, sundayShiftWords,
     rangeSkippedDays } from '../admin-al-projection.js';
 import { consumesEntitlement, countedAlDates, entitlementFor, allowanceYearsReached } from '../al-entitlement.js';
 import { isRestShift } from '../override-utils.js';
-import { planAlWeekSave, planAlDelete } from '../admin-al-week-save.js';
+import { planAlWeekSave, planAlDelete, weekYearWords } from '../admin-al-week-save.js';
 
 // An INVENTED member on fixed pattern 1, the Mon–Fri 12:00–19:00 line: every weekend is a rest day and every weekday is
 // worked, which makes "working day" and "rest day" unambiguous without any override at all.
@@ -962,9 +962,22 @@ describe('booking a Spare week charges at most four days', () => {
         const before = count(rows), after = count(rows.filter(r => !december.includes(r)));
         assert.ok(after[1] > before[1] && after[0] === 0, `premise: 2027 is charged more once December has gone: ${before} → ${after}`);
         const n = (/** @type {number} */ c) => `${c} day${c === 1 ? '' : 's'}`;
-        assert.equal(deleteShiftWords({ member, overrides: rows, deleted: december }), `${n(before[0])} back to 2026, ${n(after[1] - before[1])} from 2027`);
-        assert.equal(deleteShiftWords({ member, overrides: rows, deleted: rows }), '', 'the whole booking gone costs no year more');
-        assert.equal(deleteShiftWords({ member: M, overrides: WEEK.map(al), deleted: [al(WEEK[0])] }), '');
+        const said = `${n(before[0])} back to 2026, ${n(after[1] - before[1])} from 2027`, second = { ...member, name: 'R. Example' };
+        const gone = (/** @type {any[]} */ deleted, overrides = rows, isRead = () => true) => ({ rows: deleted, overrides, members: [member, second, M], isRead });
+        assert.deepEqual(deleteYearWords(gone(december)), [{ memberName: member.name, words: said }]);
+        assert.deepEqual(deleteYearWords(gone(rows)), [], 'the whole booking gone costs no year more');
+        assert.deepEqual(deleteYearWords(gone([al(WEEK[0])], WEEK.map(al))), []);
+        assert.deepEqual(deleteYearWords(gone(december, rows, () => false)), [], 'somebody this page has not read: their days are not all here');
+        assert.equal(deleteYearsSaid(gone(december)), ` — Annual Leave: ${said}`, 'Saved Changes names nobody where the rows are one person\'s');
+        assert.equal(deleteYearsSaid(gone(december), ''), ` — ${said}`, 'after a line that says Annual Leave already');
+        assert.equal(deleteYearsSaid(gone(rows)), '');
+        const theirs = rows.map(r => ({ ...r, id: `r-${r.id}`, memberName: second.name })), both = [...rows, ...theirs];
+        assert.equal(deleteYearsSaid(gone(both.filter(r => r.date < '2027'), both)), ` — Annual Leave for ${member.name}: ${said}; Annual Leave for R. Example: ${said}`);
+        assert.equal(deleteYearsSaid(gone([...december, theirs[5]], both)), ` — Annual Leave for ${member.name}: ${said}`);
+        const week = (/** @type {any[]} */ toSave, /** @type {string[]} */ toDelete) => weekYearWords({ member, memberName: member.name, overrides: rows, toSave, toDelete });
+        assert.equal(week([], december.map(r => r.id)), said, 'Change a Shift says it too, the leave taken off or another shift put on');
+        assert.equal(week(december.map(r => ({ memberName: member.name, date: r.date, type: 'shift', value: '06:00-14:00' })), []), said);
+        assert.equal(week([{ memberName: member.name, date: NY[5], type: 'shift', value: '06:00-14:00' }], []), '', 'a January day that cost nothing');
     });
 
     test('a week inside one year still says the freed day is at no cost, with nothing per year to add', () => {

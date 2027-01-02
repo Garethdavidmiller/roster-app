@@ -15,6 +15,7 @@ import { saveFailureMessage, SIGNED_OUT_LINE, isUnknownOutcome } from './claim-r
 import { sessionReady } from './session.js';
 import { replacedTypeOnWrite, rangeWriteDates } from './al-swapped-days.js';
 import { rangeSundayCorrections } from './admin-al-projection.js';
+import { weekYearWords } from './admin-al-week-save.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
 import { withSlowSaveNotice, redrawSlowSaveNotice } from './slow-save.js';
 import { drawnRecords, drawnDays, sendingEntries } from './admin-week-row-state.js';
@@ -172,6 +173,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
     // Read off the rows before the save redraws them: the receipt says what the preview said (owner decision).
     const changes = stagedDayChanges(document.getElementById('weekGrid'), toSave, shownDays);
     const removedRows = toDelete.map(id => drawn.get(id) ?? getAllOverrides().find(o => o.id === id) ?? null);
+    const years = weekYearWords({ member: teamMembers.find(m => m.name === memberName), memberName: memberName ?? '', overrides: getAllOverrides(), toSave, toDelete: [...withManualDuplicates(toDelete)] });   // on the preview too
     const total       = toSave.length + toDelete.length;
 
     // NOTHING TO WRITE IS STILL AN OUTCOME: a Save must never do nothing silently.
@@ -236,7 +238,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
 
         // A RECEIPT, NOT A COUNT: a bulk apply on the wrong days produces a perfectly plausible count.
         const receipt = buildSaveReceipt({
-            toSave, removed: removedRows, memberName: memberName ?? '', skipped, keptLeave, changes,
+            toSave, removed: removedRows, memberName: memberName ?? '', skipped, keptLeave, changes, years,
             formatDate: formatDisplay,
             // An Other day's value is raw grammar (`TRG RDW 09:00-17:00`): name it by its full word.
             describe: e => {

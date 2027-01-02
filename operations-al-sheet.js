@@ -357,17 +357,15 @@ function personBlock(p, file, review) {
     const top = el('span', 'al-sheet-person-top');
     top.append(el('span', 'al-sheet-name', p.name), el('span', 'al-sheet-grade', p.grade));
     summary.append(top, el('span', 'al-sheet-figures', figuresLine(p)));
-    const chips = chipsFor(p.counts, p.allowanceDiffers);
-    if (chips.length) {
-        const row = el('span', 'al-sheet-chips');
-        for (const ch of chips) row.append(el('span', `al-sheet-chip al-sheet-chip--${ch.key}`, ch.text));
-        summary.append(row);
-    }
+    const chips = el('span', 'al-sheet-chips');
+    const drawChips = () => chips.replaceChildren(...chipsFor(p.counts, p.allowanceDiffers, review?.restDays(p)).map(ch => el('span', `al-sheet-chip al-sheet-chip--${ch.key}`, ch.text)));
+    drawChips();
+    if (chips.children.length) summary.append(chips);
     block.append(summary);
 
     const body = el('div', 'al-sheet-person-body');
     const checkOnly = !review || !!review.refusal;
-    for (const note of personNotes(p, year, { checkOnly })) body.append(el('p', 'al-sheet-explain', note));
+    for (const note of personNotes(p, year, { canTick: !!review?.januaryOpen(p) })) body.append(el('p', 'al-sheet-explain', note));
     // An allowance the Save can set, or why it won't (`allowanceSet`).
     if (p.allowanceSet) body.append(el('p', 'al-sheet-explain al-sheet-allowance', allowanceSetWords(p.allowanceSet, { checkOnly })));
     const differing = p.days.filter(d => NEEDS_A_LOOK.includes(d.state));
@@ -394,7 +392,7 @@ function personBlock(p, file, review) {
     }
     // Column E's undated days are days too: the note above says so.
     if (!p.days.length && !p.appOnly.length && !p.beyond.length && !((p.sheet?.undated ?? 0) > 0)) body.append(el('p', 'al-sheet-explain', CARD_WORDS.noDays));
-    review?.person(p, body);
+    review?.person(p, body, drawChips);
     block.append(body);
     return block;
 }

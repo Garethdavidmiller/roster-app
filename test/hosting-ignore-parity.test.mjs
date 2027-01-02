@@ -107,24 +107,12 @@ test('the deploy skips exactly the ignore entries GitHub reads as Firebase does,
 });
 
 // ── THE DEPLOY FOLDER IS NOT THE APP (10 Nov 2026) ───────────────────────────────────────────
-// Hosting's public directory is the repository root, so a deploy uploads whatever the RUNNER's
-// folder holds that the ignore list does not name — and the runner's folder holds two things the
-// repository does not. Measured on the live site on 10 Nov 2026, after the v25.63 release:
-//
-//     /.git/HEAD                       200   ← the deploy's own checkout (27–30 files, the whole tree)
-//     /gha-creds-<random>.json         200   ← the Google sign-in step's credentials file
-//
-// The second is the serious one. google-github-actions/auth writes that file INTO THE WORKSPACE (by
-// design, so container steps can read it) and the run log prints its name. It holds the address for
-// acting as the deploy account and the bearer token that asks GitHub for this run's identity; the
-// token is good for fifty minutes from the start of the job. Published, it is a handle on the
-// account that can replace the rules, the functions and the site. The action's own documentation
-// says to keep `gha-creds-*.json` out of every artefact a job produces.
-//
-// `**/.*` covered neither: it hides a dot-FILE, not what lies beneath a dot-directory (the gap the
-// `.claude/**` and `.github/**` entries were added for), and the credentials file has no dot.
-//
-// Two locks, because the first is a list and a list is only as good as its last edit:
+// Hosting's public directory is the repository root, so a deploy uploads whatever the RUNNER's folder holds that the ignore list does not
+// name, and that is two things the repository does not hold. Both were on the live site on 10 Nov 2026: `/.git/HEAD`, and
+// `/gha-creds-<random>.json`, which google-github-actions/auth writes INTO THE WORKSPACE: it acts as the deploy account for fifty minutes,
+// the account that can replace the rules, the functions and the site.
+// `**/.*` covered neither: it hides a dot-FILE, not what lies beneath a dot-directory, and the credentials file has no dot.
+// Two locks, because a list is only as good as its last edit:
 //   1. the two entries below, in hosting.ignore;
 //   2. scripts/hosting-upload-check.mjs, run by the deploy between the sign-in and the upload, which
 //      asks firebase-tools' own lister what is about to go and refuses anything git does not track.

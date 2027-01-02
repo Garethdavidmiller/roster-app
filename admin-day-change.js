@@ -21,7 +21,7 @@ import { CONFIG } from './roster-data.js';
 import { ifItIsRight } from './admin-shift-rules.js';
 import { weekPlan } from './admin-week-plan.js';
 import { collectWeekRows, REST_DAY_WAITING, USE_A_LEAVE_DAY } from './admin-week-collect.js';
-import { changeWords, hiddenAbsenceWords, leftAloneWords } from './admin-save-receipt.js';
+import { changeWords, hiddenAbsenceWords, leftAloneWords, leaveYearsSaid } from './admin-save-receipt.js';
 import { formatDisplay, keepWholeHtml } from './admin-period-dates.js';
 import { drawnDays } from './admin-week-row-state.js';
 
@@ -96,11 +96,11 @@ const _sentence = s => s.charAt(0).toUpperCase() + s.slice(1);
  * @param {(ids: string[]) => Iterable<string>} [o.withCopies] the ids a delete takes, older copies of the day with them (`withManualDuplicates`)
  * @param {'their'|'your'} [o.whose] they are to the reader
  * @param {boolean} [o.mayOverride] is the reader the one who may save past a broken rule?
- * @returns {{ changes: Map<string, string>, leftAlone: string[], waiting: string[], stops: string[], asks: string[], askAdmin: boolean, needsYou: boolean }}
+ * @returns {{ changes: Map<string, string>, leftAlone: string[], waiting: string[], stops: string[], asks: string[], askAdmin: boolean, needsYou: boolean, years: string }}
  *   `changes` — a line for each day; `leftAlone` — nothing is written there, and the rest is; `waiting` — for “Use a leave
  *   day”; `stops` — Save will refuse the week because of it; `asks` — Save will ask the reader to override a rule for it;
  *   `askAdmin` — all that stops it is a rule the master admin may save past;
- *   `needsYou` — something is to be put right or answered, which a day still being filled in is not
+ *   `needsYou` — something is to be put right or answered, which a day still being filled in is not; `years` — as `weekPlan`
  */
 export function previewChanges(rows, memberName, grid, ovByDate = null, { overrides = [], withCopies = ids => ids, whose = 'their', mayOverride = false } = {}) {
     const quiet = rows.map(r => ({ dataset: r.dataset, querySelector: (/** @type {string} */ q) => r.querySelector(q),
@@ -118,11 +118,11 @@ export function previewChanges(rows, memberName, grid, ovByDate = null, { overri
         for (const d of plan.changed) out.set(d, CHANGED_SINCE);
         for (const d of plan.waiting) out.set(d, _sentence(REST_DAY_WAITING));
         const stops = [...new Set([...plan.stops.keys(), ...plan.changed])], { waiting, unfinished } = plan, asks = [...plan.asks.keys()];
-        return { changes: out, leftAlone: skipped, waiting, stops, asks, askAdmin: plan.theAdminMay,
+        return { changes: out, leftAlone: skipped, waiting, stops, asks, askAdmin: plan.theAdminMay, years: plan.years,
             needsYou: stops.length + waiting.length + asks.length > unfinished.length };
     } catch (err) {
         console.error('[Admin] The change preview could not read the week grid:', err);
-        return { changes: new Map(), leftAlone: [], waiting: [], stops: [], asks: [], askAdmin: false, needsYou: false };
+        return { changes: new Map(), leftAlone: [], waiting: [], stops: [], asks: [], askAdmin: false, needsYou: false, years: '' };
     }
 }
 
@@ -162,11 +162,11 @@ export function stagedCountWords({ saveCount, delCount, leftAlone = 0, waiting =
  * NOTHING IS PROMISED WHILE A DAY STOPS THE SAVE, or waits for an answer: Save refuses the whole week for one day, and that
  * day's line says why. The one person who may save past a broken rule is told they will be asked.
  * @param {{ saveCount: number, delCount: number, memberName: string, changes: Map<string, string>, leftAlone?: number, waiting?: number,
- *   stops?: number, asks?: number, askAdmin?: boolean, needsYou?: boolean }} args `saveCount` the staged rows; `leftAlone` how many of them the save's plan leaves alone;
- *   `waiting` how many wait; `stops` how many stop it; `asks` how many Save will ask about a rule for; `askAdmin`, `needsYou` as `previewChanges`
+ *   stops?: number, asks?: number, askAdmin?: boolean, needsYou?: boolean, years?: string }} args `saveCount` the staged rows; `leftAlone` how many of them the save's plan leaves alone;
+ *   `waiting` how many wait; `stops` how many stop it; `asks` how many Save will ask about a rule for; `askAdmin`, `needsYou`, `years` as `previewChanges`
  * @returns {{ html: string, sig: string, needsYou: boolean }}
  */
-export function gridPreviewHtml({ saveCount, delCount, memberName, changes, leftAlone = 0, waiting = 0, stops = 0, asks = 0, askAdmin = false, needsYou = false }) {
+export function gridPreviewHtml({ saveCount, delCount, memberName, changes, leftAlone = 0, waiting = 0, stops = 0, asks = 0, askAdmin = false, needsYou = false, years = '' }) {
     const writes = Math.max(0, saveCount - leftAlone - waiting);
     const bits = [];
     if (writes)   bits.push(`change <strong>${writes} day${writes > 1 ? 's' : ''}</strong>`);
@@ -179,9 +179,10 @@ export function gridPreviewHtml({ saveCount, delCount, memberName, changes, left
         : bits.length && !waiting ? `You’re about to ${bits.join(' and ')} for ${who}.${asks ? ' Save will ask if you want to override.' : ''}`
         : `Nothing will be recorded for ${who}${held}${dayLines ? ':' : '.'}`;
     // The wrapper is a <div>: a list inside a <span> is invalid HTML.
-    return { sig: `${writes}|${delCount}|${waiting}|${stops}|${asks}|${askAdmin}|${needsYou}|${memberName}|${dayLines}`, needsYou,
+    return { sig: `${writes}|${delCount}|${waiting}|${stops}|${asks}|${askAdmin}|${needsYou}|${years}|${memberName}|${dayLines}`, needsYou,
         html: `<span aria-hidden="true">${needsYou ? '⚠️' : '🗓️'}</span> <div>${lead}`
-            + (dayLines ? `<ul class="grid-preview-days" role="list">${dayLines}</ul>` : '') + (askAdmin ? `<p>${escapeHtml(ifItIsRight(CONFIG.MASTER_ADMIN))}</p>` : '') + '</div>' };
+            + (dayLines ? `<ul class="grid-preview-days" role="list">${dayLines}</ul>` : '') + (askAdmin ? `<p>${escapeHtml(ifItIsRight(CONFIG.MASTER_ADMIN))}</p>` : '')
+            + (years ? `<p>${leaveYearsSaid(years)}.</p>` : '') + '</div>' };
 }
 
 /**
@@ -192,10 +193,10 @@ export function gridPreviewHtml({ saveCount, delCount, memberName, changes, left
  */
 export function stagedWords({ saveCount, delCount, memberName }, plan) {
     if (!plan) return { bar: stagedCountWords({ saveCount, delCount }), preview: null };
-    const { changes, leftAlone, waiting, stops, asks, askAdmin, needsYou } = plan;
+    const { changes, leftAlone, waiting, stops, asks, askAdmin, needsYou, years } = plan;
     const counts = { saveCount, delCount, leftAlone: leftAlone.length, waiting: waiting.length, stops: stops.length };
     // While something holds it up, only what does; else a line for every day of a few, and of more, the days it is not simply writing.
     const holds = [...stops, ...waiting], told = new Set(holds.length ? holds : [...asks, ...leftAlone]);
     const lines = !holds.length && saveCount <= 4 ? changes : new Map([...changes].filter(([d]) => told.has(d)));
-    return { bar: stagedCountWords(counts), preview: gridPreviewHtml({ ...counts, asks: asks.length, askAdmin, needsYou, memberName, changes: lines }) };
+    return { bar: stagedCountWords(counts), preview: gridPreviewHtml({ ...counts, asks: asks.length, askAdmin, needsYou, years, memberName, changes: lines }) };
 }

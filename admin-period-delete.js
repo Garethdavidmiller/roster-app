@@ -28,7 +28,8 @@
 
 import { periodDelete } from './admin-booked-periods.js';
 import { planAlDelete } from './admin-al-week-save.js';
-import { figuresTrust, deleteShiftWords } from './admin-al-projection.js';
+import { figuresTrust, deleteYearWords } from './admin-al-projection.js';
+import { leaveYearsSaid } from './admin-save-receipt.js';
 import { withClearedDays } from './admin-own-write.js';
 import { DELETE_ANYWAY } from './admin-confirm-bar.js';
 import { deleteFailureLine } from './admin-override-store.js';
@@ -84,7 +85,10 @@ export function createPeriodDelete(deps) {
         const memberObj = deps.members.find(m => m.name === memberName);
         const fresh = ask.atPress ? null : periodDelete({ overrides: allForDelete, type, memberName, start, end,
             isRestGap: d => deps.isRestGap(d, memberObj), listedCount,
-            moved: ids => (type === 'annual_leave' ? deleteShiftWords({ member: memberObj, overrides: allForDelete, deleted: allForDelete.filter(o => ids.includes(o.id)) }) : '') });
+            moved: ids => {
+                const words = deleteYearWords({ rows: allForDelete.filter(o => ids.includes(o.id)), members: deps.members, overrides: allForDelete, isRead: deps.isRead })[0]?.words ?? '';
+                return words && type !== 'annual_leave' ? leaveYearsSaid(words) : words;   // an absence's own count is not leave
+            } });
         const listed = new Set(fresh?.ids ?? []);
         const shown = ask.atPress?.shown ?? allForDelete.filter(o => listed.has(o.id));
         const said = ask.atPress?.said ?? fresh?.said ?? '';

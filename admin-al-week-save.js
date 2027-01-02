@@ -20,7 +20,7 @@
 // "LEFT ALONE" IS TWO DIFFERENT DAYS: a day answered free may already HOLD leave, and answering is not an instruction
 // to delete it. `keptLeave` is that SUBSET of `skipped`, so the receipt can say which is which.
 
-import { projectAlBooking, projectAlOverage, overridesAfterSave } from './admin-al-projection.js';
+import { projectAlBooking, projectAlOverage, overridesAfterSave, leaveYearWords } from './admin-al-projection.js';
 
 /**
  * The LEAVE half of `planAlWeekSave`, with no over-allowance check. The Change a Shift preview asks only this
@@ -93,6 +93,20 @@ export function planAlLeave({ member, toSave, toDelete = [], ovByDate = null, sw
     };
 }
 
+/** @typedef {{ overrides: any[], memberName: string, toSave: any[], toDelete?: string[], swapAnswers?: Map<string, boolean>|null }} WeekBatch  `toSave` as it will be written, `toDelete` every id that goes */
+/** The records as a week's save leaves them. Either way of declaring a swap: the writer records contracted work under the leave, so this must too.
+ *  @param {WeekBatch} a */
+const recordsAfterWeek = ({ overrides, memberName, toSave, toDelete = [], swapAnswers = null }) => overridesAfterSave(overrides, { memberName,
+    writes: toSave.map(e => ({ date: e.date, type: e.type, value: e.value,
+        swapped: e.swapped === true || (e.type === 'annual_leave' && swapAnswers?.get?.(e.date) === true) })), deleteIds: toDelete });
+
+/** What a week's save does to each year's leave, as every delete says it (`leaveYearWords`): the preview's words and the receipt's.
+ *  @param {WeekBatch & { member: import('./roster-data.js').TeamMember|null|undefined }} a @returns {string} */
+export function weekYearWords({ member, ...batch }) {
+    const gone = new Set(batch.toDelete), dates = [...batch.toSave.map(e => e.date), ...batch.overrides.filter(o => gone.has(o?.id)).map(o => o.date)];
+    return leaveYearWords({ member, overrides: batch.overrides, after: recordsAfterWeek(batch), dates });
+}
+
 /**
  * What a week-grid save writes about annual leave, and whether it leaves a year over-booked.
  *
@@ -114,10 +128,7 @@ export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
     const { consuming, ...plan } = planAlLeave({ member, toSave, toDelete, ovByDate, swapAnswers });
     // Built from the SURVIVING batch (ordering 1). With no leave in it the save spends nothing and can still leave
     // the member over: deleting a worked Boxing Day at their limit takes back its day in lieu.
-    const after = overridesAfterSave(overrides, { memberName,
-        // Either way of declaring a swap: the writer records contracted work under the leave, so this must too.
-        writes: plan.toSave.map(e => ({ date: e.date, type: e.type, value: e.value,
-            swapped: e.swapped === true || (e.type === 'annual_leave' && swapAnswers?.get?.(e.date) === true) })), deleteIds: toDelete });
+    const after = recordsAfterWeek({ overrides, memberName, toSave: plan.toSave, toDelete, swapAnswers });
     return { ...plan, overage: projectAlOverage({ member, memberName, overrides, consuming, after, figuresUnchecked, figuresLastChecked }) };
 }
 

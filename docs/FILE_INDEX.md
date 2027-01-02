@@ -227,7 +227,7 @@ roster-app/
 ├── overlay-focus.js ← what can be reached while a dialog is open: the page behind it `inert`, the Tab trap, the focus guard
 ├── overlay-panel-scroll.js ← a scrolling panel's "more below" fade and pinned ✕
 ├── overlay-fade.js ← an overlay's fade out, the one copy
-├── overlay-tap.js ← What a tap means around something that opens: which taps close a lightbox (`closeOnBackdropTap`), and which were never aimed at it at all.
+├── overlay-tap.js ← which taps close a lightbox (`closeOnBackdropTap`), and which were never aimed at it
 ├── sheet-drag.js ← the phone bottom sheets' handle drag
 ├── drawer-drag.js ← the drawer's swipe to close
 ├── card-collapse.js ← a card's collapsible header, and the deep link that opens it
@@ -405,7 +405,7 @@ roster-app/
 ├── paycalc-roster-hint.js ← the roster-assist bar and its fills
 ├── paycalc-hpp.js ← the Holiday Pay Premium: one figure per tax year, ONE writer
 ├── paycalc-hpp-reads.js ← its arithmetic and reads; writes nothing
-├── paycalc-hpp-rough.js ← the Holiday Pay Premium worked ROUGHLY from a year's Year to Date pay, and which source a year's figure comes from when nobody has chosen one.
+├── paycalc-hpp-rough.js ← the Holiday Pay Premium worked ROUGHLY from a year's Year to Date pay, and which source is used when nobody has chosen
 ├── paycalc-hpp-schedule.js ← which payslip carries which year's premium
 ├── paycalc-hpp-confirm.js ← the premium card's payslip figure beside the estimate
 ├── paycalc-hpp-card.js ← paints the premium card
@@ -435,10 +435,10 @@ roster-app/
 ├── paycalc-check-card.js ← "Check Your Payslip" on the page: its taps and drawing
 ├── paycalc-check-html.js ← "Check Your Payslip": its words and markup
 ├── paycalc-check-names.js ← "Check Your Payslip", the two payslips staff can download: what each calls a line, where it prints it, and what the line is.
-├── paycalc-check-owed-html.js ← "Check Your Payslip", the words for what an EARLIER payslip got wrong: the question on the next one, how it was answered, and the earlier payslip's own end once it is put right.
-├── paycalc-check-owed.js ← "Check Your Payslip", what it REMEMBERS: hours an earlier payslip was said to be short of, asked about on the next one, or January's missing hours paid in February look like a mistake in February's.
-├── paycalc-check-parts.js ← "Check Your Payslip", the pieces its two files of words are built from (paycalc-check-html.js, paycalc-check-owed-html.js): a button, a box, a question's tile, hours said one way, and one hours line put to the payroll…
-├── paycalc-check-saved.js ← "Check Your Payslip", the STORED payslips' checks: what earlier ones are still owed, what later ones put right, and the last one still to be checked.
+├── paycalc-check-owed-html.js ← "Check Your Payslip", the words for what an EARLIER payslip got wrong, from the question to its own end
+├── paycalc-check-owed.js ← "Check Your Payslip", what it REMEMBERS: hours an earlier payslip was said to be short of, asked about on the next one
+├── paycalc-check-parts.js ← "Check Your Payslip", the pieces its two files of words share: a button, a box, a question's tile, an hours line put to the payroll
+├── paycalc-check-saved.js ← "Check Your Payslip", the STORED payslips' checks: what is still owed, what was put right, and the last one to check
 ├── paycalc-check-rate.js ← "Check Your Payslip", a payslip PAID AT ANOTHER GRADE'S RATE: the rule that knows it, and its words.
 ├── paycalc-check-loan.js ← "Check Your Payslip", the STUDENT LOAN: which plan the payslip took, and its words.
 ├── paycalc-check.js ← "Check Your Payslip": its rules
@@ -1211,9 +1211,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `about-lightbox.js` — `UPDATE_STATUS` · `showUpdateStatus` · `initAboutLightbox` · `wireHeaderLogo`
 - `account-calls.js` — `RESET_NOT_SENT` · `buildAccountCalls`
 - `admin-al-banner.js` — `createAlBanner`
-- `admin-al-projection.js` — `projectAlBooking` · `yearShiftWords` · `deleteShiftWords` · `bookingTally` · `rangeSkippedDays` · `replacedWords` · `rangeSundayCorrections` · `rangeWorkedSundays` · `workedSundayWords` · `workedSundayLine` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `figuresTrust` · `projectAlOverage` · `bookingOverage`
+- `admin-al-projection.js` — `projectAlBooking` · `yearShiftWords` · `leaveYearWords` · `deleteYearWords` · `deleteYearsSaid` · `bookingTally` · `rangeSkippedDays` · `replacedWords` · `rangeSundayCorrections` · `rangeWorkedSundays` · `workedSundayWords` · `workedSundayLine` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `figuresTrust` · `projectAlOverage` · `bookingOverage`
 - `admin-al-spare-note.js` — `spareShiftNote` · `spareDaysOf` · `spareWeekDaysOf`
-- `admin-al-week-save.js` — `planAlLeave` · `planAlWeekSave` · `planAlDelete`
+- `admin-al-week-save.js` — `planAlLeave` · `weekYearWords` · `planAlWeekSave` · `planAlDelete`
 - `admin-al-year.js` — `alFigureYear`
 - `admin-al.js` — `initALSection`
 - `admin-app.js` — `init`
@@ -1238,7 +1238,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-period-delete.js` — `createPeriodDelete`
 - `admin-range-booking.js` — `createRangeBookingSection`
 - `admin-rangepicker.js` — `getDateRange` · `buildRangePicker`
-- `admin-save-receipt.js` — `dayWords` · `changeWords` · `hiddenAbsenceWords` · `leftAloneWords` · `buildSaveReceipt`
+- `admin-save-receipt.js` — `dayWords` · `changeWords` · `hiddenAbsenceWords` · `leftAloneWords` · `leaveYearsSaid` · `buildSaveReceipt`
 - `admin-saved-changes-render.js` — `savedChangeCardHtml` · `unreadListHtml` · `staleListHtml` · `emptyListHtml` · `nobodyChosenHtml` · `listCountText` · `monthLabel`
 - `admin-saved-changes.js` — `initSavedChanges` · `resetTableMemberFilter` · `renderTable`
 - `admin-shift-rules.js` — `MAX_SHIFT_MINS` · `LIMIT_WORDS` · `canOverride` · `parseMinutes` · `effectiveEndMins` · `constrainingTime` · `checkShiftRules` · `checkDaysInARow` · `overrideHeadline` · `ifItIsRight` · `weekStepTarget` · `weekStepAllowed` · `weekSunday` · `sameWeek` · `checkDayRules`
@@ -1304,7 +1304,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-notif-prompt.js` — `initNotifPrompt`
 - `calendar-overrides.js` — `SERVED_FROM_CACHE` · `READ_SUPERSEDED` · `rosterOverridesCache` · `hasOverrideAccess` · `setOverrideAccessLostHandler` · `_initialFetchInProgress` · `setInitialFetchInProgress` · `firstLoadHolds` · `addFetchedMonths` · `clearFetchedMonth` · `releaseFirstLoadMonths` · `monthAnsweredAt` · `releaseStaleMonths` · `oweRecheck` · `issueReadTicket` · `answerStillWanted` · `_monthSlices` · `fetchOverridesForRange` · `fetchOverridesForRangeFromCache` · `ensureOverridesCached` · `getShiftTypesInMonth`
 - `calendar-own-copy.js` — `ownCopyWindow` · `ownMonthsToStore` · `createOwnCopy`
-- `calendar-period-numbers.js` — `KINDS` · `payslipsAt` · `sumDays` · `whenIs` · `weeksOf` · `periodNumbers` · `yearNumbers` · `hoursText` · `hoursSaid` · `daysText` · `heroLabel` · `soFarLine` · `untimedLine` · `christmasLine`
+- `calendar-period-numbers.js` — `KINDS` · `payslipsAt` · `sumDays` · `whenIs` · `weeksOf` · `periodNumbers` · `yearNumbers` · `hoursText` · `hoursSaid` · `daysText` · `heroLabel` · `soFarLine` · `untimedLine` · `christmasLine` · `freeLeaveLine`
 - `calendar-period-sheet.js` — `openPeriodSheet`
 - `calendar-redraw.js` — `GESTURE_POLL_MS` · `START_STAGES` · `createRedrawScheduler`
 - `calendar-renderer.js` — `dayMarkers` · `markDay` · `weekContext` · `isAwayFromNow` · `createCalendarHeader` · `dayCellParts` · `dayCellName` · `createDayCell` · `cellFace` · `drawCellFace` · `getSwipeDirection` · `RENDER_FAILED_WORDS` · `buildRenderErrorPanel` · `setSnapshotSource` · `monthOnScreen` · `buildCalendarContainer` · `rovingCellFor`

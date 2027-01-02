@@ -2142,22 +2142,12 @@ describe('setupRosterAuth releases the push records of leavers already disabled'
 });
 
 // ── THE TWO SERVER-CONFIG REFUSALS: THE LOCKOUT THAT HAS NO REPAIR PATH ────────────────────────
-// `roster-members.json` is GENERATED (`npm run generate:roster-members`), so it can arrive broken without anybody
-// editing it by hand: a change to the generator, a bad merge, a regeneration against a half-applied roster.
-// `resolveRosterAuthConfig` names the two shapes that matter and `setupRosterAuth` refuses both before it touches an
-// account.
-// `empty-admin` is the expensive one, because this endpoint is the only thing that can undo its own damage. Run
-// against a roster with no admins, `claimsForTier` stamps every account WITHOUT `admin: true` — so huddles,
-// circulars, newsletters, the roster collection and the auth collection close to everyone at once, including whoever
-// would run the repair. `missing-active-members` is the same class one step earlier: a config that names nobody at
-// all.
-// Neither branch had a test: the `setupRosterAuth` block only ever built the real, healthy roster, so replacing
-// either condition with `if (false)` left both lanes green.
-// WHICH ASSERTION CARRIES THE TEETH is not the obvious one. Bypassing either guard does not reach the claim loop with
-// a usable config: `resolveRosterAuthConfig` returns an error object with no `processMembers`, so the loop throws and
-// the platform reports THAT as a 500 too. The status code proves nothing by itself. What separates a deliberate
-// refusal from an unhandled crash is the NAMED message — the line the admin reads and acts on — so that is the
-// assertion that fails under mutation, and both were checked.
+// `roster-members.json` is GENERATED, so it can arrive broken without anybody editing it by hand. `resolveRosterAuthConfig` names the two
+// shapes that matter and `setupRosterAuth` refuses both before it touches an account. `empty-admin` is the expensive one, because this
+// endpoint is the only thing that can undo its own damage: with no admins, every account is stamped WITHOUT `admin: true`, including
+// whoever would run the repair. `missing-active-members` is a config that names nobody at all.
+// THE NAMED MESSAGE CARRIES THE TEETH. With either guard bypassed the claim loop throws, and the platform reports THAT as a 500 too, so the
+// status proves nothing by itself.
 describe('setupRosterAuth refuses a server roster it cannot trust', () => {
     /** A healthy fixture, so each broken one below differs in exactly ONE field. */
     const HEALTHY = {
