@@ -100,7 +100,7 @@ async function walkOn({ walk, load, steps, state, me }) {
             const want = new Map(rows().filter(r => touched.has(dayOf(r)) && (see(r) || badge(r))).map(r => [dayOf(r), see(r)])), before = all(), others = JSON.stringify(server().filter(d => d.memberName !== me || !want.has(d.date)));
             const shown = rows().map(see);
             trail.push(`SAVE ${[...want].map(([d, v]) => `${d}=${v || 'nothing'}`).join(', ')}`);
-            const line = $('gridPreview').textContent, willNot = /Not ready to save|waiting for “/.test(line), promised = [/change (\d+) day/, /remove (\d+) change/].reduce((n, q) => n + Number(q.exec(line)?.[1] ?? 0), 0);
+            const line = $('gridPreview').textContent, willNot = /Not ready to save|waiting for “/.test(line), promised = [/change (\d+)\sday/, /remove (\d+)\schange/].reduce((n, q) => n + Number(q.exec(line)?.[1] ?? 0), 0);
             let declined = false; b.click(); await idle();
             if ($('alConfirmBar').classList.contains('visible')) { const go = rnd() < .6; declined = !go; trail.push(go ? 'save anyway' : 'not now'); (go ? $('alConfirmSaveBtn') : $('alConfirmCancelBtn')).click(); await tick(50); await idle(); }
             const said = $('formFeedback').textContent, landed = /^✓/.test(said);
