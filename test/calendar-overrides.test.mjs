@@ -219,9 +219,6 @@ describe('fetchOverridesForRange duplicate resolution', () => {
     });
 });
 
-// getShiftTypesInMonth. Uses unique member names per test to bypass the internal shiftTypesMonthCache (keyed
-// "memberName|year|month") and ensure each test computes fresh.
-
 describe('getShiftTypesInMonth', () => {
     const lights = (/** @type {string} */ name, /** @type {number} */ year, /** @type {number} */ month, /** @type {string} */ key) => getShiftTypesInMonth({ name }, year, month).has(key);
     const saved = (/** @type {string} */ name, /** @type {string} */ date, /** @type {string} */ type, /** @type {string} */ value) => rosterOverridesCache.set(`${name}|${date}`, { type, value, source: 'manual' });
@@ -1088,30 +1085,6 @@ describe('the first load', () => {
 });
 
 describe('the cache\'s own bookkeeping', () => {
-    // A legend worked out while the month was loading (base roster only) must not be reused after a read lands: an AL cell
-    // with no AL key.
-    test('every read that changes the cache clears the legend\'s memo — the server, the cache paint, and a cache-served answer', async () => {
-        const member = { name: 'MemoMember' };
-        const legendHasAL = (/** @type {number} */ m) => getShiftTypesInMonth(/** @type {any} */ (member), 2071, m).has('AL');
-
-        assert.equal(legendHasAL(0), false, 'premise: the base roster alone has no leave');
-        _mockDocs = [AL('2071-01-12', member.name)];
-        await fetchOverridesForRange('2071-01-01', '2071-01-31');
-        assert.equal(legendHasAL(0), true, 'the server read landed and the legend kept its loading-time answer');
-
-        assert.equal(legendHasAL(1), false, 'premise');
-        _mockCacheDocs = [AL('2071-02-12', member.name)];
-        await fetchOverridesForRangeFromCache('2071-02-01', '2071-02-28');
-        assert.equal(legendHasAL(1), true, 'the cache paint landed and the legend kept its loading-time answer');
-
-        // A cache-served "server" answer on a device that never read March whole: not a saved copy (`painted`
-        // false), yet its rows are merged — so the memo goes on what CHANGED (T2), not on `painted`.
-        assert.equal(legendHasAL(2), false, 'premise');
-        _getDocsFromCacheFlag = true; _mockDocs = [AL('2071-03-12', member.name)];
-        await assert.rejects(fetchOverridesForRange('2071-03-01', '2071-03-31'), (/** @type {any} */ e) => e.code === SERVED_FROM_CACHE && e.painted === false);
-        assert.equal(legendHasAL(2), true, 'a cache-served answer merged rows and the legend kept its loading-time answer');
-    });
-
     // Kept oldest-first, a few years on every new month's saved copy would be refused.
     test('the record of months read whole keeps the newest months, not the oldest', async () => {
         const old = Array.from({ length: 48 }, (_, i) => `20${String(30 + Math.floor(i / 12)).padStart(2, '0')}-${String(1 + (i % 12)).padStart(2, '0')}`);

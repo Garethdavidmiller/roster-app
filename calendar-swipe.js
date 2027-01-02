@@ -148,6 +148,25 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
     }
     _abandonPending = abandonBeforeIntent;
 
+    /** Put the month back where it was: no swipe will come of this gesture, however far it had got. @param {PointerEvent} e */
+    function letGo(e) {
+        isListening    = false;
+        isDragging     = false;
+        _swipeCooldown = false;
+        _gestureActive = false;
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+
+        try { calendarDisplay?.releasePointerCapture(e.pointerId); } catch (_) { /* never captured, or the pointer has gone */ }
+
+        if (gestureCurrentPanel) {
+            gestureCurrentPanel.style.transition = 'none';
+            gestureCurrentPanel.style.transform  = '';
+            gestureCurrentPanel.style.willChange = '';
+            gestureCurrentPanel = null;
+        }
+        discardPanels();
+    }
+
     calendarDisplay.addEventListener('pointerdown', (e) => {
         lastPointerType = e.pointerType;
         // A right or middle press never starts a gesture: the browser's menu can take the pointerup that would have
@@ -199,6 +218,8 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
 
     calendarDisplay.addEventListener('pointermove', (e) => {
         if (!e.isPrimary || !isListening) return;
+        // A mouse with no button held is not dragging: its release went somewhere else (Admin's week says the same).
+        if (e.pointerType === 'mouse' && e.buttons === 0) { letGo(e); return; }
 
         const deltaX = e.clientX - touchStartX;
         const deltaY = e.clientY - touchStartY;
@@ -214,7 +235,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
             }
 
             // Captured only here (see the header).
-            calendarDisplay.setPointerCapture(e.pointerId);
+            try { calendarDisplay.setPointerCapture(e.pointerId); } catch (_) { letGo(e); return; }   // the pointer has already gone
             if (gestureCurrentPanel) gestureCurrentPanel.style.transition = 'none';
             _swipeCooldown = true;
             isDragging    = true;
@@ -360,24 +381,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
     document.addEventListener('pointercancel', _abandonUncaptured);
 
     // The OS took the gesture (a call, a notification, a rotation).
-    calendarDisplay.addEventListener('pointercancel', (e) => {
-        if (!e.isPrimary || !isListening) return;
-        isListening    = false;
-        isDragging     = false;
-        _swipeCooldown = false;
-        _gestureActive = false;
-        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-
-        try { calendarDisplay.releasePointerCapture(e.pointerId); } catch (_) { /* never captured, or the pointer has gone */ }
-
-        if (gestureCurrentPanel) {
-            gestureCurrentPanel.style.transition = 'none';
-            gestureCurrentPanel.style.transform  = '';
-            gestureCurrentPanel.style.willChange = '';
-            gestureCurrentPanel = null;
-        }
-        discardPanels();
-    });
+    calendarDisplay.addEventListener('pointercancel', (e) => { if (e.isPrimary && isListening) letGo(e); });
 
     // A LONG PRESS OPENS NO MENU; A RIGHT-CLICK DOES. On a touch screen the menu would land in the middle of the
     // app's signature gesture; on a desktop it is the browser's own and stays. `user-select: none` on the grid

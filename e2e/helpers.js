@@ -80,7 +80,7 @@ function seedDevice(page, device) {
 export function agreeStartDay(page, agreed = true) {
     return page.route('**/newlink-config.js', async route => {
         const res = await route.fetch();
-        const src = await res.text(), setting = /export const START_DAY_CONFIRMED = \w+;/;
+        const src = await res.text(), setting = /export const START_DAY_CONFIRMED = [^;]+;/;
         if (!setting.test(src)) throw new Error('agreeStartDay: newlink-config.js no longer says START_DAY_CONFIRMED that way — re-anchor it');
         await route.fulfill({ response: res, body: src.replace(setting, `export const START_DAY_CONFIRMED = ${agreed};`), contentType: 'text/javascript' });
     });
