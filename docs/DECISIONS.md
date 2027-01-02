@@ -423,7 +423,7 @@ rotation is on the roster (`ROADMAP.md`).
 
 1. **The range card skips rest days, and asks nothing** (`skipRestDays`, `admin-al.js`).
 2. **The week grid warns, and an accepted warning counts** — "Use a leave day" writes `replacedType: 'shift'`; unaccepted,
-   Save refuses the day (`restDayLeaveDates`, `al-swapped-days.js`; `admin-week-collect.js`).
+   Save refuses the week (`restDayLeaveDates`, `al-swapped-days.js`; `admin-week-collect.js`).
 3. **The roster's leave on a rest day is leave**, except 25 and 26 December; a later upload printing a rest day there removes
    it ("Back to normal").
 4. **The later upload wins** (`importReplacedType`, `roster-import-save.js`); a hand-made record is still evidence.

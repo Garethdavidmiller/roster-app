@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: January 2027 — v31.90 · Updated every 0.10 version*
+*Last updated: January 2027 — v32.00 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Open decisions stay here, in `NOW`: "you need to decide X" is roadmap.
@@ -97,7 +97,8 @@ new link as the Calendar's months from a chosen start line, for the same audienc
 
 **What remains is decisions, not code:**
 
-- **The Links Selector's start day**, set with the link's (`START_DAY`, provisionally 17 January 2027). **No permanent
+- **The start day**, the link's and the Links Selector's (`START_DAY`, provisionally 17 January 2027; both pages take it as agreed once
+  anybody's move is in the app). **No permanent
   way to the Selector from the Calendar's own screen** (owner, 28 Nov 2026).
 - **Moving everyone onto it** — the start day and who starts on which week, then each normal-contract CEA's
   `rosterChanges` — live before the first roster upload for the week the link starts. The 26 weeks are in the app already, as the

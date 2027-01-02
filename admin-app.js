@@ -359,7 +359,7 @@ export function init() {
     const mayOverride = () => currentIsAdmin && currentUser === CONFIG.MASTER_ADMIN;
 
     // One press of Save (admin-week-save-flow.js). The bar is read when a save asks: it is built further down.
-    saveBtn.addEventListener('click', createWeekSave({ doc: document, weekGrid, fieldMember, showError, hideFeedback,
+    saveBtn.addEventListener('click', createWeekSave({ weekGrid, fieldMember, showError, hideFeedback,
         askOverAllowance: (o) => _confirmBar.show(o),
         mayOverride,
         askOverride: (o) => _confirmBar.show({ ...o, owner: 'week', yes: 'Override and save' }),

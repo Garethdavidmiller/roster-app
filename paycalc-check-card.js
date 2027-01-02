@@ -560,7 +560,7 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly, handBack }
   function setHours(k, mins) {
     const { hId, mId } = hoursFields(k);
     boxOf(mId).value = mins % 60 ? minutesFieldText(mins % 60) : '';
-    // ITS LAST HOURS TAKEN OFF, it is still entered, with none: the page's own tick says so, or it is "Not entered yet" and its pay leaves "This tax year so far" (1 Jan 2027). Hours put back untick it.
+    // Its last hours taken off, the page's own tick says there are none. Hours put back untick it.
     if (!mins && HM_PAIRS.every(p => p.cat === k || !ownMins(p.cat))) boxOf('noSpecialCheck').checked = true;
     type(hId, String(Math.floor(mins / 60)));   // none is a typed 0, and stays one
   }

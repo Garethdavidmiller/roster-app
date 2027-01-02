@@ -1133,7 +1133,7 @@ describe('two editors saving the same day', () => {
         const mine = { id: fixed, memberName: MEMBER, date: DAY, type: 'annual_leave', value: 'AL', source: 'manual', createdAt: new Date(1) };
         _apply('set', fixed, { ...mine });
         setAllOverrides([mine]);
-        const row = /** @type {any} */ ({ dataset: {}, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+        const row = /** @type {any} */ ({ dataset: { date: DAY }, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
             querySelector: () => null, querySelectorAll: () => [], setAttribute() {}, removeAttribute() {} });
         prefillRow(row, mine);                                                    // the grid draws the AL
         const theirs = { ...mine, type: 'rdw', value: '14:00-22:00', changedBy: 'S. Manager', createdAt: { toMillis: () => 2_000 } };

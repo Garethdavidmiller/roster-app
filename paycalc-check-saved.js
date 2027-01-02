@@ -89,8 +89,8 @@ export function agreeWithPayslip(num, cat) {
   if (!data || !(cat in ask.slip)) return null;
   const { [cat]: shown, ...slip } = ask.slip, mins = Math.max(0, shown - (lateBy(ask.late)[cat] ?? 0)), { hId, mId, noneId } = hoursFields(cat);
   const after = { ...data, [hId]: Math.floor(mins / 60), [mId]: mins % 60, [ASK_FIELD]: askText(slip, ask.kind, ask.late, ask.rate, ask.moved, ask.carried) || null };
-  // ITS LAST HOURS TAKEN OFF, IT IS STILL ENTERED, WITH NONE: all noughts alone is "Not entered yet" (`isDataEmpty`), and its whole pay left "This tax year so far" (1 Jan 2027).
-  // And none is the figure they gave: kept as a typed 0, or the calendar's hours came back when it was opened.
+  // None is the figure they gave: kept as a typed 0, which is an entry, or the calendar's hours came back when it was opened and its whole pay left "This
+  // tax year so far". With nothing else entered, the page's own tick says so too.
   const now = JSON.stringify({ ...(isDataEmpty(after) ? { ...after, noSpecialHours: true } : after), [noneId]: !mins });
   return paySetVerified(key, now) ? (look = false) => { const at = lsGetChecked(key); return at.ok && at.value === now && (look || paySetVerified(key, /** @type {string} */ (read.value))); } : null;
 }

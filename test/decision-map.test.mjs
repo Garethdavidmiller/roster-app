@@ -21,8 +21,8 @@ const code = (f) => read(f).replace(/\/\*[\s\S]*?\*\/|(?<![:'"`])\/\/.*$/gm, '')
 const uses = (/** @type {string} */ text, /** @type {string[]} */ names) => names.some(n => new RegExp(`\\b${n}\\b`).test(text));
 const ticked = (/** @type {string} */ cell) => [...cell.matchAll(/`([^`]+)`/g)].map(m => m[1]);
 
-/** The decision rows: five cells, the second naming a file and its functions. */
-const ROWS = MAP.split('\n').filter(l => /^\| .*→/.test(l)).map(l => {
+/** The decision rows: every one of the tables above the pairs, but for their headings. One that named no function had no arrow, and was read by nobody. */
+const ROWS = MAP.slice(0, MAP.indexOf('## Pairs')).split('\n').filter(l => /^\| (?!Question \|)/.test(l)).map(l => {
     const cells = l.slice(1, -1).split(' | ').map(c => c.trim());
     const [file, ...names] = ticked(cells[1]);
     return { question: cells[0], cells, file, names, asked: ticked(cells[2]).filter(f => /\.js$/.test(f)), tests: ticked(cells[3]), why: cells[4] };

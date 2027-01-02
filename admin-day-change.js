@@ -5,7 +5,7 @@
  *
  * Both halves are asked of the Calendar's own resolver (`resolveDayShift`), so the line says what a member would see;
  * the words are `changeWords` (admin-save-receipt.js). The week editor stamps each row with what it shows
- * (`data-now-shows`, `data-base-shift`, `data-xmas-due`) as it draws it. Tests: e2e/admin-saves.spec.js.
+ * (`data-now-shows`, `data-base-shift`, `data-xmas-due`) as it draws it. Tests: admin-day-change.test.mjs; e2e/admin-saves.spec.js.
  *
  * ── THE PREVIEW IS THE SAVE'S OWN PLAN ──
  * It asks what Save asks (`weekPlan`, admin-week-plan.js) and decides nothing itself: what would be written, what is left
@@ -154,7 +154,7 @@ export function stagedCountWords({ saveCount, delCount, leftAlone = 0, waiting =
 /**
  * The preview beside Save as HTML, naming the member so a wrong person or count is caught before saving. THE VERB
  * BELONGS TO EACH CLAUSE, so every combination is a sentence. It is a live region asked on every keystroke, so the
- * caller rewrites it only when `sig` changes.
+ * caller rewrites it only when it says something else.
  *
  * THE COUNT IS WHAT THE SAVE WRITES, not what is staged: a day left alone must not read as "change 1 day" over a
  * receipt saying "Nothing to record", and a day WAITING for “Use a leave day” is said as waiting.
@@ -164,7 +164,7 @@ export function stagedCountWords({ saveCount, delCount, leftAlone = 0, waiting =
  * @param {{ saveCount: number, delCount: number, memberName: string, changes: Map<string, string>, leftAlone?: number, waiting?: number,
  *   stops?: number, asks?: number, askAdmin?: boolean, needsYou?: boolean, years?: string }} args `saveCount` the staged rows; `leftAlone` how many of them the save's plan leaves alone;
  *   `waiting` how many wait; `stops` how many stop it; `asks` how many Save will ask about a rule for; `askAdmin`, `needsYou`, `years` as `previewChanges`
- * @returns {{ html: string, sig: string, needsYou: boolean }}
+ * @returns {{ html: string, needsYou: boolean }}
  */
 export function gridPreviewHtml({ saveCount, delCount, memberName, changes, leftAlone = 0, waiting = 0, stops = 0, asks = 0, askAdmin = false, needsYou = false, years = '' }) {
     const writes = Math.max(0, saveCount - leftAlone - waiting);
@@ -179,8 +179,7 @@ export function gridPreviewHtml({ saveCount, delCount, memberName, changes, left
         : bits.length && !waiting ? `You’re about to ${bits.join(' and ')} for ${who}.${asks ? ' Save will ask if you want to override.' : ''}`
         : `Nothing will be recorded for ${who}${held}${dayLines ? ':' : '.'}`;
     // The wrapper is a <div>: a list inside a <span> is invalid HTML.
-    return { sig: `${writes}|${delCount}|${waiting}|${stops}|${asks}|${askAdmin}|${needsYou}|${years}|${memberName}|${dayLines}`, needsYou,
-        html: `<span aria-hidden="true">${needsYou ? '⚠️' : '🗓️'}</span> <div>${lead}`
+    return { needsYou, html: `<span aria-hidden="true">${needsYou ? '⚠️' : '🗓️'}</span> <div>${lead}`
             + (dayLines ? `<ul class="grid-preview-days" role="list">${dayLines}</ul>` : '') + (askAdmin ? `<p>${escapeHtml(ifItIsRight(CONFIG.MASTER_ADMIN))}</p>` : '')
             + (years ? `<p>${leaveYearsSaid(years)}.</p>` : '') + '</div>' };
 }

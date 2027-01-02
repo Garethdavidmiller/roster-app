@@ -157,7 +157,6 @@ function restGapLine(day, { mins: gap, why }, side, other) {
  * Check the maximum-duration and minimum-rest rules across a pending save batch.
  * @param {object} args
  * @param {any[]} args.toSave                       pending entries `{date, value, type}`
- * @param {(type: string) => boolean} args.isFixedType  true for types whose value is not a time
  * @param {(dateISO: string) => string} args.resolveShift  effective shift on any date, batch-aware
  * @param {(dateISO: string) => string} args.baseShiftFor  base roster shift on any date
  * @param {(dateISO: string) => string} args.formatDate    display form for a message
@@ -165,7 +164,7 @@ function restGapLine(day, { mins: gap, why }, side, other) {
  * @returns {{ errors: string[], failedDates: string[], broken: ShiftRule[] }} `failedDates` is deduplicated: one row can
  *   break both neighbours' gaps. One gap is one sentence, and fails both its days when both are in the save
  */
-export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFor, formatDate, shiftDate }) {
+export function checkShiftRules({ toSave, resolveShift, baseShiftFor, formatDate, shiftDate }) {
     /** @type {string[]} */ const errors = [];
     /** @type {string[]} */ const failedDates = [];
     /** @type {Set<ShiftRule>} */ const broken = new Set();
@@ -176,10 +175,9 @@ export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFo
     };
 
     toSave.forEach(entry => {
-        const { date, value, type } = entry;
-        if (isFixedType(type)) return;
+        const { date, value } = entry;
         const checkValue = constrainingTime(value, () => baseShiftFor(date));
-        if (!checkValue) return;                     // nothing to check
+        if (!checkValue) return;                     // leave, an absence, a rest day, a Spare turn: nothing to check
 
         const { start, end } = shiftTimes(date, checkValue);
         const long = timeBetween(start, end);

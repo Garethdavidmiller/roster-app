@@ -18,7 +18,7 @@ import { rangeSundayCorrections } from './admin-al-projection.js';
 import { weekYearWords } from './admin-al-week-save.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
 import { withSlowSaveNotice, redrawSlowSaveNotice } from './slow-save.js';
-import { drawnRecords, drawnDays, sendingEntries } from './admin-week-row-state.js';
+import { drawnDays, sendingEntries } from './admin-week-row-state.js';
 import { formatDisplay, namedDays } from './admin-period-dates.js';
 import { initOwnWrite, syncWeekAfterOwnWrite } from './admin-own-write.js';
 import { TYPES, PILL_TYPES, rowValueText } from './admin-shift-types.js';
@@ -169,7 +169,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
     // Captured BEFORE the write, which removes them. Never `.filter(Boolean)`: an unresolvable id is still a document
     // deleted. AS ITS ROW SHOWED IT, not the cache's copy, which a load under staged edits may have refreshed with a
     // colleague's newer record: comparing with that would delete it.
-    const drawn = drawnRecords(document.getElementById('weekGrid')), shownDays = drawnDays(document.getElementById('weekGrid'));
+    const shownDays = drawnDays(document.getElementById('weekGrid')), drawn = new Map([...shownDays.values()].map(rec => [rec?.id, rec]));
     // Read off the rows before the save redraws them: the receipt says what the preview said (owner decision).
     const changes = stagedDayChanges(document.getElementById('weekGrid'), toSave, shownDays);
     const removedRows = toDelete.map(id => drawn.get(id) ?? getAllOverrides().find(o => o.id === id) ?? null);

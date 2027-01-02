@@ -485,7 +485,7 @@ swapped-in day as a rest day when the map is omitted, which manufactures the ver
 
 **Fixing such a date is ONE re-save of the AL.** Pick AL on the date in Change a Shift: the row WARNS (`restDayLeaveDates` in
 `al-swapped-days.js`). Press **Use a leave day** and Save, and the write stamps `replacedType: 'shift'`
-(`replacedTypeForSwap`). Until it is pressed, Save refuses the day; the leave range card skips it.
+(`replacedTypeForSwap`). Until it is pressed, Save refuses the week; the leave range card skips it.
 
 | State | `replacedType` | Counts? |
 |---|---|---|

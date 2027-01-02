@@ -204,6 +204,15 @@ test('the sentence that said why a save was refused goes with the last red day, 
     initWeekEditor({ canPickMember: true, markChanged: () => { _changed.push(1); }, memberDateMap, onSending: s => sent.push(s) });
 });
 
+test('the line beside Save is written when what it says changes, and not again at every keystroke, which a screen reader would hear', () => {
+    for (const id of ['saveBtn', 'stagedBar', 'stagedCount', 'saveBtnHint']) put(id);
+    put('fieldMember').value = 'G. Miller';
+    const line = put('gridPreview'); let writes = 0, html = '';
+    Object.defineProperty(line, 'innerHTML', { get: () => html, set: v => { html = v; writes++; }, configurable: true });
+    const staged = row({ type: 'sick', date: '2026-12-08' }), says = (/** @type {HTMLElement[]} */ rows) => { writes = 0; grid(rows); updateSaveBtn(); updateSaveBtn(); return writes; };
+    assert.deepEqual([says([staged]), says([staged]), says([row()]), says([staged])], [1, 0, 1, 1], 'staged, the same, nothing staged, and staged again');
+});
+
 describe('staged work is noticed in BOTH directions', () => {
     test('a prefilled row that has been UN-TICKED is staged — the half that shipped wrong', () => {
         // The expensive direction and the quiet one (the header's first rule): a refresh that does not
@@ -360,7 +369,7 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
     test('a rest day waiting for “Use a leave day” holds the whole week, and the count says it waits', () => {
         _waiting = ['2026-12-05'];
         try { saveEnabledFor([row({ type: 'annual_leave' }), row({ type: 'rdw' })]); } finally { _waiting = []; }
-        assert.match(byId.get('gridPreview').innerHTML, /Nothing will be recorded for <strong>G\. Miller<\/strong> \(1 waiting for “Use a leave day”\)\./, 'Save refuses the day beside it too');
+        assert.match(byId.get('gridPreview').innerHTML, /Nothing will be recorded for <strong>G\. Miller<\/strong> \(1 waiting for “Use a leave day”\)\./, 'Save refuses the week beside it too');
         assert.equal(byId.get('stagedCount').textContent, '2\u00a0days,\n1 to answer');
         _waiting = ['2026-12-05'];
         try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _waiting = []; }

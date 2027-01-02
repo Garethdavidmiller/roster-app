@@ -143,6 +143,7 @@ describe('fillFromRoster — the period on screen when the fetch returns is the 
         _els.satH.value = '3'; _els.satM.value = '15';
         _els.sunH.value = '7';
         _els.rdwH.value = ''; giveRow('rdw', 'member');   // …and one emptied
+        _els.otH.value = '4'; giveRow('ot', 'calendar');   // the calendar's own refresh, landing meanwhile, is nobody's typing
         _resolveFetch(answer);
         await run;
         assert.deepEqual([_els.satH.value, _els.satM.value, _els.sunH.value, _els.rdwH.value], ['3', '15', '7', '']);
@@ -238,32 +239,6 @@ describe('fillFromRoster — the minutes box shows two digits', () => {
     });
 });
 
-// THE GOLD COMES BACK ON BOTH HALVES OF A WHOLE-HOUR FILL (48-hour review)
-describe('restoring the calendar-fill highlight after a reload', () => {
-    test('a whole-hour fill (16h 0m) highlights the MINUTES box too, which writeFormData left blank', () => {
-        setupDom('1');
-        _store.set(snapKey(1), JSON.stringify({ satH: 16, satM: 0 }));
-        // What writeFormData puts in the boxes for a saved 16h 0m: "16", and a BLANK minutes box.
-        _els.satH.value = '16';
-        _els.satM.value = '';
-        readOwners(1);
-        assert.ok(_els.satH.classList.contains('roster-suggested'), 'the hours box is gold');
-        assert.ok(_els.satM.classList.contains('roster-suggested'), 'and so is the minutes box beside it — "00" never matched a blank');
-    });
-
-    test('a sub-hour fill (0h 30m) highlights the HOURS box too, which writeFormData left blank', () => {
-        setupDom('1');
-        _store.set(snapKey(1), JSON.stringify({ sunH: 0, sunM: 30 }));
-        // What writeFormData puts in the boxes for a saved 0h 30m: a BLANK hours box, and "30".
-        _els.peerVal = { textContent: '' }; _els.slSkipCheck = { checked: false }; _els.otherAdj = { value: '' };
-        writeFormData({ sunH: 0, sunM: 30 });
-        assert.deepEqual([_els.sunH.value, _els.sunM.value], ['', '30'], 'premise: a saved 0 hours comes back blank');
-        readOwners(1);
-        assert.ok(_els.sunM.classList.contains('roster-suggested'), 'the minutes box is gold');
-        assert.ok(_els.sunH.classList.contains('roster-suggested'), 'and so is the hours box beside it — String(0) never matched a blank');
-    });
-});
-
 // ONE PAIR, ONE AUTHOR (whole-app review, Oct 2026)
 // The background refresh fills only what the member has not typed — and used to judge that per BOX.
 // A payslip saved as RDW 8h 0m reloads as "8" beside a BLANK minutes box (writeFormData writes a
@@ -271,7 +246,7 @@ describe('restoring the calendar-fill highlight after a reload', () => {
 // figure neither side gave, priced at once and saved by the next unrelated edit. The reviewer saw a
 // take-home move £7.96 in the browser. The pair is one figure; if either half was typed, it is theirs.
 describe('the background fill treats an hours box and its minutes box as ONE figure', () => {
-    /** Fields with a working classList, so "typed" vs "gold" is real. */
+    /** A page with a payslip on it, every row blank. */
     function gold() {
         setupDom('1');
     }

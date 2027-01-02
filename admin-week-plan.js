@@ -18,7 +18,6 @@
  */
 
 import { teamMembers, getBaseShift } from './roster-data.js';
-import { TYPES } from './admin-shift-types.js';
 import { checkDayRules, checkShiftRules, checkDaysInARow, canOverride } from './admin-shift-rules.js';
 import { planAlLeave, planAlWeekSave, weekYearWords } from './admin-al-week-save.js';
 import { winnersByDate, isOverrideDisplaySuppressed, isChristmasOrBoxingDay } from './override-utils.js';
@@ -57,7 +56,7 @@ export function shiftsAround({ memberName, toSave, removed = [], overrides }) {
  */
 function shiftRules({ toSave, memberName, around, formatDate }) {
     const member = teamMembers.find(m => m.name === memberName);
-    const shift = checkShiftRules({ toSave, resolveShift: around.after, isFixedType: t => Boolean(TYPES[t]?.fixed),
+    const shift = checkShiftRules({ toSave, resolveShift: around.after,
         baseShiftFor: iso => (member ? getBaseShift(member, parseISODate(iso)) : ''), formatDate, shiftDate: addDays });
     const run = checkDaysInARow({ toSave, resolveShift: around.after, shiftBefore: around.before, formatDate, shiftDate: addDays });
     return { errors: [...shift.errors, ...run.errors], failedDates: [...new Set([...shift.failedDates, ...run.failedDates])], broken: [...shift.broken, ...run.broken] };

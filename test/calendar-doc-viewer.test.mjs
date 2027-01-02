@@ -67,12 +67,13 @@ mock.module('../firebase-client.js', {
 /** @type {any[][]} every recordOpen call, so the open counter's IDENTITY can be asserted */
 const _opens = [];
 mock.module('../usage-reporter.js', { namedExports: { recordOpen: (...a) => { _opens.push(a); } } });
-// The App Speed document timing (perf-reporter.js): its rules are perf-reporter.test.mjs's, and the page proves the
-// viewer settles it (calendar-documents.spec.js); here it records nothing, so the viewer's own behaviour is all that is read.
+// The App Speed document timing (perf-reporter.js): its rules are perf-reporter.test.mjs's.
 const _noTiming = Object.freeze({ shown() {}, failed() {}, closed() {}, cancel() {} });
+/** How each open's timing was first settled. @type {string[]} */ const _settled = [];
+const _timing = () => { let done = false; const as = (/** @type {string} */ how) => () => { if (!done) { done = true; _settled.push(how); } }; return { shown: as('shown'), failed: as('failed'), closed: as('closed'), cancel: as('cancel') }; };
 /** What each open asked to be timed from — the WIRING of `fromLoad`, which the timer's own tests cannot see. @type {{ key: string, fromLoad: boolean }[]} */
 const _timed = [];
-mock.module('../perf-reporter.js', { namedExports: { startDocTiming: (key, _id, { fromLoad = false } = {}) => { _timed.push({ key, fromLoad }); return _noTiming; }, NO_DOC_TIMING: _noTiming } });
+mock.module('../perf-reporter.js', { namedExports: { startDocTiming: (key, _id, { fromLoad = false } = {}) => { _timed.push({ key, fromLoad }); return _timing(); }, NO_DOC_TIMING: _noTiming } });
 // The SESSION, not the Calendar's selected member, is the open counter's identity: on the
 // station PC the selection is whichever row was picked last, and excluding on it dropped staff opens.
 let _session = null;
@@ -162,6 +163,19 @@ describe('doc viewer — THE DOCUMENT GATE: a locked tap reads nothing, and the 
         await flush();
         assert.equal(fetched, 1, 'the document they came for opens once they are signed in');
     });
+});
+
+// App Speed counts a document that could not load apart from one that is slow, and from one there is none of.
+test('each open is timed as what came of it: shown, failed, or nothing to show', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const made = { storageUrl: OPENABLE('c'), date: '2026-10-01', fileType: 'pdf' };
+    for (const [read, how] of /** @type {[() => Promise<any>, string][]} */ ([[async () => made, 'shown'], [async () => { throw new Error('no signal'); }, 'failed'], [async () => null, 'cancel'], [async () => ({ ...made, storageUrl: 'https://elsewhere.example/x' }), 'cancel']])) {
+        setupDOM(); _settled.length = 0; _circularImpl = read;
+        global.window.location.hash = '#circular';
+        initDocViewer({ authReady: Promise.resolve(), docAccess: gateOf(true) });
+        await flush(20);
+        assert.deepEqual(_settled, [how], bodyText());
+    }
 });
 
 describe('doc viewer — a LOCK while a document is loading takes it down', () => {

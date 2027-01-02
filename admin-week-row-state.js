@@ -3,7 +3,7 @@
  * admin-week-row-state.js — WHAT A WEEK-GRID ROW LOOKS LIKE IN EACH OF ITS STATES.
  *
  * Owns: turning one `.day-row` on and off; drawing it from its saved record (`prefillRow`) and remembering which
- * record that was (`drawnRecords`, `drawnDays`); keeping in step with its type the RDW warning, the Spare submenu
+ * record that was (`drawnDays`); keeping in step with its type the RDW warning, the Spare submenu
  * mode, the rest-day warning (`_syncAlSwap`), the rest-day Shift hint and the overwrite badge; and a row's staged
  * state AS DATA: `isStagedRow` (the one test of "is this row staged?") and the reading and putting back of a kept
  * draft's rows (`readWeekDraft` / `applyWeekDraft`, unsaved-draft.js).
@@ -28,24 +28,8 @@ import { keptRecord, sameKeptRecord } from './override-compare.js';
 const _drawnFrom = new WeakMap();
 
 /**
- * id → the saved record each row was drawn from: what a staged removal is compared with before it deletes anything
- * (executeSave). A row drawn from nothing is absent.
- * @param {HTMLElement|null} grid
- * @returns {Map<string, any>}
- */
-export function drawnRecords(grid) {
-    /** @type {Map<string, any>} */
-    const out = new Map();
-    grid?.querySelectorAll('.day-row').forEach(r => {
-        const rec = _drawnFrom.get(r);
-        if (rec?.id) out.set(rec.id, rec);
-    });
-    return out;
-}
-
-/**
  * date → the saved record each row was drawn from, or null for a row drawn from nothing: what a day a save WRITES is
- * compared with (`commitChecked`, admin-override-store.js). A date with no row is absent, so "showed nothing" and
+ * compared with (`commitChecked`, admin-override-store.js), and a day it REMOVES before anything is deleted. A date with no row is absent, so "showed nothing" and
  * "not on screen" stay different answers.
  * @param {HTMLElement|null} grid
  * @returns {Map<string, any>}
@@ -164,7 +148,7 @@ export function _activateRow(row, checkbox, pills, startEl, endEl, type) {
  * leave shows it UNACCEPTED: the bulk bar cannot accept it for them.
  * @param {HTMLElement} row
  */
-export function _syncAlSwap(row) {
+function _syncAlSwap(row) {
     const box = /** @type {HTMLElement|null} */ (row.querySelector('.col-al-swap'));
     if (!box) return;
     const ask = row.dataset.type === 'annual_leave' && row.dataset.alSwapAsk === '1'
