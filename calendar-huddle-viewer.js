@@ -424,7 +424,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         const retry = document.getElementById('huddleRetryBtn');
         retry?.addEventListener('click', () => {
             _huddleState = 'loading';
-            _taps.again('huddle');   // a tap like any other: pressed as the viewer faded, one given up with it said "Loading…" for ever
+            _taps.again('huddle', !_openCountPending);   // a tap like any other: pressed as the viewer faded, one given up with it said "Loading…" for ever
             if (docAccess.has()) _startHuddleSubscriptionSafe();
         });
         openViewer();

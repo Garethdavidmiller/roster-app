@@ -56,7 +56,8 @@ import { getSession } from './session.js';
  * @param {boolean} [o.quietFromLoad]  a tap that opened the app says nothing until there is an answer: the page opening behind it is
  *   the wait, and the no-connection card is the message
  * @param {TapViewer} o.viewer
- * @returns {{ closed: () => void, again: (doc: string) => void }} `closed` — the reader closed the viewer; `again` — its Try again, a tap like any other
+ * @returns {{ closed: () => void, again: (doc: string, counted?: boolean) => void }} `closed` — the reader closed the viewer; `again` — its Try again, a
+ *   tap like any other but for a count already made
  */
 export function followDocTaps({ docs, heldKey, docAccess, accessDecided, quietFromLoad = false, viewer }) {
     /**
@@ -83,11 +84,11 @@ export function followDocTaps({ docs, heldKey, docAccess, accessDecided, quietFr
         held.said = why;
         viewer.say(held.doc, why);
     }
-    /** A tap, made on the page or the one that opened it. @param {string} doc @param {boolean} fromLoad */
-    function _tap(doc, fromLoad) {
+    /** A tap, made on the page or the one that opened it. @param {string} doc @param {boolean} fromLoad @param {boolean} [counted] */
+    function _tap(doc, fromLoad, counted = false) {
         _timing.cancel(); _held?.timing?.cancel();
-        if (docAccess.has()) { _open(doc, { fromLoad, onPage: !fromLoad }); return; }
-        _held = { doc, fromLoad, counted: false, carried: false, said: null, timing: null };
+        if (docAccess.has()) { _open(doc, { fromLoad, counted, onPage: !fromLoad }); return; }
+        _held = { doc, fromLoad, counted, carried: false, said: null, timing: null };
         if (_decided || lockCardId() === 'calendarLock') _say(_held, 'locked');
         else if (fromLoad && quietFromLoad) _held.timing = _startTiming(doc, true);
         else _say(_held, 'waiting');
@@ -141,5 +142,5 @@ export function followDocTaps({ docs, heldKey, docAccess, accessDecided, quietFr
         if (_held.said !== 'locked') _say(_held, 'locked');
     });
 
-    return { again: (doc) => _tap(doc, false), closed: () => { _timing.closed(); if (_held?.said === 'waiting') _held = null; } };
+    return { again: (doc, counted) => _tap(doc, false, counted), closed: () => { _timing.closed(); if (_held?.said === 'waiting') _held = null; } };
 }
