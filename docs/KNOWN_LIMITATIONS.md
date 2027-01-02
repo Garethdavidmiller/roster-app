@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — what the app cannot do today, and why
 
-*Last updated: January 2027 — v31.90 · Updated every 0.10 version*
+*Last updated: January 2027 — v32.00 · Updated every 0.10 version*
 
 These are known, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -295,8 +295,11 @@ does not capture.
 
 "Fill from calendar" counts special-rate shifts (Sat/Sun/BH/RDW/Boxing Day) only; contracted weekday hours are paid as basic pay
 automatically and have no box. A payslip with no special-rate hours is marked by the "No special-rate hours on this payslip" tick (or
-"Fill these from your calendar" on a payslip whose changes loaded and show none) and then counts as entered (`noSpecialHours`,
-`paycalc-format.js`). The suggestion is advisory: staff check it against their payslip.
+"Fill these from your calendar" on a payslip whose changes loaded and show none), or by a 0 typed in any row, and then counts as entered
+(`isDataEmpty`, `paycalc-format.js`). The suggestion is advisory: staff check it against their payslip.
+
+**An absence recorded on a Saturday or bank holiday somebody had swapped onto empties its row**: the record it replaces held the shift's times,
+and the day underneath is a rest day. If it was paid, they type the hours in, as the save line says where they were saved.
 
 ### A backup made under a member's old name does not restore under the new one
 
