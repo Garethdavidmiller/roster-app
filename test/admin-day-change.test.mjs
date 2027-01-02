@@ -151,12 +151,12 @@ test('the preview says an accepted rest day becomes leave, and what an unaccepte
     // recorded — the receipt's "Nothing to record", said before Save. Read off the staged rows it said "You're about to change 1 day".
     const free = new Map([['2026-12-25', 'Christmas Day, never counted: nothing to record']]);
     const { html } = gridPreviewHtml({ saveCount: 1, delCount: 0, memberName: 'F. Fixture', changes: free, leftAlone: 1 });
-    assert.match(html, /Nothing will be recorded for <strong>F\. Fixture<\/strong>:<ul/);
+    assert.match(html, /Nothing will be recorded for <strong>F\.\sFixture<\/strong>:<ul/);
     assert.doesNotMatch(html, /about to change/);
     assert.match(gridPreviewHtml({ saveCount: 2, delCount: 0, memberName: 'F. Fixture', changes: free, leftAlone: 1 }).html,
-        /You’re about to change <strong>1 day<\/strong> for/);
+        /You’re about to change <strong>1\sday<\/strong> for/);
     assert.match(gridPreviewHtml({ saveCount: 1, delCount: 1, memberName: 'F. Fixture', changes: free, leftAlone: 1 }).html,
-        /You’re about to remove <strong>1 change<\/strong> for/);
+        /You’re about to remove <strong>1\schange<\/strong> for/);
 });
 
 // A DAY'S DATE AND ITS HOURS ARE EACH ONE PIECE ON A LINE (polish, 29 Nov 2026): at 320px the preview read
@@ -164,14 +164,16 @@ test('the preview says an accepted rest day becomes leave, and what an unaccepte
 test('the preview keeps each day\'s date and pair of times whole, and says the same words', () => {
     const { html } = gridPreviewHtml({ saveCount: 1, delCount: 0, memberName: 'Q. Example',
         changes: new Map([['2026-11-28', 'RDW 13:30–21:00 → Rest day']]) });
-    assert.match(html, /<li><span class="keep-whole">28 November 2026<\/span>: RDW <span class="keep-whole">13:30–21:00<\/span> →\u00a0Rest day<\/li>/, 'the arrow stays with what it points to');
+    assert.match(html, /<li><span class="keep-whole">28 November 2026:<\/span> RDW <span class="keep-whole">13:30–21:00<\/span> →\u00a0Rest day<\/li>/, 'the arrow stays with what it points to');
+    assert.match(gridPreviewHtml({ saveCount: 1, delCount: 0, memberName: 'Q. Example', asks: 1, changes: new Map([['2026-11-28', 'Spare → RDW 15:00–23:00; 15 days at work in a row']]) }).html,
+        /<span class="keep-whole">15:00–23:00;<\/span> 15 days/, 'a line began with the semicolon');
 });
 
 test('the preview lists its days in date order, whatever order they were staged in, and a name is text', () => {
     const { html } = gridPreviewHtml({ saveCount: 2, delCount: 0, memberName: 'A <b>B</b>',
         changes: new Map([['2026-12-03', 'later'], ['2026-12-01', 'earlier']]) });
     assert.ok(html.indexOf('earlier') < html.indexOf('later'), html);
-    assert.match(html, /for <strong>A &lt;b&gt;B&lt;\/b&gt;<\/strong>/);
+    assert.match(html, /for <strong>A\s&lt;b&gt;B&lt;\/b&gt;<\/strong>/);
 });
 
 test('the preview says what the save does to each year\'s leave', () => {
@@ -264,11 +266,14 @@ describe('the preview of a week Save would refuse, or ask about', () => {
     };
     /** What the bar and the preview say of `rows`, as plain words. @param {HTMLElement[]} rows
      *  @param {{ records?: any[], mayOverride?: boolean, withCopies?: (ids: string[]) => string[] }} [o] */
-    const say = (rows, { records = [], ...who } = {}) => {
+    const words = (/** @type {HTMLElement[]} */ rows, /** @type {any} */ { records = [], ...who } = {}) => {
         const overrides = records.map(r => ({ memberName: name, ...r })), staged = rows.filter(r => !r.classList.contains('prefilled-existing'));
         const grid = domFrom().document.body; grid.append(...rows);
         const got = previewChanges(rows, name, grid, new Map(overrides.map(o => [o.date, o])), { overrides, ...who });
-        const { bar, preview } = stagedWords({ saveCount: staged.filter(r => r.dataset.type).length, delCount: staged.filter(r => !r.dataset.type).length, memberName: name }, got);
+        return stagedWords({ saveCount: staged.filter(r => r.dataset.type).length, delCount: staged.filter(r => !r.dataset.type).length, memberName: name }, got);
+    };
+    const say = (/** @type {HTMLElement[]} */ rows, /** @type {any} */ o = {}) => {
+        const { bar, preview } = words(rows, o);
         return { bar: bar.replace(/\s/g, ' '), needsYou: preview?.needsYou, said: (preview?.html ?? '').replace(/<li>/g, ' • ').replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ') };
     };
     const LATE = { date: '2026-12-08', id: 'r8', type: 'shift', value: '14:00-22:00' };
@@ -289,7 +294,11 @@ describe('the preview of a week Save would refuse, or ask about', () => {
     });
     test('times that cannot be right are a mistake, never only half typed', () => {
         for (const [times, calm] of /** @type {[[string, string], boolean][]} */ ([[['07:00', ''], true], [['22:3', '06:00'], true], [['07:00', '07:00'], false], [['29:00', '15:00'], false]]))
-            assert.equal(say([row(WED, { type: 'rdw' }, times)]).needsYou, !calm, times.join('–'));
+        {
+            const { preview, filling } = words([row(WED, { type: 'rdw' }, times)]);
+            assert.deepEqual([preview?.needsYou, filling], [!calm, calm], times.join('–'));
+        }
+        assert.equal(words([row(WED, { type: 'rdw' }, ['07:00', '15:00'])]).filling, false, 'ready, so it is said aloud');
     });
     test('a rest day waiting for its answer holds the days beside it: nothing is promised, and only it has a line', () => {
         const { said, bar } = say([row(WED, { type: 'rdw' }, ['07:00', '15:00']), row(SAT, { type: 'annual_leave', alSwapAsk: '1' })], { records: [LATE], mayOverride: true });

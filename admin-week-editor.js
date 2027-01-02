@@ -585,10 +585,10 @@ export function updateSaveBtn({ recordsOnly = false } = {}) {
     const holds = plan ? [...plan.stops, ...plan.waiting, ...plan.asks] : [], freed = _holds.filter(d => !holds.includes(d)); _holds = holds;
     rows.filter(r => freed.includes(r.dataset.date ?? '')).forEach(r => r.classList.remove('row-error'));   // never one only the commit refused, over a change this page has not read
     // THE SENTENCE THAT SAID WHY GOES WITH THE LAST RED DAY, however that went: edited, put right in Saved Changes, or drawn afresh by the page's own write.
-    const red = rows.some(r => r.classList.contains('row-error'));
-    if (_red && !red) _clearRefusal();   // or "Can’t save…" stands beside "You’re about to change 1 day"
-    _red = red;
+    const was = _red; _red = rows.some(r => r.classList.contains('row-error'));
+    if (was && !_red) _clearRefusal();   // or "Can’t save…" stands beside "You’re about to change 1 day"
     const said = stagedWords({ saveCount, delCount, memberName }, plan);
+    for (const id of ['gridPreview', 'stagedBar']) document.getElementById(id)?.setAttribute('aria-live', said.filling ? 'off' : 'polite');
     syncStagedBar(total, said.bar);
     const previewShown = syncPreview(said.preview);
 

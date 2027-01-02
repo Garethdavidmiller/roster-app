@@ -5,7 +5,7 @@
  * What more than one admin-*.spec.js file needs is in admin-helpers.js; the tests that span pages, and
  * the shared drawer, dialogs and sheets, are in pages.spec.js.
  */
-import { test, expect, withRosterRows } from './fixtures.js';
+import { test, expect, withRosterRows, withInventedMember } from './fixtures.js';
 import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText, pastDoubleTap, waitForOverlayAtRest, clippedText, panelAtRest } from './helpers.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
 import { deskAdmin, unfoldBulkBar } from './admin-helpers.js';
@@ -288,6 +288,25 @@ test('admin: the Unsaved bar keeps Discard and Save on a 360px screen, removals 
         const f = await fit();
         for (const [id, right] of f.buttons) expect(right, `${id} runs off the screen at ${scale}× text`).toBeLessThanOrEqual(f.vw);
         expect(f.labelOverflow, `"Unsaved: …" runs out of its own box, under the buttons, at ${scale}× text`).toBeLessThanOrEqual(0);
+    }
+});
+
+// A name was one unbreakable piece, in a box that could not be narrower than it: at 2× the reasons beside it went off the screen too (2 Jan 2027).
+test('admin: the line beside Save stays on a 360px screen with a long name and large text', async ({ page }) => {
+    const name = await withInventedMember(page, { name: 'W. Featherstonehaugh-Exampleton', currentWeek: 3 });
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true }; });
+    await seedSession(page, 'G. Miller');
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/admin.html?date=2026-11-10');
+    await page.locator('#fieldMember').selectOption(name);
+    await page.locator('.week-panel .day-row[data-date="2026-11-11"] .day-cb').click();
+    await page.locator('.week-panel .day-row[data-date="2026-11-11"] .type-pill-btn[data-type="sick"]').click();
+    const line = page.locator('#gridPreview');
+    await expect(line).toContainText(name);
+    for (const scale of [1, 2]) {
+        if (scale !== 1) await scaleText(page, scale);
+        const [right, edge] = await line.evaluate(el => [Math.max(...[...el.querySelectorAll('strong, li')].map(x => x.getBoundingClientRect().right)), el.getBoundingClientRect().right]);
+        expect(right, `at ${scale}× text`).toBeLessThanOrEqual(edge);
     }
 });
 

@@ -178,6 +178,8 @@ describe('keepWholeParts / keepWholeHtml', () => {
     test('the HTML says the same words, escaped, each run in its span', () => {
         assert.equal(keepWholeHtml('<b> 10:00–18:00'), '&lt;b&gt; <span class="keep-whole">10:00–18:00</span>');
         assert.equal(keepWholeHtml('x'), 'x');
+        assert.equal(keepWholeHtml('Rest day → 10:00–18:00'), 'Rest day <span class="keep-whole">→\u00a010:00–18:00</span>', 'the arrow was left at the end of the line before');
+        assert.equal(keepWholeHtml('10:00–18:00 → Rest day'), '<span class="keep-whole">10:00–18:00</span> →\u00a0Rest day');
         // A run kept whole is escaped INSIDE its span too — a name is data (third pass, 22 Dec 2026: the span's
         // own escape could go with this file green, because only the words between the runs carried markup).
         assert.equal(keepWholeHtml('for A<b>&Co today', ['A<b>&Co']), 'for <span class="keep-whole">A&lt;b&gt;&amp;Co</span> today');

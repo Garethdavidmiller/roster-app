@@ -16,7 +16,7 @@ import { sessionReady } from './session.js';
 import { replacedTypeOnWrite, rangeWriteDates } from './al-swapped-days.js';
 import { rangeSundayCorrections } from './admin-al-projection.js';
 import { weekYearWords } from './admin-al-week-save.js';
-import { buildSaveReceipt } from './admin-save-receipt.js';
+import { buildSaveReceipt, dayWords } from './admin-save-receipt.js';
 import { withSlowSaveNotice, redrawSlowSaveNotice } from './slow-save.js';
 import { drawnDays, sendingEntries } from './admin-week-row-state.js';
 import { formatDisplay, namedDays } from './admin-period-dates.js';
@@ -244,7 +244,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
             describe: e => {
                 if (TYPES[e.type]?.fixed) return TYPES[e.type].label;
                 if (e.type === 'other') return rowValueText(e.type, e.value) || 'Other';
-                return `${TYPES[e.type]?.label ?? e.type}${e.value ? ' ' + e.value : ''}`;
+                return `${TYPES[e.type]?.label ?? e.type}${e.value ? ' ' + dayWords(e.value) : ''}`;
             },
         });
         _showSuccess(receipt.summary, receipt.lines);
