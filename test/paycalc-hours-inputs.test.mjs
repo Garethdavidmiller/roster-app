@@ -112,7 +112,10 @@ describe('the Hours card\'s pairs', () => {
             for (const still of [false, true]) {
                 fillRow('sun', 8, 0); if (still) enter('sunH');
                 typeRow('sun', '0', '30');
-                assert.deepEqual([row(), isTouched('sun')], ['0:30', true], still ? 'still in the box' : 'elsewhere'); away('sunH');
+                assert.deepEqual([row(), isTouched('sun')], ['0:30', true], still ? 'still in the box' : 'elsewhere');
+                // Its 0 deleted, it is half an hour still, whether the keyboard has stayed there or comes back: it never had hours for the minutes to go with.
+                if (!still) enter('sunH');
+                type('sunH', ''); assert.equal(row(), ':30', still ? 'still in the box' : 'come back to'); away('sunH');
             }
             // …and a whole figure is a new one too: nothing set aside from the one before it comes back, then or at the next key.
             assert.deepEqual(typing('7:30', 'sunH', ''), [':']); typeRow('sun', '8', ''); assert.equal(row(), '8:');
