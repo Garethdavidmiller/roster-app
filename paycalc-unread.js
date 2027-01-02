@@ -27,9 +27,8 @@
  *    guard only where that does more than refuse: `_savePeriod`, `persistSetting` and `clearPeriod` keep the unread
  *    line and Try again, `saveSettings` and `confirmSettings` say on the card which part is unread, and the Year to
  *    Date card's two writers skip their work.
- *    THE WHOLE SETTINGS CARD, whatever is unread: each edit there saves every setting, the unread ones included, and
- *    Save patches the payslip's pension from a box that then holds only the period DEFAULT. A refused write is SAID on
- *    the card (`notSavedWhileUnread`).
+ *    THE WHOLE SETTINGS CARD, whatever is unread: its boxes then hold defaults, the payslip's pension among them. A refused write is SAID
+ *    on the card (`notSavedWhileUnread`).
  *    THE WHOLE YEAR TO DATE CARD: its "From which payslip?" list is still rebuilt for the tax year on screen (another
  *    year's list would store one of THAT year's payslips), and no source is stamped for figures not stored.
  *    THE HOLIDAY PAY PREMIUM CARD: a blank, unread Taxable Pay box would read as £0 and delete the stored premium.
@@ -123,7 +122,7 @@ export function skippedAdvice({ unread, damaged }, { where = ' above' } = {}) {
 /** The cards made `inert` while anything is unread: their every control writes pay data through the gate. */
 export const UNREAD_INERT = ['hppCardBody', 'backPayBody'];
 /** Lone controls that write: the money banners' ticks, the year's fill, and the grade prompt's two answers ("Use" saves
- *  every setting). Disabled while anything is unread, released only where this disabled them. */
+ *  the grade). Disabled while anything is unread, released only where this disabled them. */
 export const UNREAD_DISABLED = ['hppBannerTick', 'bpBannerTick', 'fillYearBtn', 'gradePromptUse', 'gradePromptKeep'];
 
 /**

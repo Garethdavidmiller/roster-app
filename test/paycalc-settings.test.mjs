@@ -64,7 +64,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 });
 
 const { SK, periodKey } = await import('../paycalc-migrations.js');
-const { settledRate, settledRateFor, getProRateFactor, getEffectiveContr, periodRate } = await import('../paycalc-settings.js');
+const { settledRate, settledRateFor, getProRateFactor, getEffectiveContr, periodRate, _forgetSettingsForTest } = await import('../paycalc-settings.js');
 const { getPensionDefault, isPensionOptedOut, periodDefaultPension, joinerDefaultPension } = await import('../paycalc-pension-setting.js');
 const { gradeForRole } = await import('../roster-data.js');
 const { gradeToOffer } = await import('../paycalc-grade-setting.js');
@@ -408,7 +408,8 @@ function beMember(/** @type {any} */ fields) {
     _members.push({ name: 'Z. Joiner', role: 'CEA', ...fields });
     who.signInAs('Z. Joiner');
 }
-function beNobody() { _members.length = 0; who.signOut(); }
+/** …on a page opened afresh, which has read no setting yet. */
+function beNobody() { _members.length = 0; who.signOut(); _forgetSettingsForTest(); }
 
 /** The real 2026/27 tax year, so the post-award rates and the current pension step apply. */
 const TY_2627 = () => PERIOD_CONFIG.TAX_YEARS.find(/** @param {any} t */ t => t.label === '2026/27');
@@ -593,15 +594,10 @@ describe('the pay field and the year card agree about a joiner’s pension', () 
     });
 });
 
-// ── THE SETTINGS SAVE PATCHES THE ON-SCREEN PAYSLIP'S PENSION (72-hour review) ──────────────────────
-// `confirmSettings` writes the pension field into the saved period it is showing. It did so with
-// `parseFloat(raw) || 0`, which broke both halves of the round trip `readFormData` keeps:
-//   · a value EQUAL to the period default was stored as a number, not null — freezing that payslip
-//     onto today's default so it stops following `PENSION_STEPS` (the 28 Aug £147.36 → £151.86 step
-//     is exactly the kind of change it would then silently ignore);
-//   · "£151.86", a figure pasted from the payslip, parsed to NaN → 0, a £0 opt-out nobody chose.
-// Driven through the REAL confirmSettings over a fake DOM, so the call site is what is tested.
-describe('confirmSettings — the pension it writes into the viewed payslip obeys the round trip', () => {
+// ── SAVE SETTINGS: WHAT IT SAYS, AND WHAT IT LEAVES ALONE ───────────────────────────────────────────
+// Driven through the REAL confirmSettings over a fake DOM, so the call site is what is tested. The payslip's own pension is not its to write: its box
+// saves itself (paycalc-payslip-saving.test.mjs → "Save settings, beside another tab").
+describe('confirmSettings', () => {
     // Fake timers, so a move after the save would be seen (`mock.timers.runAll`, below) and a callback that throws on this
     // fake page fails the test that queued it.
     beforeEach(() => { mock.timers.enable({ apis: ['setTimeout'] }); });
@@ -618,84 +614,15 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
         el.ownerDocument = { createElement: () => makeEl(), createTextNode: () => ({}) };
         return el;
     };
-    /** Save Settings on payslip `p` with the pension field reading `raw`; return what was stored. */
-    async function saveWithPension(/** @type {any} */ p, /** @type {string} */ raw) {
-        const { confirmSettings } = await import('../paycalc-settings.js');
-        els = {};
-        global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => (els[id] ??= makeEl()) });
-        els.periodSelect = makeEl(); els.periodSelect.value = String(p.num);
-        els.gradeSelect  = makeEl(); els.gradeSelect.value = 'cea';
-        els.taxCode      = makeEl(); els.taxCode.value = '1257L';
-        els.studentLoan  = makeEl(); els.studentLoan.value = 'none';
-        els.pensionAmt   = makeEl(); els.pensionAmt.value = raw;
-        _ls.set(periodKey(p.num), JSON.stringify({ otH: 4, otM: 0 }));
-        confirmSettings(() => {});
-        return JSON.parse(/** @type {string} */ (_ls.get(periodKey(p.num)))).pension;
-    }
     /** A 2026/27 payslip on or after the 28 Aug 2026 award step, so its default is the current era. */
     const postAward = () => /** @type {any} */ (periodsInYear().find(
         /** @param {any} p */ p => p.payday >= new Date(2026, 7, 28)));
     const fresh = () => { beNobody(); _ls.clear(); _ls.set(SK.grade, 'cea'); };
 
-    test('the period default is stored as NULL, so the payslip keeps following the pension table', async () => {
-        fresh();
-        const p = postAward();
-        const def = periodDefaultPension(p).toFixed(2);
-        assert.equal(await saveWithPension(p, def), null,
-            `saving Settings over the default £${def} froze it onto the payslip`);
-    });
-
-    test('a payslip figure pasted with its £ sign is the default, not a £0 opt-out', async () => {
-        fresh();
-        const p = postAward();
-        assert.equal(await saveWithPension(p, `£${periodDefaultPension(p).toFixed(2)}`), null);
-    });
-
-    test('a genuinely different figure is kept, and a typed 0 is still a real opt-out', async () => {
-        fresh();
-        const p = postAward();
-        assert.equal(await saveWithPension(p, '£200.00'), 200);
-        assert.equal(await saveWithPension(p, '0'), 0);
-        assert.equal(await saveWithPension(p, ''), null, 'blank → the default, never £0');
-        assert.equal(await saveWithPension(p, 'abc'), null, 'garbage → the default, never £0');
-    });
-
-    // A PERIOD SAVED IN THE WRONG SHAPE IS DAMAGED, NOT SAVED (Nov 2026). A JSON list parses, so the
-    // bare `JSON.parse` patch set `.pension` on an array, `JSON.stringify` dropped it, the same bytes
-    // went back — and the card said "✓ Settings saved" over a payslip it had not touched. It now asks
-    // `parseSavedPeriod`, the Pay screen's own reader, and says the payslip kept its old figure.
-    for (const raw of ['[1,2]', '"text"', '7', 'null']) {
-        test(`a payslip saved as ${raw} is reported as damaged and left exactly as it was`, async () => {
-            fresh();
-            const p = postAward();
-            const { confirmSettings } = await import('../paycalc-settings.js');
-            els = {};
-            global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => (els[id] ??= makeEl()) });
-            els.periodSelect = makeEl(); els.periodSelect.value = String(p.num);
-            els.gradeSelect  = makeEl(); els.gradeSelect.value = 'cea';
-            els.pensionAmt   = makeEl(); els.pensionAmt.value = '£200.00';
-            // The feedback line is written by setStatus as a glyph span and a text node: record both.
-            /** @type {string[]} */ const said = [];
-            els.settingsSaveFeedback = { ...makeEl(), set textContent(/** @type {string} */ t) { said.length = 0; if (t) said.push(t); },
-                get textContent() { return said.join(''); },
-                appendChild(/** @type {any} */ n) { said.push(n.textContent); return n; },
-                ownerDocument: { createElement: () => ({ setAttribute() {}, textContent: '' }),
-                    createTextNode: (/** @type {string} */ t) => ({ textContent: t }) } };
-            _ls.set(periodKey(p.num), raw);
-            let calculated = 0;
-            confirmSettings(() => { calculated++; });
-            assert.equal(_ls.get(periodKey(p.num)), raw, 'the damaged period is never rewritten');
-            assert.match(els.settingsSaveFeedback.textContent, /saved data is damaged and kept its old pension figure/,
-                'and the card says so rather than "Settings saved"');
-            assert.doesNotMatch(els.settingsSaveFeedback.textContent, /✓/);
-            assert.equal(calculated, 1);
-        });
-    }
-
     // A WRITE THE DEVICE DID NOT KEEP IS NEVER "SAVED" (Nov 2026). Every settings write reads back; a
     // refused one keeps the card open with the not-saved line, and the year is not marked confirmed.
     /** Save on payslip `p` with `refused` keys refused; return what the card said and what was stored. */
-    async function saveRefusing(/** @type {any} */ p, /** @type {string[]} */ refused) {
+    async function saveRefusing(/** @type {any} */ p, /** @type {string[]} */ refused, /** @type {any} */ o = {}) {
         const { confirmSettings } = await import('../paycalc-settings.js');
         els = {};
         global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => (els[id] ??= makeEl()) });
@@ -713,7 +640,9 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
         _ls.set(periodKey(p.num), JSON.stringify({ otH: 4, otM: 0 }));
         _refuse.clear(); refused.forEach(k => _refuse.add(k));
         let calculated = 0;
-        try { confirmSettings(() => { calculated++; }); } finally { _refuse.clear(); }
+        const raw = _ls.get(periodKey(p.num));
+        try { confirmSettings(() => { calculated++; }, o); } finally { _refuse.clear(); }
+        assert.equal(_ls.get(periodKey(p.num)), raw, 'Save settings wrote the payslip, whose own box saves it');
         return { said: els.settingsSaveFeedback.textContent, calculated };
     }
 
@@ -734,12 +663,13 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
         assert.match(said, /Not saved/);
     });
 
-    test('a payslip whose pension patch did not keep says so — not "Settings saved"', async () => {
-        fresh();
-        const p = postAward();
-        const { said } = await saveRefusing(p, [periodKey(p.num)]);
-        assert.match(said, /pension figure couldn\u2019t be updated on this device/);
-        assert.doesNotMatch(said, /✓/);
+    test('a payslip not kept, or damaged, is said — not "Settings saved"', async () => {
+        for (const [how, words] of /** @type {[string, RegExp][]} */ ([['not-kept', /figures couldn\u2019t be saved on this device/], ['damaged', /saved data is damaged and kept its old pension figure/]])) {
+            fresh();
+            const { said } = await saveRefusing(postAward(), [], { settle: () => how });
+            assert.match(said, words);
+            assert.doesNotMatch(said, /✓/);
+        }
     });
 
     test('a confirmed mark the device did not keep is "Not saved"', async () => {
@@ -753,6 +683,7 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
         const p = postAward();
         const { saveSettings } = await import('../paycalc-settings.js');
         await saveRefusing(p, []);                       // builds the fake card
+        els.taxCode.value = '1190L';
         _refuse.add(SK.code);
         try { assert.equal(saveSettings(), false); } finally { _refuse.clear(); }
         assert.match(els.settingsSaveFeedback.textContent, /Not saved/);
@@ -809,9 +740,8 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
         await saveRefusing(p, []);
         /** @type {boolean[]} */ const opens = [];
         els.settingsBody = { ...makeEl(), contains: () => false, classList: { ...makeEl().classList, toggle: (/** @type {string} */ _c, /** @type {boolean} */ on) => { opens.push(on); } } };
-        _refuse.add(periodKey(p.num));
-        try { assert.equal(confirmSettings(() => {}, { foldOnSaved: true }).outcome, 'partial'); } finally { _refuse.clear(); }
-        assert.match(els.settingsSaveFeedback.textContent, /pension figure couldn\u2019t be updated/);
+        assert.equal(confirmSettings(() => {}, { foldOnSaved: true, settle: () => 'not-kept' }).outcome, 'partial');
+        assert.match(els.settingsSaveFeedback.textContent, /figures couldn\u2019t be saved/);
         assert.deepEqual(opens, [], 'the card folded over the warning it asks the member to act on');
     });
     test('an edit that keeps ends "Settings saved", so the next Save is seen to answer; one refused says so', async () => {
@@ -819,28 +749,9 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
         const { saveSettings } = await import('../paycalc-settings.js');
         assert.equal(saveSettings(), true);
         assert.equal(els.settingsSaveFeedback.textContent, '');
-        _refuse.add(SK.code);
+        els.taxCode.value = '1190L'; _refuse.add(SK.code);
         try { saveSettings(); } finally { _refuse.clear(); }
         assert.match(els.settingsSaveFeedback.textContent, /Not saved/);
-    });
-
-    // OUT OF THE SCHEME, SAVE LEAVES A PAYSLIP'S OWN FIGURE DORMANT (shell audit test gap): the box shows the lock's
-    // £0.00, and storing it would turn a figure the member typed into a £0 deduction once they rejoin.
-    test('Save while out of the scheme leaves the payslip\'s own pension figure as it was', async () => {
-        fresh();
-        const p = postAward();
-        _ls.set(SK.pensionTimeline, JSON.stringify([{ from: p.num - 2, out: true }]));
-        const { confirmSettings } = await import('../paycalc-settings.js');
-        els = {};
-        global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => (els[id] ??= makeEl()) });
-        els.periodSelect = makeEl(); els.periodSelect.value = String(p.num);
-        els.gradeSelect  = makeEl(); els.gradeSelect.value = 'cea';
-        els.pensionOptOutCheck = makeEl(); els.pensionOptOutCheck.checked = true;
-        els.pensionOptOutFrom = makeEl(); els.pensionOptOutFrom.value = String(p.num - 2);
-        els.pensionAmt   = makeEl(); els.pensionAmt.value = '0.00';   // the lock's
-        _ls.set(periodKey(p.num), JSON.stringify({ otH: 4, otM: 0, pension: 150 }));
-        confirmSettings(() => {});
-        assert.equal(JSON.parse(String(_ls.get(periodKey(p.num)))).pension, 150, 'the lock\'s £0.00 was stored over her own figure');
     });
 });
 
@@ -1258,7 +1169,8 @@ describe('the pension controls keep a payslip\'s own figure (paycalc-3-3)', () =
         const pNum = Number(card.periodSelect.value);
         const p = getPeriods().find((/** @type {any} */ x) => x.num === pNum);
         const w = F.settingFieldsWrite(_ls.get(periodKey(pNum)) ?? null,
-            F.readFormData({ adjNegative: false, periodDefaultPension: p ? S.periodDefaultPension(p) : null }), ['pension']);
+            F.readFormData({ adjNegative: false, periodDefaultPension: p ? S.periodDefaultPension(p) : null,
+                savedPension: JSON.parse(_ls.get(periodKey(pNum)) ?? '{}').pension ?? null }), ['pension']);
         if (w) _ls.set(periodKey(pNum), w);
     };
     /** Open payslip `pNum` holding `blob` the way loadPeriodData paints it, with the controls wired. */

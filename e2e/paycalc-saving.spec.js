@@ -651,7 +651,7 @@ test('paycalc: a "Not saved" ended by the next edit announces the recovery once'
 });
 
 // ── A SETTING CHANGED IN ANOTHER TAB IS READ HERE, NOT WRITTEN BACK OVER (4 Dec 2026) ──
-// Every settings save writes every setting from its own screen, so a tab left open wrote its old tax code over a
+// A settings save wrote every setting from its own screen, so a tab left open wrote its old tax code over a
 // new one at its next keystroke in any setting — Year to Date figures included — and every payslip was priced on it.
 test('paycalc: a tax code changed in another tab is read here, and this tab\'s next setting keeps it', async ({ page }) => {
     const errors = collectFatalErrors(page);

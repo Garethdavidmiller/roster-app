@@ -460,6 +460,19 @@ function noteGradeSave(ok, grade, start) {
   _notKept = ok || _exact || !GRADES[grade] ? null : { grade, num: start };
 }
 
+/** The grade's two boxes as this tab last painted or saved them, and what was stored then (paycalc-settings.js → `_last`, and why): a tab that had
+ *  missed another's promotion put the old grade back when a loan was ticked, and re-priced every payslip since. @type {{ shown: string, stored: string }|null} */
+let _seen = null;
+export function _forgetGradeForTest() { _seen = null; }
+const _gradeBoxes = () => ['gradeSelect', 'gradeFrom'].map(id => /** @type {HTMLSelectElement|null} */ (document.getElementById(id))?.value ?? '').join('|');
+/** A save not kept may have kept half, the grade or its date, so the next one writes whatever the boxes say. @param {boolean} [ok] */
+const noteGradeSeen = (ok = true) => { _seen = ok ? { shown: _gradeBoxes(), stored: _gradeStored() } : null; };
+const _gradeStored = () => `${lsGet(SK.grade)}|${lsGet(SK.gradeFrom)}`;
+/** Is there nothing to save: the boxes as they were, over a grade that is stored? */
+const notChangedHere = () => _seen?.shown === _gradeBoxes() && lsGet(SK.grade) !== null;
+/** Has another tab saved a grade since this one last read or saved it? */
+export const gradeChangedElsewhere = () => !!_seen && [SK.grade, SK.gradeFrom].every(k => lsGetChecked(k).ok) && _gradeStored() !== _seen.stored;
+
 /**
  * Save the setting from the Grade box and its "from which payslip?". Called FIRST by saveSettings, because every helper
  * after it that prices a payslip must read the NEW setting. A chosen grade covers every payslip from the one #gradeFrom
@@ -476,6 +489,7 @@ function noteGradeSave(ok, grade, start) {
  * @returns {boolean} false when a write did not read back: the Settings card says it was not saved
  */
 export function saveGradeSetting(pNum) {
+  if (notChangedHere()) return true;
   const saved = /** @type {HTMLSelectElement} */ (document.getElementById('gradeSelect')).value;
   let ok = true;
   const start = startFor(saved, pNum);
@@ -508,6 +522,7 @@ export function saveGradeSetting(pNum) {
   invalidateGrade();
   gradeFromShown();
   renderGradePrompt();
+  noteGradeSeen(ok);
   return ok;
 }
 
@@ -553,6 +568,7 @@ export function loadGradeSetting({ mayAsk = true } = {}) {
   _gradeRefused = false;
   /** @type {HTMLSelectElement} */ (document.getElementById('gradeSelect')).value = setting.grade;
   buildGradeFromSelect(setting);
+  noteGradeSeen();
   renderGradeRosterLine();
   renderGradePrompt(mayAsk);
   renderGradeNote(mayAsk);

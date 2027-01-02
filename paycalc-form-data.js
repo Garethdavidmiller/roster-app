@@ -58,14 +58,14 @@ export function syncNoSpecialTick() {
 }
 
 /**
- * What a pension field's text is STORED as: one rule for `readFormData` and `confirmSettings`.
+ * What a pension field's text is STORED as.
  * Blank or garbage → null (the caller re-applies the default), never 0. A typed "0" is a genuine opt-out.
  * Self-heal: a value EQUAL to this period's default is stored null, so the period follows `PENSION_STEPS`; a custom
  * figure persists. A null `periodDefaultPension` skips the self-heal.
  * @param {string} raw @param {number|null} periodDefaultPension
  * @returns {number|null}
  */
-export function pensionToStore(raw, periodDefaultPension) {
+function pensionToStore(raw, periodDefaultPension) {
     if (String(raw ?? '').trim() === '') return null;
     const v = parseAmountOrNull(raw);
     if (v != null && periodDefaultPension != null && Math.abs(v - periodDefaultPension) < 0.005) return null;

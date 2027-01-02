@@ -373,7 +373,7 @@ describe('saving the setting from the Grade box', () => {
         load(STEADY_CES, { grade: 'cea', gradeFrom: '50' }, t, NOV_13);
         page.gradePrompt.dataset.answered = '1';  // the question is answered, so nothing re-reads between saves
         page.periodSelect = { value: '58' };       // another payslip on screen
-        G.saveGradeSetting(58);                    // an earlier save (every Settings edit saves the grade): nothing cached
+        G._forgetGradeForTest(); G.saveGradeSetting(58);              // an earlier save: nothing cached
         assert.equal(_ls.get(SK.gradeFrom), '50', 'premise: the record');
         _fail.add(SK.grade);                       // storage refuses the stored grade's read ...
         page.gradeSelect.value = 'ces';            // ... as the member picks another grade
@@ -391,7 +391,7 @@ describe('saving the setting from the Grade box', () => {
     test('a payslip priced while the grade could not be read leaves the settings unread until a load reads it', (t) => {
         load(STEADY_CES, { grade: 'cea', gradeFrom: '50' }, t, NOV_13);
         page.gradePrompt.dataset.answered = '1';
-        G.saveGradeSetting(58);                    // nothing cached
+        G._forgetGradeForTest(); G.saveGradeSetting(58);              // nothing cached
         const p = P.periodByNum(58);
         _fail.add(SK.grade);
         S.periodRate(taxYearForPeriod(p), p);      // what calculate() asks first
@@ -409,7 +409,7 @@ describe('saving the setting from the Grade box', () => {
     test('…and a Settings save in that gap writes nothing, as after any settings read that failed', (t) => {
         load(STEADY_CES, { grade: 'cea', gradeFrom: '50', code: '1257L' }, t, NOV_13);
         page.gradePrompt.dataset.answered = '1';
-        G.saveGradeSetting(58);
+        G._forgetGradeForTest(); G.saveGradeSetting(58);
         const p = P.periodByNum(58);
         _fail.add(SK.grade);
         S.periodRate(taxYearForPeriod(p), p);
@@ -419,6 +419,16 @@ describe('saving the setting from the Grade box', () => {
         page.taxCode = Object.assign(fakeEl('taxCode'), { value: '0T' });
         assert.equal(S.saveSettings(), false, 'the save reported nothing held');
         assert.equal(_ls.get(SK.code), '1257L', 'a setting was written while the grade was unread');
+    });
+
+    test('a grade half kept, then put back in the box by hand, is put back in storage too', (t) => {
+        load(STEADY_CES, { grade: 'roster' }, t, NOV_13);
+        _setNot.add(SK.gradeFrom);
+        page.gradeSelect.value = 'cea';
+        assert.deepEqual([G.saveGradeSetting(58), _ls.get(SK.grade)], [false, 'cea'], 'premise: the grade landed, its date did not');
+        _setNot.clear();
+        page.gradeSelect.value = 'roster';
+        assert.deepEqual([G.saveGradeSetting(58), _ls.get(SK.grade)], [true, 'roster']);
     });
 
     test('a save may hide the grade prompt, never raise it', (t) => {
