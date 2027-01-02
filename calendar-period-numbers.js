@@ -11,7 +11,7 @@
  *    given an hour, and is NAMED (`untimed`): a total that leaves days out must say which.
  * 3. A SHIFT BELONGS TO THE DAY IT STARTS, past midnight or not, so to that day's week and payslip.
  * 4. CHRISTMAS LEAVE IS LEAVE on the tile, as on the grid, and `christmas` says how many of them it is, because those
- *    days never come off an allowance. Nor does a Spare week's fifth and sixth (`free`): the note says so, or the leave panel's "Taken" is fewer
+ *    days never come off an allowance. Nor does a Spare week's fifth and sixth, nor leave over a rest day: the note says so, or the leave panel's "Taken" is fewer
  *    than the tile with nothing to say why. WHICH is `consumesEntitlement`'s answer, as it is the leave panel's (2 Jan 2027).
  * 5. A DAY BEFORE A JOINER STARTED IS NOT A DAY OF THEIRS: left out, not counted as Rest.
  * 6. TODAY IS NOT YET WORKED. `soFar` stops at yesterday; it is null unless `today` stands inside the dates.
@@ -22,7 +22,7 @@ import { shiftBadgeParts } from './roster-data.js';
 import { getPaydaysAndCutoffs } from './special-days.js';
 import { dayShown, isUncountedChristmasLeave } from './christmas-leave.js';
 import { isBeforeMemberStart } from './override-utils.js';
-import { consumesEntitlement, SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
+import { consumesEntitlement, costsWithoutSpareCap, SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
 import { workedTimes, shiftSpan } from './team-overlap.js';
 import { OTHER_FLAVOURS, parseOtherValue } from './other-day.js';
 import { formatISO } from './date-format.js';
@@ -31,9 +31,10 @@ import { formatISO } from './date-format.js';
 /** @typedef {'early'|'late'|'night'|'rdw'|'spare'|'other'|'al'|'rest'|'sick'|'unknown'} Kind */
 /**
  * @typedef {{ mins: number, timedDays: number, days: number, kinds: Record<Kind, number>, untimed: Record<string, number>,
- *   christmas: number, free: number }} Sum
+ *   christmas: number, pastFour: number, onRest: number }} Sum
  *   `mins` over `timedDays`; `days` counted in all; `untimed` the words of the worked days with no times ("Spare",
- *   "Training"), each with how many; `christmas` and `free` the leave that comes off no allowance, a day in one of them or neither.
+ *   "Training"), each with how many; `christmas`, `pastFour` (a Spare week's fifth and
+ *   sixth) and `onRest` the leave that comes off no allowance, a day in one of them or none.
  */
 /** @typedef {{ start: Date, end: Date, sum: Sum, now: boolean }} Part  one row: a week, or a payslip's dates */
 /** @typedef {'past'|'now'|'future'} When */
@@ -67,7 +68,7 @@ export function payslipsAt(paydayIso) {
 /** Nothing counted yet. @returns {Sum} */
 function emptySum() {
     return {
-        mins: 0, timedDays: 0, days: 0, christmas: 0, free: 0, untimed: {},
+        mins: 0, timedDays: 0, days: 0, christmas: 0, pastFour: 0, onRest: 0, untimed: {},
         kinds: { early: 0, late: 0, night: 0, rdw: 0, spare: 0, other: 0, al: 0, rest: 0, sick: 0, unknown: 0 },
     };
 }
@@ -92,7 +93,7 @@ function addDay(sum, member, date, recordFor) {
     sum.days++;
     sum.kinds[kind]++;
     if (isUncountedChristmasLeave(day.shift, iso, day.christmasLeave)) sum.christmas++;
-    else if (kind === 'al' && !consumesEntitlement(member, iso, { get: recordFor })) sum.free++;
+    else if (kind === 'al' && !consumesEntitlement(member, iso, { get: recordFor })) sum[costsWithoutSpareCap(member, iso, { get: recordFor }) ? 'pastFour' : 'onRest']++;
     const span = shiftSpan(workedTimes(day));
     if (span) { sum.mins += span.end - span.start; sum.timedDays++; return; }
     const word = untimedWord(day.shift, kind);
@@ -210,10 +211,10 @@ export function christmasLine(sum) {
         : `${all ? `The ${n} Annual Leave days are` : `${n} of the Annual Leave days are`} Christmas leave, which doesn’t come off your allowance.`;
 }
 
-/** The leave past a Spare week's four, or '' for none. @param {Sum} sum */
-function spareWeekLine({ free: n }) {
-    return n ? `${n === 1 ? 'One of the Annual Leave days doesn’t' : `${n} of the Annual Leave days don’t`} come off your allowance: a Spare week uses at most ${SPARE_WEEK_MAX_DAYS} days.` : '';
-}
+/** `n` of the leave days that come off no allowance, and why: in one Spare week past its four, or over rest days. @param {number} n @param {string} one @param {string} [many] */
+const freeBecause = (n, one, many = one) => n === 0 ? '' : n === 1 ? `One of the Annual Leave days doesn’t come off your allowance: ${one}.`
+    : `${n} of the Annual Leave days don’t come off your allowance: ${many}.`;
 
 /** Which of the leave comes off no allowance, and why, or '' for none. @param {Sum} sum */
-export const freeLeaveLine = sum => [christmasLine(sum), spareWeekLine(sum)].filter(Boolean).join(' ');
+export const freeLeaveLine = sum => [christmasLine(sum), freeBecause(sum.pastFour, `a Spare week uses at most ${SPARE_WEEK_MAX_DAYS} days`),
+    freeBecause(sum.onRest, 'it falls on a rest day', 'they fall on rest days')].filter(Boolean).join(' ');

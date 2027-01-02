@@ -191,18 +191,29 @@ describe('a Spare week of leave', () => {
     it('the tile counts the six the grid draws, and the note says which cost nothing, by the allowance’s own rule', () => {
         assert.ok(S, 'premise: some week of the main line is Spare from 9 to 14 February 2026');
         const counted = countedAlDates({ overrides: DAYS.map(d => rec(d, 'annual_leave', 'AL')), member: /** @type {any} */ (S), year: 2026 }).size;
-        assert.deepEqual([sum(DAYS).kinds.al, sum(DAYS).free, counted], [6, 2, 4]);
+        assert.deepEqual([sum(DAYS).kinds.al, sum(DAYS).pastFour, counted], [6, 2, 4]);
         assert.equal(freeLeaveLine(sum(DAYS)), '2 of the Annual Leave days don’t come off your allowance: a Spare week uses at most 4 days.');
         assert.equal(freeLeaveLine(sum(DAYS.slice(1))), 'One of the Annual Leave days doesn’t come off your allowance: a Spare week uses at most 4 days.');
         assert.equal(freeLeaveLine(sum(DAYS.slice(2))), '', 'four, and all four cost');
-        assert.equal(sum(DAYS, { ...S, role: 'Dispatcher' }).free, 0, 'a Dispatcher’s Spare days cost one each');
+        assert.equal(sum(DAYS, { ...S, role: 'Dispatcher' }).pastFour, 0, 'a Dispatcher’s Spare days cost one each');
     });
 
     it('beside Christmas leave, both are said, and no day twice', () => {
         const both = { ...sum(DAYS), christmas: 1, kinds: { ...sum(DAYS).kinds, al: 7 } };
         assert.equal(freeLeaveLine(both), 'One of the Annual Leave days is Christmas leave, which doesn’t come off your allowance. '
             + '2 of the Annual Leave days don’t come off your allowance: a Spare week uses at most 4 days.');
-        assert.equal(sumDays(M, at('2026-12-25'), at('2026-12-26'), from({})).free, 0);
+        const closed = sumDays(M, at('2026-12-25'), at('2026-12-26'), from({}));
+        assert.deepEqual([closed.pastFour, closed.onRest], [0, 0]);
+    });
+
+    it('leave over a rest day is free for that reason, never put down to a Spare week', () => {
+        const rest = Array.from({ length: 60 }, (_, i) => new Date(2026, 1, 15 + i, 12)).filter(d => d.getDay() !== 0 && getBaseShift(/** @type {any} */ (S), d) === 'RD').slice(0, 2);
+        const over = (/** @type {Date[]} */ days) => sumDays(/** @type {any} */ (S), rest[0], rest[1],
+            from(Object.fromEntries(days.map(d => [formatISO(d), { ...rec(formatISO(d), 'annual_leave', 'AL'), replacedType: 'rdw' }]))));
+        assert.equal(freeLeaveLine(over(rest)), '2 of the Annual Leave days don’t come off your allowance: they fall on rest days.');
+        assert.equal(freeLeaveLine(over(rest.slice(0, 1))), 'One of the Annual Leave days doesn’t come off your allowance: it falls on a rest day.');
+        assert.equal(freeLeaveLine({ ...sum(DAYS), onRest: 1 }), '2 of the Annual Leave days don’t come off your allowance: a Spare week uses at most 4 days. '
+            + 'One of the Annual Leave days doesn’t come off your allowance: it falls on a rest day.');
     });
 });
 

@@ -39,6 +39,7 @@ async function confirmA(page, fx, answer = 'swapped') {
     const group = a.getByRole('radiogroup', { name: questionWords(fx.dates.restDay) });
     await group.getByRole('radio', { name: answer === 'swapped' ? SAVE_WORDS.swapped : SAVE_WORDS.free }).check();
     const add = answer === 'swapped' ? 2 : 1;
+    await expect(a.locator('.al-sheet-chips'), 'the chip says what was answered').toContainText(answer === 'swapped' ? '2 not in the app' : '1 rest day, nothing recorded');
     await a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add, swap: 0 }) }).check();
     await expect(page.locator('#alSheetSaveBtn')).toHaveText(saveButtonWords({ days: add, people: 1 }));
     return a;

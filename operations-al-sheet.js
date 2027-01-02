@@ -358,7 +358,7 @@ function personBlock(p, file, review) {
     top.append(el('span', 'al-sheet-name', p.name), el('span', 'al-sheet-grade', p.grade));
     summary.append(top, el('span', 'al-sheet-figures', figuresLine(p)));
     const chips = el('span', 'al-sheet-chips');
-    const drawChips = () => chips.replaceChildren(...chipsFor(p.counts, p.allowanceDiffers, review?.restToAsk(p)).map(ch => el('span', `al-sheet-chip al-sheet-chip--${ch.key}`, ch.text)));
+    const drawChips = () => chips.replaceChildren(...chipsFor(p.counts, p.allowanceDiffers, review?.restDays(p)).map(ch => el('span', `al-sheet-chip al-sheet-chip--${ch.key}`, ch.text)));
     drawChips();
     if (chips.children.length) summary.append(chips);
     block.append(summary);
