@@ -52,7 +52,7 @@ mock.module('../operations-line-move.js', { namedExports: {
     initLineMoveCard: record('initLineMoveCard'), lineMoveBusy: () => state.moveBusy || state.move, lineMoveUnsaved: () => state.move } });
 mock.module('../operations-accounts.js', { namedExports: {
     initAccountStatus: (/** @type {any[]} */ ...a) => { record('initAccountStatus')(...a); return Promise.resolve({ refresh: record('accountStatusRefresh') }); },
-    createResetRequests: (/** @type {any[]} */ ...a) => { record('createResetRequests')(...a); return record('loadResetRequests'); } } });
+    createResetRequests: (/** @type {any[]} */ ...a) => { record('createResetRequests')(...a); return { load: record('loadResetRequests'), accountsAre: record('accountsAre') }; } } });
 mock.module('../operations-account-setup.js', { namedExports: {
     initAuthSetup: (/** @type {any[]} */ ...a) => { record('initAuthSetup')(...a); return { refresh: record('authSetupRefresh') }; } } });
 mock.module('../date-picker.js', { namedExports: { initDatePickers: noop } });
@@ -218,6 +218,8 @@ test('what the Error Log and the sign-in audit report reaches the strip and the 
     audit.onWithdraw();
     assert.equal(seen.withdrawLoginAccounts.length, 1);
     assert.deepEqual(seen.chipsAccounts.at(-1), [null], 'the folded row went on stating counts nobody can stand behind');
+    audit.onAccounts([]);
+    assert.deepEqual(seen.accountsAre, [[[]]], 'the password requests are told what the login check found');
     // A run can put somebody back on their surname, so their row must be read again.
     const reads = seen.accountStatusRefresh?.length ?? 0;
     await audit.onRun();

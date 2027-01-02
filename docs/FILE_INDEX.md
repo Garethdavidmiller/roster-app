@@ -49,9 +49,8 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | A one-time notice: add, change or retire | `calendar-notice-list.js` (how: the new-notice skill; what is live: `npm run notices`) |
 | The notification prompt and silent renewal | `calendar-notif-prompt.js` |
 | The install strip | `install-prompt.js` |
-| A tap on a document: held while shut, told why, finished by the sign-in | `calendar-doc-tap.js` |
 | The Huddle viewer | `calendar-huddle-viewer.js` · its sticky first column `huddle-table-grid.js` |
-| The Circular and Newsletter viewer | `calendar-doc-viewer.js` |
+| The Circular and Newsletter viewer | `calendar-doc-viewer.js` · its tap `calendar-doc-tap.js` |
 | Team Week View | `calendar-team-view.js` · its week `calendar-team-week.js` · around the grid `calendar-team-chrome.js` |
 | "Who’s on with me" | `calendar-team-onwith.js` · the overlap arithmetic `team-overlap.js` |
 | Override priority, member start, the display ladder, the Sunday rule | `override-utils.js` |
@@ -112,7 +111,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | localStorage: wrappers / cross-file keys | `ls.js` / `storage-keys.js` |
 | Cloud Functions: what is deployed | `functions/index.js` |
 | Cloud Functions: documents and the Huddle | `functions/documents.js` · `functions/huddle-ingest.js` · `functions/huddle-retention.js` |
-| Cloud Functions: accounts and resets | `functions/auth-endpoints.js` · `functions/account-lifecycle.js` · `functions/account-rules.js` · `functions/recovery-codes.js` · `functions/recovery-code-rules.js` · `functions/reset-request.js` · `functions/reset-request-rules.js` |
+| Cloud Functions: accounts and resets | `functions/auth-endpoints.js` · `functions/account-lifecycle.js` · `functions/account-rules.js` · `functions/recovery-codes.js` · `functions/member-account.js` · `functions/recovery-code-rules.js` · `functions/reset-request.js` · `functions/reset-request-rules.js` |
 | Cloud Functions: push | `functions/push.js` · `functions/push-guards.js` · `functions/push-notices.js` (every payload) · `functions/pay-reminder.js` |
 | The Functions' region / their address in the browser | `functions/region.js` / `function-url.js` |
 | A guide page | its `.html` and `.css` · shared chrome `guide-shell.css` · FIP's script `fip-guide.js` |
@@ -192,7 +191,7 @@ roster-app/
 ├── calendar-huddle-viewer.js ← the Huddle viewer (`#huddle`)
 ├── huddle-table-grid.js ← which Huddle cells are really in column 1
 ├── calendar-doc-viewer.js ← the Circular and Newsletter viewer (`#circular`, `#newsletter`)
-├── calendar-doc-tap.js ← one tap on any document, from its link to its viewer: held, carried, given up
+├── calendar-doc-tap.js ← one tap on any document: held, carried, given up
 ├── doc-viewer-common.js ← what those two viewers share
 ├── nav-panel.js ← the drawer's coordinator: open and close, history, clicks, sign-out
 ├── nav-panel-markup.js ← the drawer's HTML
@@ -926,7 +925,7 @@ roster-app/
 │   ├── notice-words.test.mjs ← what every notice says: house rules and facts
 │   ├── install-route.test.mjs ← the install notice's `installRoute()`
 │   ├── calendar-doc-viewer.test.mjs ← the Circular and Newsletter viewer
-│   ├── calendar-doc-tap.test.mjs ← a tap while the documents are shut, for both viewers
+│   ├── calendar-doc-tap.test.mjs ← …and while shut
 │   ├── calendar-huddle-viewer.test.mjs ← the Huddle viewer and the document gate
 │   ├── calendar-keyboard.test.mjs ← the keyboard grammar and shortcuts
 │   ├── calendar-month-jump.test.mjs ← the picker, stopped by a lost grant
@@ -1170,6 +1169,7 @@ roster-app/
     ├── account-lifecycle.js ← the pure rules at the edges of an account's life
     ├── account-rules.js ← claim tiers, leaver orphans, the provisioning audit, sign-in counts
     ├── recovery-codes.js ← one-time codes: the admin gives one, the member sets their own password with it
+    ├── member-account.js ← finding one member's account to change, and the bounded steps that follow a change
     ├── recovery-code-rules.js ← what a code is, how it is kept, and when it still works
     ├── reset-request.js ← `requestPasswordReset`, the public doorbell: it resets nothing
     ├── reset-request-rules.js ← its throttle, push window and words
@@ -1394,7 +1394,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `old-address.js` — `cameFromOldAddress` · `payFiguresArrived` · `answeredOldAddress`
 - `operations-account-row.js` — `createRowLedger` · `say` · `sayEmail` · `REMOVE_WORDS` · `nextAct` · `paintCode` · `paintRemove` · `buildAccountRow`
 - `operations-account-setup.js` — `initAuthSetup`
-- `operations-accounts.js` — `initAccountStatus` · `createResetRequests`
+- `operations-accounts.js` — `initAccountStatus` · `requestRemedy` · `createResetRequests`
 - `operations-al-save.js` — `alSaveWorking` · `alSaveUnsaved` · `forgetReview` · `el` · `finishPendingLog` · `createReview`
 - `operations-al-sheet.js` — `alSheetBusy` · `alSheetUnsaved` · `initAlSheetCard`
 - `operations-app.js` — `init`
@@ -1576,7 +1576,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/huddle-retention.js` — `pruneOldHuddles` · `isFileOfDate` · `huddleCutoffISO`
 - `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints` returns
 - `functions/london-clock.js` — `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
-- `functions/member-identity.js` — `isRosterAddress` · `holdsRole` · `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `unlinkOtherProviders`
+- `functions/member-account.js` — `findAccount` · `stage` · `STAGE_TIMEOUT_MS`
+- `functions/member-identity.js` — `isRosterAddress` · `holdsRole` · `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `accountState` · `unlinkOtherProviders`
 - `functions/pay-cycle.js` — `isPayCutoffDay`
 - `functions/pay-reminder.js` — `PAY_REMINDER_GRADES` · `sendPayReminder`
 - `functions/push-guards.js` — `shouldDeleteSubscription` · `isAllowedPushEndpoint`

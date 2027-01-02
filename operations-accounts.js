@@ -573,16 +573,54 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
 /** The drawn card's re-read, replaced when a Try again draws a new card. */
 let refreshDrawnStatus = async () => {};
 
+/** What is wrong with somebody's login, as the login check names it (functions/member-identity.js → `accountState`), to what their request needs first: a
+ *  code would be refused. @type {Readonly<Record<string, string>>} */
+const NEEDS_FIRST = Object.freeze({
+    'no-account':   'No account yet — run Set up accounts',
+    'disabled':     'Account disabled — run Set up accounts',
+    'unstamped':    'Their login wasn’t set up by the app — run Set up accounts',
+    'other-member': 'Their login belongs to somebody else — see Staff Login Accounts',
+});
+
+/**
+ * What to do about somebody's request. THE LOGIN CHECK'S ANSWER, as it is now: the request kept its own, from when they asked, so “run Set up
+ * accounts” stood after it had been run, and “Give a code” where a code is refused (2 Jan 2027). Not answered: nothing is guessed.
+ * @param {{ codeStopped?: boolean }} request @param {Map<string, string>|null} gaps  who is not properly set up, and why; null while that is not known
+ * @param {string} name @returns {{ text: string, setUp: boolean }}
+ */
+export function requestRemedy(request, gaps, name) {
+    const first = NEEDS_FIRST[gaps?.get(name) ?? ''];
+    if (first) return { text: first, setUp: true };
+    // Five wrong tries stopped their code. A colleague's slip or somebody guessing: only asking tells.
+    if (request.codeStopped === true) return { setUp: false, text: 'Their code was stopped after five wrong tries. Ask if that was them, then give another below in Account status' };
+    return { setUp: false, text: gaps ? 'Give a code below in Account status' : 'Check the account below' };
+}
+
 /**
  * The reset-request queue: read-only plus a Clear; the code or reset itself is Account status's button. Written ONLY by
  * the server (firestore.rules), its names from the server's member list, never the request body. Given the
- * Needs-attention strip and its card's collapse handle, which it opens when there is something to action. Returns the
- * load, for a deep link and a return to the tab to call again.
+ * Needs-attention strip and its card's collapse handle, which it opens when there is something to action.
  * @param {{ attention: { report(item: string, n: number): void, unchecked(item: string): void },
  *   card: { setOpen(open: boolean): void } }} deps
- * @returns {(opts?: { autoOpen?: boolean }) => Promise<void>}
+ * @returns {{ load: (opts?: { autoOpen?: boolean }) => Promise<void>, accountsAre: (gaps: Array<{ name: string, why: string }>|null) => void }}
+ *   `load`, for a deep link and a return to the tab to call again; `accountsAre`, each time the login check answers, or (null) cannot
  */
 export function createResetRequests({ attention, card: resetRequestsCard }) {
+    /** @type {Map<string, string>|null} */ let _gaps = null;
+    /** The requests drawn. @type {import('./firebase-client.js').ResetRequest[]} */ let _drawn = [];
+    /** @param {import('./firebase-client.js').ResetRequest} r */
+    const remedyHtml = (r) => {
+        const { text, setUp } = requestRemedy(r, _gaps, r.memberName);
+        return `<span class="rr-remedy${setUp ? ' rr-remedy--setup' : ''}">${text}</span>`;
+    };
+    /** @param {Array<{ name: string, why: string }>|null} gaps */
+    function accountsAre(gaps) {
+        _gaps = gaps && new Map(gaps.map(g => [g.name, g.why]));
+        for (const row of document.getElementById('resetRequestsContent')?.querySelectorAll('.rr-row') ?? []) {
+            const r = _drawn.find(x => x.memberName === /** @type {HTMLElement} */ (row).dataset.row), span = row.querySelector('.rr-remedy');
+            if (r && span) span.outerHTML = remedyHtml(r);
+        }
+    }
     let _rrLoading = false;
     let _rrReloadPending = false;
     let _rrPendingOpen = false;   // a queued reload inherits the strongest ask it stood in for
@@ -613,7 +651,7 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
         content.setAttribute('aria-busy', 'true');
         try {
             await sessionReady;
-            const requests = await withClaimRetry(getResetRequests);
+            const requests = _drawn = await withClaimRetry(getResetRequests);
             content.removeAttribute('aria-busy');
             if (chip) chip.textContent = requests.length ? String(requests.length) : '';
             attention.report('resets', requests.length);
@@ -631,20 +669,9 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
                 const safeName = escapeHtml(r.memberName);
                 const when = r.requestedAt?.toDate?.() ? relativeTime(r.requestedAt.toDate()) : 'recently';
                 const again = (Number(r.count) || 1) > 1 ? ` · asked ${Number(r.count)} times` : '';
-                // No account, or a DISABLED one, which a code and a reset refuse: the remedy is Set up accounts. The sign-in
-                // cannot tell the member, which would leak who is provisioned. An ABSENT `provisioned` means the
-                // lookup failed — unknown, so no guess.
-                const remedy = r.provisioned === false || r.disabled === true
-                    ? `<span class="rr-remedy rr-remedy--setup">${r.disabled === true ? 'Account disabled' : 'No account yet'} — run Set up accounts</span>`
-                    // Five wrong tries stopped their code. A colleague's slip or somebody guessing: only asking tells.
-                    : r.codeStopped === true
-                        ? '<span class="rr-remedy">Their code was stopped after five wrong tries. Ask if that was them, then give another below in Account status</span>'
-                    : r.provisioned === true
-                        ? '<span class="rr-remedy">Give a code below in Account status</span>'
-                        : '<span class="rr-remedy">Check the account below</span>';
                 return `<div class="rr-row" data-row="${safeName}">
                     <div class="rr-main"><strong>${safeName}</strong><span class="rr-when">${escapeHtml(when)}${again}</span></div>
-                    ${remedy}
+                    ${remedyHtml(r)}
                     <button type="button" class="btn-rr-clear" data-member="${safeName}" aria-label="Clear the request from ${safeName}">Clear</button>
                 </div>`;
             }).join('')}</div>`;
@@ -686,5 +713,5 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
             if (_rrReloadPending) { const open = _rrPendingOpen; _rrReloadPending = false; _rrPendingOpen = false; initResetRequests({ autoOpen: open }); }
         }
     }
-    return initResetRequests;
+    return { load: initResetRequests, accountsAre };
 }

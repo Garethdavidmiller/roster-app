@@ -562,7 +562,7 @@ export async function getSignInStats() {
 
 /**
  * One `resetRequests` record, as the server (requestPasswordReset) writes it; `memberName` is the document id.
- * @typedef {{memberName: string, requestedAt?: import('firebase/firestore').Timestamp, count?: number, provisioned?: boolean, disabled?: boolean, codeStopped?: boolean}} ResetRequest
+ * @typedef {{memberName: string, requestedAt?: import('firebase/firestore').Timestamp, count?: number, codeStopped?: boolean}} ResetRequest
  */
 
 /**

@@ -175,9 +175,10 @@ async function wire(response) {
     /** @type {any[]} */ const reported = [];
     /** @type {true[]} */ const withdrawals = [];
     /** @type {true[]} */ const runs = [];
-    const card = initAuthSetup({ onAttention: (c) => reported.push(c), onWithdraw: () => withdrawals.push(true), onRun: () => runs.push(true) });
+    /** @type {any[]} */ const accounts = [];
+    const card = initAuthSetup({ onAttention: (c) => reported.push(c), onWithdraw: () => withdrawals.push(true), onRun: () => runs.push(true), onAccounts: (a) => accounts.push(a) });
     await drain();
-    return { reported, withdrawals, runs, gaps: els.authSetupGaps, card };
+    return { reported, withdrawals, runs, accounts, gaps: els.authSetupGaps, card };
 }
 
 const CLEAN   = { setUp: [], leavers: [] };
@@ -490,6 +491,7 @@ describe('a check that cannot answer takes back what an earlier one told the str
         const w = await wire(GAPPY);
         assert.deepEqual(w.reported, [{ setUp: 2, leavers: 1 }], 'premise: the load answered');
         assert.equal(w.withdrawals.length, 0, 'premise: an answer withdraws nothing');
+        assert.ok(Array.isArray(w.accounts.at(-1)), 'and the password requests are given who is not set up');
         _setupReply = { created: [], skipped: [] };
         _next = after;
         await els.authSetupBtn.fire('click');
@@ -508,6 +510,7 @@ describe('a check that cannot answer takes back what an earlier one told the str
             assert.match(w.gaps.textContent, /Couldn’t check/);
             assert.equal(w.withdrawals.length, 1,
                 'the strip would go on stating two leavers beside a card that says it cannot tell');
+            assert.equal(w.accounts.at(-1), null, 'and a password request would go on giving the last answer');
             assert.deepEqual(w.reported, [{ setUp: 2, leavers: 1 }], 'and nothing is reported in their place');
         });
     }

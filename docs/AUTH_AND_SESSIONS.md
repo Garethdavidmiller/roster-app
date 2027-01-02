@@ -352,8 +352,8 @@ push. A doorbell, not a recovery mechanism.
 - **How a public endpoint is bounded** (each reason is in `functions/reset-request.js`): the document id is the member name,
   so the collection can never exceed the roster; the name must be on the server-owned roster; no free text is stored; repeats
   within ten minutes are absorbed (`shouldRecordResetRequest`, which fails OPEN on a junk timestamp); `maxInstances: 3`; every
-  roster name gets the same answer, no sooner than three seconds. `provisioned` tells the admin whether to give a code or run
-  Set up accounts; a stale `provisioned: false` can last the throttle window.
+  roster name gets the same answer, no sooner than three seconds. What it needs first (a code, or Set up accounts) is the
+  login check's answer as the admin reads it (`requestRemedy`), never kept on the row.
 - **The link is always visible** under Sign in: a spurious request costs a row the admin clears, while a hidden link costs a
   member their access.
 - **Accepted, not fixed: a request proves nothing about who sent it.** Anybody can file valid requests for every member, and

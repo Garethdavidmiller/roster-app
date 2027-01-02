@@ -172,7 +172,7 @@ describe('Account status', () => {
 });
 
 describe('the reset requests', () => {
-    const REQUESTS = [{ memberName: WHO, provisioned: true }, { memberName: 'B. Toexample', provisioned: true }];
+    const REQUESTS = [{ memberName: WHO }, { memberName: 'B. Toexample' }];
     /** @type {(opts?: { autoOpen?: boolean }) => Promise<void>} */ let load;
     const clear = (n = 0) => page.querySelectorAll('.btn-rr-clear')[n];
     /** Press a Clear as a keyboard does, its button letting go of the keyboard while the write is out. */
@@ -186,7 +186,7 @@ describe('the reset requests', () => {
     beforeEach(async () => {
         draw('<div id="resetRequestsContent"></div><span id="resetRequestsCountChip"></span>');
         on.getResetRequests = () => REQUESTS;
-        load = createResetRequests({ attention: { report() {}, unchecked() {} }, card: { setOpen() {} } });
+        ({ load } = createResetRequests({ attention: { report() {}, unchecked() {} }, card: { setOpen() {} } }));
         await load();
     });
 
