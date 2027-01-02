@@ -93,7 +93,8 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
             // A line each: the bar keeps the breaks (admin-grid.css).
             return askOverride({ msg: overrideHeadline(memberName, rules.broken), sub: rules.errors.map(e => (rules.errors.length > 1 ? `• ${e}` : e)).join('\n'),
                 resume: () => save(rules.errors, agreed),
-                onCancel: () => showError(words) });   // or the days stay marked with nothing saying why
+                // Or the days stay marked with nothing saying why. Asked again: it can have been put right beside the question.
+                onCancel: () => { const now = judge().rules.errors; if (now.length) showError(now.join(' · ')); } });
         }
         // Overridden: the days are no longer refused.
         if (rules.errors.length) weekGrid.querySelectorAll('.day-row.row-error').forEach(r => r.classList.remove('row-error'));

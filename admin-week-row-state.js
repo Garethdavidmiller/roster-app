@@ -61,18 +61,6 @@ export function drawnDays(grid) {
 }
 
 /**
- * A REFUSED DAY, PUT RIGHT SINCE, here or in Saved Changes, IS NOT REFUSED: its red goes, and with the last red day the sentence that said why. Left up,
- * "Can’t save…" stood beside "You’re about to change 1 day". Save asks it all again.
- * @param {HTMLElement} row
- * @returns {boolean} was it red, and the last one?
- */
-export function letOffRefusal(row) {
-    if (!row.classList.contains('row-error')) return false;
-    row.classList.remove('row-error');
-    return !row.parentElement?.querySelector('.day-row.row-error');
-}
-
-/**
  * A base shift in a manager's words: an Other day by its full word ("Training", with any times), a spare day as
  * "Spare", a time as itself. Never the raw code: "Originally rostered TRG" means nothing to a manager.
  * @param {string} baseShift

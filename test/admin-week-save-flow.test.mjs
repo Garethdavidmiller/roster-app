@@ -268,6 +268,8 @@ describe('the admin is asked, and an override runs the whole save again', () => 
         assert.deepEqual([overrides[0].msg, overrides[0].sub], ['Override this rule for Q.\u00a0Tester?', REST], 'the usual words');
         overrides[0].onCancel();
         assert.deepEqual(errors.splice(0), [REST], 'and a Cancel leaves them on the page, beside the day it marked');
+        ruleErrors = []; overrides[0].onCancel(); ruleErrors = [REST];
+        assert.deepEqual(errors, [], 'put right in Saved Changes beside the question, there is nothing left to say');
         const later = { ...SHIFT, value: '07:00-15:00' };
         collected = [later];
         await overrides[0].resume();
@@ -433,8 +435,10 @@ describe('the days the plan leaves alone are handed to the commit and to the ove
             assert.deepEqual([errors.length, overrides.length], isAdmin ? [0, 1] : [1, 0]);
         }
         await overrides[0].resume();
-        assert.equal(committed.length, 1, 'overridden, and the allowance agreed already: neither is asked twice');
-        assert.equal(asked.length, 1);
+        assert.deepEqual([committed.length, asked.length], [1, 1], 'overridden, and the allowance agreed already: neither is asked twice');
+        asked = []; overrides = []; committed = [];
+        await build().save(); await overrides[0].resume(); await asked[0].resume();
+        assert.deepEqual([committed.length, overrides.length, asked.length], [1, 1, 1], '…nor the other way round');
     });
 
     it('over by more than it said, it asks again; what a re-check has since shown is what was agreed to', async () => {

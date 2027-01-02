@@ -13,7 +13,7 @@ row to the code. “Its header” is the comment at the top of that file, or by 
 
 | Question | Decided in | Asked by | Caught by | Why |
 |---|---|---|---|---|
-| What shift does somebody have on a date, before any change? | `roster-data.js` → `getBaseShift` | every page: `calendar-renderer.js`, `paycalc-roster-suggestions.js` and more | `roster-data` | `.claude/rules/roster-data.md` |
+| What shift has somebody on a date, before any change? | `roster-data.js` → `getBaseShift` | every page: `calendar-renderer.js`, `paycalc-roster-suggestions.js` and more | `roster-data` | `.claude/rules/roster-data.md` |
 | What does a day show, with changes and Christmas leave? | `christmas-leave.js` → `dayShown`, on `resolveDayShift` (asked alone for a week being edited) | `calendar-renderer.js`, `calendar-team-view.js`, `admin-week-editor.js` | `christmas-leave`, `calendar-team-view` | `CALENDAR_DATA.md` 19 |
 | Which record wins, when a day has two? | `override-utils.js` → `shouldReplaceOverride`, `winnersByDate` | `al-entitlement.js`, `al-leave-compare.js`, `admin-overrides.js`, `roster-review-states.js` | `override-utils` | its header |
 | What may a Sunday not hold? | `override-utils.js` → `SUNDAY_FORBIDDEN_TYPES`, `isOverrideDisplaySuppressed` | `paycalc-roster-suggestions.js`, `al-swapped-days.js`, `christmas-leave.js`, and the seven layers in `CLAUDE.md` | `override-utils`, `admin-bulk-apply` | `CLAUDE.md` |
@@ -38,7 +38,7 @@ row to the code. “Its header” is the comment at the top of that file, or by 
 |---|---|---|---|---|
 | How many days may somebody take? | `al-entitlement.js` → `entitlementFor` | `admin-al-projection.js`, `al-leave-compare.js`, `admin-notice.js` | `al-entitlement`, `christmas-leave` | `CLAUDE.md` |
 | Does this day of leave cost one (a Spare week stops at four)? | `al-entitlement.js` → `consumesEntitlement` | `admin-al-projection.js`, `al-leave-compare.js`, `admin-app.js`, `calendar-period-numbers.js` | `al-entitlement` | `.claude/rules/admin.md` |
-| May an absence go on Christmas Day or Boxing Day? | `christmas-leave.js` → `isChristmasWorkRecord` | `admin-shift-rules.js`, `admin-bulk-bar.js`, `al-swapped-days.js` | `admin-shift-rules`, `al-swapped-days` | `DECISIONS.md` |
+| May an absence go on 25 or 26 December? | `christmas-leave.js` → `isChristmasWorkRecord` | `admin-shift-rules.js`, `admin-bulk-bar.js`, `al-swapped-days.js` | `admin-shift-rules`, `al-swapped-days` | `DECISIONS.md` |
 | Does a save pass the allowance, and are the clerks' figures known? | `admin-al-projection.js` → `projectAlOverage`, `figuresTrust` | `admin-al-week-save.js`, `admin-al.js`, `admin-saved-changes.js` | `admin-al-projection`, `admin-period-delete` | its header |
 | Which days does a range of leave write, and which does it ask about? | `al-swapped-days.js` → `rangeWriteDates`, `swapDecisionDates` | `admin-overrides.js`, `admin-al-projection.js` | `al-swapped-days` | its header |
 | Which year does a January day come out of? | `leave-year.js` → `leaveYearOf`, `nextLeaveYear` | `admin-al-projection.js`, `admin-overrides.js`, `al-entitlement.js` | `leave-year` | its header |
@@ -49,10 +49,10 @@ row to the code. “Its header” is the comment at the top of that file, or by 
 
 | Question | Decided in | Asked by | Caught by | Why |
 |---|---|---|---|---|
-| Did the save happen, fail, or is it unknown, and what is somebody told then? | `write-gate.js` → `runGatedWrite`, `isUnknownOutcome`, `unconfirmedWriteLine` | every write, through `firebase-client.js`; a small button's, `small-save.js` | `claim-retry` | `AUTH_AND_SESSIONS.md` 22 |
-| Has the day changed since it was shown? | `override-compare.js` → `sameOverrideRecord` | `admin-override-store.js`, `roster-import-save.js` | `override-utils`, `admin-override-store` | its header |
+| Did the save happen, fail, or is it unknown, and what is then said? | `write-gate.js` → `runGatedWrite`, `isUnknownOutcome`, `unconfirmedWriteLine` | every write, through `firebase-client.js`; a small button's, `small-save.js` | `claim-retry` | `AUTH_AND_SESSIONS.md` 22 |
+| Has the day changed since it was shown? | `override-compare.js` → `sameOverrideRecord`, `dayChangedSince` | `admin-override-store.js`, `admin-week-plan.js`, `roster-import-save.js` | `override-utils`, `admin-week-plan` | its header |
 | Have this member's saved changes been read? | `admin-override-coverage.js` → `hasAuthorityFor`, `unreadLine` | `admin-override-store.js`, `admin-range-booking.js`, `admin-week-save-flow.js` | `admin-override-coverage` | its header |
-| Is a shift too long, a rest too short, a run of days too long? | `admin-shift-rules.js` → `checkShiftRules`, `checkDaysInARow` | `admin-week-plan.js` | `admin-shift-rules` | its header |
+| Is a shift too long, a rest too short, a run too long? | `admin-shift-rules.js` → `checkShiftRules`, `checkDaysInARow` | `admin-week-plan.js` | `admin-shift-rules` | its header |
 | Which may the master admin override? | `admin-shift-rules.js` → `canOverride` | `admin-week-plan.js`, `admin-week-save-flow.js` | `admin-week-plan` | its header |
 | What does a printed roster cell mean? | `functions/roster-parse-helpers.js` → `normaliseShift`, `readPrintedCell` | `functions/roster-grid-read.js` | `roster-parse-helpers`, `roster-prompt-parity` | `.claude/rules/roster-import.md` |
 | What does the import offer for a day? | `roster-review-states.js` → `computeCellStates` | `operations-roster-upload.js` | `operations-roster-upload` | `.claude/rules/roster-import.md` |

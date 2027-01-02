@@ -30,7 +30,7 @@ import { weekStepAllowed, weekSunday, LIMIT_WORDS } from './admin-shift-rules.js
 import { restrictDayPills } from './admin-day-pills.js';
 import { hasOverrideAuthorityFor, loadFailedFor, loadOverrides, getAllOverrides, withManualDuplicates } from './admin-override-store.js';
 // Appearance rules, in admin-week-row-state.js.
-import { _syncOtherRdwWarn, _syncOtherSpareMode, _activateRow, _syncOverwriteBadge, _deactivateRow, isStagedRow, prefillRow, rosteredWords, askRow, warnRestDay, letOffRefusal } from './admin-week-row-state.js';
+import { _syncOtherRdwWarn, _syncOtherSpareMode, _activateRow, _syncOverwriteBadge, _deactivateRow, isStagedRow, prefillRow, rosteredWords, askRow, warnRestDay } from './admin-week-row-state.js';
 import { initBulkBar, updateBulkSelCount, resetBulkPills } from './admin-bulk-bar.js';
 import { initTimeInputs } from './admin-time-inputs.js';
 import { previewChanges, stagedWords, nowShows } from './admin-day-change.js';
@@ -50,6 +50,7 @@ let _canPickMember = false;   // admin or manager
 /** @type {() => void} */              let _markChanged  = () => {};
 /** @type {() => void} */              let _clearRefusal = () => {};
 /** The days that held up a save when it was last worked out. @type {string[]} */ let _holds = [];
+/** …and whether a day was red then. */ let _red = false;
 /** @type {(sending: import('./admin-discard-question.js').Sending) => void} */ let _onSending = () => {};
 /** @type {(m: string) => Map<string, any>} */ let buildMemberDateMap = () => new Map();
 
@@ -280,9 +281,6 @@ function rowHtml(day, isToday, badgeHTML) {
             </div>`;
 }
 
-/** @param {HTMLElement} row */
-const _notRefused = row => { if (letOffRefusal(row)) _clearRefusal(); };
-
 /** Wires a row's pills, tick, time boxes, rest-day warning and Other choices.
  *  @param {HTMLElement} row @param {GridDay} day */
 function wireRow(row, { existing, baseShift }) {
@@ -290,7 +288,7 @@ function wireRow(row, { existing, baseShift }) {
     const pills    = /** @type {NodeListOf<HTMLButtonElement>} */ (row.querySelectorAll('.type-pill-btn'));
     const [startEl, endEl] = ['.day-start', '.day-end'].map(q => /** @type {HTMLInputElement} */ (row.querySelector(q)));
     /** The row is no longer an untouched prefill; `also`, what follows the edit. @param {() => void} [also] */
-    const edited = (also) => { row.classList.remove('prefilled-existing'); _notRefused(row); also?.(); _markChanged(); updateSaveBtn(); };
+    const edited = (also) => { row.classList.remove('prefilled-existing'); row.classList.remove('row-error'); also?.(); _markChanged(); updateSaveBtn(); };
 
     /** @param {HTMLButtonElement} pill @param {string} type */
     const pick = (pill, type) => {
@@ -334,7 +332,7 @@ function wireRow(row, { existing, baseShift }) {
             // UNTICKING NEVER DELETES A SAVED CHANGE (owner decision): a saved day goes back to its record; any other
             // is cleared. Removal is its type selected again, or ✕ in Saved Changes.
             const hadStaged = isStagedRow(row);
-            _notRefused(row);   // let go of, it takes its refusal with it
+            row.classList.remove('row-error');   // let go of, it is refused no longer
             if (existing) prefillRow(row, existing); else _deactivateRow(row, checkbox, pills, startEl, endEl);
             if (hadStaged) _markChanged();
         }
@@ -350,7 +348,7 @@ function wireRow(row, { existing, baseShift }) {
         const accepted = row.dataset.alSwap !== 'yes';
         if (accepted) row.dataset.alSwap = 'yes'; else delete row.dataset.alSwap;
         btn.setAttribute('aria-pressed', String(accepted));
-        _notRefused(row); _markChanged(); updateSaveBtn();
+        row.classList.remove('row-error'); _markChanged(); updateSaveBtn();
     }));
 
     // Other's sub-controls mark the grid changed like any edit.
@@ -585,7 +583,11 @@ export function updateSaveBtn({ recordsOnly = false } = {}) {
         { overrides: getAllOverrides(), withCopies: withManualDuplicates, whose: whose(), mayOverride: _mayOverride() }) : null;
     rows.filter(r => plan?.waiting.includes(r.dataset.date ?? '')).forEach(warnRestDay);
     const holds = plan ? [...plan.stops, ...plan.waiting, ...plan.asks] : [], freed = _holds.filter(d => !holds.includes(d)); _holds = holds;
-    rows.filter(r => freed.includes(r.dataset.date ?? '')).forEach(_notRefused);   // never one only the commit refused, over a change this page has not read
+    rows.filter(r => freed.includes(r.dataset.date ?? '')).forEach(r => r.classList.remove('row-error'));   // never one only the commit refused, over a change this page has not read
+    // THE SENTENCE THAT SAID WHY GOES WITH THE LAST RED DAY, however that went: edited, put right in Saved Changes, or drawn afresh by the page's own write.
+    const red = rows.some(r => r.classList.contains('row-error'));
+    if (_red && !red) _clearRefusal();   // or "Can’t save…" stands beside "You’re about to change 1 day"
+    _red = red;
     const said = stagedWords({ saveCount, delCount, memberName }, plan);
     syncStagedBar(total, said.bar);
     const previewShown = syncPreview(said.preview);

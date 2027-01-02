@@ -102,7 +102,8 @@ export function takeDownSatWarn() { const warn = document.getElementById('satWar
  * over the calendar's half hour is none of it. A FIGURE WRITTEN WHILE THE KEYBOARD STAYS IN THE BOX (a tap on the calendar's row, another window's save) is a
  * new one: what was set aside is not its, and 30 minutes of a 7h 30m came back beside a 9 typed over the calendar's 8h 00m.
  * LOOKING AT ANOTHER APP IS NOT LEAVING THE BOX, though the page lets go of it: 7h 30m with the 7 deleted, a look at the payslip, and 6 typed is 6h 30m.
- * @returns {{ enter: (id: string) => void, leave: () => void, typed: (id: string) => void }}
+ * Anything else used on the page first is leaving it, though: 0 typed, another app, a card opened, and the 8 typed later had those 30 minutes.
+ * @returns {{ enter: (id: string) => void, leave: () => void, used: (on: EventTarget|null) => void, typed: (id: string) => void }}
  */
 function minutesGoWithHours() {
   /** @typedef {{ cat: string, hId: string, mId: string, whole: boolean, left: string, off: string|null, typed: boolean }} TypedRow */
@@ -116,6 +117,7 @@ function minutesGoWithHours() {
       at = !row ? null : away?.row.hId === id && away.turn === timesGiven(row.cat) ? away.row : { ...row, whole: !none(id), left: box(row.mId).value, off: null, typed: false };
     },
     leave() { away = at?.off && (document.hidden || document.hasFocus?.() === false) ? { row: at, turn: timesGiven(at.cat) } : null; at = null; },
+    used(on) { if (away && on !== box(away.row.hId)) away = null; },
     /** Asked BEFORE the row is made theirs. Of the box the keyboard is in, never one the page writes (the payslip check's half hour). */
     typed(id) {
       if (at?.hId !== id) return;
@@ -140,6 +142,7 @@ export function wireHoursInputs({ autosave }) {
     }, true);
     card?.addEventListener('focusin', e => pair.enter(/** @type {HTMLElement} */ (e.target).id));
     card?.addEventListener('focusout', () => pair.leave());
+    for (const ev of ['click', 'focusin']) document.addEventListener(ev, e => pair.used(e.target), true);   // a click too: a card's header takes no focus. Never a press, which a scroll back to the row begins with
 
     // Saturday: warned as typed, capped when either box is left (onHhMm says why).
     /** @type {HTMLElement} */ (document.getElementById('satH')).addEventListener('input', () => { onHhMm('satH','satM','satWarn', { cap: false }); autosave(); });

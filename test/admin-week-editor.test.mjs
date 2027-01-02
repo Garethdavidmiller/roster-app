@@ -119,7 +119,7 @@ mock.module('../admin-day-change.js', {
 
 const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initWeekEditor, setSaveInFlight }
     = await import('../admin-week-editor.js');
-const { rosteredWords, letOffRefusal } = await import('../admin-week-row-state.js');
+const { rosteredWords } = await import('../admin-week-row-state.js');
 const { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getShiftBadge, CONFIG } = await import('../roster-data.js');
 const { getSpecialDayBadges } = await import('../special-days.js');
 // An INVENTED colleague on fixed pattern 3, the training pattern (a bare TRG Mon–Fri) — test-fixtures/invented-members.mjs.
@@ -191,11 +191,17 @@ beforeEach(() => {
 
 // THROWING AWAY STAGED WORK
 
-test('a refused day put right loses its red, and only the last one takes the sentence that said why', () => {
-    const { document } = domFrom('<div><div class="day-row row-error"></div><div class="day-row row-error"></div><div class="day-row"></div></div>');
-    const rows = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.day-row')]);
-    assert.deepEqual([letOffRefusal(rows[2]), letOffRefusal(rows[0]), letOffRefusal(rows[0]), letOffRefusal(rows[1])], [false, false, false, true]);
-    assert.equal(document.querySelector('.row-error'), null);
+test('the sentence that said why a save was refused goes with the last red day, however that went, and not before', () => {
+    let cleared = 0;
+    initWeekEditor({ canPickMember: true, markChanged: () => {}, memberDateMap, clearRefusal: () => { cleared++; } });
+    for (const id of ['saveBtn', 'stagedCount']) put(id);
+    const [mon, tue] = [row({ date: '2026-12-07' }), row({ date: '2026-12-08' })]; grid([mon, tue]);
+    const seen = (/** @type {() => void} */ act) => { act(); updateSaveBtn(); return cleared; };
+    assert.equal(seen(() => { for (const r of [mon, tue]) r.classList.add('row-error'); }), 0, 'as a refused Save leaves them');
+    assert.equal(seen(() => mon.classList.remove('row-error')), 0);
+    assert.equal(seen(() => { tue.replaceWith(row({ date: '2026-12-08' })); }), 1, 'drawn afresh by the page’s own write: left up, it said a day no longer there was too long');
+    assert.equal(seen(() => {}), 1);
+    initWeekEditor({ canPickMember: true, markChanged: () => { _changed.push(1); }, memberDateMap, onSending: s => sent.push(s) });
 });
 
 describe('staged work is noticed in BOTH directions', () => {

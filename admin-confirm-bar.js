@@ -15,8 +15,8 @@
  * and Save anyway end it for everybody (`hide()`).
  *
  * ── IT HOLDS NO WRITE ──
- * "Save anyway" runs the asker's whole save again, never a batch kept from before the question: the records can change while it is up, and a kept batch
- * was written past a rest rule (admin-week-save-flow.js, 2 Jan 2027).
+ * "Save anyway" runs what the asker hands it, and the week's save and a booking are run again whole: the records can change while it is up, and a batch
+ * kept from before the question was written past a rest rule (admin-week-save-flow.js, 2 Jan 2027). A delete keeps what was pressed, as it was shown.
  *
  * ── A QUESTION ASKED ON OLD FIGURES IS ASKED AGAIN ──
  * The clerks' allowances can land after the bar is up (admin-override-store.js → `onAllowanceFiguresSettled`), and

@@ -136,6 +136,10 @@ describe('the Hours card\'s pairs', () => {
             assert.equal(after(() => look(() => giveRow('ot', 'calendar'))), '6:30', 'another row’s');
             assert.equal(after(() => look(() => giveRow('sun', 'member'))), '6:', 'cleared');
             assert.equal(after(() => look(() => { enter('otH'); away('otH'); })), '6:', 'another box first');
+            const use = (/** @type {string} */ sel, /** @type {string} */ ev) => doc.querySelector(sel)?.dispatchEvent(new Event(ev, { bubbles: true }));
+            assert.equal(after(() => look(() => use('.card-header-toggle', 'click'))), '6:', 'a card opened, which takes no focus');
+            assert.equal(after(() => look(() => use('#taxCode', 'focusin'))), '6:', 'a box outside the card');
+            assert.equal(after(() => look(() => { use('#taxCode', 'pointerdown'); use('#sunH', 'click'); })), '6:30', 'a scroll back to it, and the tap on the box itself');
             /** @type {any} */ (doc).hasFocus = () => false;   // another window in front, and this one still in sight
             const other = after(() => { away('sunH'); /** @type {any} */ (doc).hasFocus = () => true; });
             delete /** @type {any} */ (doc).hasFocus;

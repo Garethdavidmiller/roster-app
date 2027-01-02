@@ -62,6 +62,8 @@ async function walkOn({ walk, load, steps, state }) {
         async nought() { const c = pick(CATS.filter(c => there(`${c}H`))); const had = Number(box(`${c}H`).value) > 0; trail.push(`type ${c} 0${had ? ' over hours' : ''}`); type(`${c}H`, '0'); if (!had) type(`${c}M`, ''); mine()[c] = '0:0'; empty.delete(c); return true; },
         async empty() { const c = pick(CATS.filter(c => there(`${c}H`))), had = Number(box(`${c}H`).value) > 0; trail.push(`empty ${c}`); type(`${c}H`, ''); if (!had) type(`${c}M`, ''); delete mine()[c]; empty.add(c); return true; },
         async other() { trail.push('save a pension figure'); const b = box('pensionAmt'), was = b.value; type('pensionAmt', '99.99'); type('pensionAmt', was); return true; },
+        /** The adjustment's box, folded away until somebody opens it. */
+        async unfold() { trail.push('the adjustments opened'); if (!there('otherAdj')) document.getElementById('hoursShowMore')?.click(); await tick(50); },
         async adjust() { const v = pick(['10', '25.50', '']); trail.push(`adjustment ${v || 'none'}`); type('otherAdj', v); return true; },
         async one() {
             const b = /** @type {HTMLElement|undefined} */ (pick([...document.querySelectorAll('#rosterRows [data-cat]')].filter(el => /** @type {HTMLElement} */ (el).offsetParent)));
@@ -97,6 +99,22 @@ async function walkOn({ walk, load, steps, state }) {
             trail.push('opened again, and not waited for:'); select.dispatchEvent(new Event('change', { bubbles: true })); empty = new Set();
             await STEP[pick(['type', 'nought', 'empty'])](); await opened();   // saved before the calendar's figures came, which are then shown and not saved
         },
+        /** Hours half typed: deleted, another app looked at perhaps, and then the next figure. Its minutes are still its own while nothing else was used, and
+         *  after that what the row shows is what it holds: three faults in one day were minutes coming back beside another figure, or not. */
+        async half() {
+            const c = pick(CATS.filter(c => there(`${c}H`) && Number(box(`${c}H`).value) && Number(box(`${c}M`).value))); if (!c) return;
+            const h = box(`${c}H`), m = box(`${c}M`), its = m.value, put = (/** @type {string} */ v) => { h.value = v; h.dispatchEvent(new Event('input', { bubbles: true })); };
+            const look = rnd() < .7, then = pick(['', '', 'card', 'one', there('otherAdj') ? 'adjust' : 'card', 'type', 'away', 'fill', 'clear']);   // its box is folded away at first
+            trail.push(`${c} half typed${look ? ', another app' : ''}${then ? ', then:' : ''}`); h.focus(); put(''); delete mine()[c]; empty.add(c);
+            if (look) for (const hidden of [true, false]) { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }
+            if (then) h.blur();
+            const before = trail.length;
+            if (then === 'card') { trail.push('a card opened and shut'); for (const _ of [1, 2]) { document.getElementById('settingsToggle')?.click(); await tick(600); } } else if (then) await STEP[then]();
+            const still = !then || (look && trail.length === before);   // some do nothing with the calendar out of reach
+            if (!there(`${c}H`)) return true;
+            const shows = m.value, n = String(1 + Math.floor(rnd() * 9)); h.focus(); put(n); h.blur(); h.dispatchEvent(new Event('change', { bubbles: true })); trail.push(`…${n}`);
+            mine()[c] = hm(n, still ? its : shows); empty.delete(c); return true;
+        },
         /** Another window changes a setting: this payslip is read again, by nobody's asking, and every row stays whose it is. */
         async elsewhere() {
             const code = pick(['1257L', '1000L', '1100L']), was = box('taxCode').value, key = 'myb_pc_gmiller_code'; if (code === was || offline) return; trail.push(`another window's tax code, ${code}`);
@@ -126,7 +144,7 @@ async function walkOn({ walk, load, steps, state }) {
     for (let i = 0; i < steps && !wrong; i++) {
         // Out of reach for a few steps, then back: the payslip opened again on the calendar's own answer.
         if (offline && rnd() < .4) { trail.push('the calendar back, opened again'); /** @type {any} */ (window).__E2E.failGetDocs = offline = false; await go(num()); }
-        const saved = await STEP[pick(['type', 'type', 'type', 'nought', 'nought', 'empty', 'empty', 'other', 'other', 'other', 'adjust', 'fill', 'fill', 'one', 'calendar', 'calendar', 'calendar', 'calendar', 'hurry', 'hurry', 'away', 'switch', 'elsewhere', 'elsewhere', 'none', 'clear', 'unreachable'])]();
+        const saved = await STEP[pick(['type', 'type', 'type', 'nought', 'nought', 'empty', 'empty', 'other', 'other', 'other', 'adjust', 'fill', 'fill', 'one', 'calendar', 'calendar', 'calendar', 'calendar', 'hurry', 'hurry', 'away', 'switch', 'elsewhere', 'elsewhere', 'half', 'half', 'half', 'half', 'unfold', 'none', 'clear', 'unreachable'])]();
         wrong = wrongNow(!!saved);
     }
     return { state, trail, wrong };
