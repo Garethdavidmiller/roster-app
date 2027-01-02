@@ -303,6 +303,21 @@ for (const [typed, back] of /** @type {[string, string[]][]} */ ([['0', ['0', ''
     });
 }
 
+// A figure of only minutes has no hours to type over, and the help still says to type 0 in them.
+test('paycalc: a 0 typed in the hours of a calendar’s half hour is none of it, now and next time', async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('rdwTimes', '08:00-08:30'));
+    await openJuly(page);
+    const hours = page.locator('#rdwH'), minutes = page.locator('#rdwM');
+    await expect(minutes, 'premise: the calendar gives half an hour').toHaveValue('30');
+    await expect(hours, 'a 0 here is only ever one somebody typed').toHaveValue('');
+    for (const box of [hours, minutes]) await expect(box, 'one figure, one edge').toHaveClass(/roster-unsaved/);
+    await hours.fill('0');
+    await expect(minutes).toHaveValue('');
+    await page.reload(); await calendarLoaded(page);
+    await expect(hours).toHaveValue('0'); await expect(minutes).toHaveValue('');
+    await expect(page.locator('#rosterRows [data-cat="rdw"]')).toContainText('None entered');
+});
+
 // …whoever's the figure is: one changed on an earlier visit is theirs, and a 0 over it left its minutes, and then the calendar's hours came back.
 test('paycalc: a Sunday changed to 16h 25m, then to 0 on the next visit, is 0 on the one after', async ({ page }) => {
     await openJuly(page);

@@ -72,8 +72,8 @@ describe('the Hours card\'s pairs', () => {
     });
 
     describe('the minutes go with the hours', () => {
-        const row = () => `${$('sunH').value}:${$('sunM').value}`, enter = (/** @type {string} */ id) => $(id).dispatchEvent(new Event('focusin', { bubbles: true }));
-        const away = (/** @type {string} */ id) => { leave(id); $(id).dispatchEvent(new Event('focusout', { bubbles: true })); };
+        const row = () => `${$('sunH').value}:${$('sunM').value}`, enter = (/** @type {string} */ id) => { $(id).focus(); $(id).dispatchEvent(new Event('focusin', { bubbles: true })); };
+        const away = (/** @type {string} */ id) => { leave(id); $(id).dispatchEvent(new Event('focusout', { bubbles: true })); $(id).blur(); };
         /** A row holding a figure, one box entered, and each text typed in it; what the row shows after each. @param {string} figure @param {string} id @param {string[]} texts */
         const typing = (figure, id, ...texts) => { [$('sunH').value, $('sunM').value] = figure.split(':'); enter(id); return texts.map(t => { type(id, t); return row(); }); };
         beforeEach(() => wireHoursInputs({ autosave: () => {} }));
@@ -99,6 +99,17 @@ describe('the Hours card\'s pairs', () => {
             assert.deepEqual(typing('0:30', 'sunH', '1', '0'), ['1:30', '0:30'], 'typed by mistake, and put back'); away('sunH');
             typing('17:25', 'sunH', '0'); away('sunH'); enter('sunM'); type('sunM', '45');
             assert.equal(row(), '0:45');
+        });
+        test('the calendar’s half hour goes with a 0 typed in its blank hours; so does a figure that came while they were in the box; neither where the page types', () => {
+            giveRow('sun', 'calendar');
+            assert.deepEqual(typing(':30', 'sunH', '0'), ['0:']); away('sunH');
+            putOwners(new Map()); [$('sunH').value, $('sunM').value] = ['', '']; enter('sunH');
+            [$('sunH').value, $('sunM').value] = ['17', '25']; giveRow('sun', 'calendar');
+            type('sunH', '0');
+            assert.equal(row(), '0:'); away('sunH');
+            giveRow('sun', 'calendar'); [$('sunH').value, $('sunM').value] = ['', '30'];
+            type('sunH', '0');   // the payslip check writes a half hour over the calendar's row
+            assert.equal(row(), '0:30');
         });
         test('what the page or another window writes is not written over, and a box nobody is in takes nothing', () => {
             typing('17:25', 'sunH', ''); $('sunM').value = '10'; type('sunH', '8');

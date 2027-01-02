@@ -221,6 +221,12 @@ describe('fillFromRoster — the minutes box shows two digits', () => {
         assert.equal(snap.otM, 0, 'the snapshot keeps the NUMBER, not the display text');
     });
 
+    test('a figure of only minutes leaves the hours box blank: a 0 there is one somebody typed', () => {
+        setupDom('62');
+        _applyRosterSuggestion({ otH: 0, otM: 30 });
+        assert.deepEqual([_els.otH.value, _els.otM.value], ['', '30']);
+    });
+
     test('a single-digit minute fill shows a leading zero', async () => {
         setupDom('62');                         // 62 % 60 = 2 → "02"
         const run = fillFromRoster(autosave);

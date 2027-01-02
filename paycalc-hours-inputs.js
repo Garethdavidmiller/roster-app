@@ -16,7 +16,7 @@ import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, hoursTextToHM } from './paycalc-inputs.js';
 import { setStatus } from './status-text.js';
 import { showPeerDays } from './paycalc-form-data.js';
-import { giveRow } from './paycalc-row-owner.js';
+import { giveRow, isCalendars } from './paycalc-row-owner.js';
 
 /**
  * The adjustment's ± sign: the INTENDED sign, kept apart so the box can hold a plain amount. One per page start; the
@@ -98,7 +98,8 @@ export function takeDownSatWarn() { const warn = document.getElementById('satWar
 /**
  * THE MINUTES GO WITH THE HOURS: 17h 25m with its hours typed 0, or deleted, left 25 minutes saved and paid, which nobody typed (2 Jan 2027). They come back
  * if that was only the start of another figure ("08", or 17 deleted to type 16): for as long as the box is being typed in, and no longer, or a figure typed
- * later would carry minutes nobody can see. Only where the box HELD hours when it was entered: a 0 typed beside minutes already there is half an hour.
+ * later would carry minutes nobody can see. Only where the box HELD hours when it was entered, or the figure is the calendar's: a 0 typed beside minutes of
+ * their own is half an hour, and one over the calendar's half hour, or a figure that came while they were in the box, is none of it.
  * @returns {{ enter: (id: string) => void, leave: () => void, typed: (id: string) => void }}
  */
 function minutesGoWithHours() {
@@ -108,7 +109,10 @@ function minutesGoWithHours() {
   return {
     enter(id) { const row = HM_PAIRS.find(p => p.hId === id); at = row && !none(id) ? { ...row, off: null } : null; },
     leave() { at = null; },
+    /** Asked BEFORE the row is made theirs. Of the box the keyboard is in, never one the page writes (the payslip check's half hour). */
     typed(id) {
+      const row = HM_PAIRS.find(p => p.hId === id);
+      if (!at && row && isCalendars(row.cat) && document.activeElement === box(id)) at = { ...row, off: null };
       if (at?.hId !== id) return;
       const minutes = box(at.mId);
       if (none(id)) { at.off ??= minutes.value; minutes.value = ''; }
@@ -124,8 +128,8 @@ export function wireHoursInputs({ autosave }) {
     const card = /** @type {HTMLElement|null} */ (document.getElementById('hoursCard')), pair = minutesGoWithHours();
     card?.addEventListener('input', e => {
       const { id } = /** @type {HTMLElement} */ (e.target);
-      for (const { cat, hId, mId } of HM_PAIRS) if (id === 'noSpecialCheck' || id === hId || id === mId) giveRow(cat, 'member');
       pair.typed(id);
+      for (const { cat, hId, mId } of HM_PAIRS) if (id === 'noSpecialCheck' || id === hId || id === mId) giveRow(cat, 'member');
     }, true);
     card?.addEventListener('focusin', e => pair.enter(/** @type {HTMLElement} */ (e.target).id));
     card?.addEventListener('focusout', () => pair.leave());
