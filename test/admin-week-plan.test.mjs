@@ -13,6 +13,7 @@ import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
 import { formatISO, parseISODate } from '../date-format.js';
 import { formatDisplay } from '../admin-period-dates.js';
 import { winnersByDate } from '../override-utils.js';
+import { manualOverrideId } from '../override-id.js';
 import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
 import { shiftsAround, weekPlan } from '../admin-week-plan.js';
 
@@ -24,7 +25,7 @@ const NOBODY = 'NONEXISTENT', FIXED = 'Q. Fixedexample';
 
 /**
  * The plan for a week whose rows ask for `toSave`. @param {any[]} toSave
- * @param {{ memberName?: string, overrides?: any[], removed?: string[], refused?: any[], swapAnswers?: Map<string, boolean>, mayOverride?: boolean, whose?: 'their'|'your', figures?: any }} [o]
+ * @param {{ memberName?: string, overrides?: any[], removed?: string[], refused?: any[], swapAnswers?: Map<string, boolean>, mayOverride?: boolean, whose?: 'their'|'your', figures?: any, drawn?: Map<string, any> }} [o]
  */
 const plan = (toSave, { memberName = NOBODY, overrides = [], removed = [], refused = [], swapAnswers = new Map(), ...rest } = {}) => weekPlan({
     asked: { toSave, toDelete: removed, errors: [], refused, swapAnswers }, memberName, formatDate: formatDisplay,
@@ -173,6 +174,33 @@ describe('the leave in it', () => {
         const taken = (/** @type {any[]} */ toSave = []) => plan(toSave, { memberName: who.name, overrides, removed: days.slice(0, 4) }).years;
         assert.equal(taken(), '4 days back to 2026, 2 days from 2027');
         assert.equal(taken([shift('2027-01-01', '01:00-23:00')]), '', 'refused for its length, so nothing is written');
+        const since = plan([], { memberName: who.name, overrides, removed: days.slice(0, 4), drawn: new Map([[days[0], { ...overrides[0], value: 'x' }]]) });
+        assert.deepEqual([since.changed, since.years], [[days[0]], ''], 'changed by a colleague since');
+    });
+
+    // 2 Jan 2027: "All staff" had already read a colleague's leave, and the line went on promising a change that Save refused. Asked too roughly, it refused
+    // what Save takes: a removal of a record somebody else had deleted, and a day a roster upload has reached since.
+    test('a day is changed since it was drawn exactly where the commit would refuse it, on what the page holds now', () => {
+        const DAY = '2026-06-16', XMAS = '2026-12-25', hand = { ...held(DAY, '07:00-15:00'), id: manualOverrideId(NOBODY, DAY) }, theirs = { ...hand, value: '09:00-17:00' };
+        const upload = { ...held(DAY, '12:00-20:00'), id: 'u1', source: 'roster_import' };
+        const write = (/** @type {any[]} */ now, /** @type {[string, any][]} */ drawn, saves = [shift(DAY, '10:00-18:00')]) => plan(saves, { overrides: now, drawn: new Map(drawn) }).changed;
+        const remove = (/** @type {any[]} */ now, /** @type {[string, any][]} */ drawn, id = hand.id) => plan([], { overrides: now, drawn: new Map(drawn), removed: [id] }).changed;
+        assert.deepEqual([write([theirs], [[DAY, hand]]), remove([theirs], [[DAY, hand]])], [[DAY], [DAY]], 'changed by a colleague');
+        assert.deepEqual([write([], [[DAY, hand]]), remove([], [[DAY, hand]])], [[DAY], []], 'deleted by one: what a removal asked for has happened');
+        assert.deepEqual(remove([upload], [[DAY, hand]]), [], '…and an upload under it is no change to it');
+        assert.deepEqual([write([theirs], [[DAY, null]]), write([hand, upload], [[DAY, upload]])], [[DAY], [DAY]], 'recorded by hand where the row showed none, or an upload');
+        assert.deepEqual(write([upload], [[DAY, null]]), [], 'an upload read since is saved over, as an unread one is');
+        assert.deepEqual([write([{ ...hand }], [[DAY, hand]]), remove([{ ...hand }], [[DAY, hand]])], [[], []], 'read again, and the same');
+        assert.deepEqual([write([], [[DAY, null]]), write([theirs], []), remove([theirs], [[DAY, hand], ['2026-06-17', null]], 'another')], [[], [], []], 'no record, not on screen, not touched');
+        const christmas = { ...held(XMAS, 'RD', FIXED), type: 'correction', id: manualOverrideId(FIXED, XMAS) };
+        const left = plan([shift(XMAS, 'AL', 'annual_leave')], { memberName: FIXED, overrides: [christmas], drawn: new Map([[XMAS, null]]) });
+        assert.deepEqual([left.leave.skipped, left.changed], [[XMAS], []], 'a day left alone is not written');
+    });
+    test('a rule the master admin may override is not theirs to save while another day has changed', () => {
+        const overrides = [held('2026-06-15', '14:00-22:00'), { ...held('2026-06-18', '09:00-17:00'), id: manualOverrideId(NOBODY, '2026-06-18') }];
+        const early = [shift('2026-06-16', '06:00-14:00'), shift('2026-06-18', '10:00-18:00')];
+        const ask = (/** @type {any} */ was) => plan(early, { overrides, drawn: new Map([['2026-06-18', was]]) });
+        assert.deepEqual([ask(overrides[1]).theAdminMay, ask(null).theAdminMay], [true, false]);
     });
 
     test('answered, and a shift recorded there since: changed under the answer', () =>

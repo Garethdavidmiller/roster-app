@@ -198,12 +198,13 @@ export function init() {
       calculate();
     });
 
-    function onPeriodChange() {
+    /** The payslip chosen, painted afresh. @param {{ again?: boolean }} [o]  again — the page reading the same one again, which nobody asked to open */
+    function onPeriodChange({ again = false } = {}) {
       _saving.disarmClear();   // switching payslip disarms a pending two-tap Clear
       const pNum    = +/** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value;
       const p       = periodByNum(pNum);
       if (!p) return;
-      _saving.leave();   // before anything below repaints the form
+      _saving.leave({ again });   // before anything below repaints the form
 
       const ty = taxYearForPeriod(p);
       // How the page names this payslip. Today is read live: a page open past a payday moves with it.
@@ -258,7 +259,7 @@ export function init() {
     }
 
     // ── THE PAYSLIP ON SCREEN, KEPT (paycalc-payslip-saving.js) ──
-    const _saving = createPayslipSaving({ adj: _adj, calculate: () => calculate(), showPayslip: onPeriodChange,
+    const _saving = createPayslipSaving({ adj: _adj, calculate: () => calculate(), showPayslip: () => onPeriodChange({ again: true }),
       repaintSheets: () => { for (const repaint of Object.values(_sheets)) repaint(); },
       forgetCheck: (num) => { const p = periodByNum(num); if (p) _check.forget(checkKey(p)); } });
     const { autosave, persistSetting } = _saving;
@@ -333,7 +334,7 @@ export function init() {
     // ── EVENT LISTENERS (no inline handlers: CSP) ──
 
     // wireIosTap: ONE tap with the keypad up.
-    /** @type {HTMLElement} */ (document.getElementById('periodSelect')).addEventListener('change', onPeriodChange);
+    /** @type {HTMLElement} */ (document.getElementById('periodSelect')).addEventListener('change', () => onPeriodChange());
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('prevBtn')), () => prevPeriod(onPeriodChange), { releaseFocus: true });
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('nextBtn')), () => nextPeriod(onPeriodChange), { releaseFocus: true });
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('todayPeriodBtn')), () => {

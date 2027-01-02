@@ -191,6 +191,19 @@ beforeEach(() => {
 
 // THROWING AWAY STAGED WORK
 
+test('the sentence that said why a save was refused goes with the last red day, however that went, and not before', () => {
+    let cleared = 0;
+    initWeekEditor({ canPickMember: true, markChanged: () => {}, memberDateMap, clearRefusal: () => { cleared++; } });
+    for (const id of ['saveBtn', 'stagedCount']) put(id);
+    const [mon, tue] = [row({ date: '2026-12-07' }), row({ date: '2026-12-08' })]; grid([mon, tue]);
+    const seen = (/** @type {() => void} */ act) => { act(); updateSaveBtn(); return cleared; };
+    assert.equal(seen(() => { for (const r of [mon, tue]) r.classList.add('row-error'); }), 0, 'as a refused Save leaves them');
+    assert.equal(seen(() => mon.classList.remove('row-error')), 0);
+    assert.equal(seen(() => { tue.replaceWith(row({ date: '2026-12-08' })); }), 1, 'drawn afresh by the page’s own write: left up, it said a day no longer there was too long');
+    assert.equal(seen(() => {}), 1);
+    initWeekEditor({ canPickMember: true, markChanged: () => { _changed.push(1); }, memberDateMap, onSending: s => sent.push(s) });
+});
+
 describe('staged work is noticed in BOTH directions', () => {
     test('a prefilled row that has been UN-TICKED is staged — the half that shipped wrong', () => {
         // The expensive direction and the quiet one (the header's first rule): a refresh that does not

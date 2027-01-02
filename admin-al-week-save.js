@@ -23,8 +23,8 @@
 import { projectAlBooking, projectAlOverage, overridesAfterSave, leaveYearWords } from './admin-al-projection.js';
 
 /**
- * The LEAVE half of `planAlWeekSave`, with no over-allowance check. The Change a Shift preview asks only this
- * (admin-day-change.js): it holds no year of records to cost against, so an overage there would be a guess.
+ * The LEAVE half of `planAlWeekSave`, with no over-allowance check. The Change a Shift preview asks only this (through
+ * admin-week-plan.js): the clerks' figures may still be on their way, so an overage there would be a guess.
  *
  * @param {object} args
  * @param {import('./roster-data.js').TeamMember|null|undefined} args.member without it nothing can be judged

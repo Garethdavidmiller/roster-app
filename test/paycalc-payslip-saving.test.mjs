@@ -50,9 +50,9 @@ const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (doc.g
 const status = () => doc.getElementById('saveStatus')?.textContent ?? '';
 /** A field as payslip `n` is stored, in words; '' for none. */ const kept = (/** @type {number} */ n, /** @type {string} */ f) => String(JSON.parse(_ls.get(periodKey(n)) ?? '{}')[f] ?? '');
 const settle = () => new Promise(r => setImmediate(r));
-/** Open payslip `n` as the page does. */
-function show(n = +box('periodSelect').value) {
-    form.leave();
+/** Open payslip `n` as the page does; `again`, as it reads the same one again. */
+function show(n = +box('periodSelect').value, { again = false } = {}) {
+    form.leave({ again });
     /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = [OCT, NOV].map(x => `<option value="${x}"${x === n ? ' selected' : ''}>x</option>`).join('');
     const p = /** @type {any} */ (periodByNum(n));
     form.load(n, form.readFor(TY26, p));
@@ -69,7 +69,7 @@ beforeEach(() => {
     _ls.set(SK.grade, 'roster'); _ls.set(SK.setup, '1');
     box('periodSelect').innerHTML = `<option value="${OCT}" selected>x</option>`;
     sign = createAdjSign();
-    form = createPayslipSaving({ adj: sign, calculate: () => { priced++; }, showPayslip: () => show(), repaintSheets: () => {},
+    form = createPayslipSaving({ adj: sign, calculate: () => { priced++; }, showPayslip: () => show(undefined, { again: true }), repaintSheets: () => {},
         forgetCheck: () => { forgot++; } });
     loadSettings();
     show(OCT);
@@ -121,6 +121,17 @@ test('a 0 typed is there when the payslip is opened again, nobody’s but the me
     type({ sunH: '' });
     show(OCT);
     assert.equal(box('sunH').value, '', 'emptied, it says nothing again');
+});
+
+// 2 Jan 2027: a tax code changed in another window put the calendar's 8h back in gold over a row just emptied, and the next save paid it.
+test('a row emptied stays so when another window’s setting has the same payslip read again', () => {
+    type({ rdwH: '8' });
+    box('rdwH').value = ''; giveRow('rdw', 'member'); form.autosave();
+    _ls.set(SK.code, '1000L');
+    win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: SK.code }));
+    assert.deepEqual([box('rdwH').value, isTouched('rdw')], ['', true]);
+    show(NOV);
+    assert.equal(isTouched('rdw'), false, 'November’s own row is nobody’s');
 });
 
 test('a 0 typed in another window is a 0 here, over a figure this one is only showing', () => {
@@ -280,6 +291,19 @@ describe('another tab on the same payslip', () => {
         show(NOV);
         show(OCT);
         assert.deepEqual([box('satH').value, kept(OCT, 'satH'), form.busy()], ['9', '9', false]);
+    });
+
+    // 2 Jan 2027: their 3h was held as the calendar's, which this window had only been showing there, and the next calendar answer replaced it.
+    test('…with each row it took from storage whose the note says it is, never whose this screen showed', async () => {
+        box('sunH').value = '8'; giveRow('sun', 'calendar');
+        elsewhere({ satH: 5, sunH: 3, rdwH: 6 }); _ls.set(snapKey(OCT), JSON.stringify({ rdwH: 6, rdwM: 0 })); answer = true;
+        giveRow('sat', 'member'); type({ satH: '9' });
+        setUnread('ytd');
+        await settle();
+        show(OCT);
+        assert.deepEqual([kept(OCT, 'satH'), kept(OCT, 'sunH'), kept(OCT, 'rdwH')], ['9', '3', '6']);
+        assert.deepEqual([isCalendars('sun'), isCalendars('rdw'), isTouched('sat')], [false, true, true]);
+        assert.deepEqual(JSON.parse(_ls.get(snapKey(OCT)) ?? ''), { rdwH: 6, rdwM: 0 });
     });
 
     test('a figure this device refused is not painted over by its save, heard as it lands', () => {

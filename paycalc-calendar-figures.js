@@ -9,7 +9,7 @@
  * ── THE RULES ──
  *
  * 1. GOLD IS WHERE A FIGURE CAME FROM; THE DASHED EDGE IS WHETHER IT IS KEPT (owner decision). A box is unsaved when it
- *    is gold, holds something, and differs from what storage holds for this payslip. Viewing saves nothing (paycalc.md
+ *    is gold, of a row that holds something, and differs from what storage holds for this payslip. Viewing saves nothing (paycalc.md
  *    invariant 11), so the calendar's figures are counted in the £ and kept nowhere: this is how the member can tell.
  * 2. ONE DERIVATION for the paint, the save line's count and the calendar row's "suggested, not saved". Never count
  *    the gold alone: a figure the member filled or saved stays gold.

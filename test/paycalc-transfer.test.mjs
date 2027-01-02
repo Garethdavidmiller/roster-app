@@ -928,6 +928,14 @@ describe('what replacing would do, in a member’s words', () => {
         ])) assert.deepEqual(changes(here, copy), { same: false, empty: false, lost, changed });
     });
 
+    // A payslip saved again by the next version of the app gained seven fields saying nothing, and was named as one that would change (2 Jan 2027).
+    test('a payslip with the same figures is the same, whichever version saved it', () => {
+        const was = { satH: 7, satM: 0, pension: 120 }, now = JSON.stringify({ ...was, satNone: false, matched: null });
+        assert.deepEqual(changes({ p52: now }, { p52: JSON.stringify(was) }), { same: true, empty: false, lost: [], changed: [] });
+        for (const other of [{ ...was, sunNone: true }, { satH: 7, satM: 0 }, { ...was, peer: 0 }]) assert.equal(changes({ p52: now }, { p52: JSON.stringify(other) }).same, false, JSON.stringify(other));
+        assert.equal(changes({ p52: '{' }, { p52: '[' }).same, false, 'two that cannot be read');
+    });
+
     test('the same copy is the same; one figure apart is not', () => {
         assert.equal(changes({ p52: H(1), setup: '1' }, { p52: H(1), setup: '1' }).same, true);
         assert.equal(changes({ p52: H(1) }, { p52: H(2) }).same, false);

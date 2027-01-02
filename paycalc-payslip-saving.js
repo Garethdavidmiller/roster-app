@@ -41,7 +41,7 @@ import { unsavedCalendarCats } from './paycalc-calendar-figures.js';
 /**
  * @param {{ adj: ReturnType<typeof import('./paycalc-hours-inputs.js').createAdjSign>, calculate: () => void, showPayslip: () => void,
  *   repaintSheets: () => void, forgetCheck: (num: number) => void }} deps
- *   adj — the adjustment's sign; calculate — the page's one pass; showPayslip — paint the payslip chosen, afresh; repaintSheets — the
+ *   adj — the adjustment's sign; calculate — the page's one pass; showPayslip — read the payslip on screen again; repaintSheets — the
  *   picker sheets' faces, which a set `value` does not repaint; forgetCheck — the payslip check's answers go with a Clear
  */
 export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets, forgetCheck }) {
@@ -70,7 +70,8 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   let _asking = false;   // a merge question is open: no save until it is answered
   /** Figures a page gone unread has on screen only, for Try again: a merge answer refused (`_answer`), or the form
    *  under "Not saved" (`_becomeUnread`).
-   *  @typedef {{ pNum: number, baseRaw: string|null, data: Record<string, any>, owners: ReturnType<typeof ownersNow> }} HeldForm */
+   *  `taken`: the rows of `data` that came from storage, whose each is the note's to say.
+   *  @typedef {{ pNum: number, baseRaw: string|null, data: Record<string, any>, owners: ReturnType<typeof ownersNow>, taken?: string[] }} HeldForm */
   /** @type {HeldForm|null} */
   let _held = null;
   /** Figures the device refused on a payslip since left, by its number: put back, and saved again, when it is next opened.
@@ -147,14 +148,14 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   /** Commit a merge answer; held if the gate refused it because the page went unread.
    *  @param {number} pNum @param {string|null} baseRaw @param {Record<string, any>} data @param {string[]} fromDisk */
   function _answer(pNum, baseRaw, data, fromDisk) {
-    if (!_commit(pNum, data, fromDisk) && unreadNow()) _held = { pNum, baseRaw, data, owners: ownersNow() };
+    if (!_commit(pNum, data, fromDisk) && unreadNow()) _held = { pNum, baseRaw, data, owners: ownersNow(), taken: fromDisk };
   }
   /** After a fresh load that READ: paint the held answer back and save it as an edit would.
    *  @param {HeldForm} held */
   function _reapplyHeld(held) {
     _base = { raw: held.baseRaw };   // the version the answer was merged against, so a later change still asks
     adj.negative = writeFormData(held.data).adjNegative;
-    putOwners(held.owners);
+    putOwners(held.owners); readOwners(held.pNum, held.taken ?? []);
     const p = periodByNum(held.pNum);
     _paintDefaultPension(held.data.pension == null ? p : null);
     if (p) applyPensionOptOutUI(p);
@@ -474,7 +475,10 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   }
 
   return {
-    autosave, persistSetting, settle, readAgain: () => _writtenElsewhere(null), readFor, busy, load: loadPeriodData, leave() { _keepUnsaved(); forgetOwners(); }, handBack, bringBack: _bringBackUnsaved, becomeUnread: _becomeUnread,
+    autosave, persistSetting, settle, readAgain: () => _writtenElsewhere(null), readFor, busy, load: loadPeriodData, handBack, bringBack: _bringBackUnsaved, becomeUnread: _becomeUnread,
+    /** The payslip on screen is about to be painted afresh. READ AGAIN by the page (another window's setting, Try again), it is not left, and a row emptied stays so.
+     *  @param {{ again?: boolean }} [o] */
+    leave({ again = false } = {}) { _keepUnsaved(); if (!again) forgetOwners(); },
     onScreenOnly: _onScreenOnly, loadWasCorrupt: () => _periodLoadWasCorrupt, ytdRead: () => _ytdRead, disarmClear: () => _clearConfirm.reset(),
     /** Are the calendar's hours in the estimate on screen, though not saved? */
     countsCalendar: () => _priced && _calendarNow(currentPeriodNum()).unsavedShown > 0,

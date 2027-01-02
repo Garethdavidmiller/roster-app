@@ -79,8 +79,8 @@ export function stagedDayChanges(grid, toSave, drawn) {
     return out;
 }
 
-/** A staged day whose answered rest-day warning a read has since settled (`changedUnder`), in `refusedLine`'s words
- *  (admin-overrides.js): Save will refuse it. */
+/** A staged day whose record is no longer the one its row was drawn from (the plan's `changed`), in `refusedLine`'s words (admin-overrides.js): Save will
+ *  refuse it. */
 const CHANGED_SINCE = 'Changed since the page loaded — reload the page to see the latest, then try again';
 
 /** The start of a line of its own. @param {string} s */
@@ -109,7 +109,7 @@ export function previewChanges(rows, memberName, grid, ovByDate = null, { overri
     // Never in the way of Save: a row it cannot read gives no lines, and the count still says what is staged.
     try {
         const asked = collectWeekRows({ rows: /** @type {any} */ (quiet), memberName, formatDate: formatDisplay });
-        const plan = weekPlan({ asked, memberName, formatDate: formatDisplay, ovByDate: ovByDate ?? new Map(), overrides,
+        const plan = weekPlan({ asked, memberName, formatDate: formatDisplay, ovByDate: ovByDate ?? new Map(), overrides, drawn: drawnDays(/** @type {HTMLElement} */ (grid)),
             removed: [...withCopies(asked.toDelete)], whose, mayOverride });
         const { skipped, keptLeave } = plan.leave, out = stagedDayChanges(grid, asked.toSave);
         for (const d of skipped) out.set(d, leftAloneWords(d, keptLeave.includes(d)));
@@ -147,7 +147,7 @@ export function stagedCountWords({ saveCount, delCount, leftAlone = 0, waiting =
         else if (waiting) parts.push(`${days},\n${waiting} to answer`);
         else parts.push(writes === saveCount ? days : `${days}\n(${writes ? `${writes} to record` : 'nothing to record'})`);
     }
-    if (delCount) parts.push(`${delCount}\u00a0to\u00a0remove`);   // one piece: the narrow bar broke it after the figure
+    if (delCount) parts.push(`${delCount}\u00a0to\u00a0remove${stops && !saveCount ? '\nnot ready' : ''}`);   // one piece: the narrow bar broke it after the figure
     return parts.join(',\n').replace(/ (?=days?\b)/, '\u00a0');
 }
 

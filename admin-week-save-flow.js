@@ -13,9 +13,11 @@
  * not read: they read as an empty week, a rest gap missed and no leave taken.
  *
  * ONLY THE MASTER ADMIN MAY OVERRIDE the shortest rest, the most days in a row and October's 13-hour night (owner; `canOverride`,
- * admin-shift-rules.js). The page's bar asks, with the usual sentences and an "Override and save" button, and nothing is
- * held behind it: the press runs the WHOLE save again, handed the sentences that were read. A sentence that is not one of
- * those asks again, so nothing unread is ever overridden, and leave over the allowance is still its own question.
+ * admin-shift-rules.js). The page's bar asks, with the usual sentences and an "Override and save" button.
+ *
+ * NOTHING IS HELD BEHIND A QUESTION, that one or leave over the allowance: the press runs the WHOLE save again, handed the sentences that were read, and one
+ * that is not among them asks again. The saved records can change while it is up, in Saved Changes beside it: a batch held for the allowance question was
+ * written past a rest rule its own line above Save was naming (2 Jan 2027).
  */
 
 import { CONFIG } from './roster-data.js';
@@ -23,29 +25,32 @@ import { executeSave, formatDisplay, setSaveInFlight, whenOverridesReady, hasOve
     buildMemberDateMap, getAllOverrides, refusedLine } from './admin-overrides.js';
 import { allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, loadFailedFor, withManualDuplicates } from './admin-override-store.js';
 import { unreadLine } from './admin-override-coverage.js';
-import { warnRestDay } from './admin-week-row-state.js';
+import { drawnDays, warnRestDay } from './admin-week-row-state.js';
 import { canOverride, overrideHeadline, ifItIsRight } from './admin-shift-rules.js';
 import { collectWeekRows, restDayRefusal } from './admin-week-collect.js';
 import { weekPlan } from './admin-week-plan.js';
 import { figuresTrust } from './admin-al-projection.js';
 import { asksReload } from './status-text.js';
 
+/** What the allowance question says, to tell whether it is the one that was answered. @param {{ headline: string, detail: string }|null|undefined} o */
+const _overageSaid = o => (o ? `${o.headline}\n${o.detail}` : '');
+
 /**
  * The Save button's handler, over the page's handles.
  * @param {{ doc: Document, weekGrid: HTMLElement, fieldMember: HTMLSelectElement, showError: (msg: string) => void,
  *           hideFeedback: () => void,
- *           askOverAllowance: (o: { msg: string, sub: string, batch: { toSave: any[], toDelete: any[], skipped: any, kept: any },
- *                                    recheck: () => ({ headline: string, detail: string }|null) }) => void,
+ *           askOverAllowance: (o: { msg: string, sub: string, resume: () => Promise<void>, recheck: () => ({ headline: string, detail: string }|null) }) => void,
  *           mayOverride: () => boolean,
  *           askOverride: (o: { msg: string, sub: string, resume: () => Promise<void>, onCancel: () => void }) => void,
  *           whose?: () => 'their'|'your' }} deps
- *   `askOverAllowance`: the over-allowance bar's `show` (admin-confirm-bar.js), which holds the batch while it asks
+ *   `askOverAllowance`: the over-allowance bar's `show` (admin-confirm-bar.js)
  *   `mayOverride`: is this the master admin, asked at each press; `askOverride`: the same bar, for a rule they may override; `whose`: to the reader
  * @returns {() => Promise<void>}
  */
 export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeedback, askOverAllowance, mayOverride, askOverride, whose = () => 'their' }) {
-    /** @param {string[]} read the rule sentences the master admin has read and overridden @returns {Promise<void>} */
-    const save = async (read) => {
+    /** @param {string[]} read the rule sentences the master admin has read and overridden @param {string} [agreed] what the allowance question said, answered yes
+     *  @returns {Promise<void>} */
+    const save = async (read, agreed = '') => {
         try {
         hideFeedback();
         const memberName = fieldMember.value;
@@ -55,8 +60,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
 
         const collected = collectWeekRows({ rows: /** @type {NodeListOf<HTMLElement>} */ (weekGrid.querySelectorAll('.day-row')),
             memberName, formatDate: formatDisplay });
-        let toSave = collected.toSave;
-        const { toDelete, errors } = collected;
+        const { toSave, toDelete, errors } = collected;
 
         if (errors.length)                    return showError("Can’t save — " + errors.join(' · '));
         if (!toSave.length && !toDelete.length) return showError('No changes to save.');
@@ -64,16 +68,18 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         // IN FLIGHT and the week held, before the waits (header).
         setSaveInFlight(true, { grid: true });
         await whenOverridesReady();
-        await whenAllowanceFigures();   // bounded; the allowance check must not run on figures still on their way
+        if (!agreed) await whenAllowanceFigures();   // bounded; the allowance check must not run on figures still on their way. Answered, it has been waited for
         // …and refuse unless THIS MEMBER's records were read (header).
         if (!hasOverrideAuthorityFor(memberName)) return showError(unreadLine(loadFailedFor(memberName), { act: 'save', whose: whose() }));
 
         // Before the start date; an Other day, a Spare turn or an absence on Christmas Day or Boxing Day
         // (admin-shift-rules.js). Here, because an absence there turns on the saved records.
-        const judge = () => weekPlan({ asked: collected, memberName, formatDate: formatDisplay, ovByDate: buildMemberDateMap(memberName), overrides: getAllOverrides(),
+        const judge = () => weekPlan({ asked: collected, memberName, formatDate: formatDisplay, ovByDate: buildMemberDateMap(memberName), overrides: getAllOverrides(), drawn: drawnDays(weekGrid),
             removed: [...withManualDuplicates(toDelete)], whose: whose(), figures: figuresTrust({ state: allowanceFiguresState, held: allowanceFiguresHeld }) });
         const mark = (/** @type {string} */ d) => weekGrid.querySelector(`.day-row[data-date="${d}"]`)?.classList.add('row-error');
         const plan = judge();
+        // A day somebody else has changed since its row was drawn, or its question answered: in the words of the commit's own check.
+        if (plan.changed.length) { plan.changed.forEach(mark); return showError(refusedLine(plan.changed)); }
         plan.days.failedDates.forEach(mark);
         if (plan.days.errors.length)          return showError("Can’t save — " + plan.days.errors.join(' · '));
 
@@ -86,8 +92,9 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
             if (!mayOverride()) return showError(`${words}. ${ifItIsRight(CONFIG.MASTER_ADMIN)}`);
             // A line each: the bar keeps the breaks (admin-grid.css).
             return askOverride({ msg: overrideHeadline(memberName, rules.broken), sub: rules.errors.map(e => (rules.errors.length > 1 ? `• ${e}` : e)).join('\n'),
-                resume: () => save(rules.errors),
-                onCancel: () => showError(words) });   // or the days stay marked with nothing saying why
+                resume: () => save(rules.errors, agreed),
+                // Or the days stay marked with nothing saying why. Asked again: it can have been put right beside the question.
+                onCancel: () => { const now = judge().rules.errors; if (now.length) showError(now.join(' · ')); } });
         }
         // Overridden: the days are no longer refused.
         if (rules.errors.length) weekGrid.querySelectorAll('.day-row.row-error').forEach(r => r.classList.remove('row-error'));
@@ -105,22 +112,15 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
             });
             return showError(alPlan.unanswered.map(d => restDayRefusal(formatDisplay(d))).join(' · '));
         }
-        // …and a day answered about a record that has changed since, refused in the words of the commit's own check.
-        if (alPlan.changedUnder.length) {
-            alPlan.changedUnder.forEach(mark);
-            return showError(refusedLine(alPlan.changedUnder));
-        }
-        toSave = alPlan.toSave;
-        // The receipt names the days the plan leaves alone, never a silent drop, and which of them still show leave;
-        // held with the batch while the bar asks.
-        const skipped = alPlan.skipped, kept = alPlan.keptLeave;
-        if (alPlan.overage) {
-            askOverAllowance({ msg: alPlan.overage.headline, sub: alPlan.overage.detail, batch: { toSave, toDelete, skipped, kept },
-                recheck: () => judge().leave.overage });   // asked again when the clerks' allowances land
-            return;
+        const { overage } = alPlan;
+        let said = _overageSaid(overage);
+        if (overage && said !== agreed) {
+            return askOverAllowance({ msg: overage.headline, sub: overage.detail, resume: () => save(rules.errors, said),
+                recheck: () => { const now = judge().leave.overage; said = _overageSaid(now); return now; } });   // asked again when the allowances land, or the leave changes
         }
 
-        await executeSave(toSave, toDelete, skipped, kept);
+        // The receipt names the days the plan leaves alone, never a silent drop, and which of them still show leave.
+        await executeSave(alPlan.toSave, toDelete, alPlan.skipped, alPlan.keptLeave);
         } catch (err) {
             console.error('[Admin] Save handler error:', err);
             showError(asksReload('Something went wrong — reload the page and try again.'));

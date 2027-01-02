@@ -7,7 +7,7 @@
  * transaction (`commitIfUnchanged`, admin-override-store.js) and asks this before it deletes or rewrites it. Pure: no
  * DOM, no Firebase.
  *
- * Its own module because it is the RULE those writes share. Tests: override-utils.test.mjs → `sameOverrideRecord`.
+ * Its own module because it is the RULE those writes share, and the line beside Save with them (`dayChangedSince`). Tests: override-utils.test.mjs → `sameOverrideRecord`.
  */
 
 import { tsToMillis } from './override-utils.js';
@@ -42,6 +42,24 @@ export function sameOverrideRecord(was, now) {
     if (!(was.createdAt instanceof Date) && stampOf(was.createdAt) !== stampOf(now.createdAt)) return false;
     if ('changedBy' in was && was.changedBy !== now.changedBy) return false;
     return true;
+}
+
+/**
+ * Would a save of this day be refused, on the records the page holds NOW? The commit's own rule (`commitChecked`, admin-override-store.js) asked of what a
+ * later read has brought in, so that the line beside Save never promises what Save will refuse, nor says no to what it will take (2 Jan 2027, both seen).
+ *
+ * - A day WRITTEN: the record its row showed is still there and the same, and the id a hand change is saved under holds nothing the row did not show. A
+ *   roster upload has an id of its own, so one read since is saved over, as it is unread (KNOWN_LIMITATIONS.md).
+ * - A day only REMOVED: the same, or gone. Deleted by somebody else, what was asked for has happened.
+ * @param {{ id: string }|null|undefined} was  the record its row was drawn from, if any
+ * @param {Map<string, any>} held  the page's records, by id
+ * @param {string|null} writesTo  the id the save writes (`manualOverrideId`), or null for a day it only removes
+ * @returns {boolean}
+ */
+export function dayChangedSince(was, held, writesTo) {
+    const now = was ? held.get(was.id) : null;
+    if (was && (now ? !sameOverrideRecord(was, now) : writesTo !== null)) return true;
+    return writesTo !== null && writesTo !== was?.id && held.has(writesTo);
 }
 
 /**

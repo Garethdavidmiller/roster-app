@@ -187,27 +187,6 @@ describe('doc viewer — a LOCK while a document is loading takes it down', () =
 });
 
 describe('doc viewer — a COLD deep link waits for the access decision before calling itself locked', () => {
-    // The viewer is wired before the Calendar decides access, so a cold tap finds the gate shut only because nothing is decided yet.
-    // NO ANSWER IS WAITED ON, NOT TIMED OUT (18 Dec 2026): it can take 10.5 s, and a bound of the viewer's own told a signed-in member to sign in.
-    test('unanswered: “hasn’t opened yet”, not the locked message — at 8 s, at a minute — and the grant still finishes the tap', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        let fetched = 0;
-        _circularImpl = () => { fetched++; return Promise.resolve(null); };
-        const gate = gateOf(false);
-        global.window.location.hash = '#circular';
-        initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(() => {}), docAccess: gate });
-        await flush();
-        for (const ms of [8000, 2500, 50_000]) {                  // past the old bound, past the worst decision, a minute
-            t.mock.timers.tick(ms);
-            await flush();
-            assert.doesNotMatch(bodyText(), /Sign in to read/, `a member was told to sign in before access was answered (${ms} ms more)`);
-            assert.match(bodyText(), /hasn’t opened yet/);
-        }
-        gate.set(true);                                           // the connection is back: the grant
-        await flush();
-        assert.equal(fetched, 1, 'the grant did not finish the tap it had waited for');
-    });
-
     // A cold load is never granted yet, so the notification's open always went through the lock, and the grant's open
     // lost `fromLoad`: the Circular and the Newsletter were timed from the grant, the Huddle from the load (24h review).
     test('the grant\'s open of a notification tap is timed from the LOAD, as the Huddle\'s is; a later reopen is not', async () => {
@@ -223,54 +202,6 @@ describe('doc viewer — a COLD deep link waits for the access decision before c
         gate.set(false); gate.set(true);   // a lock and a sign-in while it was open: the reopen is no longer the load's
         await flush();
         assert.deepEqual(_timed, [{ key: 'circular', fromLoad: false }]);
-    });
-
-    test('decided LOCKED: only now does it say what unlocks it', async () => {
-        let decide = () => {};
-        global.window.location.hash = '#circular';
-        initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(r => { decide = r; }),
-            docAccess: { has: () => false, onChange: () => () => {} } });
-        await flush();
-        decide(); await flush();
-        assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/);
-    });
-
-    test('decided GRANTED: the held tap reads, and the locked message never appears', async () => {
-        let fetched = 0;
-        _circularImpl = () => { fetched++; return Promise.resolve(null); };
-        let open = false, decide = () => {};
-        const subs = [];
-        global.window.location.hash = '#circular';
-        initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(r => { decide = r; }),
-            docAccess: { has: () => open, onChange: fn => { subs.push(fn); return () => {}; } } });
-        await flush();
-        open = true; subs.forEach(fn => fn(true)); decide();   // the grant lands, then the decision settles
-        await flush();
-        assert.equal(fetched, 1);
-        assert.doesNotMatch(bodyText(), /Sign in to read/);
-    });
-
-    test('once decided, a LATER locked tap says what unlocks it straight away', async () => {
-        /** @type {Function|null} */ let onHash = null;
-        global.window.addEventListener = (ev, fn) => { if (ev === 'hashchange') onHash = fn; };
-        initDocViewer({ authReady: Promise.resolve(), accessDecided: Promise.resolve(),
-            docAccess: { has: () => false, onChange: () => () => {} } });
-        await flush();
-        global.window.location.hash = '#circular';
-        onHash?.();
-        assert.match(bodyText(), /Sign in to read the /, 'a tap after the decision sat on "Loading…"');
-    });
-
-    test('a waiting tap the reader CLOSED is not re-shown by the decision', async () => {
-        let decide = () => {};
-        global.window.location.hash = '#circular';
-        initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(r => { decide = r; }),
-            docAccess: { has: () => false, onChange: () => () => {} } });
-        await flush();
-        _lbClose();
-        _els.docViewerStatus.textContent = '';
-        decide(); await flush();
-        assert.equal(bodyText(), '', 'the decision wrote into a viewer the reader had closed');
     });
 
     // CLOSED WHILE IT WAITED, THE TAP IS GIVEN UP (whole-app check, 17 Nov 2026). The held key
@@ -646,42 +577,6 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         assert.match(bodyText(), /No Weekly Retail Circular has been uploaded yet/);
     });
 
-    // FOR THE SIGN-IN'S RELOAD ALONE. The record is written on every unload while the
-    // lock holds a tap, so a manual reload — or leaving and coming back inside the minute — carried it too, and met the
-    // reader with a "Sign in" message for a tap made on an earlier load. Still locked when decided, it is dropped quietly.
-    test('a carried tap the next load decides LOCKED opens nothing, says nothing, and a later sign-in opens nothing', async () => {
-        _tabStore.set(HELD, `${Date.now()}|circular`);
-        let fetched = 0;
-        _circularImpl = () => { fetched++; return Promise.resolve(null); };
-        const gate = gateOf(false);
-        let decide = () => {};
-        initDocViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
-        await flush();
-        decide();                                                 // a manual reload: still locked
-        await flush();
-        assert.equal(_lbOpens, 0, 'the viewer opened on a tap from an earlier load');
-        assert.doesNotMatch(bodyText(), /Sign in to read/);
-        _winListeners.pagehide.forEach(fn => fn());
-        assert.equal(_tabStore.has(HELD), false, 'the dropped tap was written down again');
-        gate.set(true);                                           // a sign-in much later
-        await flush();
-        assert.equal(fetched, 0, 'a tap given up was finished by a sign-in nobody made for it');
-    });
-
-    test('a FRESH tap on the same document before the decision is answered as a tap of its own', async () => {
-        _tabStore.set(HELD, `${Date.now()}|circular`);
-        const gate = gateOf(false);
-        let decide = () => {};
-        initDocViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
-        await flush();
-        global.window.location.hash = '#circular';
-        _winListeners.hashchange.forEach(fn => fn());             // tapped again on this load, before the decision
-        await flush();
-        decide();
-        await flush();
-        assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/, 'a tap made on this load was dropped with the carried one');
-    });
-
     // A record's age and shape are `takeCarriedTap`'s (doc-viewer-common.js), tested at the foot of this file for both viewers.
     test('an open Calendar writes nothing; a bfcache restore drops one', async () => {
         global.window.location.hash = '#circular';
@@ -698,31 +593,6 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         assert.ok(_tabStore.has(HELD), 'guard: the locked tap was written down');
         _winListeners.pageshow.forEach(fn => fn({ persisted: true }));
         assert.equal(_tabStore.has(HELD), false, 'back from the back/forward cache the page\'s memory is current');
-    });
-});
-
-describe('cal-docs-8 · a tap leaves no dead history entry, and is not a Back press', () => {
-    test('a tap on an open page takes its own entry back off; a cold deep link\'s is rewritten in place', async () => {
-        initDocViewer({ authReady: Promise.resolve() });
-        await flush();
-        assert.deepEqual(_historyCalls, [], 'nothing to consume on a page opened with no hash');
-        global.window.location.hash = '#newsletter';
-        _winListeners.hashchange.forEach(fn => fn());
-        assert.deepEqual(_historyCalls, ['back', 'suppress'], 'the tap\'s entry was rewritten into a dead copy of the page');
-
-        setupDOM(); _historyCalls = [];
-        global.window.location.hash = '#circular';
-        initDocViewer({ authReady: Promise.resolve() });
-        assert.deepEqual(_historyCalls, ['replace'], 'stepping back from a cold open would leave the app');
-    });
-
-    test('the tap\'s own popstate is claimed, so it closes nothing — and only the two document hashes', () => {
-        initDocViewer({ authReady: Promise.resolve() });
-        assert.equal(_interceptors.length, 1);
-        for (const [hash, claimed] of [['#circular', true], ['#newsletter', true], ['', false], ['#huddle', false], ['#staff-pin', false]]) {
-            global.window.location.hash = hash;
-            assert.equal(_interceptors[0](), claimed, `popstate at "${hash}"`);
-        }
     });
 });
 
@@ -888,22 +758,6 @@ describe('the guards no test held (calendar audit T3–T5)', () => {
         assert.doesNotMatch(bodyText(), /Open /, 'an Open button was added to a dialog the member had closed');
         assert.equal(bodyText(), 'Loading…', 'the closed dialog was written into after its close');
         assert.equal(focused, 0, 'and focus was dragged into it');
-    });
-
-    test('T4 · the decision writes nothing into a viewer the LOCK took down and the reader then closed', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });   // the hanging read's 8 s deadline, off the real clock
-        const gate = gateOf(true);
-        let decide = () => {};
-        _circularImpl = () => new Promise(() => {});  // still loading when the lock lands
-        global.window.location.hash = '#circular';
-        initDocViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
-        await flush();
-        gate.set(false);                              // re-locked while it loaded
-        assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/, 'premise: the lock says what unlocks it');
-        _lbClose();                                   // closed, to reach the sign-in form
-        _els.docViewerStatus.textContent = '';
-        decide(); await flush();
-        assert.equal(_els.docViewerStatus.textContent, '', 'the decision wrote into a viewer that was not waiting on it');
     });
 
     test('T5 · an open made WITH access drops a tap the lock was holding: it is not carried by the next unload', async () => {

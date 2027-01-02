@@ -143,12 +143,14 @@ describe('closing the message', () => {
 });
 
 describe('a lock', () => {
-    test('takes down what is on screen, stops what is running FIRST, and the grant brings it back with its own count', () => {
+    test('takes down what is on screen, stops what is running FIRST, and the grant brings it back with its own count', async () => {
         const p = start({ open: true });
         p.tap('circular'); since();
         onScreen = { doc: 'circular', counted: true, up: true };
         p.gate(false);
         assert.deepEqual(since(), ['shut', 'locked circular']);
+        await p.decide();
+        assert.deepEqual(since(), [], 'said already, and not again by the decision');
         p.gate(true);
         assert.deepEqual(since(), ['open circular counted', 'opened']);
     });
@@ -182,6 +184,15 @@ describe('carried across the sign-in’s reload', () => {
         assert.equal(q.unload(), 'circular:counted');
         const r = start(); since(); r.gate(true);
         assert.deepEqual(since(), ['open circular counted', 'opened']);
+    });
+    // An answer can take 10.5 seconds on a slow line, and a limit of 8 once dropped the tap. Asked of each viewer until they shared this (v31.94).
+    test('however slow the answer, the grant finishes it', (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+        start().tap('circular'); on.pagehide[0]();
+        const p = start(); since();
+        t.mock.timers.tick(60_000);
+        p.gate(true);
+        assert.deepEqual(since(), ['open circular', 'opened']);
     });
     test('refused, it was some other reload: dropped without a word, and a later sign-in opens nothing', async () => {
         start().tap('circular'); on.pagehide[0](); since();

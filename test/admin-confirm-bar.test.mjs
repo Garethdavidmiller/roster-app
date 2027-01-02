@@ -6,14 +6,13 @@
  *
  * The bar is shared by four cards, and the rule worth pinning is OWNERSHIP: a card may take down only
  * its own question (review, 21 Nov 2026), while a member change, Cancel and Save anyway end whichever
- * question is showing. And the week grid's held batch carries its own receipt — the days its plan left
- * alone — through `show`, so "Save anyway" names them. Driven through the real controller and its two
- * real button handlers; the page's elements are small fakes that record what was done to them.
+ * question is showing. Driven through the real controller and its two real button handlers; the page's elements are small fakes that record what was done to them.
  */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DELETE_ANYWAY, createConfirmBar } from '../admin-confirm-bar.js';
+import { isSameGesture } from '../overlay-tap.js';
 
 /** An element with the parts the bar touches, and a way to press it. */
 function fakeEl(/** @type {string} */ name) {
@@ -51,14 +50,14 @@ function fakeDoc() {
 }
 
 /**
- * @param {{ busy?: boolean, saveBatch?: (...a: any[]) => any }} [o]
+ * @param {{ busy?: boolean, onSave?: () => any }} [o]  onSave — what the week's save does to the page
  */
-function setUp({ busy = false, saveBatch } = {}) {
+function setUp({ busy = false, onSave } = {}) {
     page.active = null;
     const els = { bar: fakeEl('bar'), msg: fakeEl('msg'), sub: fakeEl('sub'), anyway: fakeEl('anyway'), cancel: fakeEl('cancel'),
                   weekSave: fakeEl('weekSave'), alSave: fakeEl('alSave'), sickSave: fakeEl('sickSave'), body: fakeEl('body'),
                   receipt: fakeEl('receipt'), listFeedback: fakeEl('listFeedback') };
-    /** @type {any[][]} */ const saved = [];
+    let saved = 0;
     /** @type {string[]} */ const said = [];
     let resumes = 0, cancels = 0, held = 0;
     const doc = fakeDoc();
@@ -70,7 +69,6 @@ function setUp({ busy = false, saveBatch } = {}) {
         fallbackOpener: (owner) => ({ week: els.weekSave, al: els.alSave, sick: els.sickSave, saved: els.listFeedback })[owner],
         beforeShow: () => { held++; },
         isSaveInFlight: () => busy, onBusy: (m) => { said.push(m); },
-        saveBatch: async (...a) => { saved.push(a); await saveBatch?.(...a); },
         afterCancel: () => { cancels++; },
         keyTarget: /** @type {any} */ (doc), escapeTakenElsewhere: () => above.escape,
         receipt: () => els.receipt,
@@ -78,7 +76,7 @@ function setUp({ busy = false, saveBatch } = {}) {
     /** A leave card's question, as most tests need one: who asks and what "Save anyway" runs is not their point. */
     const ask = (/** @type {{ owner?: 'al'|'sick'|'saved', yes?: string, recheck?: any }} */ o = {}) =>
         bar.show({ msg: 'Over', sub: 'by 1', owner: 'al', resume: () => { resumes++; }, ...o });
-    return { bar, ask, els, saved, said, doc, above, get resumes() { return resumes; }, get cancels() { return cancels; },
+    return { bar, ask, els, save: async () => { saved++; await onSave?.(); }, get saved() { return saved; }, said, doc, above, get resumes() { return resumes; }, get cancels() { return cancels; },
              get held() { return held; } };
 }
 const visible = (/** @type {any} */ els) => els.bar.classList.contains('visible');
@@ -100,8 +98,8 @@ describe('a card may hide only its own question', () => {
 
     it('the week grid\'s question survives an AL range edit', () => {
         const t = setUp();
-        t.bar.show({ msg: 'Over', sub: 'by 2', batch: { toSave: [{ date: '2026-11-02' }], toDelete: [] } });
-        assert.equal(t.bar.owner(), 'week', 'a batch is the week grid\'s by default');
+        t.bar.show({ msg: 'Over', sub: 'by 2', resume: t.save });
+        assert.equal(t.bar.owner(), 'week', 'the week grid\'s, where nobody is named');
         t.bar.hide('al');
         assert.ok(visible(t.els));
     });
@@ -122,37 +120,17 @@ describe('Save anyway', () => {
         t.bar.show({ msg: 'This leaves 2027 one over', sub: '', yes: DELETE_ANYWAY, resume: () => {} });
         assert.deepEqual([t.els.anyway.textContent, red()], ['Delete anyway', true]);
         t.bar.hide();
-        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        t.bar.show({ msg: 'Over', sub: '', resume: t.save });
         assert.deepEqual([t.els.anyway.textContent, red()], ['Save anyway', false]);
     });
 
-    it('writes the week grid\'s held batch WITH the days its plan left alone, so the receipt names them', async () => {
-        const t = setUp();
-        const toSave = [{ date: '2026-11-02' }], toDelete = ['x'];
-        t.bar.show({ msg: 'Over', sub: 'by 1', batch: { toSave, toDelete, skipped: ['2026-11-07'], kept: ['2026-11-07'] } });
-        await t.els.anyway.press();
-        assert.deepEqual(t.saved, [[toSave, toDelete, ['2026-11-07'], ['2026-11-07']]]);
-        assert.ok(!visible(t.els), 'and the question is over');
+    it('a question asked under the finger is not answered by the second half of the click that raised it', () => {
+        const t = setUp(), click = { detail: 1, timeStamp: 1, clientX: 1, clientY: 1 };
+        isSameGesture(click);
+        t.ask();
+        assert.equal(isSameGesture({ ...click, detail: 2, timeStamp: 120 }), true);
     });
 
-    it('a later question does not inherit an earlier batch\'s skipped days', async () => {
-        const t = setUp();
-        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [], skipped: ['2026-11-07'], kept: [] } });
-        t.bar.hide();
-        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [2], toDelete: [] } });
-        await t.els.anyway.press();
-        assert.deepEqual(t.saved, [[[2], [], [], []]]);
-    });
-
-    it('runs the asking card\'s own resume, and writes no batch', async () => {
-        const t = setUp();
-        t.ask({ owner: 'sick' });
-        await t.els.anyway.press();
-        assert.equal(t.resumes, 1);
-        assert.deepEqual(t.saved, []);
-    });
-
-    // THE WEEK'S OVERRIDE (owner, 24 Dec 2026) hands no batch: its whole save, run again.
     it('an override wears its own button, waits for a save still sending, and leaves the next question "Save anyway"', async () => {
         for (const busy of [true, false]) {
             const t = setUp({ busy });
@@ -183,7 +161,7 @@ describe('Save anyway', () => {
     it('an override that leads to the allowance question leaves the keyboard on it', async () => {
         const t = setUp();
         t.els.receipt.textContent = 'Saved';
-        t.bar.show({ msg: 'Override?', sub: '', owner: 'week', resume: async () => { t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } }); } });
+        t.bar.show({ msg: 'Override?', sub: '', owner: 'week', resume: async () => { t.bar.show({ msg: 'Over', sub: '', resume: t.save }); } });
         await t.els.anyway.press();
         assert.ok(visible(t.els));
         assert.equal(page.active, t.els.anyway);
@@ -199,9 +177,9 @@ describe('Save anyway', () => {
 
     it('waits for a save still sending: one write at a time, and the question stays', async () => {
         const t = setUp({ busy: true });
-        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        t.bar.show({ msg: 'Over', sub: '', resume: t.save });
         await t.els.anyway.press();
-        assert.deepEqual(t.saved, []);
+        assert.equal(t.saved, 0);
         assert.match(t.said[0], /still saving/);
         assert.ok(visible(t.els));
         // CONTROL: a card's own save asks that itself, and says so on its own line (admin-range-booking.js), so it is run.
@@ -223,14 +201,6 @@ describe('Cancel', () => {
         assert.equal(page.active, t.els.alSave);
     });
 
-    it('with nothing focused (Safari), focus goes to the asking card\'s Save', async () => {
-        const t = setUp();
-        page.active = t.els.body;
-        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
-        await t.els.cancel.press();
-        assert.equal(page.active, t.els.weekSave);
-    });
-
     it('a control that has gone, or cannot be pressed, is not handed the keyboard', async () => {
         for (const lost of [{ isConnected: false }, { disabled: true }]) {
             const t = setUp();
@@ -243,10 +213,9 @@ describe('Cancel', () => {
         }
     });
 
-    // Shell audit B2, 16 Dec 2026: the fallback was keyed on whether a resume was handed, so every delete that hands one
-    // (a Recorded-dates ✕, a Saved Changes ✕) was treated as the Absence card, and Cancel put the keyboard on its Record.
-    it('…keyed on the card that asked, not on whether it handed a resume: a delete is not the Absence card', async () => {
-        for (const [owner, want] of /** @type {const} */ ([['saved', 'listFeedback'], ['al', 'alSave'], ['sick', 'sickSave']])) {
+    // 16 Dec 2026: every delete was taken for the Absence card's, and Cancel put the keyboard on its Record.
+    it('with nothing focused (Safari), focus goes to the card that asked', async () => {
+        for (const [owner, want] of /** @type {const} */ ([['week', 'weekSave'], ['saved', 'listFeedback'], ['al', 'alSave'], ['sick', 'sickSave']])) {
             const t = setUp();
             page.active = t.els.body;
             t.bar.show({ msg: 'Over', sub: '', resume: () => {}, owner });
@@ -261,7 +230,7 @@ describe('Cancel', () => {
 describe('showing a question holds the success line first', () => {
     it('beforeShow runs once per question asked', () => {
         const t = setUp();
-        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        t.bar.show({ msg: 'Over', sub: '', resume: t.save });
         t.ask();
         assert.equal(t.held, 2);
     });
@@ -270,11 +239,10 @@ describe('showing a question holds the success line first', () => {
 // Review, 30 Nov 2026: a bar raised against the code's allowance — over, or "couldn't be checked" — kept its old
 // figures when the clerks' allowances arrived, and only the leave views were redrawn.
 describe('a question asked on figures the page had not got is asked again when they arrive', () => {
-    it('the asker’s check runs again: a new answer replaces the words, and a booking that now fits says so, still held', async () => {
+    it('the asker’s check runs again: a new answer replaces the words, and a booking that now fits says so, still unsaved', async () => {
         const t = setUp();
         /** @type {any} */ let answer = { headline: 'Over by 1', detail: '23 of 22' };
-        const held = { toSave: [{ date: '2026-11-02' }], toDelete: [] };
-        t.bar.show({ msg: 'Couldn’t be checked', sub: 'app’s own figure', batch: held, recheck: () => answer });
+        t.bar.show({ msg: 'Couldn’t be checked', sub: 'app’s own figure', resume: t.save, recheck: () => answer });
         t.bar.recheck();
         assert.deepEqual([t.els.msg.textContent, t.els.sub.textContent], ['Over by 1', '23 of 22']);
         answer = null;
@@ -284,9 +252,9 @@ describe('a question asked on figures the page had not got is asked again when t
         // Nothing is left to do "anyway": the button and the line under it both drop the word.
         assert.deepEqual([t.els.sub.textContent, t.els.anyway.textContent], ['Select Save to go ahead, or Cancel.', 'Save']);
         assert.ok(visible(t.els), 'the bar stays: nothing is saved that was not pressed for');
-        assert.equal(t.saved.length, 0);
+        assert.equal(t.saved, 0);
         await t.els.anyway.press();
-        assert.equal(t.saved.length, 1, 'and the press saves the held batch');
+        assert.equal(t.saved, 1, 'and the press saves it');
         // A question about REMOVING drops the word the same way.
         t.ask({ yes: DELETE_ANYWAY, recheck: () => null });
         t.bar.recheck();
@@ -308,17 +276,17 @@ describe('a question asked on figures the page had not got is asked again when t
     // Test audit, third pass (22 Dec 2026): the `try` around the asker's check could go with this file green. The
     // re-check is called from the page's refresh after every write (admin-app.js) and when the clerks' figures
     // settle, so a check that throws must not take the refresh down with it — nor leave half an answer on the bar.
-    it('a re-check that THROWS is contained: the caller is not thrown at, the words stay, the batch is still held', async (ctx) => {
+    it('a re-check that THROWS is contained: the caller is not thrown at, the words stay, the save is still there to press', async (ctx) => {
         const logged = ctx.mock.method(console, 'error', () => {});
         const t = setUp();
-        t.bar.show({ msg: 'Over by 1', sub: '33 of 32', batch: { toSave: [{ date: '2026-11-02' }], toDelete: [] },
+        t.bar.show({ msg: 'Over by 1', sub: '33 of 32', resume: t.save,
             recheck: () => { throw new Error('the records changed shape'); } });
         assert.doesNotThrow(() => t.bar.recheck());
         assert.deepEqual([t.els.msg.textContent, t.els.sub.textContent], ['Over by 1', '33 of 32'], 'the question is as it was asked');
         assert.ok(visible(t.els), 'and still up');
         assert.equal(logged.mock.callCount(), 1, 'the failure is logged for the developer, not shown');
         await t.els.anyway.press();
-        assert.equal(t.saved.length, 1, 'the press still saves the held batch');
+        assert.equal(t.saved, 1, 'the press still saves');
     });
 });
 
@@ -339,7 +307,7 @@ describe('Escape is Cancel while the bar is the topmost question', () => {
 
     it('leaves the key to whatever is above the bar: a dialog, the drawer or the discard question', () => {
         const t = setUp();
-        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        t.bar.show({ msg: 'Over', sub: '', resume: t.save });
         t.above.escape = true;
         t.doc.press('Escape');
         assert.ok(visible(t.els), 'one Escape answered two questions');
@@ -388,26 +356,26 @@ describe('after Save anyway the keyboard is not left on the hidden button', () =
     });
 
     it('the week grid: its save disabled the Save that asked, so the receipt takes the keyboard', async () => {
-        const t = setUp({ saveBatch: () => { t.els.weekSave.disabled = true; t.els.receipt.textContent = '✓ Saved 5 changes'; } });
+        const t = setUp({ onSave: () => { t.els.weekSave.disabled = true; t.els.receipt.textContent = '✓ Saved 5 changes'; } });
         page.active = t.els.weekSave;
-        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        t.bar.show({ msg: 'Over', sub: '', resume: t.save });
         await t.els.anyway.press();
         assert.equal(page.active, t.els.receipt, 'focus was left on a disabled button');
     });
 
     it('…but not where the save already put it somewhere real (the sticky bar hands on to the receipt itself)', async () => {
         const elsewhere = fakeEl('weekNavLabel');
-        const t = setUp({ saveBatch: () => { t.els.weekSave.disabled = true; t.els.receipt.textContent = '✓ Saved'; elsewhere.focus(); } });
+        const t = setUp({ onSave: () => { t.els.weekSave.disabled = true; t.els.receipt.textContent = '✓ Saved'; elsewhere.focus(); } });
         page.active = t.els.weekSave;
-        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        t.bar.show({ msg: 'Over', sub: '', resume: t.save });
         await t.els.anyway.press();
         assert.equal(page.active, elsewhere);
     });
 
     it('…and a receipt with nothing in it is not a place to send anybody', async () => {
-        const t = setUp({ saveBatch: () => { t.els.weekSave.disabled = true; } });
+        const t = setUp({ onSave: () => { t.els.weekSave.disabled = true; } });
         page.active = t.els.weekSave;
-        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        t.bar.show({ msg: 'Over', sub: '', resume: t.save });
         await t.els.anyway.press();
         assert.notEqual(page.active, t.els.receipt);
         assert.notEqual(page.active, t.els.anyway, 'and never back on the hidden button');

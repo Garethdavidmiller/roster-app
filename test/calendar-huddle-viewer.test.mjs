@@ -546,45 +546,6 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         winListeners.pagehide.forEach(fn => fn());
         assert.equal(tabStore.has(HELD), false, '…is removed once the tap it carried has been answered');
     });
-
-    test('back from the back/forward cache, the page\'s own memory is current, so the record is dropped', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        await startViewer({ docAccess: makeGate(false) });
-        await settle();
-        tapHuddle();
-        winListeners.pagehide.forEach(fn => fn());
-        assert.ok(tabStore.has(HELD), 'guard: the locked tap was written down');
-        winListeners.pageshow.forEach(fn => fn({ persisted: true }));
-        assert.equal(tabStore.has(HELD), false);
-    });
-});
-
-describe('cal-docs-8 · a tap leaves no dead history entry, and is not a Back press', () => {
-    test('a tap on an open page takes its own entry back off the history — it does not rewrite it', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        await startViewer({ docAccess: makeGate(true) });
-        await settle();
-        historyCalls = [];
-        tapHuddle();
-        assert.deepEqual(historyCalls, ['back', 'suppress'], 'the tap\'s entry was rewritten into a dead copy of the page');
-    });
-
-    test('a COLD deep link\'s entry is the page\'s own: rewritten in place, never stepped back from', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        window.location.hash = '#huddle';
-        await startViewer({ docAccess: makeGate(true) });
-        assert.deepEqual(historyCalls, ['replace'], 'stepping back from a cold open would leave the app');
-    });
-
-    test('the tap\'s own popstate is claimed, so it closes nothing — and nothing else is claimed', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        await startViewer({ docAccess: makeGate(true) });
-        assert.equal(interceptors.length, 1);
-        for (const [hash, claimed] of /** @type {const} */ ([['#huddle', true], ['', false], ['#circular', false], ['#staff-pin', false]])) {
-            window.location.hash = hash;
-            assert.equal(interceptors[0](), claimed, `popstate at "${hash}"`);
-        }
-    });
 });
 
 describe('the lock while the Huddle is on screen', () => {
@@ -1237,80 +1198,6 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         assert.match(body.innerHTML, /Loading…/);
         t.mock.timers.tick(8000); await settle();
         assert.match(body.innerHTML, /Couldn’t load the Daily Huddle/, 'an answer that never comes is told');
-    });
-
-    test('decided GRANTED: the locked message never appears, and the Huddle opens', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        window.location.hash = '#huddle';
-        const { initHuddleViewer } = await freshViewer();
-        const gate = makeGate(false);
-        /** @type {(v?: any) => void} */ let decide = () => {};
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
-        await settle();
-        gate.set(true); decide();                                // the member's identity restores
-        await settle();
-        assert.ok(!body.innerHTML.includes(LOCKED), 'a signed-in member was told to sign in');
-        listeners[0].onData(huddle('monday'), false);
-        await settle();
-        assert.ok(body.innerHTML.includes(READY));
-    });
-
-    // NO ANSWER IS WAITED ON, NOT TIMED OUT (18 Dec 2026): one can take 10.5 s, and under the no-connection card there is none, so the card is the message.
-    test('an answer that is slow, or never comes, is not cut short: no "Sign in" at 8 s or a minute, and the grant still opens it', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        window.location.hash = '#huddle';
-        const { initHuddleViewer } = await freshViewer();
-        const gate = makeGate(false);
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(() => {}) });
-        await settle();
-        for (const ms of [8000, 2500, 50_000]) {                 // past the old bound, past the worst decision, a minute
-            t.mock.timers.tick(ms);
-            await settle();
-            assert.equal(viewer.classList.contains('visible'), false, `told to sign in while the answer was still to come (${ms} ms more)`);
-        }
-        gate.set(true);                                          // the connection is back: the grant
-        await settle();
-        listeners[0].onData(huddle('monday'), false);
-        await settle();
-        assert.ok(body.innerHTML.includes(READY), 'the grant did not finish the cold tap it had waited for');
-    });
-
-    test('a COLD tap the reader then repeats on the page is answered once — the decision does not redraw it', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        window.location.hash = '#huddle';                        // the cold tap…
-        const { initHuddleViewer } = await freshViewer();
-        /** @type {(v?: any) => void} */ let decide = () => {};
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(false), accessDecided: new Promise(r => { decide = r; }) });
-        await settle();
-        tapHuddle();                                             // …and one made on the page, before the decision
-        assert.ok(body.innerHTML.includes(WAITING), 'asked to sign in before anybody knew they must');
-        closeTap();                                              // closed, to reach the sign-in form
-        decide();
-        await settle();
-        assert.equal(viewer.classList.contains('visible'), false, 'the decision re-opened a message the reader had closed');
-    });
-});
-
-describe('calendar audit B3 · a carried tap is for the sign-in\'s reload alone', () => {
-    test('still locked at the decision — a manual reload — it is dropped without a word, and a later sign-in opens nothing', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        tabStore.set(HELD, `${Date.now()}|huddle`);                    // an earlier load's unload wrote it down
-        const { initHuddleViewer } = await freshViewer();
-        const gate = makeGate(false);
-        /** @type {(v?: any) => void} */ let decide = () => {};
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
-        await settle();
-        decide();                                                // nobody signed in: not the sign-in's reload
-        await settle();
-        assert.equal(viewer.classList.contains('visible'), false, 'met by "Sign in" for a tap made on an earlier load');
-        winListeners.pagehide.forEach(fn => fn());
-        assert.equal(tabStore.has(HELD), false, 'the dropped tap was written down again');
-        gate.set(true);
-        await settle();
-        listeners[0].onData(huddle('monday'), false);
-        await settle();
-        assert.equal(viewer.classList.contains('visible'), false, 'a sign-in long after opened a tap given up');
-        assert.equal(opens.length, 0);
     });
 });
 

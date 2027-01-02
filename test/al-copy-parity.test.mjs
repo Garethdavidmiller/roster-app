@@ -99,7 +99,7 @@ describe('Annual Leave copy states the rule the save follows', () => {
         const grid = tipsText('change-shift');
         assert.match(grid, /AL on a rest day<\/strong> — the row warns that leave there uses a leave day/);
         assert.match(grid, /Use a leave day/);
-        assert.match(grid, /until you do, that day is not saved/);
+        assert.match(grid, /until you do, nothing in the week is saved/);
     });
 
     test('nothing REWRITES that hint at runtime — one sentence, one home', () => {
@@ -134,7 +134,7 @@ describe('the Staff Guide teaches the same rule', () => {
 
     test('and it sends a rest day that counts to Change a Shift, where the warning is taught', () => {
         assert.match(section, /use <strong>Change a Shift<\/strong>/);
-        assert.match(guide, /select <strong>Use a leave day<\/strong>, or that day is not saved/i,
+        assert.match(guide, /select <strong>Use a leave day<\/strong>, or choose something else: until you do, nothing in the week is saved/i,
             'the Change a Shift section does not teach the warning');
     });
 });

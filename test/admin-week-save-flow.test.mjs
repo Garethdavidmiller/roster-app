@@ -86,7 +86,8 @@ mock.module('../admin-override-store.js', {
         withManualDuplicates: (/** @type {string[]} */ ids) => new Set(ids.flatMap(id => (id === 'a' ? ['a', 'a-older'] : [id]))),
     },
 });
-mock.module('../admin-week-row-state.js', { namedExports: { warnRestDay: (/** @type {any} */ row) => { warned.push(row); } } });
+/** What each day on screen was drawn from. */ const DRAWN = new Map([['2026-12-08', null]]);
+mock.module('../admin-week-row-state.js', { namedExports: { warnRestDay: (/** @type {any} */ row) => { warned.push(row); }, drawnDays: () => DRAWN } });
 mock.module('../admin-week-collect.js', {
     namedExports: {
         collectWeekRows: (/** @type {any} */ a) => (collectCalls.push(a), { toSave: collected, toDelete: collectedDeletes, errors: collectedErrors, swapAnswers: SWAP_ANSWERS }),
@@ -100,7 +101,7 @@ mock.module('../admin-week-plan.js', {
             const { toSave } = a.asked;
             return { days: checkDayRules({ toSave, member: ROW, formatDate: a.formatDate, ovByDate: a.ovByDate, whose: a.whose }),
                 rules: { errors: ruleErrors, broken, failedDates: ruleErrors.length ? toSave.map((/** @type {any} */ e) => e.date) : [] },
-                leave: { toSave, ...plan, unanswered, changedUnder } }; },
+                changed: changedUnder, leave: { toSave, ...plan, unanswered } }; },
     },
 });
 
@@ -247,6 +248,7 @@ describe('Save refuses what the 12-hour rules refuse', () => {
         await build().save();
         assert.equal(planned.length, 1);
         assert.equal(planned[0].asked.toSave, collected, 'the collected batch itself');
+        assert.equal(planned[0].drawn, DRAWN, 'and what each row was drawn from');
         assert.equal(planned[0].memberName, WHO);
         assert.ok(order.indexOf('records ready') < order.indexOf('planned'), order.join(' → '));
         assert.equal(committed.length, 1, 'no refusal: written');
@@ -266,6 +268,8 @@ describe('the admin is asked, and an override runs the whole save again', () => 
         assert.deepEqual([overrides[0].msg, overrides[0].sub], ['Override this rule for Q.\u00a0Tester?', REST], 'the usual words');
         overrides[0].onCancel();
         assert.deepEqual(errors.splice(0), [REST], 'and a Cancel leaves them on the page, beside the day it marked');
+        ruleErrors = []; overrides[0].onCancel(); ruleErrors = [REST];
+        assert.deepEqual(errors, [], 'put right in Saved Changes beside the question, there is nothing left to say');
         const later = { ...SHIFT, value: '07:00-15:00' };
         collected = [later];
         await overrides[0].resume();
@@ -401,16 +405,53 @@ describe('the days the plan leaves alone are handed to the commit and to the ove
             'toSave, toDelete, the days left alone and the subset still holding leave');
     });
 
-    it('an over-allowance question holds what the PLAN writes, not what the rows asked, with the same days', async () => {
+    it('an over-allowance question holds nothing: yes runs the whole save again, and writes what the PLAN writes now', async () => {
         const [leave] = collected;
+        plan = { toSave: [leave], skipped: [], keptLeave: [], overage: { headline: 'over', detail: 'by one' } };
+        figures.release('loaded'); figState = 'loaded';
+        const { save, errors } = build();
+        await save();
+        assert.equal(committed.length, 0, 'nothing written while the bar asks');
+        assert.deepEqual([asked.length, asked[0].msg, asked[0].sub], [1, 'over', 'by one'], 'the plan\'s own words are what the bar asks');
         collected = [leave, { memberName: WHO, date: '2026-12-25', type: 'annual_leave', value: 'AL' }];
-        plan = { toSave: [leave], skipped: ['2026-12-25'], keptLeave: [], overage: { headline: 'over', detail: 'by one' } };
+        plan = { ...plan, skipped: ['2026-12-25'] }; order = [];
+        await asked[0].resume();
+        assert.ok(!order.includes('waiting for the allowance'), 'waited for once already: a yes held for five seconds more');
+        assert.deepEqual(committed, [[[leave], [], ['2026-12-25'], []]]);
+        assert.deepEqual([asked.length, errors], [1, []], 'the question it answered is not asked again');
+    });
+
+    // 2 Jan 2027: a manager's "Save anyway" wrote a short rest, made while the question was up by deleting a record in Saved Changes beside it.
+    it('a rule broken while it is up is still a refusal, and the admin’s question', async () => {
+        plan = { skipped: [], keptLeave: [], overage: { headline: 'over', detail: 'by one' } };
+        figures.release('loaded'); figState = 'loaded';
+        for (isAdmin of [false, true]) {
+            ruleErrors = []; broken = []; asked = []; overrides = [];
+            const { save, errors } = build();
+            await save();
+            ruleErrors = ['Tue: only 11 hours’ rest']; broken = ['rest'];
+            await asked[0].resume();
+            assert.equal(committed.length, 0);
+            assert.deepEqual([errors.length, overrides.length], isAdmin ? [0, 1] : [1, 0]);
+        }
+        await overrides[0].resume();
+        assert.deepEqual([committed.length, asked.length], [1, 1], 'overridden, and the allowance agreed already: neither is asked twice');
+        asked = []; overrides = []; committed = [];
+        await build().save(); await overrides[0].resume(); await asked[0].resume();
+        assert.deepEqual([committed.length, overrides.length, asked.length], [1, 1, 1], '…nor the other way round');
+    });
+
+    it('over by more than it said, it asks again; what a re-check has since shown is what was agreed to', async () => {
+        plan = { skipped: [], keptLeave: [], overage: { headline: 'over', detail: 'by one' } };
         figures.release('loaded'); figState = 'loaded';
         await build().save();
-        assert.equal(committed.length, 0, 'nothing written while the bar asks');
-        assert.equal(asked.length, 1);
-        assert.deepEqual([asked[0].msg, asked[0].sub], ['over', 'by one'], 'the plan\'s own words are what the bar asks');
-        assert.deepEqual(asked[0].batch, { toSave: [leave], toDelete: [], skipped: ['2026-12-25'], kept: [] });
+        plan = { ...plan, overage: { headline: 'over', detail: 'by two' } };
+        await asked[0].resume();
+        assert.deepEqual([committed.length, asked.map(a => a.sub)], [0, ['by one', 'by two']]);
+        plan = { ...plan, overage: { headline: 'over', detail: 'by three' } };
+        asked[1].recheck();
+        await asked[1].resume();
+        assert.deepEqual([committed.length, asked.length], [1, 2]);
     });
 
     it('asked again when the clerks\' figures land, the bar gets the plan\'s answer NOW, over the same rows', async () => {

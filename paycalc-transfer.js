@@ -9,7 +9,7 @@
  * whether to overwrite a member's whole pay history.
  */
 
-import { DEVICE_KEYS, memberSlug, PAY_DATA_GENERATION, keyOwnerSlug } from './paycalc-migrations.js';
+import { DEVICE_KEYS, memberSlug, PAY_DATA_GENERATION, keyOwnerSlug, parseSavedPeriod } from './paycalc-migrations.js';
 import { inventoryOf, inventoryLines, keysWithFigures, damagedEntries, classifyPayKey, describePayKey, isAppsOwn, isRewritten, KEY_KINDS } from './paycalc-inventory.js';
 import { teamMembers } from './roster-data.js';
 import { formatISO } from './date-format.js';
@@ -298,6 +298,13 @@ export function rekeyEntries(entries, fromSlug, toSlug) {
     return out;
 }
 
+/** Two copies of one saved payslip that say the same: a field only one version of the app writes says nothing while it is false or null. Never 0: a pension of
+ *  £0.00 is a figure, and none saved is the usual one. @param {string|undefined} a @param {string|undefined} b */
+function samePayslip(a, b) {
+    const [x, y] = [a, b].map(raw => parseSavedPeriod(raw).data), says = (/** @type {unknown} */ v) => JSON.stringify(v === false ? null : v ?? null);
+    return !!x && !!y && Object.keys({ ...x, ...y }).every(f => says(x[f]) === says(y[f]));
+}
+
 /**
  * What replacing `here` with `arriving` would do, as a member would say it: what they would LOSE, and what would CHANGE
  * to the copy's. Two inventories side by side made them find the missing payslip themselves.
@@ -321,12 +328,13 @@ export function restoreChanges(here, arriving, prefix) {
     const rank = (/** @type {string} */ k) => (KEY_KINDS.findIndex(kind => kind.id === classifyPayKey(tailOf(k)).kind) + 1) || Infinity;
     const periodOf = (/** @type {string} */ k) => classifyPayKey(tailOf(k)).period ?? 0;
     const nameOf = (/** @type {string} */ k) => { const n = nameOfEntry(k, prefix).replace(/^the /, ''); return n.charAt(0).toUpperCase() + n.slice(1); };
+    const alike = (/** @type {string} */ k) => here[k] === arriving[k] || (classifyPayKey(tailOf(k)).kind === 'payslip' && samePayslip(here[k], arriving[k]));
     const mine = entered(here), theirs = new Set(entered(arriving).map(nameOf));
-    const differ = [...new Set(mine.filter(k => here[k] !== arriving[k])
+    const differ = [...new Set(mine.filter(k => !alike(k))
         .sort((a, b) => rank(a) - rank(b) || periodOf(b) - periodOf(a)).map(nameOf))];
     const all = new Set([...Object.keys(here), ...Object.keys(arriving)]);
     return {
-        same: [...all].every(k => here[k] === arriving[k] || isRewritten(tailOf(k))),
+        same: [...all].every(k => alike(k) || isRewritten(tailOf(k))),
         empty: !mine.length,
         lost: differ.filter(n => !theirs.has(n)),
         changed: differ.filter(n => theirs.has(n)),

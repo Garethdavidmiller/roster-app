@@ -14,8 +14,8 @@
  *  5. Undo leaves the database as it was before the save.
  *  6. Unsaved work is never lost without a word: a question before another week, a sentence when a booking clears it, and back after a
  *     reload exactly as it was left.
- *  7. THE LINE BESIDE SAVE PROMISES WHAT SAVE THEN DOES: so many days, or that it will not save. Only a colleague's change, which the page
- *     cannot know of until it asks, may turn a promise into a refusal. (Over 110 saves before they shared one plan, 19 broke it.)
+ *  7. THE LINE BESIDE SAVE PROMISES WHAT SAVE THEN DOES: so many days, or that it will not save. Only a colleague's change this page has not
+ *     READ may turn a promise into a refusal. (Over 110 saves before they shared one plan, 19 broke it.)
  *
  * What a day shows is read as a person reads it (the pressed choices and the boxes), never from what the page keeps on the row. It runs
  * inside the page, so a hundred steps take seconds. A failure names its walk and its last steps: `WALK=7` runs that one alone, and
@@ -35,7 +35,7 @@ const LOADS = 4, STEPS = 24;
  * @returns {Promise<{ state: any, trail: string[], wrong: string }>}
  */
 async function walkOn({ walk, load, steps, state, me }) {
-    const editor = await import('./admin-week-editor.js');
+    const editor = await import('./admin-week-editor.js'), store = await import('./admin-override-store.js');
     let n = (walk * 7919 + load * 104729) >>> 0 || 1;
     const rnd = () => { n ^= n << 13; n >>>= 0; n ^= n >>> 17; n ^= n << 5; n >>>= 0; return n / 2 ** 32; };
     const pick = a => a[Math.floor(rnd() * a.length)];
@@ -70,11 +70,12 @@ async function walkOn({ walk, load, steps, state, me }) {
     const unsaved = () => rows().filter(r => touched.has(dayOf(r)) && (see(r) || badge(r))).map(dayOf);
     let named = [];   // the days this step was about: no other row may change
     /** Days a colleague has changed since this page read them: what the page was showing. */ const stale = new Map();
+    /** …and those a later read has brought in, under a week that still shows the old. */ const known = new Set(), unread = (/** @type {string} */ d) => stale.has(d) && !known.has(d);
     /** What each day holds for this person, and every other record as it stands. */
     const byDay = () => { const out = new Map(); for (const d of server()) if (d.memberName === me) out.set(d.date, say(held(d.date))); return out; };
     const changedDays = was => { const now = byDay(); return [...new Set([...was.keys(), ...now.keys()])].filter(d => (was.get(d) ?? '') !== (now.get(d) ?? '')); };
     /** The page's own write landed on these days: a staged change there is let go of, and said. */
-    const landedOn = days => { const lost = unsavedNow.filter(d => days.includes(d)); for (const d of days) { touched.delete(d); stale.delete(d); } return lost; };
+    const landedOn = days => { const lost = unsavedNow.filter(d => days.includes(d)); for (const d of days) { touched.delete(d); stale.delete(d); known.delete(d); } return lost; };
     const mend = () => { for (const r of rows()) { if (!touched.has(dayOf(r))) continue; const t = pressed(r, '.type-pill-btn')?.dataset.type, s = r.querySelector('.day-start'), e = r.querySelector('.day-end');
         if (t === 'other' && !pressed(r, '.other-flavour-btn')) pick([...r.querySelectorAll('.other-flavour-btn:not([disabled])')])?.click();
         if (['shift', 'rdw'].includes(t) && !(s.value && e.value) || (t === 'other' && !s.value !== !e.value)) { enter(s, '08:00'); enter(e, '16:00'); }
@@ -104,6 +105,7 @@ async function walkOn({ walk, load, steps, state, me }) {
             if ($('alConfirmBar').classList.contains('visible')) { const go = rnd() < .6; declined = !go; trail.push(go ? 'save anyway' : 'not now'); (go ? $('alConfirmSaveBtn') : $('alConfirmCancelBtn')).click(); await tick(50); await idle(); }
             const said = $('formFeedback').textContent, landed = /^✓/.test(said);
             const behind = [...want.keys()].filter(d => stale.has(d));
+            if (behind.some(d => known.has(d)) && !willNot) throw new Error(`the page has read a colleague's change on ${behind}, and the line said "${line}"`);
             if (behind.length && landed) throw new Error(`written over a colleague's change on ${behind}: ${said}`);
             if (behind.length && /Someone else has changed/.test(said)) count('a colleague’s change kept');
             if (landed ? willNot || promised !== Number(/^✓ (\d+) change/.exec(said)?.[1] ?? 0) : !willNot && !behind.length && !declined) throw new Error(`the line beside Save said "${line}", and Save said "${said}"`);
@@ -132,6 +134,8 @@ async function walkOn({ walk, load, steps, state, me }) {
             trail.push(`a colleague saves ${d} ${type}`); stale.set(d, was); state.undo = null;
             E().docsByQuery.overrides = [...server().filter(x => !(x.memberName === me && x.date === d)), { id: `m_${d}_${encodeURIComponent(me)}`, memberName: me, date: d, type, value, note: '', source: 'manual', changedBy: 'A. Colleague' }];
         },
+        /** "All staff", or the signal back: every record read again, under whatever is being changed. */
+        async read() { named = null; trail.push('the records read again'); await store.loadOverrides({ everyone: true }); await idle(); for (const d of stale.keys()) known.add(d); },
         /** ✕ in Saved Changes, twice. */
         async remove() {
             if (!$('overrideTableBody').offsetParent) { $('overrideTableBody').closest('.card').querySelector('.card-header-toggle').click(); await tick(500); }   // folded on a phone
@@ -139,7 +143,7 @@ async function walkOn({ walk, load, steps, state, me }) {
             const was = byDay(), day = server().find(d => d.id === b.dataset.id)?.date; named = null; unsavedNow = unsaved(); trail.push(`✕ ${day}`);  const line = () => $('listFeedback').textContent; $('listFeedback').textContent = '';
             b.click(); await tick(900); b.click(); await tick(30); if ($('alConfirmBar').classList.contains('visible')) { $('alConfirmSaveBtn').click(); await tick(50); } await idle();
             await until(line, 'the delete answered'); const days = changedDays(was);
-            if (stale.has(day)) { if (days.length) throw new Error(`✕ took off what a colleague saved on ${day}`); count('a colleague’s change kept from a delete'); return; }
+            if (unread(day)) { if (days.length) throw new Error(`✕ took off what a colleague saved on ${day}`); count('a colleague’s change kept from a delete'); return; }
             if (days.join() !== String(day)) throw new Error(`✕ on ${day} changed ${days.join(', ') || 'nothing'}`);
             count('deleted'); state.undo = null; const removal = rows().some(r => dayOf(r) === day && touched.has(day) && !pressed(r, '.type-pill-btn')); const lost = landedOn(days);
             if (lost.length && !removal && !/unsaved change/.test(line())) throw new Error(`the unsaved change on ${lost} went without a word: ${line()}`); if (lost.length) count('an unsaved change cleared, and said');
@@ -151,10 +155,12 @@ async function walkOn({ walk, load, steps, state, me }) {
             for (let i = 0; i < 4 && !(cell(from) && cell(to)); i++) { $(cell(from) || (document.querySelector('#alRpGrid .rp-day[data-iso]')?.dataset.iso ?? '') < from ? 'alRpNext' : 'alRpPrev').click(); await tick(450); }
             if (!cell(from) || !cell(to) || cell(from).disabled || cell(to).disabled) return;
             cell(from).click(); await tick(20); cell(to).click(); await tick(60); if ($('alSaveBtn').disabled) { count('leave: nothing to book'); return; }
-            const was = byDay(); named = null; unsavedNow = unsaved(); trail.push(`book leave ${from} to ${to}`); $('alSaveBtn').click(); await tick(40); await idle(); if ($('alConfirmBar').classList.contains('visible')) { $('alConfirmSaveBtn').click(); await tick(50); await idle(); }
-            const said = $('alFeedback').textContent, days = changedDays(was); if (days.some(d => stale.has(d))) throw new Error(`leave ${from} to ${to} went over a colleague's change: ${said}`); if (/Someone else has changed/.test(said)) count('a colleague’s change kept from a booking'); const odd = days.filter(d => d < from || d > to || !['annual_leave AL', 'correction RD'].includes(byDay().get(d) ?? ''));
+            const was = byDay(), looks = new Map(rows().map(r => [dayOf(r), see(r)])); named = null; unsavedNow = unsaved(); trail.push(`book leave ${from} to ${to}`); $('alSaveBtn').click(); await tick(40); await idle(); if ($('alConfirmBar').classList.contains('visible')) { $('alConfirmSaveBtn').click(); await tick(50); await idle(); }
+            const said = $('alFeedback').textContent, days = changedDays(was); if (days.some(unread)) throw new Error(`leave ${from} to ${to} went over a colleague's change: ${said}`); if (/Someone else has changed/.test(said)) count('a colleague’s change kept from a booking'); const odd = days.filter(d => d < from || d > to || !['annual_leave AL', 'correction RD'].includes(byDay().get(d) ?? ''));
             if (odd.length) throw new Error(`leave ${from} to ${to} changed ${odd.map(d => `${d} to "${byDay().get(d)}"`)}: ${said}`);
-            count(days.length ? 'leave booked' : 'leave: nothing written'); state.undo = null; const lost = landedOn(days); if (lost.length) { count('an unsaved change cleared, and said'); if (!/unsaved change/.test(said)) throw new Error(`the unsaved change on ${lost} went without a word: ${said}`); }
+            // Booked again over leave already there, a day holds what it held, and a change staged on it goes all the same.
+            const again = rows().filter(r => touched.has(dayOf(r)) && see(r) !== looks.get(dayOf(r)) && see(r) === say(held(dayOf(r)))).map(dayOf);
+            count(days.length ? 'leave booked' : 'leave: nothing written'); state.undo = null; const lost = landedOn([...new Set([...days, ...again])]); if (lost.length) { count('an unsaved change cleared, and said'); if (!/unsaved change/.test(said)) throw new Error(`the unsaved change on ${lost} went without a word: ${said}`); }
         },
         async week() {
             const b = pick([$('prevWeekBtn'), $('nextWeekBtn')]), at = $('fieldDate').value, staged = unsaved().length > 0;
@@ -168,7 +174,7 @@ async function walkOn({ walk, load, steps, state, me }) {
         },
     };
     const wrongNow = () => {
-        for (const r of rows()) { const d = dayOf(r); if (touched.has(d)) continue; let want = say(held(d)); const is = see(r); if (stale.has(d)) { if (is === want) stale.delete(d); else want = stale.get(d); } if (is !== want) return `${d} shows "${is}", and "${want}" is saved`; if (want && !/Saved/.test(badge(r))) return `${d} is as saved, and says "${badge(r)}"`; }
+        for (const r of rows()) { const d = dayOf(r); if (touched.has(d)) continue; let want = say(held(d)); const is = see(r); if (stale.has(d)) { if (is === want) { stale.delete(d); known.delete(d); } else want = stale.get(d); } if (is !== want) return `${d} shows "${is}", and "${want}" is saved`; if (want && !/Saved/.test(badge(r))) return `${d} is as saved, and says "${badge(r)}"`; }
         return '';
     };
     await until(() => rows().length === 7, 'the week drew'); trail.push('opened');
@@ -178,7 +184,7 @@ async function walkOn({ walk, load, steps, state, me }) {
         wrong ||= wrongNow();
         for (let i = 0; i < steps && !wrong; i++) {
             named = []; const was = new Map(rows().map(r => [dayOf(r), see(r)]));
-            const kind = pick(['pill', 'pill', 'pill', 'pill', 'flavour', 'flavour', 'times', 'rdw', 'accept', 'accept', 'tick', 'tick', 'many', 'save', 'save', 'save', 'undo', 'week', 'colleague', 'colleague', 'remove', 'leave']);
+            const kind = pick(['pill', 'pill', 'pill', 'pill', 'flavour', 'flavour', 'times', 'rdw', 'accept', 'accept', 'tick', 'tick', 'many', 'save', 'save', 'save', 'undo', 'week', 'colleague', 'colleague', 'read', 'remove', 'leave']);
             await STEP[kind](); await tick(10);
             if (named) { const other = rows().find(r => !named.includes(dayOf(r)) && see(r) !== was.get(dayOf(r))); if (other) wrong = `${dayOf(other)} changed from "${was.get(dayOf(other))}" to "${see(other)}"`; }
             wrong ||= wrongNow();
