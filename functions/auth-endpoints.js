@@ -25,7 +25,8 @@ const {
 } = require('./account-rules');
 const { setupWebPush, sendTargetedPush, releasePushForOwner } = require('./push');
 const { requireAdmin, readJsonBody, refuseBrokenRoster } = require('./request-helpers');
-const { mustReclaim, claimedByAnotherMember, unlinkOtherProviders } = require('./member-identity');
+const { accountState, claimedByAnotherMember, unlinkOtherProviders } = require('./member-identity');
+const { findAccount, stage, STAGE_TIMEOUT_MS } = require('./member-account');
 const { buildResetRequestEndpoint } = require('./reset-request');
 const { buildRecoveryCodeEndpoints } = require('./recovery-codes');
 const { buildAccountReadEndpoints, listAllUsers } = require('./account-reads');
@@ -154,14 +155,14 @@ async function takeOnExisting(name, email, password, report, found) {
         const existing = found ?? await getAuth().getUserByEmail(email);
         // Never adopt an account whose claims belong to ANOTHER member: stamping this name's claims on it would
         // hand that member this one's identity and tier.
-        const other = claimedByAnotherMember(existing);
-        if (other) {
-            report.failed.push(`${name} (${email} holds a login that belongs to "${other}" — tell whoever looks after the app’s code to check it in the Firebase console)`);
+        const state = accountState(existing);
+        if (state === 'other-member') {
+            report.failed.push(`${name} (${email} holds a login that belongs to "${claimedByAnotherMember(existing)}" — tell whoever looks after the app’s code to check it in the Firebase console)`);
             console.error(`[setupRosterAuth] ${email} holds an account claimed for another member — not adopted`);
             return null;
         }
         const { uid } = existing;
-        if (mustReclaim(existing)) {
+        if (state === 'unstamped') {
             doing = 'reclaim';
             // AN ACCOUNT THIS SERVER NEVER STAMPED. The server claims every account it creates in the same run, so
             // one with no claim was registered from outside — a stranger signing up a new starter's derived email
@@ -171,7 +172,7 @@ async function takeOnExisting(name, email, password, report, found) {
             await putBackOnDefault(existing, name, password, { disabled: false });
             report.reclaimed.push(name);
             console.warn(`[setupRosterAuth] Reclaimed an account with no server claims: ${email}`);
-        } else if (existing.disabled) {
+        } else if (state === 'disabled') {
             doing = 're-enable';
             // A DISABLED ACCOUNT IS NEVER HANDED BACK AS IT WAS: it is a leaver's, still on the password and the
             // TIER they had, and whoever joins under the same initial and surname derives the same email. So it is
@@ -489,99 +490,72 @@ const resetMemberPassword = onRequest(
             return;
         }
 
-        try {
-            // Inside the try: nameToPassword throws for an unusable (e.g. single-token) name.
-            const email    = nameToEmail(member);
-            const password = nameToPassword(member);   // surname default (reuses the parity-guarded helper)
-            const user = await getAuth().getUserByEmail(email);
-            // An account claimed for ANOTHER member is not this member's to reset: it would put that member on
-            // this one's default.
-            const other = claimedByAnotherMember(user);
-            if (other) {
-                res.status(409).json({ error: `${email} holds a login that belongs to "${other}", so nothing was reset. Tell whoever looks after the app’s code to check it in the Firebase console.` });
-                return;
-            }
-            // AN ACCOUNT THIS SERVER NEVER STAMPED is TAKEN BACK, not just re-passworded: its display name and any
-            // other sign-in method are the outsider's.
-            const takeBack = mustReclaim(user);
-            // A DISABLED account is refused: an ok would send the member to an account that cannot be used.
-            if (user.disabled && !takeBack) {
-                res.status(409).json({ error: `${member}’s account is disabled, so a reset would not let them in. Run Set up accounts: it re-enables the account on their surname default.` });
-                return;
-            }
-            const failed = await writeStampedPassword(user, member, takeBack
-                ? { password, displayName: member, disabled: false, ...unlinkOtherProviders(user) }
-                : { password }, { tag: '[resetMemberPassword]', by: admin.email });
-            if (failed) { res.status(failed.status).json({ error: failed.error }); return; }
-            // ── PAST THIS LINE THE CREDENTIAL HAS CHANGED, AND NOTHING MAY SAY OTHERWISE ──
-            // "The reset failed" would have the admin retry, or tell the member their old password still works. So
-            // each later stage is attempted, and REPORTED, on its own.
-            console.log(`[resetMemberPassword] ${member} put back on the surname default by ${admin.email}${lostDevice ? ' (lost or stolen phone)' : ''}`);
-            let revoked = false;
-            try {
-                await getAuth().revokeRefreshTokens(user.uid);
-                revoked = true;
-            } catch (revokeErr) {
-                // The member's OTHER devices may still hold working sessions: a security-relevant partial state, so
-                // it is logged as an error and returned to the admin.
-                console.error('[resetMemberPassword] revoke failed (password WAS reset) for', member,
-                              fieldsOf(revokeErr).code, revokeErr);
-            }
-            // TELL THE MEMBER (owner request). `sendTargetedPush`, never `fanOutPush`: the CONTENT names a
-            // credential change (`.claude/rules/notifications.md`). The uid is the one the password was written to,
-            // so no lookup can widen the audience. `notified` is what HAPPENED — subscriptions that ACCEPTED, and 0
-            // is legitimate — the admin's cue to tell them another way.
-            let notified = false;
-            // NOT for a taken-back account: its subscriptions are the OUTSIDER's devices. Nor for a lost phone.
-            if (!takeBack && !lostDevice) try {
-                setupWebPush(VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY);
-                const accepted = await sendTargetedPush(
-                    buildPushPayload({
-                        feature: 'passwordReset',
-                        // THE CREDENTIAL IS NEVER IN THE PAYLOAD — PASSWORD_RESET_BODY (push-notices.js) says why.
-                        body: PASSWORD_RESET_BODY,
-                        baseUrl: STAFF_SITE_URL,
-                    }),
-                    [user.uid],
-                    '[resetMemberPassword]',
-                );
-                notified = accepted > 0;
-            } catch (pushErr) {
-                console.error('[resetMemberPassword] notify failed (password WAS reset) for', member,
-                              fieldsOf(pushErr).code, pushErr);
-            }
-            // A LOST OR STOLEN PHONE. The notice would land on THAT phone's lock screen, and its push record would
-            // go on receiving every notice addressed to this member. So no notice, and every record the account owns
-            // is deleted; the member's own devices save theirs again at their next signed-in Calendar load.
-            let pushReleased = null;
-            if (lostDevice) try { pushReleased = await releasePushForOwner(user.uid); } catch (releaseErr) {
-                console.error('[resetMemberPassword] push release failed (password WAS reset) for', member,
-                              fieldsOf(releaseErr).code, releaseErr);
-            }
-            // THEIR REQUEST HAS BEEN ANSWERED, as a one-time code answers it (recovery-codes.js), so it leaves the queue.
-            // Not a taken-back account's: Set up accounts has still to run before they can use it.
-            if (!takeBack) try { await getFirestore().collection('resetRequests').doc(member).delete(); } catch (clearErr) {
-                console.error('[resetMemberPassword] the request could not be cleared (password WAS reset) for', member,
-                              fieldsOf(clearErr).code, clearErr);
-            }
-            res.json({
-                ok: true, member, revoked, notified,
-                ...(!revoked ? { revokeFailed: true } : {}),
-                // The account carries NO claim until Set up accounts stamps one, so the member cannot use the app on
-                // it yet — Operations says so.
-                ...(takeBack ? { takenBack: true } : {}),
-                ...(lostDevice ? { lostDevice: true, ...(pushReleased === null ? { pushReleaseFailed: true } : { pushReleased }) } : {}),
-            });
-            return;
-        } catch (e) {
-            if (fieldsOf(e).code === 'auth/user-not-found') {
-                res.status(404).json({ error: `There’s no sign-in account for ${member} yet. Run Set up accounts first.` });
-                return;
-            }
-            console.error('[resetMemberPassword] failed for', member, fieldsOf(e).code, e);
-            res.status(500).json({ error: 'Reset failed' });
+        const user = await findAccount(member, res, '[resetMemberPassword]');
+        if (!user) return;
+        // An account claimed for ANOTHER member is not this member's to reset: it would put that member on
+        // this one's default.
+        const state = accountState(user);
+        if (state === 'other-member') {
+            res.status(409).json({ error: `${user.email} holds a login that belongs to "${claimedByAnotherMember(user)}", so nothing was reset. Tell whoever looks after the app’s code to check it in the Firebase console.` });
             return;
         }
+        // AN ACCOUNT THIS SERVER NEVER STAMPED is TAKEN BACK, not just re-passworded: its display name and any
+        // other sign-in method are the outsider's.
+        const takeBack = state === 'unstamped';
+        // A DISABLED account is refused: an ok would send the member to an account that cannot be used.
+        if (state === 'disabled') {
+            res.status(409).json({ error: `${member}’s account is disabled, so a reset would not let them in. Run Set up accounts: it re-enables the account on their surname default.` });
+            return;
+        }
+        const password = nameToPassword(member);   // surname default (reuses the parity-guarded helper)
+        const failed = await writeStampedPassword(user, member, takeBack
+            ? { password, displayName: member, disabled: false, ...unlinkOtherProviders(user) }
+            : { password }, { tag: '[resetMemberPassword]', by: admin.email });
+        if (failed) { res.status(failed.status).json({ error: failed.error }); return; }
+        // ── PAST THIS LINE THE CREDENTIAL HAS CHANGED, AND NOTHING MAY SAY OTHERWISE ──
+        // "The reset failed" would have the admin retry, or tell the member their old password still works. So each later step is BOUNDED, attempted
+        // and REPORTED on its own: one that never answered held the whole reply past the page's patience, and the admin was told nobody knew.
+        console.log(`[resetMemberPassword] ${member} put back on the surname default by ${admin.email}${lostDevice ? ' (lost or stolen phone)' : ''}`);
+        const after = (/** @type {string} */ what, /** @type {() => Promise<unknown>} */ run) => stage('[resetMemberPassword] password WAS reset, but', what, member, run);
+        // Failed, the member's OTHER devices may still hold working sessions: returned to the admin.
+        const revoked = await after('sign-out', () => getAuth().revokeRefreshTokens(user.uid));
+        // TELL THE MEMBER (owner request). `sendTargetedPush`, never `fanOutPush`: the CONTENT names a
+        // credential change (`.claude/rules/notifications.md`). The uid is the one the password was written to,
+        // so no lookup can widen the audience. `notified` is what HAPPENED — subscriptions that ACCEPTED, and 0
+        // is legitimate — the admin's cue to tell them another way.
+        let notified = false;
+        // NOT for a taken-back account: its subscriptions are the OUTSIDER's devices. Nor for a lost phone.
+        if (!takeBack && !lostDevice) await after('notice', async () => {
+            setupWebPush(VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY);
+            const accepted = await sendTargetedPush(
+                buildPushPayload({
+                    feature: 'passwordReset',
+                    // THE CREDENTIAL IS NEVER IN THE PAYLOAD — PASSWORD_RESET_BODY (push-notices.js) says why.
+                    body: PASSWORD_RESET_BODY,
+                    baseUrl: STAFF_SITE_URL,
+                }),
+                [user.uid],
+                '[resetMemberPassword]',
+                { timeoutMs: STAGE_TIMEOUT_MS - 2_000 },   // so a slow send is counted, not cut off
+            );
+            notified = accepted > 0;
+        });
+        // A LOST OR STOLEN PHONE. The notice would land on THAT phone's lock screen, and its push record would
+        // go on receiving every notice addressed to this member. So no notice, and every record the account owns
+        // is deleted; the member's own devices save theirs again at their next signed-in Calendar load.
+        /** @type {number|null} */ let pushReleased = null;
+        if (lostDevice) await after('push release', async () => { pushReleased = await releasePushForOwner(user.uid); });
+        // THEIR REQUEST HAS BEEN ANSWERED, as a one-time code answers it (recovery-codes.js), so it leaves the queue.
+        // Not a taken-back account's: Set up accounts has still to run before they can use it.
+        if (!takeBack) await after('clearing the request', () => getFirestore().collection('resetRequests').doc(member).delete());
+        res.json({
+            ok: true, member, revoked, notified,
+            ...(!revoked ? { revokeFailed: true } : {}),
+            // The account carries NO claim until Set up accounts stamps one, so the member cannot use the app on
+            // it yet — Operations says so.
+            ...(takeBack ? { takenBack: true } : {}),
+            ...(lostDevice ? { lostDevice: true, ...(pushReleased === null ? { pushReleaseFailed: true } : { pushReleased }) } : {}),
+        });
     }
 );
 

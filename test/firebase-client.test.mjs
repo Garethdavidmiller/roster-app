@@ -994,7 +994,7 @@ describe('the Usage read', () => {
 const offline = (/** @type {any} */ e) => e?.code === 'unavailable';
 
 describe('a read the offline cache answered is a failed load (settings-ops-1)', () => {
-    const REQUEST = { requestedAt: fakeTimestamp(5), count: 1, provisioned: true };
+    const REQUEST = { requestedAt: fakeTimestamp(5), count: 1 };
     const EMAIL = 'a@chilternrailways.co.uk';
 
     test('an EMPTY reset queue from the cache is not "no outstanding requests"', async () => {

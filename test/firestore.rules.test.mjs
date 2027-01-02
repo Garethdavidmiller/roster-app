@@ -1091,7 +1091,7 @@ describe('resetRequests (the reset-request queue)', () => {
     });
 
     test('NO client may create — not anon, not the member, not even the admin', async () => {
-        const payload = { memberName: NAME, requestedAt: new Date(), count: 1, provisioned: true };
+        const payload = { memberName: NAME, requestedAt: new Date(), count: 1 };
         await assertFails(setDoc(doc(anonDb(), 'resetRequests', NAME), payload));
         await assertFails(setDoc(doc(namedDb(NAME), 'resetRequests', NAME), payload));
         await assertFails(setDoc(doc(adminDb(), 'resetRequests', NAME), payload));

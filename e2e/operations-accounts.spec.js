@@ -165,14 +165,18 @@ for (const width of [375, 1280]) {
         await page.setViewportSize({ width, height: 1000 });
         await page.addInitScript(() => {
             window.__E2E = { docs: [
-                { id: 'A. Haexample',       requestedAt: Date.now() - 4 * 60_000,    count: 1, provisioned: true },
-                { id: 'N. Beexample', requestedAt: Date.now() - 26 * 3600_000, count: 1, provisioned: false },
-                { id: 'K. Jeexample',   requestedAt: Date.now() - 90 * 60_000,   count: 4, provisioned: true },
-                { id: 'O. Myexample',       requestedAt: Date.now() - 30 * 60_000,   count: 1, provisioned: true, disabled: true },
-                { id: 'C. Odeexample',       requestedAt: Date.now() - 20 * 60_000,   count: 1, provisioned: true, codeStopped: true },
+                { id: 'A. Haexample',       requestedAt: Date.now() - 4 * 60_000,    count: 1 },
+                { id: 'N. Beexample', requestedAt: Date.now() - 26 * 3600_000, count: 1 },
+                { id: 'K. Jeexample',   requestedAt: Date.now() - 90 * 60_000,   count: 4 },
+                { id: 'O. Myexample',       requestedAt: Date.now() - 30 * 60_000,   count: 1 },
+                { id: 'C. Odeexample',       requestedAt: Date.now() - 20 * 60_000,   count: 1, codeStopped: true },
             ] };
         });
         await seedSession(page, 'G. Miller');
+        await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
+        /** @type {any[]} */ let setUp = [{ name: 'N. Beexample', why: 'no-account' }, { name: 'O. Myexample', why: 'disabled' }];
+        await page.route(GAPS_URL, route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+            body: JSON.stringify({ setUp, leavers: [] }) }));
         await page.goto('/operations.html');
 
         const rows = page.locator('.rr-row');
@@ -182,8 +186,7 @@ for (const width of [375, 1280]) {
         await expect(page.locator('.rr-row').first()).toBeVisible();
         // Somebody may be guessing it, and only asking tells.
         await expect(rows.filter({ hasText: 'C. Odeexample' }).locator('.rr-remedy')).toContainText('stopped after five wrong tries. Ask if that was them');
-        // An unprovisioned account needs Set up accounts, not Reset — different remedy, stated. So does
-        // a DISABLED one (a reset is refused for it), and it is named as disabled, not as missing.
+        // What the LOGIN CHECK on this page says, now: no account, or a disabled one, needs Set up accounts first.
         await expect(rows.filter({ hasText: 'N. Beexample' }).locator('.rr-remedy--setup'))
             .toHaveText('No account yet — run Set up accounts');
         await expect(rows.filter({ hasText: 'O. Myexample' }).locator('.rr-remedy--setup'))
@@ -199,6 +202,10 @@ for (const width of [375, 1280]) {
         const pageOverflow = await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(pageOverflow).toBeLessThanOrEqual(1);
+        // Set up accounts is run, and the check answers again: the row went on saying to run it (2 Jan 2027).
+        setUp = [];
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        await expect(rows.filter({ hasText: 'N. Beexample' }).locator('.rr-remedy')).toHaveText('Give a code below in Account status');
     });
 }
 
@@ -206,7 +213,7 @@ for (const width of [375, 1280]) {
 // as a negative age — "-90s ago" (Nov 2026 review). The Error Log's rows use the same formatter.
 test('operations reset requests: a request stamped ahead of this device\'s clock reads "just now"', async ({ page }) => {
     await page.addInitScript(() => {
-        /** @type {any} */ (window).__E2E = { docs: [{ id: 'A. Haexample', requestedAt: Date.now() + 90_000, count: 1, provisioned: true }] };
+        /** @type {any} */ (window).__E2E = { docs: [{ id: 'A. Haexample', requestedAt: Date.now() + 90_000, count: 1 }] };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -271,19 +278,24 @@ test('operations: a reset-request tap on an OPEN page re-reads the queue, and a 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { docs: [] }; });
     await seedSession(page, 'G. Miller');
+    let checks = 0;                                                // the login check, which says what each request needs first
+    await page.route(/getAccountSetupGaps/, route => { checks++; return route.abort('failed'); });
     await page.goto('/operations.html');
     await expect(page.locator('#resetRequestsContent')).toContainText('No outstanding requests');
 
+    await expect.poll(() => checks, 'premise: asked as the page opened').toBeGreaterThan(0);
+    const before = checks;
     await page.evaluate(() => {
-        /** @type {any} */ (window).__E2E.docs = [{ id: 'A. Haexample', requestedAt: Date.now(), count: 1, provisioned: true }];
+        /** @type {any} */ (window).__E2E.docs = [{ id: 'A. Haexample', requestedAt: Date.now(), count: 1 }];
         location.hash = '#reset-requests';
     });
     await expect(page.locator('.rr-row')).toHaveCount(1);
+    await expect.poll(() => checks, 'the row was read against the check made when the page opened').toBeGreaterThan(before);
     // Followed, then stripped — so the next tap is a CHANGE of hash, not a repeat of one.
     await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
 
     await page.evaluate(() => {
-        /** @type {any} */ (window).__E2E.docs.push({ id: 'K. Jeexample', requestedAt: Date.now(), count: 1, provisioned: true });
+        /** @type {any} */ (window).__E2E.docs.push({ id: 'K. Jeexample', requestedAt: Date.now(), count: 1 });
         location.hash = '#reset-requests';
     });
     await expect(page.locator('.rr-row')).toHaveCount(2);
@@ -300,8 +312,8 @@ test('operations reset requests: clearing two rows quickly leaves neither behind
         window.__E2E = {
             docsDelayMs: 400,        // hold every read open long enough to overlap the second Clear
             docs: [
-                { id: 'A. Haexample',     requestedAt: Date.now() - 60_000, count: 1, provisioned: true },
-                { id: 'K. Jeexample', requestedAt: Date.now() - 90_000, count: 1, provisioned: true },
+                { id: 'A. Haexample',     requestedAt: Date.now() - 60_000, count: 1 },
+                { id: 'K. Jeexample', requestedAt: Date.now() - 90_000, count: 1 },
             ],
         };
     });
@@ -333,8 +345,8 @@ test('operations reset requests: clearing two rows quickly leaves neither behind
 test('operations reset requests: after a Clear, the keyboard is on the next one, then on the list', async ({ page }) => {
     await page.addInitScript(() => {
         window.__E2E = { docs: [
-            { id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1, provisioned: true },
-            { id: 'K. Jeexample', requestedAt: Date.now() - 90_000, count: 1, provisioned: true },
+            { id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1 },
+            { id: 'K. Jeexample', requestedAt: Date.now() - 90_000, count: 1 },
         ] };
     });
     await seedSession(page, 'G. Miller');
@@ -362,8 +374,8 @@ for (const [code, line, staysOff] of [
             window.__E2E = {
                 failDeleteCode: c,
                 docs: [
-                    { id: 'A. Haexample',     requestedAt: Date.now() - 60_000, count: 1, provisioned: true },
-                    { id: 'K. Jeexample', requestedAt: Date.now() - 90_000, count: 1, provisioned: true },
+                    { id: 'A. Haexample',     requestedAt: Date.now() - 60_000, count: 1 },
+                    { id: 'K. Jeexample', requestedAt: Date.now() - 90_000, count: 1 },
                 ],
             };
         }, code);
@@ -739,7 +751,7 @@ test('operations account status: an email Save waiting on the server says so', a
 test('operations reset requests: a Clear waiting on the server says so', async ({ page }) => {
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { slowSaveMs: 200, failDeleteCode: 'unavailable', deleteDelayMs: 1500,
-            docs: [{ id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1, provisioned: true }] };
+            docs: [{ id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1 }] };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -973,7 +985,7 @@ test('operations reset requests: a Clear that fails AFTER the list was redrawn r
     await page.addInitScript(() => {
         window.__E2E = {
             failDeleteCode: 'auth/signed-out-during-request', deleteDelayMs: 800,
-            docs: [{ id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1, provisioned: true }],
+            docs: [{ id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1 }],
         };
     });
     await seedSession(page, 'G. Miller');

@@ -211,6 +211,7 @@ function makeDb(seed = {}) {
  *                                  10-second limit exists for
  * @param {boolean} o.pushTimesOut   the push service never answers, and the send gives up at its own `timeoutMs`,
  *                                  accepted by nobody, as the real transport's does
+ * @param {boolean} o.stepsHang      signing devices out and releasing push records never answer
  * @param {object}  o.seed           starting Firestore contents, by collection
  * @param {object}  o.authFail       force one Auth call to throw, e.g. { setCustomUserClaims: 'boom' };
  *                                  `getUserByEmail` and `createUser` take the ONE address that fails, `noAccount` the one with none
@@ -252,6 +253,7 @@ function build({
     existingUsers = null,
     usersPerPage = Infinity,
     releaseFail = null,
+    stepsHang = false,
     stampFail = null,
     // A refused reset's stamp cannot be put back (sign-in audit E1).
     restoreFail = null,
@@ -385,6 +387,7 @@ function build({
         },
         revokeRefreshTokens: async (uid) => {
             authOps.push({ op: 'revokeRefreshTokens', uid });
+            if (stepsHang) return new Promise(() => {});
             if (authFail.revokeRefreshTokens) throw new Error(authFail.revokeRefreshTokens);
         },
         setCustomUserClaims: async (uid, claims) => {
@@ -434,6 +437,7 @@ function build({
         releasePushForOwner: async (uid) => {
             released.push(uid);
             releasedAt.push(authOps.length);   // on the Auth timeline, as the stamps are
+            if (stepsHang) return new Promise(() => {});
             if (releaseFail) throw new Error(releaseFail);
             return 1;
         },
@@ -447,6 +451,7 @@ function build({
     // cached by an earlier build would send through that build's fakes.
     delete require.cache[require.resolve('./functions/reset-request.js')];
     delete require.cache[require.resolve('./functions/recovery-codes.js')];
+    delete require.cache[require.resolve('./functions/member-account.js')];
     delete require.cache[require.resolve('./functions/auth-endpoints.js')];
     const { buildAuthEndpoints } = require('./functions/auth-endpoints.js');
     const eps = buildAuthEndpoints({
@@ -486,6 +491,22 @@ const asAdmin = (body) => reqWith(body, { authorization: 'Bearer tok' });
 /** The same bearer, on the two endpoints that are pure GET reads. */
 const getAsAdmin = () => ({ ...reqWith(undefined, { authorization: 'Bearer tok' }), method: 'GET' });
 /** Anything that would CHANGE an account. verifyIdToken is a read and is expected everywhere. */
+/** Its answer, and how long it waited once `begun()`: scrypt is real work, and must not run the pretend clock on. */
+const onPretendClock = async (run, begun) => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        let out = /** @type {any} */ (null), ms = 0;
+        const started = Date.now();
+        run().then((o) => { out = o; });
+        while (!out && Date.now() - started < 10_000) {
+            await new Promise(setImmediate);
+            if (!out && begun()) { mock.timers.tick(10); ms += 10; }
+        }
+        assert.ok(out, 'never answered');
+        return [out, ms];
+    } finally { mock.timers.reset(); }
+};
+
 const AUTH_MUTATIONS = ['createUser', 'updateUser', 'setCustomUserClaims', 'revokeRefreshTokens'];
 
 /** Run one endpoint and give back its status + body. */
@@ -513,8 +534,7 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
             tag: 'reset-request', url: 'https://myb-roster.web.app/operations.html#reset-requests' });
         assert.deepEqual(keySetups, [[VAPID_SECRET, VAPID_PUBLIC]], 'the push keys are set up with this project\'s pair');
         const { requestedAt, notifiedAt, ...row } = db._dump('resetRequests')[MEMBER];
-        assert.deepEqual(row, { memberName: MEMBER, count: 1, provisioned: true, disabled: false },
-            'the row holds the roster name, a count and the account\'s state — and no text a caller chose');
+        assert.deepEqual(row, { memberName: MEMBER, count: 1 }, 'the row holds the roster name and a count — and no text a caller chose');
         assert.equal(typeof requestedAt.toMillis, 'function', 'the time the throttle reads is on the row');
         assert.equal(typeof notifiedAt.toMillis, 'function');
         // A public, unauthenticated endpoint that RECORDS a request and resets NOTHING (CLAUDE.md): no
@@ -710,11 +730,8 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
 });
 
 // ── THE DOOR ITSELF: ITS METHOD, ITS THROTTLE, ITS TWO WINDOWS (test audit, 22 Dec 2026) ───────
-// Every throttle and coalescing case above SEEDS the stamp it then finds, at "just now". So nothing asked whether the
-// endpoint writes the time its own throttle reads (with `requestedAt` off the row, no repeat was ever absorbed), how
-// long either window is (one second passed as well as ten minutes and five), whether the count adds up across
-// requests, or whether this public endpoint answers a GET — each survived a mutation with the whole Functions lane
-// green.
+// Every throttle case above SEEDS the stamp it then finds, at "just now". So these ask whether the endpoint writes the time its own throttle
+// reads, how long each window is, whether the count adds up across requests, and whether a public endpoint answers a GET.
 describe('the reset request: its method, its throttle and its two windows', () => {
     const minutesAgo = (m) => ({ toMillis: () => NOW - m * 60_000 });
 
@@ -792,13 +809,8 @@ describe('the reset request: its method, its throttle and its two windows', () =
 });
 
 // ── THE PUBLIC DOORBELL ONLY RINGS FOR NAMES ON THE SERVER ROSTER ──────────────────────────────
-// `requestPasswordReset` is unauthenticated: anybody who can reach the URL can POST any body.
-// One line stands between that and an attacker-chosen string, doing two jobs: it bounds a shared collection to the
-// ~50 roster names, and it is the INJECTION BOUNDARY for a value rendered into the admin's Operations card and a push
-// HEADLINE on their lock screen (the module: the name "came from OUR list, never the request body").
-// Nothing tested it: the suite never called this endpoint with a name off the roster, so deleting the check left both
-// lanes green — while its AUTHENTICATED sibling `resetMemberPassword` has always carried this case ('Z. Nobody' →
-// 404). The guard matters more on the door with no lock.
+// `requestPasswordReset` is unauthenticated: anybody can POST any body. One line bounds a shared collection to the ~50 roster names, and is
+// the INJECTION BOUNDARY for a value rendered into the admin's Operations card and a push HEADLINE on their lock screen.
 describe('the public reset request refuses a name the SERVER roster does not know', () => {
     test('an unknown name is refused, and nothing is written or sent', async () => {
         const { eps, db, sends } = build();
@@ -1017,41 +1029,18 @@ describe('a burst of reset requests rings the admin ONCE, however parallel', () 
     });
 });
 
-// A DISABLED ACCOUNT (sign-in review, Nov 2026). The request recorded it as `provisioned`, so the card
-// said "Reset below", and a reset answered ok while the account stayed disabled: the admin then told
+// A DISABLED ACCOUNT (sign-in review, Nov 2026): a reset answered ok while the account stayed disabled, and the admin told
 // the member to sign in to an account that could not be used. Set up accounts is the remedy.
-describe('a disabled account is named as one, and a reset refuses it', () => {
+describe('a reset refuses a disabled account', () => {
     const disabled = (name) => ({ uid: uidFor(name), email: emailFor(name), displayName: name, disabled: true,
         customClaims: { name, member: name } });
 
-    test('the request records the account as disabled, beside provisioned', async () => {
-        const { eps, db } = build({ existingUsers: [disabled(MEMBER)] });
-        await call(eps.requestPasswordReset, reqFor(MEMBER));
-        const row = db._dump('resetRequests')[MEMBER];
-        assert.equal(row.provisioned, true);
-        assert.equal(row.disabled, true);
-    });
-
-    test('a name with no account is recorded as such — the card then says Set up accounts, not Reset', async () => {
-        const { eps, db } = build({ adminResolves: false });
-        await call(eps.requestPasswordReset, reqFor(ADMIN));
-        assert.equal(db._dump('resetRequests')[ADMIN].provisioned, false);
-    });
-
-    test('a lookup that failed clears an older row\'s answers rather than keeping them', async () => {
-        const { eps, db } = build({ authFail: { getUserByEmail: emailFor(MEMBER) },
-            seed: { resetRequests: { [MEMBER]: { provisioned: false, disabled: true, requestedAt: { toMillis: () => NOW - 3_600_000 } } } } });
-        const out = await call(eps.requestPasswordReset, reqFor(MEMBER));
-        assert.equal(out.code, 200, 'the request is recorded however the lookup went');
-        const row = db._dump('resetRequests')[MEMBER];
-        assert.equal(row.count, 1, 'fixture check: recorded again');
-        assert.ok(!('provisioned' in row) && !('disabled' in row), `the card would read an old answer: ${JSON.stringify(row)}`);
-    });
-
-    test('an enabled account records disabled: false, so a merge cannot keep an old true', async () => {
-        const { eps, db } = build({ seed: { resetRequests: { [MEMBER]: { disabled: true, requestedAt: { toMillis: () => NOW - 3_600_000 } } } } });
-        await call(eps.requestPasswordReset, reqFor(MEMBER));
-        assert.equal(db._dump('resetRequests')[MEMBER].disabled, false);
+    test('a request is recorded whatever state the account is in, and keeps nothing of it: the admin\'s page asks as it is read', async () => {
+        for (const o of [{ existingUsers: [disabled(MEMBER)] }, { authFail: { getUserByEmail: emailFor(MEMBER) } }, { authFail: { noAccount: emailFor(MEMBER) } }]) {
+            const { eps, db } = build(o);
+            assert.equal((await call(eps.requestPasswordReset, reqFor(MEMBER))).code, 200);
+            assert.deepEqual(Object.keys(db._dump('resetRequests')[MEMBER]).filter((k) => !/At$/.test(k)).sort(), ['count', 'memberName']);
+        }
     });
 
     // @guards reset-refuses-disabled
@@ -1140,11 +1129,11 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
         assert.deepEqual(sends, []);
     });
 
-    test('an account look-up that fails is a 500 — never an ok — and nothing is stamped, changed or sent', async () => {
+    test('an account look-up that fails says nothing was changed — never an ok — and nothing is stamped, changed or sent', async () => {
         const { eps, authOps, stamps, sends } = build({ authFail: { getUserByEmail: emailFor(MEMBER) } });
         const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
-        assert.equal(out.code, 500);
-        assert.deepEqual(out.body, { error: 'Reset failed' });
+        assert.equal(out.code, 503);
+        assert.deepEqual(out.body, { error: 'Could not look up the account, so nothing was changed — try again' }, 'a one-time code\'s own words: “Reset failed” left the admin to wonder');
         assert.deepEqual(authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), []);
         assert.deepEqual(stamps, []);
         assert.deepEqual(sends, []);
@@ -1184,18 +1173,9 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
 });
 
 // ── EVERY ADMIN ENDPOINT CHECKS THE TOKEN FOR REVOCATION, NOT MERELY FOR SIGNATURE ─────────────
-// A disabled or revoked admin's cached ID token stays cryptographically VALID for up to an hour. `checkRevoked` is
-// the whole difference between "was an admin" and "is an admin", and what that hour buys differs by endpoint:
-//   · `setupRosterAuth` is the worst: a revoked admin can re-stamp every claim tier on the roster AND run the leaver
-//     sweep (`removeOrphans` + `confirmOrphanRemoval`), disabling colleagues' accounts after their own access was
-//     pulled.
-//   · `resetMemberPassword` hands somebody else's account a guessable password.
-//   · `getSignInStats` and `getAccountSetupGaps` leak provisioning state, and the second one NAMES.
-// This was one test on one endpoint, and dropping the flag on the other three left every lane green, so it is a LOOP,
-// and each failure message names which endpoint let a revoked admin through.
-// Two assertions per endpoint, failing in different ways: the first is the flag itself; the second drives a genuinely
-// revoked admin through the real handler and asserts the refusal — what the flag is FOR, and the only half that would
-// survive the revocation check moving somewhere else.
+// A revoked admin's cached ID token stays VALID for up to an hour. In that hour `setupRosterAuth` could re-stamp every claim tier and disable
+// colleagues, `resetMemberPassword` hand out a guessable password, and the two reports name who has no account. A LOOP, so a fourth endpoint
+// is asked too. Two assertions each: the flag itself, and a revoked admin refused by the real handler, which survives the check moving.
 // @guards sign-in-stats-admin, setup-gaps-admin
 describe('every admin endpoint checks the token for REVOCATION, not merely for signature', () => {
     const ADMIN_ENDPOINTS = [
@@ -2789,6 +2769,18 @@ describe('resetMemberPassword for a lost or stolen phone', () => {
         assert.ok(passwordWrite(authOps) >= 0, 'the password really was rewritten');
     });
 
+    test('a step that never answers cannot hold the reply up: the reset happened, and what is not known is said', async () => {
+        for (const body of [{ member: MEMBER }, { member: MEMBER, lostDevice: true }]) {
+            const { eps, db, authOps } = build({ pushHangs: true, stepsHang: true });
+            const plain = db.collection;
+            db.collection = (name) => { const c = plain(name); return name === 'resetRequests' ? { ...c, doc: (id) => ({ ...c.doc(id), delete: () => new Promise(() => {}) }) } : c; };
+            const [out, ms] = await onPretendClock(() => call(eps.resetMemberPassword, asAdmin(body)), () => authOps.some((o) => o.op === 'updateUser'));
+            assert.deepEqual([out.code, out.body.ok, out.body.revoked, out.body.revokeFailed, out.body.notified], [200, true, false, true, false]);
+            assert.equal(out.body.pushReleaseFailed, body.lostDevice);
+            assert.ok(ms < 40_000, `answered after ${ms} ms, and the function is stopped at 60 s`);
+        }
+    });
+
     test('an account taken back is released too', async () => {
         const outsider = { uid: uidFor(MEMBER), email: emailFor(MEMBER), displayName: 'anything', disabled: false };
         const { eps, released, sends } = build({ existingUsers: [outsider] });
@@ -2949,21 +2941,6 @@ describe('one-time codes', () => {
     const kept = (db, name = MEMBER) => db._dump('recoveryCodes')[name];
     const ago = (ms) => { const at = Date.now() - ms; return { toMillis: () => at }; };   // the clock is read once: twice can be a tick apart
     const wrong = (code) => (code.startsWith('Z') ? 'Y' : 'Z') + code.slice(1);
-    /** Its answer, and how long it waited once `begun()`: scrypt is real work, and must not run the pretend clock on. */
-    const onPretendClock = async (run, begun) => {
-        mock.timers.enable({ apis: ['setTimeout'] });
-        try {
-            let out = /** @type {any} */ (null), ms = 0;
-            const started = Date.now();
-            run().then((o) => { out = o; });
-            while (!out && Date.now() - started < 10_000) {
-                await new Promise(setImmediate);
-                if (!out && begun()) { mock.timers.tick(10); ms += 10; }
-            }
-            assert.ok(out, 'never answered');
-            return [out, ms];
-        } finally { mock.timers.reset(); }
-    };
     const queued = (db) => db._dump('resetRequests')[MEMBER]?.codeStopped === true;
 
     test('the admin gets a code once; the server keeps a hash; nothing else changes until it is used', async () => {

@@ -875,7 +875,7 @@ test('can\'t get in: the request from the sign-in card reaches the server, the c
 
     const rows = await readCollection('resetRequests');
     expect(rows.map((r) => r._id), 'one request, filed under the member named on the card').toEqual([MEMBER]);
-    expect(rows[0]).toMatchObject({ memberName: MEMBER, count: 1, provisioned: true, disabled: false });
+    expect(rows[0]).toMatchObject({ memberName: MEMBER, count: 1 });
     // A request resets nothing: no reset is stamped, and nobody was signed in to ask.
     expect(await readCollection('passwordStatus')).toEqual([]);
     expect(await sdkHolds(page)).toBeNull();

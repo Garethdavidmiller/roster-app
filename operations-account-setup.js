@@ -139,17 +139,19 @@ const RUN_UNKNOWN = Object.freeze({
 /**
  * Wire the card. Call once, after authentication resolves.
  * @param {{ onAttention?: (counts: { setUp: number, leavers: number }) => void,
- *           onWithdraw?: () => void, onRun?: () => void }} cfg
+ *           onWithdraw?: () => void, onRun?: () => void, onAccounts?: (setUp: Array<{ name: string, why: string }>|null) => void }} cfg
  *        `onAttention` is called ONLY when the audit actually answered: an unreported item is UNKNOWN to the strip,
  *        which must not read as "nothing to do".
  *        `onWithdraw` is called whenever a check could NOT answer, so what an earlier one reported goes back to
  *        unknown, or the strip keeps "Leavers still active 2" beside a card saying it could not tell.
  *        `onRun` is called after a run the server answered: it can take an account back to the surname default, so
  *        the page must read Account status again.
+ *        `onAccounts` is given who is not properly set up each time the check answers, and null when it cannot: what a password
+ *        request tells the admin to do is taken from it.
  * @returns {{ refresh: () => Promise<void> }} `refresh` asks the audit again, for a deep link to an open page and a
  *   return to the tab; a no-op where the card is not wired
  */
-export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
+export function initAuthSetup({ onAttention, onWithdraw, onRun, onAccounts } = {}) {
     reportWork('account setup', () => (_running ? 'server' : null));
     const unwired = { refresh: async () => {} };
 
@@ -301,11 +303,13 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
         }
         gapsEl.hidden = false;
         onAttention?.({ setUp: setUp.length, leavers: leavers.length });
+        onAccounts?.(setUp);
     }
 
     /** Neither "gaps" nor "clean", and must not be mistaken for either, here or on the strip. */
     function renderUnknown(/** @type {string} */ message) {
         onWithdraw?.();
+        onAccounts?.(null);
         if (!gapsEl) return;
         gapsEl.textContent = '';
         const p = document.createElement('p');
