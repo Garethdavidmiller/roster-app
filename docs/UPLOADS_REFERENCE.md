@@ -154,7 +154,7 @@ Trigger: new email with attachment
 **The route.** The service worker's `notificationclick` **re-bases the payload's page and hash onto its OWN
 scope** (`registration.scope`), then uses `focusedClient.navigate()` or `clients.openWindow()`. The function sends
 one `STAFF_SITE_URL`. **Never fall back to the bare origin** — a 404 for an install under a path. On load, or on
-`hashchange`, `calendar-huddle-viewer.js` runs `_triggerAutoOpen(huddle)`. The drawer's **Daily Huddle** row uses
+`hashchange`, `calendar-doc-tap.js` hands the tap to `calendar-huddle-viewer.js`, which runs `_triggerAutoOpen(huddle)`. The drawer's **Daily Huddle** row uses
 the same `#huddle` hash, **except for a Huddle that opens as a file** (a PDF, or a Word document the app could not
 convert): the drawer opens that in one tap (owner, 11 Dec 2026), because a drawer tap IS a gesture. It decides from
 what this device last heard (`huddleOpensAsFile`, doc-dates.js); a read that finds a converted Huddle after all

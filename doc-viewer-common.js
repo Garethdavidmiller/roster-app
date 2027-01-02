@@ -1,13 +1,40 @@
 // @ts-check
 /**
- * doc-viewer-common.js — what the Calendar's two document viewers share: the saved-copy pill and its words, the locked
- * message's button, carrying a tap across the sign-in's reload, and taking a notification tap's own history entry off.
+ * doc-viewer-common.js — what the Calendar's two document viewers share: what each message says, opening a document's file, the
+ * saved-copy pill and its words, the locked message's button, carrying a tap across the sign-in's reload, and taking a notification
+ * tap's own history entry off.
  *
  * Does NOT own either viewer — calendar-huddle-viewer.js (`#huddle`) and calendar-doc-viewer.js (`#circular`,
- * `#newsletter`) — nor WHEN a tap is carried, which is each viewer's own rule.
+ * `#newsletter`) — nor the life of a tap (calendar-doc-tap.js).
  */
+import { resolveDocumentOpenUrl } from './firebase-client.js';
 import { suppressNextPop, whenHistorySettled } from './overlay.js';
 import { SAVED_COPY_WORDS } from './calendar-data-state.js';
+
+/**
+ * What a viewer says of a document it has nothing of to show. `unopenable` is one that IS uploaded, but whose link this app will not open
+ * (`isSafeStorageUrl`): never worded as none uploaded, which tells the reader there is nothing to read and hides a broken link from the admin.
+ * @param {string} label  the document's name
+ */
+export const docWords = (label) => ({
+    locked: `Sign in to read the ${label}.`,
+    waiting: `Your roster hasn’t opened yet. The ${label} will open here when it does.`,
+    failed: `Couldn’t load the ${label}.`,
+    unopenable: `The latest ${label} can’t be opened — please tell the admin.`,
+});
+
+/**
+ * Open a document's file in a new tab, IN THE TAP: nothing may be waited for here, or the gesture is spent and the tab is blocked. The url is
+ * chosen now, not when the button was drawn: a short-lived one may have lapsed since, and `resolveDocumentOpenUrl` passes a near-expiry one
+ * over for the stored one, which never does.
+ * @param {{ storageUrl: string, fileType?: string, storagePath?: string }} doc @param {import('./document-url.js').SignedDocumentUrl|null} signed
+ * @returns {boolean} false where neither is a link this app opens
+ */
+export function openDocFile(doc, signed) {
+    const open = resolveDocumentOpenUrl({ signed, stored: doc.storageUrl, fileType: doc.fileType, storagePath: doc.storagePath });
+    if (open) window.open(open.url, '_blank', 'noopener');
+    return !!open;
+}
 
 /**
  * The pill for an answer this device's cache gave alone (CALENDAR_DATA.md 18), in the month grid's and the leave

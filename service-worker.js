@@ -199,6 +199,7 @@ const APP_FILES = [
     'calendar-data-state.js',
     'calendar-day-sheet.js',
     'calendar-doc-access.js',
+    'calendar-doc-tap.js',
     'calendar-doc-viewer.js',
     'calendar-drawer.js',
     'calendar-first-grant.js',

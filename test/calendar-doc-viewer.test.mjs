@@ -3,16 +3,8 @@
  * Unit tests for calendar-doc-viewer.js — the #circular / #newsletter notification viewer.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-doc-viewer.test.mjs
  *
- * WHY THIS FILE EXISTS. v19.01 gave this path a PLAIN `await authReady`, with a comment arguing the
- * visible "Loading…" made an unbounded wait acceptable. It does not: a loading state says something
- * is happening, it does not make the wait RECOVERABLE. On a stalled connection where persistence
- * setup or `signInAnonymously` never settles, the fetch was never attempted and the viewer sat on
- * "Loading…" indefinitely — from an explicit user action (a notification tap), with no failure ever
- * announced to a screen reader and nothing to press.
- *
- * It shipped because nothing tested this module at all. These tests pin the two properties that
- * matter and would have caught it: the open always REACHES A TERMINAL STATE, and the failure state
- * carries a CONTROL rather than only text.
+ * WHY THIS FILE EXISTS. A plain `await authReady` (v19.01) left a stalled connection on "Loading…" for ever, from a notification tap, with no failure
+ * announced and nothing to press. So: an open always REACHES A TERMINAL STATE, and the failure state carries a CONTROL, not only text.
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -195,12 +187,8 @@ describe('doc viewer — a LOCK while a document is loading takes it down', () =
 });
 
 describe('doc viewer — a COLD deep link waits for the access decision before calling itself locked', () => {
-    // The viewer is wired before the Calendar decides access, so a notification tap that cold-opens
-    // the page finds the gate shut simply because nothing has been decided yet — and told a
-    // signed-in member to unlock it (then with the staff PIN, since retired) for the second or two the decision took.
-    // NO ANSWER IS WAITED ON, NOT TIMED OUT (calendar audit 1-1, 18 Dec 2026): the answer can take 10.5 s (the whole
-    // access budget, then the silent sign-in's bound), and an 8 s bound of the viewer's own told a member whose answer
-    // was still coming to sign in. Under the no-connection card there is no answer at all, and the card is the message.
+    // The viewer is wired before the Calendar decides access, so a cold tap finds the gate shut only because nothing is decided yet.
+    // NO ANSWER IS WAITED ON, NOT TIMED OUT (18 Dec 2026): it can take 10.5 s, and a bound of the viewer's own told a signed-in member to sign in.
     test('unanswered: “hasn’t opened yet”, not the locked message — at 8 s, at a minute — and the grant still finishes the tap', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         let fetched = 0;
