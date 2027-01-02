@@ -31,7 +31,8 @@ const { nameToEmail } = require('./auth-identity');
 const { buildPushPayload, PASSWORD_CHANGED } = require('./push-notices');
 const { resolveRosterAuthConfig } = require('./account-rules');
 const { passwordWriteRefused } = require('./account-lifecycle');
-const { mustReclaim, claimedByAnotherMember } = require('./member-identity');
+const { accountState, claimedByAnotherMember } = require('./member-identity');
+const { findAccount, stage: boundedStage } = require('./member-account');
 const { CODE_LIFE_MS, CODE_TRIES, newCode, groupCode, unknownPassword, readCode, sealCode, codeMatches,
     overtaken, liveCode, newPasswordProblem } = require('./recovery-code-rules');
 const { setupWebPush, sendTargetedPush, releasePushForOwner } = require('./push');
@@ -44,21 +45,8 @@ const rosterMembers = require('./roster-members.json');
 const REFUSAL_FLOOR_MS = 2_000;
 /** The member is waiting to sign in: their other devices' notice may not hold them up for the transport's default. */
 const NOTICE_TIMEOUT_MS = 4_000;
-/** A service that never answers is a stage that failed: unbounded, it would take the answer with it. */
-const STAGE_TIMEOUT_MS = 8_000;
-
-/** One stage whose failure may not change the answer: tried and logged on its own.
- *  @param {string} what @param {string} member @param {() => Promise<unknown>} run @returns {Promise<boolean>} did it land */
-async function stage(what, member, run) {
-    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
-    try {
-        await Promise.race([run(), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('no answer')), STAGE_TIMEOUT_MS); })]);
-        return true;
-    } catch (e) {
-        console.error(`[recovery-codes] ${what} failed for`, member, fieldsOf(e).code, fieldsOf(e).message);
-        return false;
-    } finally { clearTimeout(timer); }
-}
+/** One step whose failure may not change the answer. @param {string} what @param {string} member @param {() => Promise<unknown>} run */
+const stage = (what, member, run) => boundedStage('[recovery-codes]', what, member, run);
 
 /**
  * @param {object} deps
@@ -104,25 +92,17 @@ const issueRecoveryCode = onRequest(
             return;
         }
 
-        let user;
-        try { user = await getAuth().getUserByEmail(nameToEmail(member)); } catch (e) {
-            if (fieldsOf(e).code === 'auth/user-not-found') {
-                res.status(404).json({ error: `There’s no sign-in account for ${member} yet. Run Set up accounts first.` });
-                return;
-            }
-            console.error('[issueRecoveryCode] account lookup failed for', member, fieldsOf(e).code, e);
-            res.status(503).json({ error: 'Could not look up the account, so nothing was changed — try again' });
-            return;
-        }
-        const other = claimedByAnotherMember(user);
-        if (other) {
-            res.status(409).json({ error: `${user.email} holds a login that belongs to "${other}", so no code was given. Tell whoever looks after the app’s code to check it in the Firebase console.` });
+        const user = await findAccount(member, res, '[issueRecoveryCode]');
+        if (!user) return;
+        const state = accountState(user);
+        if (state === 'other-member') {
+            res.status(409).json({ error: `${user.email} holds a login that belongs to "${claimedByAnotherMember(user)}", so no code was given. Tell whoever looks after the app’s code to check it in the Firebase console.` });
             return;
         }
         // Neither account could use the app on the password the code sets. Set up accounts takes back the one, and
         // switches on the other.
-        if (mustReclaim(user) || user.disabled) {
-            res.status(409).json({ error: `${member}’s account ${mustReclaim(user) ? 'was not set up by the app' : 'is disabled'}, so a code would not let them in. Run Set up accounts, then give them a code.` });
+        if (state !== 'usable') {
+            res.status(409).json({ error: `${member}’s account ${state === 'unstamped' ? 'was not set up by the app' : 'is disabled'}, so a code would not let them in. Run Set up accounts, then give them a code.` });
             return;
         }
 
@@ -166,7 +146,7 @@ const issueRecoveryCode = onRequest(
 async function accountFor(member) {
     try {
         const user = await getAuth().getUserByEmail(nameToEmail(member));
-        return user.disabled || mustReclaim(user) || claimedByAnotherMember(user) ? null : user;
+        return accountState(user) === 'usable' ? user : null;
     } catch (e) {
         if (fieldsOf(e).code === 'auth/user-not-found') return null;
         throw e;

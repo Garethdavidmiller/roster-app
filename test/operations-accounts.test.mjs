@@ -23,6 +23,7 @@
  */
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { domFrom, installDom } from './fake-dom.mjs';
 import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
 
@@ -158,6 +159,7 @@ serveInventedRows(teamMembers, [inventedRow({ name: WHO }), inventedRow({ name: 
     inventedRow({ name: NEXT, role: 'CES', rosterType: 'ces' })]);
 const { workHeld, _resetUnsavedWorkForTest } = await import('../unsaved-work.js');
 const { initAccountStatus, createResetRequests } = await import('../operations-accounts.js');
+const require = createRequire(import.meta.url);
 const { createRowLedger, buildAccountRow, paintCode } = await import('../operations-account-row.js');
 
 const EMAIL = 'someone@chilternrailways.co.uk';
@@ -772,37 +774,55 @@ describe('the reset-request queue', () => {
         card: { setOpen: (o) => opened.push(o) },
     });
 
-    test('each request\'s remedy comes from what the server knows of the account — and none is guessed', async () => {
-        requestsNext = [
-            { memberName: 'A. None', provisioned: false },
-            { memberName: 'B. Off', provisioned: true, disabled: true },
-            { memberName: 'C. Ready', provisioned: true },
-            { memberName: 'D. Unknown' },
-        ];
-        await make()();
-        const html = content.innerHTML;
-        const remedyOf = (/** @type {string} */ name) => html.slice(html.indexOf(name)).match(/class="rr-remedy[^"]*">([^<]*)</)?.[1];
-        assert.equal(remedyOf('A. None'), 'No account yet — run Set up accounts');
-        assert.equal(remedyOf('B. Off'), 'Account disabled — run Set up accounts', 'a disabled account, which a reset refuses');
-        assert.equal(remedyOf('C. Ready'), 'Give a code below in Account status');
-        assert.equal(remedyOf('D. Unknown'), 'Check the account below', 'an absent `provisioned` is unknown: no guess');
-        assert.deepEqual(reported, [['resets', 4]]);
-        assert.equal(chip.textContent, '4');
+    // WHAT A REQUEST NEEDS FIRST IS THE LOGIN CHECK'S ANSWER, AS IT IS NOW (2 Jan 2027). The request kept its own, from when they asked: “run Set up
+    // accounts” stood after it had been run, and “Give a code” where a code is refused. The states are the SERVER'S here, not a copy of them.
+    test('each request says what its account needs first: a code only where one would be given, and nothing is guessed', async () => {
+        const { accountState } = require('../functions/member-identity.js'), { summariseAccountGaps } = require('../functions/account-rules.js');
+        const at = (/** @type {string} */ name) => `${name.toLowerCase().replace(' ', '')}@myb-roster.local`, claims = (/** @type {string} */ name) => ({ name, member: name });
+        /** @type {Record<string, any>} */ const users = {
+            'A. None': null,
+            'B. Off': { disabled: true, customClaims: claims('B. Off') },
+            'C. Ready': { customClaims: claims('C. Ready') },
+            'D. Outside': {},
+            'E. Theirs': { customClaims: claims('F. Another') },
+            'G. Tier': { customClaims: { ...claims('G. Tier'), admin: true } },
+            'H. Stopped': { customClaims: claims('H. Stopped') },
+        };
+        const names = Object.keys(users), list = names.filter(n => users[n]).map(n => ({ email: at(n), ...users[n] }));
+        const { setUp } = summariseAccountGaps(list, { processMembers: names, adminSet: new Set(), managerSet: new Set() });
+        const { document: page } = domFrom('<div id="list"></div>');
+        content = byId.resetRequestsContent = page.getElementById('list');
+        requestsNext = names.map(memberName => ({ memberName, codeStopped: memberName === 'H. Stopped' }));
+        const queue = make(), said = () => Object.fromEntries([...content.querySelectorAll('.rr-row')].map((/** @type {any} */ r) => [r.dataset.row, r.querySelector('.rr-remedy').textContent]));
+        await queue.load();
+        assert.deepEqual([...new Set(Object.values(said()))], ['Check the account below', 'Their code was stopped after five wrong tries. Ask if that was them, then give another below in Account status'], 'not answered yet');
+        queue.accountsAre(setUp);
+        assert.deepEqual(said(), {
+            'A. None': 'No account yet — run Set up accounts', 'B. Off': 'Account disabled — run Set up accounts', 'C. Ready': 'Give a code below in Account status',
+            'D. Outside': 'Their login wasn’t set up by the app — run Set up accounts', 'E. Theirs': 'Their login belongs to somebody else — see Staff Login Accounts',
+            'G. Tier': 'Give a code below in Account status', 'H. Stopped': 'Their code was stopped after five wrong tries. Ask if that was them, then give another below in Account status' });
+        for (const n of names) assert.equal(/give a(nother)? ?(code)?/i.test(said()[n]), accountState(users[n] && { email: at(n), ...users[n] }) === 'usable', `${n}: a code is given only to a usable login`);
+        queue.accountsAre([]);   // Set up accounts has been run, and the check has answered again
+        assert.equal(said()['A. None'], 'Give a code below in Account status');
+        queue.accountsAre(null);
+        assert.equal(said()['A. None'], 'Check the account below', 'the next check could not answer');
+        assert.deepEqual(reported, [['resets', names.length]]);
+        assert.equal(chip.textContent, String(names.length));
         assert.deepEqual(opened, [true], 'something to action opens the card');
     });
 
     // A return to the tab REFRESHES the card and never re-opens one the admin closed (operations-app.js's
     // visibilitychange asks with autoOpen: false). Nothing failed if it did (an audit, 18 Dec 2026).
     test('a refresh that finds a request leaves the card as the admin left it', async () => {
-        requestsNext = [{ memberName: 'C. Ready', provisioned: true }];
-        await make()({ autoOpen: false });
+        requestsNext = [{ memberName: 'C. Ready' }];
+        await make().load({ autoOpen: false });
         assert.deepEqual(reported, [['resets', 1]], 'premise: the request was found');
         assert.deepEqual(opened, [], 'a refresh re-opened a card the admin had closed');
     });
 
     test('a re-read keeps the keyboard in the row it was in', async () => {
-        requestsNext = [{ memberName: 'C. Ready', provisioned: true }];
-        const load = make();
+        requestsNext = [{ memberName: 'C. Ready' }];
+        const { load } = make();
         await load();
         _place.length = 0;
         await load({ autoOpen: false });
@@ -815,8 +835,8 @@ describe('the reset-request queue', () => {
     test('a request cleared stays off until the list without it is drawn', async () => {
         const { document: page } = domFrom('<div id="list"></div>'), again = deferred();
         content = byId.resetRequestsContent = page.getElementById('list');
-        requestsNext = [{ memberName: 'C. Ready', provisioned: true }];
-        await make()();
+        requestsNext = [{ memberName: 'C. Ready' }];
+        await make().load();
         requestsNext = () => again.promise;
         const clear = content.querySelector('.btn-rr-clear');
         clear.click(); await drain();
@@ -826,8 +846,8 @@ describe('the reset-request queue', () => {
     });
 
     test('a name is escaped, in the text and in the Clear it targets', async () => {
-        requestsNext = [{ memberName: 'X" onclick="y', provisioned: true }];
-        await make()();
+        requestsNext = [{ memberName: 'X" onclick="y' }];
+        await make().load();
         assert.doesNotMatch(content.innerHTML, /data-member="X" onclick/);
         assert.match(content.innerHTML, /data-member="X&quot; onclick=&quot;y"/);
     });
@@ -836,7 +856,7 @@ describe('the reset-request queue', () => {
         const first = deferred(), second = deferred();
         const answers = [first.promise, second.promise];
         requestsNext = () => answers.shift();
-        const load = make();
+        const { load } = make();
         const a = load({ autoOpen: false });
         await drain();
         load({ autoOpen: true });                        // a deep link while the first is out…
@@ -846,7 +866,7 @@ describe('the reset-request queue', () => {
         first.resolve([]);                               // the first finds nothing…
         await a; await drain();
         assert.equal(requestReads, 2, 'the queued reload never ran');
-        second.resolve([{ memberName: 'A. Late', provisioned: true }]);   // …the one queued behind it finds a request
+        second.resolve([{ memberName: 'A. Late' }]);   // …the one queued behind it finds a request
         await drain();
         assert.deepEqual(reported, [['resets', 0], ['resets', 1]], 'the last word belongs to the load started last');
         assert.deepEqual(opened, [true], 'the deep link\'s open was dropped by the quieter ask after it');
@@ -856,7 +876,7 @@ describe('the reset-request queue', () => {
         chip.textContent = '3';
         const fault = requestsNext = new Error('permission-denied');
         const said = [], error = console.error; console.error = (...a) => { said.push(a); };
-        await make()().finally(() => { console.error = error; });
+        await make().load().finally(() => { console.error = error; });
         assert.equal(said[0]?.[1], fault, 'the fault itself is in the console, as the other card\'s is');
         assert.deepEqual(unchecked, ['resets']);
         assert.deepEqual(reported, [], 'a failed load is never a reassuring zero');
