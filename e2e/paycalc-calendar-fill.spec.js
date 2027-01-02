@@ -363,8 +363,8 @@ test('paycalc: 7h 30m with the 7 deleted, a look at another app, and 6 typed is 
     await hours.click(); await page.keyboard.type('6');
     await expect(hours).toHaveValue('6'); await expect(minutes).toHaveValue('');
     await minutes.click(); await page.keyboard.type('30');
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
-    await expect(hours).toHaveValue('6');
+    await page.reload(); await calendarLoaded(page);
+    await expect(hours).toHaveValue('6'); await expect(minutes, 'saved with them').toHaveValue('30');
 });
 
 // The same payslip read again is the same visit: a tax code changed in another window brought the calendar's hours back in gold, and the next save paid them.

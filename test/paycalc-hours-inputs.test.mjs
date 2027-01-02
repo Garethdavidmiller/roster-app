@@ -127,8 +127,9 @@ describe('the Hours card\'s pairs', () => {
             assert.equal(row(), '0:');
         });
         test('a look at another app takes the keyboard out of the box, so nothing is kept: the minutes are blank, to be typed again', () => {
-            assert.deepEqual(typing('7:30', 'sunH', ''), [':']); away('sunH');
-            enter('sunH'); type('sunH', '6');
+            assert.deepEqual(typing('7:30', 'sunH', ''), [':']);
+            Object.defineProperty(doc, 'hidden', { value: true, configurable: true }); away('sunH');
+            Object.defineProperty(doc, 'hidden', { value: false, configurable: true }); enter('sunH'); type('sunH', '6');
             assert.equal(row(), '6:'); away('sunH');
             assert.deepEqual(typing(':', 'sunH', '0.5'), ['0.5:']); away('sunH');   // split as the box is left
             assert.equal(row(), '0:30', 'premise'); enter('sunH'); type('sunH', '');
