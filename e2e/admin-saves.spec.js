@@ -676,6 +676,7 @@ test('admin: re-typing a day a colleague has changed is refused, even after a re
     }, id);
     await page.locator('#overridesToggleHeader').click();
     await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });
+    await expect(page.locator('#gridPreview'), 'the page knows it now, so the line may not go on promising the change').toContainText(/Not ready to save.*Changed since the page loaded/);
     await page.locator('#saveBtn').click();
     await expect(page.locator('#formFeedback')).toContainText('Someone else has changed Wed 9 Dec since the page loaded, so nothing was saved.', { timeout: 10000 });
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), "the colleague's RDW was overwritten").toBe(0);
@@ -1148,9 +1149,7 @@ test('admin: deleting a change made over a roster PDF day shows the PDF\'s shift
     await expect(page.locator('#overrideTableBody .source-pill'), 'and the PDF\'s entry is what the list holds').toHaveText('Weekly roster');
 });
 
-// …AND A CLEARED CHANGE TAKES THE OVER-ALLOWANCE QUESTION WITH IT. "Save anyway" writes the batch captured
-// when Save asked, and a change cleared since is still in it: answering would write what the page has just
-// said it cleared. Clearing is a change to the staged rows, so the question goes, as it does after a tap.
+// …AND A CLEARED CHANGE TAKES THE OVER-ALLOWANCE QUESTION WITH IT: clearing is a change to the staged rows, so the question goes, as it does after a tap.
 test('admin: clearing a staged day withdraws the over-allowance question that was waiting to save it', async ({ page }) => {
     const taken = [];
     for (const m of ['06', '07']) for (let d = 1; d <= 28; d++) taken.push(`2026-${m}-${String(d).padStart(2, '0')}`);

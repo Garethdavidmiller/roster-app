@@ -24,7 +24,7 @@ const NOBODY = 'NONEXISTENT', FIXED = 'Q. Fixedexample';
 
 /**
  * The plan for a week whose rows ask for `toSave`. @param {any[]} toSave
- * @param {{ memberName?: string, overrides?: any[], removed?: string[], refused?: any[], swapAnswers?: Map<string, boolean>, mayOverride?: boolean, whose?: 'their'|'your', figures?: any }} [o]
+ * @param {{ memberName?: string, overrides?: any[], removed?: string[], refused?: any[], swapAnswers?: Map<string, boolean>, mayOverride?: boolean, whose?: 'their'|'your', figures?: any, drawn?: Map<string, any> }} [o]
  */
 const plan = (toSave, { memberName = NOBODY, overrides = [], removed = [], refused = [], swapAnswers = new Map(), ...rest } = {}) => weekPlan({
     asked: { toSave, toDelete: removed, errors: [], refused, swapAnswers }, memberName, formatDate: formatDisplay,
@@ -173,6 +173,20 @@ describe('the leave in it', () => {
         const taken = (/** @type {any[]} */ toSave = []) => plan(toSave, { memberName: who.name, overrides, removed: days.slice(0, 4) }).years;
         assert.equal(taken(), '4 days back to 2026, 2 days from 2027');
         assert.equal(taken([shift('2027-01-01', '01:00-23:00')]), '', 'refused for its length, so nothing is written');
+    });
+
+    // 2 Jan 2027: "All staff" had already read a colleague's leave, and the line went on promising a change that Save refused.
+    test('a day drawn from another record than the one held now is changed, whoever reads it; one drawn from the same, or not on screen, is not', () => {
+        const DAY = '2026-06-16', mine = held(DAY, '07:00-15:00'), theirs = { ...mine, value: '09:00-17:00' };
+        const changed = (/** @type {any[]} */ now, /** @type {[string, any][]} */ drawn, /** @type {any} */ o = {}) => plan(o.removed ? [] : [shift(DAY, '10:00-18:00')], { overrides: now, drawn: new Map(drawn), ...o }).changed;
+        assert.deepEqual(changed([theirs], [[DAY, mine]]), [DAY]);
+        assert.deepEqual(changed([theirs], [[DAY, null]]), [DAY], 'recorded where the row showed none');
+        assert.deepEqual(changed([], [[DAY, mine]]), [DAY], 'deleted');
+        assert.deepEqual(changed([{ ...mine }], [[DAY, mine]]), [], 'read again, and the same');
+        assert.deepEqual(changed([], [[DAY, null]]), []);
+        assert.deepEqual(changed([theirs], []), []);
+        assert.deepEqual(changed([theirs], [[DAY, mine]], { removed: [mine.id] }), [DAY], 'a day to be removed is one it touches');
+        assert.deepEqual(changed([theirs], [[DAY, mine], ['2026-06-17', null]], { removed: ['another'] }), [], 'a day it does not touch');
     });
 
     test('answered, and a shift recorded there since: changed under the answer', () =>

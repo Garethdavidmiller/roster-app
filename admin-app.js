@@ -21,7 +21,7 @@ import { getSession, clearSession, sessionReady, reconcileExpiredIdentity } from
 import { navGatesFor } from './auth-policy.js';
 import { deleteIfUnchanged, landWrite, allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, onAllowanceFiguresSettled } from './admin-override-store.js';
 import { allowanceSheetLine } from './al-allowance-state.js';
-import { PILL_TYPES, getAllOverrides, buildMemberDateMap, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, isSaveInFlight, sendAlone, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays } from './admin-overrides.js';
+import { PILL_TYPES, getAllOverrides, buildMemberDateMap, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, isSaveInFlight, sendAlone, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays } from './admin-overrides.js';
 import { readWeekDraft, applyWeekDraft, unsavedWeekDraft, keptWeekDraft } from './admin-week-row-state.js';
 import { typePillHtml } from './admin-shift-types.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
@@ -529,7 +529,6 @@ export function init() {
         fallbackOpener: (owner) => document.getElementById({ week: 'saveBtn', al: 'alSaveBtn', sick: 'sickSaveBtn', saved: 'listFeedback' }[owner]),
         beforeShow:    holdLine,   // an earlier success line's fade must not take the question down
         isSaveInFlight, onBusy: showError,
-        saveBatch:     executeSave,
         // Staged rows govern Save: the bar is the AL card's too.
         afterCancel:   () => { saveBtn.textContent = 'Save changes'; updateSaveBtn(); },
         // Escape is Cancel, unless a dialog, drawer or sheet above the bar owns it.

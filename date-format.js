@@ -61,10 +61,12 @@ export const printedStamp = (date, clock) => `Printed ${formatWeekdayDate(date, 
  */
 export const londonClock = at => {
     const d = instant(at);
-    return usable(d) ? new Intl.DateTimeFormat('en-GB', {
+    return usable(d) ? (_london ??= new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-    }).format(d) : NO_DATE;
+    })).format(d) : NO_DATE;
 };
+/** Built once, when first asked: Admin's rest rule asks a dozen times for each day changed, at every key pressed. @type {Intl.DateTimeFormat|undefined} */
+let _london;
 
 /**
  * The instant a London shim was handed, as a Date. `null` and `undefined` are UNUSABLE, not what `new Date` makes of

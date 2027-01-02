@@ -1770,6 +1770,10 @@ test('admin: too little rest after last Saturday, put right in Saved Changes, an
     await sunday.locator('.day-end').blur();
     await expect(line).toContainText('Not ready to save for Q. Example');
     await expect(line).toContainText('Only 9 hours’ rest after the 5 September 2026 shift');
+    await page.locator('#saveBtn').click();
+    const refusal = page.locator('#formFeedback');
+    await expect(refusal).toContainText('only 9 hours’ rest');
+    await expect(sunday, 'premise: refused, and in red').toHaveClass(/row-error/);
     const gone = page.locator('#overrideTableBody .btn-delete[data-id="sat"]');
     if (!await gone.isVisible()) await page.locator('.card', { has: page.locator('#overrideTableBody') }).locator('.card-header-toggle').click();
     await gone.click();
@@ -1778,6 +1782,35 @@ test('admin: too little rest after last Saturday, put right in Saved Changes, an
     await expect(line).toContainText('You’re about to change 1 day for Q. Example');
     await expect(line).not.toHaveClass(/needs-you/);
     await expect(count).toHaveText(/^1\sday$/);
+    await expect(sunday, 'its red goes with what it was for').not.toHaveClass(/row-error/);
+    await expect(refusal, '…and the sentence that said why').not.toContainText('rest');
+});
+
+// 2 Jan 2027: "Save anyway" wrote the days as they were when it asked, past a rest rule broken since by a record deleted in Saved Changes beside it.
+test('admin: a short rest made while the allowance question is up is refused, not saved by “Save anyway”', async ({ page }) => {
+    const me = await withInventedMember(page, { name: 'Q. Example', currentWeek: 3 });
+    await page.addInitScript((m) => { const w = /** @type {any} */ (window), rec = (/** @type {any} */ o) => ({ memberName: m, note: '', source: 'manual', ...o });
+        w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: [
+            ...['06', '07'].flatMap(mm => Array.from({ length: 28 }, (_, i) => rec({ id: `al${mm}${i}`, date: `2026-${mm}-${String(i + 1).padStart(2, '0')}`, type: 'annual_leave', value: 'AL' }))),
+            rec({ id: 'late', date: '2026-09-05', type: 'shift', value: '14:00-22:00', source: 'roster_import' }), rec({ id: 'off', date: '2026-09-05', type: 'correction', value: 'RD' })] }; }, me);
+    await seedSession(page, me);
+    await page.goto('/admin.html?date=2026-09-08');
+    const sunday = page.locator('.day-row[data-date="2026-09-06"]'), line = page.locator('#gridPreview'), bar = page.locator('#alConfirmBar');
+    await sunday.locator('.day-cb').click();
+    await chooseType(sunday, 'rdw');
+    await sunday.locator('.day-start').fill('07:00'); await sunday.locator('.day-end').fill('15:00'); await sunday.locator('.day-end').blur();
+    const worked = await page.locator('.day-row').evaluateAll(rows => rows.map(r => /** @type {HTMLElement} */ (r).dataset).find(d => /^\d/.test(d.baseShift ?? '') && !/-06$/.test(d.date ?? ''))?.date);
+    await chooseType(page.locator(`.day-row[data-date="${worked}"]`), 'annual_leave');
+    await page.locator('#saveBtn').click();
+    await expect(bar, 'premise: over the allowance, so it asks').toHaveClass(/visible/);
+    const gone = page.locator('#overrideTableBody .btn-delete[data-id="off"]');
+    if (!await gone.isVisible()) await page.locator('.card', { has: page.locator('#overrideTableBody') }).locator('.card-header-toggle').click();
+    await gone.click(); await pastDoubleTap(page); await gone.click();
+    await expect(line).toContainText('Only 9 hours’ rest after the 5 September 2026 shift');
+    await expect(bar).toHaveClass(/visible/);
+    await page.locator('#alConfirmSaveBtn').click();
+    await expect(page.locator('#formFeedback')).toContainText('only 9 hours’ rest');
+    expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).filter((/** @type {any} */ w) => w.data)), 'nothing of the week was written').toEqual([]);
 });
 
 // THE NIGHT THE CLOCKS GO BACK (owner, 25 Dec 2026: "Yes, the override button should work for that night too"). 19:00 to 07:00

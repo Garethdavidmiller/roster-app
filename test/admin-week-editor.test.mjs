@@ -119,7 +119,7 @@ mock.module('../admin-day-change.js', {
 
 const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initWeekEditor, setSaveInFlight }
     = await import('../admin-week-editor.js');
-const { rosteredWords } = await import('../admin-week-row-state.js');
+const { rosteredWords, letOffRefusal } = await import('../admin-week-row-state.js');
 const { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getShiftBadge, CONFIG } = await import('../roster-data.js');
 const { getSpecialDayBadges } = await import('../special-days.js');
 // An INVENTED colleague on fixed pattern 3, the training pattern (a bare TRG Mon–Fri) — test-fixtures/invented-members.mjs.
@@ -190,6 +190,13 @@ beforeEach(() => {
 });
 
 // THROWING AWAY STAGED WORK
+
+test('a refused day put right loses its red, and only the last one takes the sentence that said why', () => {
+    const { document } = domFrom('<div><div class="day-row row-error"></div><div class="day-row row-error"></div><div class="day-row"></div></div>');
+    const rows = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.day-row')]);
+    assert.deepEqual([letOffRefusal(rows[2]), letOffRefusal(rows[0]), letOffRefusal(rows[0]), letOffRefusal(rows[1])], [false, false, false, true]);
+    assert.equal(document.querySelector('.row-error'), null);
+});
 
 describe('staged work is noticed in BOTH directions', () => {
     test('a prefilled row that has been UN-TICKED is staged — the half that shipped wrong', () => {

@@ -53,8 +53,8 @@ export const CARD_TIPS = {
             { heading: 'What each type means', items: [
                 { icon: '🏖️', kind: 'al', html: '<strong>AL</strong> — annual leave.' },
                 { icon: '🪑', kind: 'sick', html: '<strong>Absent</strong> — away for any reason; only the dates are saved, never the reason.' },
-                // Owner decision: one warning, one accept, and an unaccepted day is not saved.
-                { icon: '⚠️', html: '<strong>AL on a rest day</strong> — the row warns that leave there uses a leave day. Select <strong>Use a leave day</strong> to record it; until you do, that day is not saved.' },
+                // Owner decision: one warning, one accept, and an unaccepted day is not saved: Save refuses the week until it is settled.
+                { icon: '⚠️', html: '<strong>AL on a rest day</strong> — the row warns that leave there uses a leave day. Select <strong>Use a leave day</strong> to record it; until you do, nothing in the week is saved.' },
                 { icon: '📅', html: '<strong>Shift</strong> — a confirmed working shift. Use it to confirm a Spare week, change shift times, or record an agreed swap with a colleague.' },
                 { icon: '💼', kind: 'rdw', html: '<strong>RDW</strong> — Rest Day Working. Use it when somebody works a full shift on their rest day.' },
                 { icon: '🏠', html: '<strong>Rest Day</strong> — puts a working day back to a rest day.' },
