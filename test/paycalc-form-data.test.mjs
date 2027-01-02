@@ -107,6 +107,7 @@ describe('round trip — what is written must read back unchanged', () => {
             peer: 4, slSkip: true, otherAdj: -12.34, noSpecialHours: false, pension: 99.99,
             actualNet: 1234.56, actualGross: 2345.67, actualTax: 345.67, actualNi: 123.45, actualPension: 99.99,
             askAbout: 'hours rdw:0', matched: 'bank:1234.56',
+            satNone: false, bhNone: false, bhOtNone: false, otNone: false, rdwNone: false, sunNone: false, boxNone: false,
         };
         const held = roundTrip(first);
         // Premise: the first payslip really is in the form — every field, or "nothing left" proves nothing.
@@ -187,6 +188,36 @@ describe('round trip — what is written must read back unchanged', () => {
     test('a zero adjustment is not written as a spurious "0.00" string', () => {
         writeFormData({ ...emptyPeriodData(), otherAdj: 0 });
         assert.equal(_els.otherAdj.value, '', 'an empty adjustment field must stay visibly empty');
+    });
+});
+
+// A 0 TYPED OVER THE CALENDAR'S HOURS STAYS (owner, 2 Jan 2027); a row emptied comes back in gold (22 Dec 2026). Both save 0 hours, so they are kept apart.
+describe('a typed 0 is an answer, and a blank row is not', () => {
+    test('a 0 in the hours box is kept and shown again, in every row, and counts as entered', async () => {
+        const { HM_PAIRS, isDataEmpty } = await import('../paycalc-format.js');
+        for (const { cat, hId, mId, noneId } of HM_PAIRS) {
+            setupDOM();
+            _els[hId].value = '0';
+            const saved = readFormData();
+            assert.deepEqual(saved, { ...emptyPeriodData(), pension: null, [noneId]: true }, cat);
+            assert.equal(isDataEmpty(saved), false, `${cat}: the year’s fill would put the calendar’s hours over it`);
+            setupDOM();
+            assert.deepEqual(roundTrip(saved), saved, `${cat}: lost when the payslip is opened again`);
+            assert.deepEqual([_els[hId].value, _els[mId].value], ['0', ''], cat);
+        }
+    });
+    test('what is not a 0 is not taken for one', () => {
+        const none = (/** @type {string} */ h, /** @type {string} */ m = '') => { _els.sunH.value = h; _els.sunM.value = m; return readFormData().sunNone; };
+        for (const [h, m] of [['0', ''], ['00', '00'], ['0', '00'], ['0:00', ''], ['0.0', ''], [' 0 ', ''], ['', '0'], ['0', '0']]) assert.equal(none(h, m), true, `${h}|${m}`);
+        // '|00' is the page's own way of writing no minutes, left when the hours beside it went: emptied, so it comes back.
+        for (const [h, m] of [['', ''], ['', '00'], ['.', ''], ['0', '30'], ['8', '00'], ['0.5', ''], ['0x', ''], ['abc', ''], ['0', '3O']]) assert.equal(none(h, m), false, `${h}|${m}`);
+    });
+    test('hours saved over it supersede it, and the payslip written next has none of it', () => {
+        writeFormData({ ...emptyPeriodData(), sunH: 8, sunNone: true });
+        assert.deepEqual([_els.sunH.value, readFormData().sunNone], ['8', false]);
+        writeFormData({ ...emptyPeriodData(), sunNone: true });
+        writeFormData(emptyPeriodData());
+        assert.equal(_els.sunH.value, '');
     });
 });
 

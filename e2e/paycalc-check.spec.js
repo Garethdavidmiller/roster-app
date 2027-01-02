@@ -633,9 +633,9 @@ test('paycalc: the payslip has none of its only special-rate hours — it is sti
     await walkCheck(page, 'DD');
     while (await now(page).textContent() !== 'RDW 1.25') await walkCheck(page, 'S');
     await walkCheck(page, 'D =0 theirs');
-    await expect(page.locator('#rdwH')).toHaveValue('');
+    await expect(page.locator('#rdwH')).toHaveValue('0');
     await expect(tick).toBeChecked();
-    expect(await saved()).toMatchObject({ rdwH: 0, rdwM: 0, noSpecialHours: true });
+    expect(await saved()).toMatchObject({ rdwH: 0, rdwM: 0, rdwNone: true, noSpecialHours: true });
     await page.locator('#payCheck [data-do="undo"]').click();
     await expect(page.locator('#rdwH')).toHaveValue('8');
     await expect(tick).not.toBeChecked();

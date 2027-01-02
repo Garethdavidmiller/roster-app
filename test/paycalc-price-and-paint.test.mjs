@@ -90,6 +90,14 @@ describe('the pass prices what is on the form, for the payslip on screen and the
         assert.equal(grossShown(), '£4,542.19');
     });
 
+    test('on paper, a row with a 0 typed in it is not “Left empty”; a blank one is', () => {
+        show(9); type({ sunH: '0' });
+        assert.equal(calculate(), true);
+        const left = doc.querySelector('#bdRows [data-row="bd-note-not-entered"]')?.textContent ?? '';
+        assert.match(left, /^Left empty: Rostered Saturday,/);
+        assert.doesNotMatch(left, /Sunday/);
+    });
+
     test('the £ an hour beside each hours row is this payslip’s own rate times the row’s multiplier', () => {
         const badge = (/** @type {string} */ row) => doc.getElementById(`badge-${row}`)?.textContent;
         assert.equal(calculate(), true);

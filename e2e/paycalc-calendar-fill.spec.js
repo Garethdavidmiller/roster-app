@@ -13,10 +13,8 @@ import { PAY_2026_27_DAY, openReturning, openInvented, payPageReady, poundsOf } 
 import { memberSlug } from '../paycalc-migrations.js';
 import { setVisibility } from './admin-helpers.js';
 
-// THE GOLD HIGHLIGHT MEANS "FROM YOUR CALENDAR", AND NOTHING ELSE (whole-app review, Oct 2026)
-// The roster snapshot stores 0/0 for every category the calendar had nothing for, and a BLANK
-// minutes box matched it — so every reload painted empty boxes gold and put "📅 Hours from
-// calendar" under hours typed by hand (a regression from v24.35).
+// THE GOLD HIGHLIGHT MEANS "FROM YOUR CALENDAR", AND NOTHING ELSE (Oct 2026): an older note holds 0/0 for every row the calendar had nothing for, and a
+// BLANK minutes box matched it, so a reload put "📅 Hours from calendar" under hours typed by hand.
 const SNAP_ZEROES = { bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0, rdwH: 0, rdwM: 0, boxH: 0, boxM: 0 };
 
 test('paycalc: a blank box the calendar suggested nothing for is never gold, and the chip says so', async ({ page }) => {
@@ -59,12 +57,8 @@ test('paycalc: editing a calendar-filled box takes "Hours from calendar" away at
     await expect(page.locator('#provChips')).not.toContainText('Hours from calendar');
 });
 
-// A REFRESHED CALENDAR FIGURE THE MEMBER SAVES IS STILL THE CALENDAR'S (10 Nov 2026)
-// The background refresh SHOWS a changed calendar figure gold without saving it (invariant 11), and
-// the member's next edit anywhere on the payslip saves it with the rest (implicit acceptance). The
-// snapshot saying which saved figures came from the calendar must then describe what was saved —
-// autosave re-records it (`recordCalendarFigures`) — or the saved 16 below stops being gold and stops
-// following the calendar's next change.
+// A REFRESHED CALENDAR FIGURE THE MEMBER SAVES IS STILL THE CALENDAR'S (10 Nov 2026): shown gold and not saved (invariant 11), it is saved with the
+// next edit, and noted as the calendar's then (`noteSavedOwners`), or the 16 below stops following the calendar's next change.
 test('paycalc: a refreshed calendar figure the member saves keeps following the calendar', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.setViewportSize({ width: 390, height: 900 });
@@ -283,13 +277,83 @@ test('paycalc: reload — a saved figure is not dashed; one the calendar has sin
 test('paycalc: a suggestion emptied comes back after a reload, in gold and not saved', async ({ page }) => {
     await openJuly(page);
     await expect(page.locator('#rdwH'), 'premise: the calendar gives it').toHaveValue('8');
-    await page.locator('#rdwH').fill('0');
+    await page.locator('#rdwH').fill('');   // the 00 beside it goes too
     await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
     await page.reload();
     await calendarLoaded(page);
     await expect(page.locator('#rdwH')).toHaveValue('8');
     await expect(page.locator('#rdwH')).toHaveClass(/roster-suggested/);
     expect(await unsavedRows(page), 'offered, not entered').toEqual(['rdw']);
+});
+
+// Most shifts have minutes. A 0 typed over 17h 25m left the calendar's 25 saved and paid, and deleting those brought the whole 17h 25m back.
+for (const [typed, back] of /** @type {[string, string[]][]} */ ([['0', ['0', '']], ['', ['17', '25']]])) {
+    test(`paycalc: a Sunday of 17h 25m with its hours ${typed ? 'typed 0' : 'deleted'} loses its minutes with them, and is ${typed ? 'still 0' : 'offered again'} next time`, async ({ page }) => {
+        await openJuly(page);
+        const hours = page.locator('#sunH'), minutes = page.locator('#sunM');
+        await expect(hours).toHaveValue('17'); await expect(minutes, 'premise').toHaveValue('25');
+        await hours.fill(typed);
+        await expect(minutes).toHaveValue('');
+        await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+        const now = await page.locator('#netDisplay').textContent();
+        await page.reload(); await calendarLoaded(page);
+        await expect(hours).toHaveValue(back[0]); await expect(minutes).toHaveValue(back[1]);
+        if (typed) await expect(page.locator('#netDisplay')).toHaveText(/** @type {string} */ (now));
+        else await expect(hours).toHaveClass(/roster-suggested/);
+    });
+}
+
+// A figure of only minutes has no hours to type over, and the help still says to type 0 in them.
+test('paycalc: a 0 typed in the hours of a calendar’s half hour is none of it, now and next time', async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('rdwTimes', '08:00-08:30'));
+    await openJuly(page);
+    const hours = page.locator('#rdwH'), minutes = page.locator('#rdwM');
+    await expect(minutes, 'premise: the calendar gives half an hour').toHaveValue('30');
+    await expect(hours, 'a 0 here is only ever one somebody typed').toHaveValue('');
+    for (const box of [hours, minutes]) await expect(box, 'one figure, one edge').toHaveClass(/roster-unsaved/);
+    await hours.fill('0');
+    await expect(minutes).toHaveValue('');
+    await page.reload(); await calendarLoaded(page);
+    await expect(hours).toHaveValue('0'); await expect(minutes).toHaveValue('');
+    await expect(page.locator('#rosterRows [data-cat="rdw"]')).toContainText('None entered');
+});
+
+// …whoever's the figure is: one changed on an earlier visit is theirs, and a 0 over it left its minutes, and then the calendar's hours came back.
+test('paycalc: a Sunday changed to 16h 25m, then to 0 on the next visit, is 0 on the one after', async ({ page }) => {
+    await openJuly(page);
+    await page.locator('#sunH').fill('16');
+    for (const typed of ['0', null]) {
+        await page.reload(); await calendarLoaded(page);
+        if (typed === null) break;
+        await expect(page.locator('#sunM'), 'premise').toHaveValue('25');
+        await page.locator('#sunH').fill(typed);
+        await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    }
+    await expect(page.locator('#sunH')).toHaveValue('0');
+    await expect(page.locator('#sunM')).toHaveValue('');
+});
+
+// Owner, 2 Jan 2027. It said "✓ Entries saved", and the calendar's 8h were back in the estimate on the next visit.
+test('paycalc: a 0 typed over the calendar’s hours is still 0 after a reload, pays nothing, and the row gives the hours back', async ({ page }) => {
+    await openJuly(page);
+    await expect(page.locator('#rdwH'), 'premise: the calendar gives it').toHaveValue('8');
+    const with8 = await page.locator('#netDisplay').textContent();
+    await page.locator('#rdwH').fill('0');
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    const without = await page.locator('#netDisplay').textContent();
+    expect(without).not.toBe(with8);
+    await page.reload();
+    await calendarLoaded(page);
+    await expect(page.locator('#rdwH')).toHaveValue('0');
+    await expect(page.locator('#rdwH')).not.toHaveClass(/roster-suggested/);
+    await expect(page.locator('#netDisplay')).toHaveText(/** @type {string} */ (without));
+    expect(await unsavedRows(page)).toEqual([]);
+    const row = page.locator('#rosterRows [data-cat="rdw"]');
+    await expect(row).toContainText('None entered');
+    await expect(row).toContainText('Calendar: 8h');
+    await row.click();
+    await expect(page.locator('#rdwH')).toHaveValue('8');
+    await expect(page.locator('#netDisplay')).toHaveText(/** @type {string} */ (with8));
 });
 
 test('paycalc: Clear all entries — a box the clear emptied is never counted', async ({ page }) => {

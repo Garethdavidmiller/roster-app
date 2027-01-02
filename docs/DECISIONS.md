@@ -485,7 +485,8 @@ The owner: "stay as is", all five (27 Dec: an audit undid the third; put back). 
 
 - With the recorded changes unread, **Replace** replaces nothing, and says so.
 - On complete data, Replace clears typed Boxing Day hours and a Sunday the calendar does not hold.
-- A suggestion the member emptied comes back gold on the next visit.
+- A suggestion the member emptied comes back gold on the next visit. **A 0 typed over it stays 0** (owner, 2 Jan 2027, asked
+  separately): it said "✓ Entries saved" and the calendar's hours were back, and paid, the next time.
 - A longer turn on a worked weekday is suggested as overtime.
 - A shift is priced wholly on the day it starts.
 
