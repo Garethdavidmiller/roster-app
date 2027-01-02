@@ -54,7 +54,7 @@
       #payBreakBar, #payBreakLegend { display: none !important; }
       /* Ink-light result hero — navy text on white instead of a full navy ink block */
       .net-label, .net-amount, .net-period, .net-unpriced { color: var(--primary-blue) !important; }
-      .bd-body { max-height: none !important; overflow: visible !important; }
+      .bd-body { max-height: none !important; overflow: visible !important; visibility: visible !important; transition: none !important; }
       /* The Settings card prints its VALUES, whatever it is doing on screen: a shut `.collapsible-body` printed
          "⚙ Your Settings" over a blank, a take-home with no grade, rate, tax code or pension behind it. Collapsed
          is its NORMAL state, and it is the one collapsible body that prints. Transition off: the delayed

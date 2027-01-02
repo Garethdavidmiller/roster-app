@@ -192,6 +192,7 @@ describe('doc viewer — a LOCK while a document is loading takes it down', () =
         await flush();
         assert.doesNotMatch(bodyText(), /Open/, 'a read from before the lock must not offer the document');
         assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/);
+        assert.equal(document.activeElement?.textContent, 'Sign in', 'the lock took the button the keyboard was on');
         let fetched = 0;
         _circularImpl = () => { fetched++; return Promise.resolve(null); };
         open = true; subs.forEach(fn => fn(true));   // the sign-in it asked for goes in

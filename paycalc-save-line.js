@@ -66,9 +66,9 @@ export function saveStatusWords({ failure, saved, defaultPension, unsavedShown =
 
 /** @param {string[]} gone rows, by HM_PAIRS `cat` */
 function goneWords(gone) {
-  const names = gone.map(c => /** @type {Record<string, string>} */ (HOURS_LABELS)[c]), last = names.pop();
+  const names = gone.map(c => /** @type {Record<string, string>} */ (HOURS_LABELS)[c]), last = names.pop(), row = names.length ? 'those rows' : 'that row';
   return `✓ Entries saved, but your calendar no longer has the ${names.length ? `${names.join(', ')} and ` : ''}${last} hours.`
-    + ' Select Replace with calendar values to take them off, or type them in again to keep them.';
+    + ` Type 0 in ${row} to take them off, or type them in again to keep them.`;   // never Replace, which writes over every other row they typed too
 }
 
 /** What storage keeps for the payslip, named for what it is, or null for nothing.

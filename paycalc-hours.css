@@ -160,7 +160,8 @@
         max-height: 0;
         overflow: hidden;
         opacity: 0;
-        transition: max-height var(--dur-slower) var(--ease-standard), opacity var(--dur-slower) var(--ease-standard), margin-bottom var(--dur-slower) var(--ease-standard), padding var(--dur-slower) var(--ease-standard);
+        visibility: hidden;   /* or a screen reader reads it on every payslip, July's included */
+        transition: max-height var(--dur-slower) var(--ease-standard), opacity var(--dur-slower) var(--ease-standard), margin-bottom var(--dur-slower) var(--ease-standard), padding var(--dur-slower) var(--ease-standard), visibility 0s linear var(--dur-slower);
         border: 0;
         border-radius: 10px;
         background: color-mix(in oklab, var(--rdw) 10%, white);
@@ -176,6 +177,8 @@
         Shown, it is as tall as its words; the reveal is the fade, the padding and the margin. */
         max-height: none;
         opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
         margin-bottom: 10px;
         padding: 10px 14px;
     }

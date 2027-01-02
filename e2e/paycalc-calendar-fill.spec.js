@@ -484,7 +484,7 @@ test('paycalc: a filled figure whose record has gone — the save line names it,
     await expect(page.locator('#rdwH')).toHaveValue('');
     expect(await saved(), 'looking at a payslip saves nothing').toBe(8);
     const status = page.locator('#saveStatus'), button = page.locator('#fillFromRosterBtn');
-    await expect(status).toHaveText(/^✓ Entries saved, but your calendar no longer has the Rest Day Working hours\. Select Replace with calendar values/);
+    await expect(status).toHaveText(/^✓ Entries saved, but your calendar no longer has the Rest Day Working hours\. Type 0 in that row to take them off/);
     await expect(page.locator('#rosterRows .roster-row--matched').first(), 'premise: every row left matches, which alone hides the button').toBeVisible();
     await expect(button).toHaveText('Replace with calendar values');
     await expect(button).toBeEnabled();
@@ -495,6 +495,34 @@ test('paycalc: a filled figure whose record has gone — the save line names it,
     await expect(page.locator('#netDisplay'), 'the £ above had left it out already').toHaveText(net ?? '');
     await expect(status).toHaveText('✓ Entries saved for this payslip');
     await expect(button).toBeHidden();
+});
+
+// The line said to select Replace, which wrote over a Saturday they had typed as well, and there is no undo (2 Jan 2027).
+test('paycalc: …and what the line says to do leaves the figures they typed alone', async ({ page }) => {
+    await openJuly(page);
+    await page.locator('#fillFromRosterBtn').click();
+    await page.locator('#satH').fill('8'); await page.locator('#satM').fill('0');
+    await page.evaluate(() => sessionStorage.setItem('noRdw', '1'));
+    await page.reload(); await calendarLoaded(page);
+    await expect(page.locator('#saveStatus')).toContainText('Type 0 in that row to take them off');
+    await page.locator('#rdwH').fill('0');
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await page.reload(); await calendarLoaded(page);
+    await expect(page.locator('#satH')).toHaveValue('8');
+    await expect(page.locator('#rdwH')).toHaveValue('0');
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+});
+
+// What is folded away on screen is not there for a screen reader either: it read "Boxing Day is on this payslip" in July, and a breakdown whose button says closed.
+test('paycalc: the Boxing Day banner and the closed breakdown are hidden from everybody, and there when they are shown', async ({ page }) => {
+    await openJuly(page);
+    await expect(page.locator('#boxingBanner')).toBeHidden();
+    const lines = page.locator('#bdRows');
+    await expect(lines).toBeHidden();
+    await page.locator('.bd-btn').first().click();
+    await expect(lines).toBeVisible();
+    await page.locator('.bd-btn').first().click();
+    await expect(lines).toBeHidden();
 });
 
 // Fill this tax year from Calendar (v22.06)
