@@ -485,8 +485,7 @@ function _noWeekHtml(memberName, dateStr) {
 // A save awaiting the server: Save and both sticky-bar buttons stay disabled, or a keystroke re-arms Save and a
 // "discarded" save lands anyway.
 let _saveInFlight = false;
-/** Is the week itself held still for its own save? @type {boolean} */
-let _weekHeld = false;
+/** Is the week itself held still for its own save? @type {boolean} */ let _weekHeld = false;
 /** What the week's save in flight sends, for a draft kept mid-save.
  *  @type {null|import('./admin-week-row-state.js').SendingDay[]} */ let _sending = null;
 /**
@@ -547,7 +546,7 @@ function syncStagedBar(total, words) {
         const receipt = document.getElementById('formFeedback');
         (receipt?.textContent?.trim() ? receipt : document.getElementById('weekNavLabel'))?.focus({ preventScroll: true });
     }
-    if (stagedCount) stagedCount.textContent = words;
+    if (stagedCount && stagedCount.textContent !== words) stagedCount.textContent = words;   // a live region
     // MEASURED AS IT RISES, not when the observer (admin-app.js) gets to it: a slow Safari had the bar at 0px when the picked day
     // was brought into view, and left its time boxes 36px under it (28 Dec 2026).
     const height = rises ? stagedBar.getBoundingClientRect?.().height : 0;
@@ -567,13 +566,14 @@ function syncPreview(preview) {
     return !!preview;
 }
 
-/** Everything that says what is staged: Save, the sticky bars' buttons, the staged bar, the preview and Save's hint. */
-export function updateSaveBtn() {
+/** Everything that says what is staged: Save, the sticky bars' buttons, the staged bar, the preview and Save's hint. `recordsOnly`: the saved records changed, not
+ *  the rows, so the bulk bar's note stays; a week held for its own save is counted when that ends. @param {{ recordsOnly?: boolean }} [why] */
+export function updateSaveBtn({ recordsOnly = false } = {}) {
     const weekGrid = document.getElementById('weekGrid');
     const saveBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('saveBtn'));
-    if (!weekGrid || !saveBtn) return;
+    if (!weekGrid || !saveBtn || (recordsOnly && _weekHeld)) return;
     const rows       = /** @type {HTMLElement[]} */ ([...weekGrid.querySelectorAll('.day-row')]);
-    rows.forEach(_syncOverwriteBadge); updateBulkSelCount();
+    rows.forEach(_syncOverwriteBadge); if (!recordsOnly) updateBulkSelCount();
     const staged     = rows.filter(isStagedRow), total = staged.length;
     const saveCount  = staged.filter(r => r.dataset.type).length, delCount = total - saveCount;   // a staged row with no type is a removal
     saveBtn.disabled = total === 0 || _saveInFlight;

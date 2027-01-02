@@ -195,7 +195,7 @@ export function stagedWords({ saveCount, delCount, memberName }, plan) {
     const { changes, leftAlone, waiting, stops, asks, askAdmin, needsYou } = plan;
     const counts = { saveCount, delCount, leftAlone: leftAlone.length, waiting: waiting.length, stops: stops.length };
     // While something holds it up, only what does; else a line for every day of a few, and of more, the days it is not simply writing.
-    const holds = [...stops, ...waiting], told = new Set([...asks, ...(holds.length ? holds : leftAlone)]);
+    const holds = [...stops, ...waiting], told = new Set(holds.length ? holds : [...asks, ...leftAlone]);
     const lines = !holds.length && saveCount <= 4 ? changes : new Map([...changes].filter(([d]) => told.has(d)));
     return { bar: stagedCountWords(counts), preview: gridPreviewHtml({ ...counts, asks: asks.length, askAdmin, needsYou, memberName, changes: lines }) };
 }

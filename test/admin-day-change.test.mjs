@@ -287,7 +287,7 @@ describe('the preview of a week Save would refuse, or ask about', () => {
     test('a rest day waiting for its answer holds the days beside it: nothing is promised, and only it has a line', () => {
         const { said, bar } = say([row(WED, { type: 'rdw' }, ['07:00', '15:00']), row(SAT, { type: 'annual_leave', alSwapAsk: '1' })], { records: [LATE], mayOverride: true });
         assert.equal(bar, '2 days, 1 to answer');
-        assert.match(said, /^⚠️ Nothing will be recorded for P\. Previewexample \(1 waiting for “Use a leave day”\): • 9 December 2026: .*9 hours’ rest.* • 12 December 2026: A rest day — select “Use a leave day” to record leave on it$/);
+        assert.match(said, /^⚠️ Nothing will be recorded for P\. Previewexample \(1 waiting for “Use a leave day”\): • 12 December 2026: A rest day — select “Use a leave day” to record leave on it$/);
         assert.doesNotMatch(say([row(THU, { type: 'sick' }), row(SAT, { type: 'annual_leave', alSwapAsk: '1' })]).said, /about to change|10 December/);
     });
     test('leave already saved on a rest day has no part in another day\'s change', () => {

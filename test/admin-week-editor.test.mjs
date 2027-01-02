@@ -117,7 +117,7 @@ mock.module('../admin-day-change.js', {
         return { changes: right ? _previewLines : new Map(), leftAlone: right ? _leftAlone : [], waiting: right ? _waiting : [], stops: [], asks: [], askAdmin: false, needsYou: _needsYou }; } },
 });
 
-const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initWeekEditor }
+const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initWeekEditor, setSaveInFlight }
     = await import('../admin-week-editor.js');
 const { rosteredWords } = await import('../admin-week-row-state.js');
 const { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getShiftBadge, CONFIG } = await import('../roster-data.js');
@@ -254,6 +254,26 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
         assert.deepEqual([_askedWith.overrides, _askedWith.withCopies(['a']), _askedWith.whose, _askedWith.mayOverride], [EVERY_RECORD, ['a', 'a-older'], 'your', true]);
         saveEnabledFor([row({ type: 'rdw' })]);
         assert.deepEqual([_askedWith.whose, _askedWith.mayOverride], ['their', false], 'and nobody may unless the page says so');
+    });
+
+    // Review, 2 Jan 2027: a read landing wiped "6 days set below…" before it was read, and told a save going through that its own day had changed.
+    test('when only the saved records change, the line is brought up to date, the bulk bar\'s note stays, and a week held for its save is left alone', () => {
+        const note = put('bulkFeedback'), line = () => byId.get('gridPreview').innerHTML;
+        const now = (/** @type {string} */ words) => { _previewLines = new Map([['2026-12-01', words]]); updateSaveBtn({ recordsOnly: true }); };
+        try {
+            saveEnabledFor([row({ type: 'rdw' })]);
+            note.textContent = '6 days set below, not saved yet.';
+            now('first');
+            assert.match(line(), /first/);
+            assert.equal(note.textContent, '6 days set below, not saved yet.');
+            setSaveInFlight(true, { grid: true });
+            now('second');
+            assert.match(line(), /first/, 'the save is going through: its own record landing is not news');
+            setSaveInFlight(false);
+            assert.match(line(), /second/, 'and it is counted when that ends');
+            updateSaveBtn();
+            assert.equal(note.textContent, '', 'CONTROL: an edit does clear the note');
+        } finally { setSaveInFlight(false); _previewLines = new Map(); byId.delete('bulkFeedback'); }
     });
 
     test('the preview wears orange while something is to be put right, and only then', () => {
@@ -686,7 +706,7 @@ describe('the "Base roster" column says what the day WAS', () => {
 // THE ROW'S OWN STATE — every path that turns a row on or off (review A6, A18, A9)
 
 const { _activateRow, _deactivateRow, prefillRow } = await import('../admin-week-row-state.js');
-const { setSaveInFlight, sendingDays, keepSending, sendAlone, isSaveInFlight } = await import('../admin-week-editor.js');
+const { sendingDays, keepSending, sendAlone, isSaveInFlight } = await import('../admin-week-editor.js');
 
 /** A row as the bulk path meets it: the row-state module is handed the row alone, and finds its controls itself. */
 function liveRow(state) {

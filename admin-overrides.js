@@ -102,7 +102,7 @@ export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = 
         showALConfirm, offerUndo: (landed, said) => _offerUndo('listFeedback', landed, said),
     });
     initOverrideStore({
-        renderTable, renderWeekGrid, recount: updateSaveBtn,
+        renderTable, renderWeekGrid, recount: () => updateSaveBtn({ recordsOnly: true }),
         holdsWork,
         onAfterLoad: () => _onAfterSave(), onLanded: withdrawUndo,
     });

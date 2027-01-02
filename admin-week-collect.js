@@ -142,7 +142,7 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
         const day = dayRecord(row, picked, flavour);
         if (day.error !== undefined) {
             // Still being typed, or its kind not chosen: not the same as two times that cannot be right.
-            const halfTyped = [...row.querySelectorAll('.day-start, .day-end')].some(b => /** @type {HTMLInputElement} */ (b).value.length < 5);
+            const halfTyped = ['.day-start', '.day-end'].some(box => (/** @type {HTMLInputElement|null} */ (row.querySelector(box))?.value ?? '').length < 5);
             return refuse({ why: day.error, unfinished: halfTyped || (picked === 'other' && !flavour) });
         }
 
