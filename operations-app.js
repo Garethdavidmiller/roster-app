@@ -175,7 +175,7 @@ export function init() {
         openDeepLinkedCard(hash);
         if (!refresh) return;
         if (hash === '#reset-requests') resetRequests.load();
-        if (hash === '#login-accounts') authSetup.refresh();
+        authSetup.refresh();   // either card: what a password request needs first is the login check's answer
     }
     // A COLD deep link: the hash is on the page's own history entry, so it is rewritten in place.
     if (DEEP_LINK_CARDS[location.hash]) {

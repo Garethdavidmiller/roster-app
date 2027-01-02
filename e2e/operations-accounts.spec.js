@@ -278,14 +278,19 @@ test('operations: a reset-request tap on an OPEN page re-reads the queue, and a 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { docs: [] }; });
     await seedSession(page, 'G. Miller');
+    let checks = 0;                                                // the login check, which says what each request needs first
+    await page.route(/getAccountSetupGaps/, route => { checks++; return route.abort('failed'); });
     await page.goto('/operations.html');
     await expect(page.locator('#resetRequestsContent')).toContainText('No outstanding requests');
 
+    await expect.poll(() => checks, 'premise: asked as the page opened').toBeGreaterThan(0);
+    const before = checks;
     await page.evaluate(() => {
         /** @type {any} */ (window).__E2E.docs = [{ id: 'A. Haexample', requestedAt: Date.now(), count: 1 }];
         location.hash = '#reset-requests';
     });
     await expect(page.locator('.rr-row')).toHaveCount(1);
+    await expect.poll(() => checks, 'the row was read against the check made when the page opened').toBeGreaterThan(before);
     // Followed, then stripped — so the next tap is a CHANGE of hash, not a repeat of one.
     await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
 
