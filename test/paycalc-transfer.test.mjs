@@ -100,23 +100,11 @@ describe('selecting what to back up', () => {
 });
 
 // WHAT GOES OUT MUST BE WHAT COMES BACK IN
-// `selectBackupKeys` and `validateBackup` each hold their own idea of what a pay key is — the export
-// filter (`startsWith(prefix) && !DEVICE_KEYS.has(k) && KEY_RE.test(k)`) and the import refusal
-// (`!KEY_RE.test(k) || DEVICE_KEYS.has(k)`). They are two statements of one rule, written twice, in
-// opposite polarity, in two functions nothing compares. Both surviving mutations in this file's
-// mutation sweep were one half of one of them, and the cost is different at each end:
-//
-//   · EXPORT too WIDE — a key shape the importer refuses is written into the file, and the whole
-//     backup is then rejected on restore. The member is holding their only copy of their pay history
-//     and the app will not read it. No partial restore, no way to fix it from the phone.
-//   · IMPORT too WIDE — a browser flag is accepted as pay data (see the legacy cases above).
-//
-// Neither end can see the other, so the property is asserted rather than the two filters separately:
-// a key is exportable if and only if it is importable, over a candidate set that includes the shapes
-// nobody writes TODAY. That last part is the point — `selectBackupKeys` is a prefix scan precisely so
-// a key type invented later is picked up for free, and "invented later" is where a hyphen or a dot
-// enters (a per-date key would carry them naturally). The guard has to run against shapes the app
-// does not yet produce, or it only checks the past.
+// `selectBackupKeys` and `validateBackup` each hold their own idea of what a pay key is, in opposite polarity. Too WIDE an EXPORT writes a key
+// the importer refuses, and the whole backup is rejected on restore: the member holds their only copy of their pay history and the app will
+// not read it. Too WIDE an IMPORT takes a browser flag as pay data (the legacy cases above).
+// So the property is asserted: a key is exportable if and only if it is importable, over a candidate set that includes the shapes nobody
+// writes TODAY, because `selectBackupKeys` is a prefix scan so that a key type invented later is picked up for free.
 describe('the export filter and the import filter are one rule', () => {
     const CANDIDATES = [
         // real shapes, under the bare legacy prefix so both ends see the same universe

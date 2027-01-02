@@ -283,23 +283,10 @@ describe('SC and SN are two codes, not one', () => {
 });
 
 // CONTRACT 3: THE MODEL REPORTS AN EMPTY CELL; IT NEVER DECIDES WHAT ONE MEANS
-// The second instruction conflict in this prompt, found by external review (1 Sep 2026), and the
-// same shape as the AL one above: a rule that was correct, and an input contract that reached past
-// it.
-//
-// v22.19 established the domain rule from three real rosters — a blank cell is an ANSWER on Sunday
-// (the uncontracted column; its blank is how the sheet says "not working") and a QUESTION every
-// other day (Mon–Sat unworked days are always stated explicitly: RD, AL, SC, SN, OD, HA, ML, NA).
-// `buildSafeEntries` implements exactly that. But the prompt still said, in three places, "a blank
-// cell = RD" — so an obedient model returned an explicit "RD" for a physically empty Wednesday, the
-// key arrived present and non-empty, and the fail-closed branch never ran. Reproduced through the
-// real helper pipeline: five physically blank weekdays became five explicit Rest Days with nothing
-// warning. On the duplicate-sheet case that is a second import proposing to overwrite the shifts
-// the primary roster's import had just written.
-//
-// WHY THIS IS A TEST AND NOT A COMMENT. Both halves of this prompt's history are the same lesson:
-// the deterministic code was right both times, and prose upstream of it quietly disagreed. Prose
-// has no compiler. This is the only thing in the repo that can see the contradiction.
+// A blank cell is an ANSWER on Sunday (the uncontracted column; its blank is how the sheet says "not working") and a QUESTION every other
+// day (unworked Mon–Sat days are always stated: RD, AL, SC, SN, OD, HA, ML, NA). `buildSafeEntries` does exactly that. But the prompt said
+// "a blank cell = RD", so an obedient model returned an explicit "RD" for an empty Wednesday and the fail-closed branch never ran: five
+// blank weekdays became five Rest Days with nothing warning. Prose has no compiler, and this is the only thing that can see the two disagree.
 // The prompts as SENT, not the file around them: a code COMMENT explaining the blank-cell rule
 // ("Sunday is uncontracted so its blank means a rest day") must not trip the guard meant for the
 // INSTRUCTION, and an interpolated line must not escape it.

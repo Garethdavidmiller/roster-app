@@ -1564,22 +1564,12 @@ describe('a Dispatcher who joined mid-year keeps the days they earned', () => {
 });
 
 // ── A MEMBER'S FIRST DAY IS THEIRS (the start-date boundary) ────────────────────────────────────
-// `getBaseShift` hides everything BEFORE a member joins, and the whole of that rule is one
-// comparison. Move it by a day — `<` to `<=` — and the join day itself becomes a rest day.
-//
-//   SWALLOWING THE FIRST DAY is silent. 'RD' is a legitimate value, it renders as an ordinary rest
-//   day, and the one person positioned to notice is a new starter who does not yet know what their
-//   roster should look like. It also travels: `al-entitlement.js` never charges leave against a rest
-//   day, and the roster-import alignment detector correlates each parsed week against this same base
-//   pattern — so a wrong first day quietly weakens the only import witness the model cannot influence.
-//
-//   SHOWING A SHIFT BEFORE THEY JOINED is the older defect, and the loud one. The tests below pin
-//   both edges of the same comparison.
-//
-// Every case is DERIVED from the live roster, and the expectation is always the SAME member with
-// `startDate` removed: that path skips the suppression branch entirely, so it states what the roster
-// holds for that day without asking the code under test to confirm itself. The constructed cases
-// keep the sweep having teeth on a roster where nobody happens to work their first day.
+// `getBaseShift` hides everything BEFORE a member joins, by one comparison. Move it by a day and the join day itself becomes a rest day,
+// silently: 'RD' is a legitimate value, and the one person positioned to notice is a new starter who does not yet know their roster. It
+// also travels: leave is never charged against a rest day, and the roster import's alignment detector reads this same pattern. Showing a
+// shift BEFORE they joined is the other edge of the same comparison.
+// Every case is DERIVED from the live roster, and the expectation is always the SAME member with `startDate` removed, which skips the
+// suppression branch. The constructed cases keep the sweep having teeth on a roster where nobody happens to work their first day.
 describe("a member's first day is theirs", () => {
     const joiners = () => teamMembers.filter(m => m.startDate);
     /** The roster's own answer for a date, with the join-date rule taken out of the picture. */

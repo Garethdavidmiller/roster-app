@@ -27,13 +27,13 @@ import { redrawInPlace } from './card-collapse.js';
  * · The records are `computePeriodDeleteIds`', less LEAVE stored on Christmas Day or Boxing Day unless this is the
  *   Christmas row, which has its own ✕. An absence has no such row: its days there are the row's own, listed and counted.
  * · The older copies they outrank go too (`withOutrankedManualCopies`), or a copy resurfaces as the day's value.
- * · The line counts the days the row LISTED, and names what else went: uncounted days of the same type (free leave on
- *   a rest day), older copies' days, and a Sunday whose rest-day correction went, so its shift is back.
+ * · The line counts the days the row's pill COUNTED, and names what else went: uncounted days of the same type (a Spare week's fifth and sixth,
+ *   free leave on a rest day), older copies' days, and a Sunday whose rest-day correction went, so its shift is back.
  * · The Christmas row's line names the days, not a count: "Deleted 2 days of Annual Leave" would read as two days
  *   back on the allowance (owner decision).
  * @param {{ overrides: any[], type: string, memberName: string, start: string, end: string,
  *           isRestGap: (d: string) => boolean, listedCount?: number, moved?: (ids: string[]) => string }} args
- *   moved — what the delete does to each year's leave (`deleteShiftWords`), or '': said with the count, before any Sunday's own sentence
+ *   moved — what the delete does to each year's leave (`deleteYearWords`), or '': said with the count, before any Sunday's own sentence
  * @returns {{ ids: string[], said: string }}
  */
 export function periodDelete({ overrides, type, memberName, start, end, isRestGap, listedCount, moved = () => '' }) {
@@ -55,14 +55,14 @@ export function periodDelete({ overrides, type, memberName, start, end, isRestGa
     const gone = new Set(ids), sundays = datesOf(own, o => o.type === 'correction')
         .filter(d => !overrides.some(o => o.memberName === memberName && o.date === d && o.value === 'RD' && !gone.has(o.id)));
     // The booking receipt's own words, so a delete undoes what the receipt said.
-    const what = type === 'annual_leave' ? `day${listed !== 1 ? 's' : ''} of Annual Leave` : `absence day${listed !== 1 ? 's' : ''}`;
+    const what = type === 'annual_leave' ? `day${(listed || days) !== 1 ? 's' : ''} of Annual Leave` : `absence day${listed !== 1 ? 's' : ''}`;
     const one = sundays.length === 1;
     const xmasDays = christmasRow
         ? datesOf(own, o => o.type === type).map(christmasDayName).join(' and ') : '';
     const shift = moved(ids);
     return { ids, said: (xmasDays ? `✓ Deleted the ${type === 'annual_leave' ? 'leave' : 'absence'} recorded on ${xmasDays} for ${memberName}`
-        : `✓ Deleted ${listed} ${what} for ${memberName}`
-        + (more > 0 ? `, and ${more} more day${more === 1 ? ' that was' : 's that were'} not counted` : ''))
+        : `✓ Deleted ${listed || days} ${what} for ${memberName}`
+        + (!listed ? ` that ${days === 1 ? 'was' : 'were'} not counted` : more > 0 ? `, and ${more} more day${more === 1 ? ' that was' : 's that were'} not counted` : ''))
         + (older.length ? `, and ${older.length === 1 ? 'an earlier entry' : `${older.length} earlier entries`} for ${namedDays(olderOn)}` : '')
         + (shift ? ` — ${shift}` : '')
         + (sundays.length ? `. ${namedDays(sundays)}, set as ${one ? 'a rest day' : 'rest days'} for this `
@@ -301,7 +301,7 @@ export function createBookedPeriods(given) {
      * @param {string} what what it deletes, in words — its name
      * @param {string} start first date it deletes, inclusive
      * @param {string} end last date it deletes, inclusive
-     * @param {number} count how many days the row showed, for the confirmation
+     * @param {number} count how many days its pill counted, for the confirmation
      */
     function deleteButton({ cfg, box, body }, what, start, end, count) {
         const feedbackEl = deps.doc.getElementById(cfg.feedbackId);
@@ -395,7 +395,7 @@ export function createBookedPeriods(given) {
         // the row says why the pill counts fewer.
         if (p.uncharged) note(`${p.uncharged === 1 ? '1 Spare day' : `${p.uncharged} Spare days`} not counted — a Spare week uses at most 4`);
         row.append(dates, make('span', list.cfg.countClass, list.cfg.countFn(p.charged)),
-            deleteButton(list, dateStr, p.deleteFrom, p.deleteTo, p.count));
+            deleteButton(list, dateStr, p.deleteFrom, p.deleteTo, p.charged));
         return row;
     }
 

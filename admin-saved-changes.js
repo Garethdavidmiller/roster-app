@@ -23,7 +23,7 @@ import { withoutOutrankedImports } from './override-utils.js';
 import { teamMembers } from './roster-data.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { planAlDelete } from './admin-al-week-save.js';
-import { figuresTrust } from './admin-al-projection.js';
+import { figuresTrust, deleteYearsSaid } from './admin-al-projection.js';
 import { TYPES } from './admin-shift-types.js';
 import { DELETE_ANYWAY } from './admin-confirm-bar.js';
 import { redrawInPlace } from './card-collapse.js';
@@ -91,12 +91,8 @@ let _wired = false;
  * @returns {void}
  */
 export function initSavedChanges(deps) {
-    _currentIsAdmin   = deps.currentIsAdmin;
-    _currentIsManager = deps.currentIsManager;
-    _onEditRow        = deps.onEditRow;
-    _onAfterSave      = deps.onAfterSave;
-    _onOwnWrite       = deps.onOwnWrite;
-    formatDisplay     = deps.formatDate;
+    ({ currentIsAdmin: _currentIsAdmin, currentIsManager: _currentIsManager, onEditRow: _onEditRow, onAfterSave: _onAfterSave, onOwnWrite: _onOwnWrite,
+        formatDate: formatDisplay } = deps);
     _sendAlone        = deps.sendAlone ?? _sendAlone;
     _offerUndo        = deps.offerUndo ?? _offerUndo;
     _showALConfirm    = deps.showALConfirm ?? null;
@@ -264,6 +260,9 @@ function _refocusAfterDelete(pos) {
 const _deleteOverage = (rows) => planAlDelete({ rows, members: teamMembers, overrides: getAllOverrides(), isRead: hasOverrideAuthorityFor,
     ...figuresTrust({ state: allowanceFiguresState, held: allowanceFiguresHeld }) });
 
+/** …and what it does to each year's leave, said after what went (`deleteYearsSaid`). @param {any[]} rows @param {string} [lead] */
+const _yearsMoved = (rows, lead) => deleteYearsSaid({ rows, members: teamMembers, overrides: getAllOverrides(), isRead: hasOverrideAuthorityFor }, lead);
+
 /** A delete has landed: the list and the week follow it, then `_onAfterSave`, which asks whether anything is still staged.
  *  @param {string[]} ids @param {any[]} shown the records deleted @param {string} [said] how a whole delete is said, with
  *  its Undo: gone in 6 seconds unless a change it cleared is named @param {Set<string>} [goneFirst] somebody else's deletes, not the Undo's @returns {string[]} the days whose staged change went */
@@ -294,6 +293,7 @@ async function _deleteRow(btn, confirmed, atPress) {
     const ids = atPress?.ids ?? [...withManualDuplicates([btn.dataset.id ?? ''])];
     const shown = atPress?.shown ?? asShown(ids);   // what the transaction compares the server with
     const deleted = shown.find(o => o.id === btn.dataset.id);   // as pressed: a load since may have dropped it
+    const years = _yearsMoved(shown, deleted?.type === 'annual_leave' ? '' : undefined);   // before anything goes
     const overage = confirmed || !_showALConfirm ? null : _deleteOverage(shown);
     if (overage && _showALConfirm) {
         disarmConfirm(btn, '✕');
@@ -310,7 +310,7 @@ async function _deleteRow(btn, confirmed, atPress) {
         // Compared and deleted in ONE transaction, so a colleague's edit cannot land between.
         const goneFirst = await _sendAlone(() => withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false }));
         const what = deleted ? ` ${formatDisplay(deleted.date)} (${TYPES[deleted.type]?.label ?? deleted.type}) for ${deleted.memberName}` : '';
-        _landDelete(ids, shown, `✓ Deleted${what}${_olderCopies(ids.length - 1)}`, goneFirst);
+        _landDelete(ids, shown, `✓ Deleted${what}${_olderCopies(ids.length - 1)}${years}`, goneFirst);
         if (hadFocus && focusStillWith(btn)) _refocusAfterDelete(pos);
     } catch (err) {
         console.error('[Admin] Delete failed:', err);
@@ -375,7 +375,7 @@ function _initOverridesTable() {
         }
         const chunks = atPress?.chunks ?? deleteChunks(picked, BULK_DELETE_CHUNK), ids = chunks.flat();   // with their older copies, a day never split
         const shown = atPress?.shown ?? new Map(asShown(ids).map((r, i) => [ids[i], r]));
-        const overage = confirmed || !_showALConfirm ? null : _deleteOverage([...shown.values()]);
+        const overage = confirmed || !_showALConfirm ? null : _deleteOverage([...shown.values()]), years = _yearsMoved([...shown.values()]);
         if (overage && _showALConfirm) {
             bulkDeleteBtn.focus?.();   // what the bar's Cancel goes back to
             _showALConfirm({ msg: overage.headline, sub: overage.detail, yes: DELETE_ANYWAY, resume: () => _bulkDelete(bulkDeleteBtn, picked, true, { chunks, shown }),
@@ -403,7 +403,7 @@ function _initOverridesTable() {
             }), { batched: chunks.length > 1, held: false }));
             const older = ids.filter(id => !picked.includes(id)).map(id => shown.get(id));
             _landDelete(ids, [...shown.values()], `✓ Deleted ${picked.length} saved change${picked.length !== 1 ? 's' : ''}${_olderCopies(older.length,
-                _olderWhere(picked.map(id => shown.get(id)), older))}`, goneFirst);
+                _olderWhere(picked.map(id => shown.get(id)), older))}${years}`, goneFirst);
             refocus = document.getElementById('listFeedback');
         } catch (err) {
             console.error('[Admin] Bulk delete failed:', err);

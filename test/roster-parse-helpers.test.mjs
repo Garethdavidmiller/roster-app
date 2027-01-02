@@ -1188,28 +1188,13 @@ describe('a correctly read week is never moved by the Sunday repair', () => {
 });
 
 // ── THE FAILURE THE THREE CHANNELS CANNOT SEE ───────────────────────────────────────────────
-// The row read, `sundayScan` and `columnScan` all come from ONE model call looking at ONE PDF.
-// They are not independent evidence. When the model visually collapses the blank Sunday cell and
-// repeats that positional mistake in all three, every server-side check AGREES with the wrong
-// answer and the shifted week survives untouched.
-//
-// This block does not assert that the server repairs the shift — it CANNOT, and that is the
-// finding. What it pins is that the server does not pretend otherwise, and that it leaves the
-// evidence the CLIENT's circuit breaker needs intact.
-//
-// WHAT v22.19 CHANGED. v22.16 added `flagUnmarkedSundayTimes`, on the premise that a genuinely
-// worked Sunday carries an RDW marker on the paper roster. **Three real rosters disproved it**: 21
-// worked Sundays across the CEA, Supervisor and Dispatch sheets, not one marked. RDW means a REST
-// DAY being worked; Sunday is uncontracted, so its work is inherently overtime and the sheet never
-// labels it. The rule is gone. Two things about how this file failed to catch that are worth keeping:
-//   · **Its `columnScan` fixture was the wrong shape.** Production indexes `columnScan[day][member]`;
-//     the fixture was `{member: {day: …}}`, so `columnScan['Sun']` was undefined and the test named
-//     "all three channels agreeing" was exercising two. `colScanOf` builds it now, so a third shape
-//     cannot appear.
-//   · **The removed rule DISARMED the circuit breaker it was written to serve.** `detectShiftedRow`
-//     ignores UNKNOWN cells, and on a left-shifted row the Sunday cell holds Monday's real value —
-//     a MATCH at offset +1, the single strongest piece of drift evidence in the row. Flagging it to
-//     UNKNOWN deleted exactly that. The last test here is the end-to-end proof.
+// The row read, `sundayScan` and `columnScan` all come from ONE model call looking at ONE PDF, so they are not independent evidence. When the
+// model collapses the blank Sunday cell in all three, every server-side check AGREES with the wrong answer. The server CANNOT repair that;
+// what this pins is that it does not pretend otherwise, and leaves the evidence the CLIENT's circuit breaker needs intact.
+// No rule may ask a worked Sunday for an RDW marker: 21 worked Sundays over three real rosters carried not one. RDW means a REST DAY being
+// worked; Sunday is uncontracted. And flagging a Sunday to UNKNOWN DISARMS the breaker: `detectShiftedRow` ignores UNKNOWN cells, and on a
+// left-shifted row the Sunday cell holds Monday's real value, the strongest piece of drift evidence in the row. The last test here is the
+// end-to-end proof. `colScanOf` builds `columnScan[day][member]` as production does: a fixture the other way round exercised two channels.
 
 describe('a consistently shifted read — all three channels agreeing on the same wrong alignment', () => {
     const DATES = [

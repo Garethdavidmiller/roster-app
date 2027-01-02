@@ -306,30 +306,14 @@ function fakeDom() {
 }
 
 // ── THE CALLER, WHICH IS THE HALF NOTHING ABOVE CAN SEE ─────────────────────────────────────────
-// Everything above hands `backPayBannerCopy` a `thisPeriod` and checks what it says about it. That
-// is the builder being right, and the builder is trivially right — it has one ternary. The invariant
-// this module exists for is about something else entirely:
-//
-//     a banner may only say "Includes" when the sum is actually IN THE FIGURE ABOVE IT.
-//
-// "The figure above it" is `net`, priced in `calculate()` from the gross `takeHomeInputs`
-// (paycalc-calc.js) returns: `grossWithBp`, the hours' gross plus `bpThisPeriod` plus
-// `hppForPeriod`. So the invariant holds exactly while (a) those two are the sums that went into the
-// gross, (b) each exists only once the member has ticked it in, on the payslip that carries it, and
-// (c) calculate() hands the copy builder THOSE two rather than the sums merely available. Pass
-// `_bpAmount` instead of `_bpThisPeriod` and every assertion above still passes, while a member
-// reading an opted-OUT estimate is told it includes £476 it does not.
-//
-// (a) and (b) are RULES, and since 25 Nov 2026 they are run: `takeHomeInputs` is a pure function, so
-// contracts 1 and 3 call it over each case. Before that they were lines inside `calculate()` — a
-// closure inside `init()` with no seam — and this file sliced them out of the source text and ran
-// them through `new Function`.
-//
-// (c) is the HAND-OFF, and it stays static: this lane stands up no page. It follows each value from takeHomeInputs
-// to the banner by the PUBLIC names on the way — the exported functions and the keys they take — so a variable may be
-// renamed freely, while an amount computed inline, or a call moved to another module, fails here loudly. The
-// behavioural guard of the whole chain is the rendered page: `e2e/paycalc-backpay.spec.js` drives the tick and asserts
-// the rendered £ beside the rendered sentence.
+// A banner may only say "Includes" when the sum is actually IN THE FIGURE ABOVE IT: `net`, priced in `calculate()` from the gross
+// `takeHomeInputs` (paycalc-calc.js) returns. That holds while (a) those two sums are the ones that went into the gross, (b) each exists
+// only once the member has ticked it in, on the payslip that carries it, and (c) calculate() hands the copy builder THOSE two rather than
+// the sums merely available: pass `_bpAmount` for `_bpThisPeriod` and a member reading an opted-OUT estimate is told it includes £476.
+// (a) and (b) are RULES, and contracts 1 and 3 run `takeHomeInputs` over each case. (c) is the HAND-OFF, and is read from the source: this
+// lane stands up no page. It follows each value to the banner by the PUBLIC names on the way, so a variable may be renamed freely, while an
+// amount computed inline, or a call moved to another module, fails loudly. The behavioural guard of the whole chain is the rendered page,
+// `e2e/paycalc-backpay.spec.js`.
 
 describe('the CALLER passes the added sum, not the available one', () => {
     // Comments out, and an import under another name read by the name its module exports.

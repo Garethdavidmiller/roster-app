@@ -175,10 +175,10 @@ const lowerFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
  * The lines that explain a person's figures beyond their days.
  * @param {import('./al-leave-compare.js').PersonComparison} p
  * @param {number} year the sheet's year
- * @param {{ checkOnly?: boolean }} [o] a copy that cannot be saved draws no “January leave” to tick
+ * @param {{ canTick?: boolean }} [o] does “January leave” below hold a day that can be ticked? Not on a copy that cannot be saved, nor where last year has none left
  * @returns {string[]}
  */
-export function personNotes(p, year, { checkOnly = false } = {}) {
+export function personNotes(p, year, { canTick = true } = {}) {
     /** @type {string[]} */ const out = [];
     const s = p.sheet;
     if (s && s.corrected !== s.remaining) out.push(correctionWords(p, year));
@@ -191,7 +191,7 @@ export function personNotes(p, year, { checkOnly = false } = {}) {
     const toPlace = s ? s.carriedForward - p.carried : 0;
     if (toPlace > 0) {
         const january = (/** @type {string} */ state) => p.days.some(d => d.kind === 'leave' && d.state === state && d.date.startsWith(`${year}-01-`));
-        const how = january('not-in-app') ? (checkOnly ? '' : ' If they are January days, tick them under “January leave” below.')
+        const how = january('not-in-app') ? (canTick ? ' If they are January days, tick them under “January leave” below.' : '')
             : january('match') ? ` If they are January days the app already has, move them on the Admin page, under “Which year’s allowance”.` : '';
         out.push(`The sheet carries ${toPlace} ${plural(toPlace, 'day', 'days')} forward from ${year - 1}, but not which ${plural(toPlace, 'day it pays for', 'days they pay for')}.${how}`);
     }
@@ -218,6 +218,7 @@ export function personNotes(p, year, { checkOnly = false } = {}) {
 const CHIP_WORDS = /** @type {Record<string, (n: number) => string>} */ ({
     'not-in-app': n => `${n} not in the app`,
     'rest-day': n => `${n} ${plural(n, 'rest day', 'rest days')} to ask about`,
+    'rest-settled': n => `${n} ${plural(n, 'rest day', 'rest days')}, nothing recorded`,
     'free-in-app': n => `${n} ${plural(n, 'costs', 'cost')} nothing in the app`,
     'other-year': n => `${n} from another year’s allowance`,
     'differs': n => `${n} ${plural(n, 'differs', 'differ')}`,
@@ -231,14 +232,19 @@ const CHIP_WORDS = /** @type {Record<string, (n: number) => string>} */ ({
 
 /**
  * A person's chips. An allowance that differs gets one, first: a person can need a look for that alone.
- * @param {Record<string, number>} counts @param {boolean} [allowanceDiffers]
+ * A REST DAY IS "TO ASK ABOUT" ONLY WHILE ITS QUESTION STANDS: answered, or never asked because the app took the day away since an earlier Save, it
+ * still differs, and is said as its answer says it: one to be added is a day not in the app yet. The comparison cannot know which, so the plan's own
+ * lists are handed in (2 Jan 2027).
+ * @param {Record<string, number>} counts @param {boolean} [allowanceDiffers] @param {{ toAsk: number, toAdd: number }} [rest] of the rest days
  * @returns {Array<{ key: string, text: string }>}
  */
-export function chipsFor(counts, allowanceDiffers = false) {
+export function chipsFor(counts, allowanceDiffers = false, { toAsk, toAdd } = { toAsk: counts['rest-day'] ?? 0, toAdd: 0 }) {
+    /** @type {Record<string, number>} */ const split = { ...counts, 'not-in-app': (counts['not-in-app'] ?? 0) + toAdd, 'rest-day': toAsk,
+        'rest-settled': (counts['rest-day'] ?? 0) - toAsk - toAdd };
     const out = allowanceDiffers ? [{ key: 'allowance', text: 'allowance differs' }] : [];
     return [...out, ...Object.entries(CHIP_WORDS)
-        .filter(([k]) => (counts[k] ?? 0) > 0)
-        .map(([k, words]) => ({ key: k, text: words(counts[k]) }))];
+        .filter(([k]) => (split[k] ?? 0) > 0)
+        .map(([k, words]) => ({ key: k, text: words(split[k]) }))];
 }
 
 /** The summary's lines, one per kind of difference found anywhere. */

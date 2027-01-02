@@ -179,29 +179,14 @@ test('no app stylesheet sets a half-pixel font-size', () => {
 });
 
 // NO TEXT-ENTRY FIELD MAY SIT UNDER 16px ON TOUCH, INCLUDING ONE THAT DOES NOT EXIST YET
-// The rule is old — css-tokens.md has said "never below 16px on a focusable field" since v11.77,
-// because iOS force-zooms the page when you focus one — and there IS a guard: the `@a11y` sweep in
-// e2e/pages.spec.js walks every `input, select, textarea` on every page at a phone width.
-//
-// It missed `.picker-search-input` completely, and the reason is structural rather than an
-// oversight. That input is created LAZILY: `select-sheet.js` only builds it when a sheet carries
-// `SEARCH_FROM` options or more, so on a page at rest it is not in the DOM at all, and the sweep
-// skips a zero-box element even when it is. A DOM scan cannot see a control that appears on a tap
-// (the picker sheet, the guide search, the date picker).
-// So it shipped at 14px for one release, with the comment DIRECTLY ABOVE it stating the 16px rule,
-// and no lane could see it: the computed style is right on every page the sweep visits, the visual
-// baselines never open a long sheet, and axe has no rule for a focus zoom.
-// This reads the STYLESHEET instead, so laziness is irrelevant. It resolves `var(--type-*)` to the
-// PHONE px (`phoneTypeScale`) and flags any text-entry rule under 16 — UNLESS a `@media (pointer: coarse)` block
-// raises the same selector, which is the app's established pattern for controls that are dense on
-// a mouse and comfortable on a thumb (`.gen-input`, `.hhmm-field input`). Checkbox/radio and the
-// `::before`/`::after` pseudo-elements are out of scope: they carry no text and cannot be typed in,
-// so no focus zoom follows.
-// The classes the app puts ON a text field, learnt from the markup — every page's HTML and every
-// template string a module builds — rather than from the wording of a selector (test audit, 7 Nov
-// 2026). `.li-paste` and `.pt-paste` are both textarea classes and neither selector says `textarea`,
-// so deleting `.pt-paste`'s touch override passed this test, and `.li-paste` sat at 14px under a
-// comment claiming the 16px floor. A field built with createElement is still invisible here.
+// iOS force-zooms the page when you focus one. The `@a11y` sweep in e2e/pages.spec.js walks every field on every page, and cannot see one
+// built on a tap (the picker sheet's search, the guide search, the date picker): `.picker-search-input` shipped at 14px under a comment
+// stating the rule. So this reads the STYLESHEET. It resolves `var(--type-*)` to the PHONE px (`phoneTypeScale`) and flags any text-entry
+// rule under 16, UNLESS a `@media (pointer: coarse)` block raises the same selector (`.gen-input`, `.hhmm-field input`). Checkbox, radio
+// and the `::before`/`::after` pseudo-elements carry no text, so no focus zoom follows.
+// The classes the app puts ON a text field are learnt from the markup, every page's HTML and every template string a module builds, rather
+// than from the wording of a selector: `.li-paste` and `.pt-paste` are textareas and neither says so. A field built with createElement is
+// still invisible here.
 const NOT_TEXT = /\btype\s*=\s*["'](checkbox|radio|hidden|range|button|submit|reset|color|file|image)["']/i;
 const FIELD_SOURCES = [...APP_PAGES.map(p => p.file),
     ...readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => f.endsWith('.js') && !f.includes('.test.'))];
@@ -424,56 +409,22 @@ test('every grey chip wears the same fill, hairline and ink', () => {
 });
 
 // 4. SHADOWS — the box-shadow rule has a NUMBER in it, and the number was wrong
-// `.claude/rules/css-tokens.md` says existing shadows are deliberately NOT routed through
-// `--shadow-1/2/3`, because forcing varied hand-rolled recipes onto three presets would restyle depth
-// across the app — a redesign, not hygiene. Right rule. But from v17.58 to v22.32 it opened with "~120
-// hand-rolled `rgba()` shadows", and that figure was never true of what the sentence describes: ~120 was
-// every `box-shadow` DECLARATION in the tree — including the 27 already on the tokens, the 21 focus rings
-// on their own tokens, and every `none` — while the hand-rolled recipes the rule is about numbered 28 in
-// the app stylesheets. A reader was told the migration was four times the size it is.
-// Same defect class as `doc-parity.test.mjs` guards: prose restating a fact that lives in the files. So
-// the figure is now MEASURED here, and the doc must state what the measurement says.
+// `.claude/rules/css-tokens.md` says how many hand-rolled shadows the app stylesheets carry, and once said four times too many. So the
+// figure is MEASURED here, and two contracts hold it: the doc states the count, and the count does not GROW (removing one is free).
+// What is left is not depth (owner: the three levels of depth): white RINGS round the app icon, and EDGE shadows that mark where content
+// scrolls under something pinned. Each has a direction or a negative spread that no preset has.
 //
-// Two contracts, in opposite directions:
-//   1. The doc's figure equals the count — the sentence cannot fall behind the stylesheets again.
-//   2. The count does not GROW — "use the `--shadow-*` tokens for NEW shadows" has been the rule since
-//      v17.58 and nothing enforced it. A ratchet, like `coordinator-ratchet.test.mjs`: removing one is
-//      free, adding one fails here, and the doc's figure comes down with the count.
+// WHAT COUNTS. A `box-shadow` whose value carries a literal `rgba(`/`rgb(` colour and no token, or a layer that casts depth in a colour
+// mixed to `transparent` (`isMixedDrop`, Satin's spelling). Not counted: `none`, the `--shadow-*` presets, the `--focus-*` rings
+// (focus-ring-parity owns those), an inset edge or a ring with no blur, and recipes built entirely from colour tokens, which already move
+// with the palette. Comments are stripped first.
 //
-// v28.25 MADE THE MIGRATION (owner: "Do 4", the three levels of depth). Every shadow that LIFTS something
-// went onto a preset, and the three bars pinned to the bottom of the screen onto one `--shadow-up`; 25
-// became 7. What is left is not depth: white RINGS round the app icon, and EDGE shadows that mark
-// where content scrolls under something pinned (the drawer's side, Admin's sticky member bar). Each has a direction or a negative spread that no
-// preset has.
+// A COLOUR FROM A CUSTOM PROPERTY is judged by WHOSE property it is, never by its fallback (which paints only when the property is
+// undeclared, and css-var-parity refuses that): a palette token shared.css declares is not counted; one the page declares for itself is a
+// hand-rolled recipe under another name, and is (`isLocalColourDrop`), when it colours a blurred outer layer. The presets are named
+// exactly, read from shared.css: a PREFIX match let any property beginning `--shadow` through.
 //
-// WHAT COUNTS. A `box-shadow` whose value carries a literal `rgba(`/`rgb(` colour and no token, or a
-// layer that casts depth in a colour mixed to `transparent` (`isMixedDrop` — Satin's spelling, which the
-// count missed until the whole-app check of 18 Dec 2026; its four copies of the stuck bar became
-// `--shadow-stuck`/`--shadow-stuck-up` then). Not counted: `none`, the `--shadow-*` presets, the
-// `--focus-*` rings (focus-ring-parity owns those), an inset edge or a ring with no blur, and recipes
-// built entirely from colour tokens (`var(--gold-glow)`, an `oklch(...)` today glow, an inset rule in
-// `var(--primary-blue)`) — those already move with the palette, which is what a token is for. Comments
-// are stripped first, so a recipe quoted in a comment is not a recipe.
-//
-// A COLOUR FROM A CUSTOM PROPERTY (hygiene audit D4, 20 Dec 2026). `0 2px 6px var(--shadow-colour,
-// transparent)` typed into admin.css passed the ratchet. Not because of the `transparent` fallback: the
-// preset exemption was a PREFIX match, `var(--shadow`, so any property whose name began `--shadow` was
-// taken for a preset. So the exemption now names the presets exactly, read from shared.css. And the
-// shape itself is decided by WHOSE property it is, never by its fallback (a fallback paints only when the
-// property is undeclared, which css-var-parity refuses):
-//   - a palette token shared.css declares (`var(--gold-glow)`, `var(--gold-glow, transparent)`) moves
-//     with the palette — not counted, as before;
-//   - a property the page declares for itself (`--lift: color-mix(in srgb, black 20%, transparent)` and
-//     then `0 2px 8px var(--lift)`) is a hand-rolled recipe under another name — counted
-//     (`isLocalColourDrop`), when it is the colour of a blurred outer layer.
-// `isMixedDrop` now asks for the `color-mix(…, transparent)` it was written for, so a `var(--x,
-// transparent)` is judged by the rule above and not by an accident of its last word; and a trailing
-// `!important` no longer hides a mixed drop. Measured that day: none of the three changed the figure (16).
-//
-// SCOPE. The stylesheets that load shared.css, where the tokens are in scope. The guide stylesheets carry
-// more hand-rolled shadows and have no `--shadow-*` to route to; that is a separate decision (they do not
-// import shared.css at all), and counting them here would make the app figure answer a question about the
-// guides.
+// SCOPE. The stylesheets that load shared.css, where the tokens are in scope. The guide stylesheets have no `--shadow-*` to route to.
 
 /** The ratchet's ceiling. It only ever moves down. */
 const SHADOW_CEILING = 9;   // the measured count (24 Dec 2026, one layer of styling)

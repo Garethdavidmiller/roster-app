@@ -37,9 +37,9 @@ row to the code. “Its header” is the comment at the top of that file, or by 
 | Question | Decided in | Asked by | Caught by | Why |
 |---|---|---|---|---|
 | How many days may somebody take? | `al-entitlement.js` → `entitlementFor` | `admin-al-projection.js`, `al-leave-compare.js`, `admin-notice.js` | `al-entitlement`, `christmas-leave` | `CLAUDE.md` |
-| Does this day of leave cost one, and does a Spare week stop at four? | `al-entitlement.js` → `consumesEntitlement` | `admin-al-projection.js`, `al-leave-compare.js`, `admin-app.js` | `al-entitlement` | `.claude/rules/admin.md` |
+| Does this day of leave cost one (a Spare week stops at four)? | `al-entitlement.js` → `consumesEntitlement` | `admin-al-projection.js`, `al-leave-compare.js`, `admin-app.js`, `calendar-period-numbers.js` | `al-entitlement` | `.claude/rules/admin.md` |
 | May an absence go on Christmas Day or Boxing Day? | `christmas-leave.js` → `isChristmasWorkRecord` | `admin-shift-rules.js`, `admin-bulk-bar.js`, `al-swapped-days.js` | `admin-shift-rules`, `al-swapped-days` | `DECISIONS.md` |
-| Does a save go past the allowance, and is the clerks' figure known well enough to say? | `admin-al-projection.js` → `projectAlOverage`, `figuresTrust` | `admin-al-week-save.js`, `admin-al.js`, `admin-saved-changes.js` | `admin-al-projection`, `admin-period-delete` | its header |
+| Does a save pass the allowance, and are the clerks' figures known? | `admin-al-projection.js` → `projectAlOverage`, `figuresTrust` | `admin-al-week-save.js`, `admin-al.js`, `admin-saved-changes.js` | `admin-al-projection`, `admin-period-delete` | its header |
 | Which days does a range of leave write, and which does it ask about? | `al-swapped-days.js` → `rangeWriteDates`, `swapDecisionDates` | `admin-overrides.js`, `admin-al-projection.js` | `al-swapped-days` | its header |
 | Which year does a January day come out of? | `leave-year.js` → `leaveYearOf`, `nextLeaveYear` | `admin-al-projection.js`, `admin-overrides.js`, `al-entitlement.js` | `leave-year` | its header |
 | What does the clerks' sheet write? | `al-leave-plan.js` → `planPerson`, `saveRefusal` | `operations-al-save.js` | `al-leave-plan` | its header |
