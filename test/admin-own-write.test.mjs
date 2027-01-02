@@ -222,7 +222,7 @@ describe('syncWeekAfterOwnWrite — the week on screen after the page\'s own wri
         cache.delete(MON);
         assert.deepEqual(syncWeekAfterOwnWrite([rec(MON)]), []);
         assert.equal(isStagedRow(rowOn(MON)), false, 'a removal of a record that is gone would delete nothing');
-        assert.equal(marks, 1, 'the over-allowance bar\'s captured batch still held the removal');
+        assert.equal(marks, 1, 'a question about the week still asked about the removal');
     });
 
     test('a touched day whose record did NOT change keeps its row — and the edit staged on it', () => {

@@ -23,8 +23,8 @@
  * Saved, it would silently undo what the page has just done. So the day is drawn as it now stands and the card that
  * made the write names it (`clearedDaysLine`). Two consequences:
  *   · a staged REMOVAL whose record the write already removed is redrawn, unnamed: what it asked for has happened;
- *   · clearing a staged row changes the staged rows, so `markChanged` runs: it drops the over-allowance bar's
- *     captured batch, whose "Save anyway" would write the cleared change.
+ *   · clearing a staged row changes the staged rows, so `markChanged` runs: it takes down a
+ *     question showing, which asked about the cleared change.
  * A colleague's change ALREADY in the page for a touched day surfaces the same way, and is never written over.
  *
  * Tests: admin-own-write.test.mjs, and through each writer e2e/admin-saves.spec.js ("THE PAGE'S OWN WRITE IS NOT A

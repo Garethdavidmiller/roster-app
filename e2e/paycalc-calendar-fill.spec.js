@@ -349,6 +349,21 @@ test('paycalc: 7h 30m deleted, the calendar’s 8h taken, and 9 typed over it is
     await expect(hours).toHaveValue('9'); await expect(minutes).toHaveValue('00');
 });
 
+// The payslip is in another app, or an email: the page lets go of the box as it is put away, and the 30 minutes went with it.
+test('paycalc: 7h 30m with the 7 deleted, a look at another app, and 6 typed is 6h 30m', async ({ page }) => {
+    await openJuly(page);
+    const hours = page.locator('#rdwH'), minutes = page.locator('#rdwM');
+    await hours.fill('7'); await minutes.fill('30'); await minutes.blur();
+    await hours.click(); await hours.fill('');
+    await expect(minutes).toHaveValue('');
+    const putAway = (/** @type {boolean} */ hidden) => page.evaluate((h) => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
+    await putAway(true);
+    await expect(hours, 'premise: the page let go of the box').not.toBeFocused();
+    await putAway(false);
+    await hours.click(); await page.keyboard.type('6');
+    await expect(hours).toHaveValue('6'); await expect(minutes).toHaveValue('30');
+});
+
 // The same payslip read again is the same visit: a tax code changed in another window brought the calendar's hours back in gold, and the next save paid them.
 test('paycalc: a row emptied stays empty when another window changes a setting', async ({ page }) => {
     await openJuly(page);

@@ -24,7 +24,8 @@ import { planAlLeave, planAlWeekSave, weekYearWords } from './admin-al-week-save
 import { winnersByDate, isOverrideDisplaySuppressed, isChristmasOrBoxingDay } from './override-utils.js';
 import { isSunday, parseISODate } from './date-format.js';
 import { addDays } from './admin-period-dates.js';
-import { sameOverrideRecord } from './override-compare.js';
+import { dayChangedSince } from './override-compare.js';
+import { manualOverrideId } from './override-id.js';
 
 /** @typedef {import('./admin-shift-rules.js').ShiftRule} ShiftRule */
 /** @typedef {ReturnType<typeof import('./admin-week-collect.js').collectWeekRows>} Asked  what the rows ask for */
@@ -104,13 +105,14 @@ export function weekPlan({ asked, memberName, formatDate, ovByDate, overrides, r
         const own = shiftRules({ toSave: toSave.filter(e => e.date === date), memberName, around, formatDate });
         past.set(date, own.errors.map(_bare).join('; '));
     }
-    const touched = new Set([...toSave.map(e => e.date), ...[...drawn].filter(([, was]) => asked.toDelete.includes(was?.id)).map(([date]) => date)]);
-    /** A colleague's record, read while the day was staged: the write would be refused (`commitChecked`), and a list read again already shows it. @param {string} date */
-    const moved = date => { const was = drawn.get(date), now = ovByDate.get(date); return drawn.has(date) && (was ? !sameOverrideRecord(was, now) : !!now); };
-    const changed = [...new Set([...leave.changedUnder, ...[...touched].filter(moved)])].sort();
-    const held = stops.size || waiting.size || changed.length;
+    // SOMEBODY ELSE'S RECORD, read while the day was staged. Asked of what is WRITTEN or removed: a day left alone, or waiting for its answer, is neither.
+    const held = new Map(overrides.map(o => [o.id, o])), writes = new Set(leave.toSave.map(e => e.date));
+    const moved = [...drawn].filter(([date, was]) => (writes.has(date) ? dayChangedSince(was, held, manualOverrideId(memberName, date))
+        : !!was && asked.toDelete.includes(was.id) && dayChangedSince(was, held, null))).map(([date]) => date);
+    const changed = [...new Set([...leave.changedUnder, ...moved])].sort();
+    const stopped = stops.size || waiting.size || changed.length;
     return { days, rules, leave, stops, asks, waiting: [...waiting].sort(), changed,
-        years: held ? '' : weekYearWords({ member, memberName, overrides, toSave: leave.toSave, toDelete: removed, swapAnswers }),
+        years: stopped ? '' : weekYearWords({ member, memberName, overrides, toSave: leave.toSave, toDelete: removed, swapAnswers }),
         unfinished: asked.refused.filter(r => r.unfinished).map(r => r.date),
-        theAdminMay: may && past === stops && !waiting.size && !days.failedDates.length && [...stops.keys()].every(d => rules.failedDates.includes(d)) };
+        theAdminMay: may && past === stops && !waiting.size && !changed.length && !days.failedDates.length && [...stops.keys()].every(d => rules.failedDates.includes(d)) };
 }

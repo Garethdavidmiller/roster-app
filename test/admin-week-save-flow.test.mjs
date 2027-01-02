@@ -412,8 +412,9 @@ describe('the days the plan leaves alone are handed to the commit and to the ove
         assert.equal(committed.length, 0, 'nothing written while the bar asks');
         assert.deepEqual([asked.length, asked[0].msg, asked[0].sub], [1, 'over', 'by one'], 'the plan\'s own words are what the bar asks');
         collected = [leave, { memberName: WHO, date: '2026-12-25', type: 'annual_leave', value: 'AL' }];
-        plan = { ...plan, skipped: ['2026-12-25'] };
+        plan = { ...plan, skipped: ['2026-12-25'] }; order = [];
         await asked[0].resume();
+        assert.ok(!order.includes('waiting for the allowance'), 'waited for once already: a yes held for five seconds more');
         assert.deepEqual(committed, [[[leave], [], ['2026-12-25'], []]]);
         assert.deepEqual([asked.length, errors], [1, []], 'the question it answered is not asked again');
     });

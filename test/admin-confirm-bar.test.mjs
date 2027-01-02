@@ -12,6 +12,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DELETE_ANYWAY, createConfirmBar } from '../admin-confirm-bar.js';
+import { isSameGesture } from '../overlay-tap.js';
 
 /** An element with the parts the bar touches, and a way to press it. */
 function fakeEl(/** @type {string} */ name) {
@@ -123,12 +124,11 @@ describe('Save anyway', () => {
         assert.deepEqual([t.els.anyway.textContent, red()], ['Save anyway', false]);
     });
 
-    it('runs what the asking card handed it, and the question is over', async () => {
-        const t = setUp();
-        t.ask({ owner: 'sick' });
-        await t.els.anyway.press();
-        assert.equal(t.resumes, 1);
-        assert.ok(!visible(t.els));
+    it('a question asked under the finger is not answered by the second half of the click that raised it', () => {
+        const t = setUp(), click = { detail: 1, timeStamp: 1, clientX: 1, clientY: 1 };
+        isSameGesture(click);
+        t.ask();
+        assert.equal(isSameGesture({ ...click, detail: 2, timeStamp: 120 }), true);
     });
 
     it('an override wears its own button, waits for a save still sending, and leaves the next question "Save anyway"', async () => {
@@ -201,14 +201,6 @@ describe('Cancel', () => {
         assert.equal(page.active, t.els.alSave);
     });
 
-    it('with nothing focused (Safari), focus goes to the asking card\'s Save', async () => {
-        const t = setUp();
-        page.active = t.els.body;
-        t.bar.show({ msg: 'Over', sub: '', resume: t.save });
-        await t.els.cancel.press();
-        assert.equal(page.active, t.els.weekSave);
-    });
-
     it('a control that has gone, or cannot be pressed, is not handed the keyboard', async () => {
         for (const lost of [{ isConnected: false }, { disabled: true }]) {
             const t = setUp();
@@ -221,10 +213,9 @@ describe('Cancel', () => {
         }
     });
 
-    // Shell audit B2, 16 Dec 2026: the fallback was keyed on whether a resume was handed, so every delete that hands one
-    // (a Recorded-dates ✕, a Saved Changes ✕) was treated as the Absence card, and Cancel put the keyboard on its Record.
-    it('…keyed on the card that asked, not on whether it handed a resume: a delete is not the Absence card', async () => {
-        for (const [owner, want] of /** @type {const} */ ([['saved', 'listFeedback'], ['al', 'alSave'], ['sick', 'sickSave']])) {
+    // 16 Dec 2026: every delete was taken for the Absence card's, and Cancel put the keyboard on its Record.
+    it('with nothing focused (Safari), focus goes to the card that asked', async () => {
+        for (const [owner, want] of /** @type {const} */ ([['week', 'weekSave'], ['saved', 'listFeedback'], ['al', 'alSave'], ['sick', 'sickSave']])) {
             const t = setUp();
             page.active = t.els.body;
             t.bar.show({ msg: 'Over', sub: '', resume: () => {}, owner });

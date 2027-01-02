@@ -16,7 +16,7 @@ import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, hoursTextToHM } from './paycalc-inputs.js';
 import { setStatus } from './status-text.js';
 import { showPeerDays } from './paycalc-form-data.js';
-import { giveRow, isCalendars, isTouched } from './paycalc-row-owner.js';
+import { giveRow, isCalendars, isTouched, timesGiven } from './paycalc-row-owner.js';
 
 /**
  * The adjustment's ± sign: the INTENDED sign, kept apart so the box can hold a plain amount. One per page start; the
@@ -101,16 +101,21 @@ export function takeDownSatWarn() { const warn = document.getElementById('satWar
  * later would carry minutes nobody can see. Only of a figure that HAD hours, or the calendar's: a 0 typed beside minutes of their own is half an hour, and one
  * over the calendar's half hour is none of it. A FIGURE WRITTEN WHILE THE KEYBOARD STAYS IN THE BOX (a tap on the calendar's row, another window's save) is a
  * new one: what was set aside is not its, and 30 minutes of a 7h 30m came back beside a 9 typed over the calendar's 8h 00m.
+ * LOOKING AT ANOTHER APP IS NOT LEAVING THE BOX, though the page lets go of it: 7h 30m with the 7 deleted, a look at the payslip, and 6 typed is 6h 30m.
  * @returns {{ enter: (id: string) => void, leave: () => void, typed: (id: string) => void }}
  */
 function minutesGoWithHours() {
-  /** The row whose hours are being typed in: whether the figure had hours, its minutes as they were left, and those taken off it.
-   *  @type {{ cat: string, hId: string, mId: string, whole: boolean, left: string, off: string|null, typed: boolean }|null} */ let at = null;
+  /** @typedef {{ cat: string, hId: string, mId: string, whole: boolean, left: string, off: string|null, typed: boolean }} TypedRow */
+  /** The row whose hours are being typed in: whether the figure had hours, its minutes as they were left, and those taken off it. @type {TypedRow|null} */ let at = null;
+  /** …and as it was when the page was put away with the keyboard in the box, and the row's turn then (`timesGiven`). @type {{ row: TypedRow, turn: number }|null} */ let away = null;
   const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
   const none = (/** @type {string} */ id) => /^[\s0.,:]*$/.test(box(id).value);
   return {
-    enter(id) { const row = HM_PAIRS.find(p => p.hId === id); at = row ? { ...row, whole: !none(id), left: box(row.mId).value, off: null, typed: false } : null; },
-    leave() { at = null; },
+    enter(id) {
+      const row = HM_PAIRS.find(p => p.hId === id);
+      at = !row ? null : away?.row.hId === id && away.turn === timesGiven(row.cat) ? away.row : { ...row, whole: !none(id), left: box(row.mId).value, off: null, typed: false };
+    },
+    leave() { away = at?.off && (document.hidden || document.hasFocus?.() === false) ? { row: at, turn: timesGiven(at.cat) } : null; at = null; },
     /** Asked BEFORE the row is made theirs. Of the box the keyboard is in, never one the page writes (the payslip check's half hour). */
     typed(id) {
       if (at?.hId !== id) return;

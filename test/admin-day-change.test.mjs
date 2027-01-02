@@ -249,6 +249,7 @@ test('the Unsaved bar counts what is staged, and says how many of it Save will r
     assert.equal(says({}), '');
     assert.equal(says({ saveCount: 3, stops: 1, waiting: 1, leftAlone: 1 }), '3\u00a0days\nnot ready', 'one day that stops the save stops it all');
     assert.equal(says({ saveCount: 1, stops: 1, delCount: 2 }), '1\u00a0day\nnot ready,\n2\u00a0to\u00a0remove');
+    assert.equal(says({ stops: 1, delCount: 2 }), '2\u00a0to\u00a0remove\nnot ready', 'a removal alone, of a day somebody else has changed');
 });
 
 // ── NOTHING IS PROMISED THAT SAVE WILL REFUSE ────────────────────────────────────────────────

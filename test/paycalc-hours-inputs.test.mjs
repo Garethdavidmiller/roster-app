@@ -126,6 +126,21 @@ describe('the Hours card\'s pairs', () => {
             type('sunH', '0');
             assert.equal(row(), '0:');
         });
+        // 2 Jan 2027: 7h 30m with the 7 deleted, a look at the payslip in another app, and 6 typed: saved and paid as 6h 0m.
+        test('looking at another app is not leaving the box; anything done to the row meanwhile is', () => {
+            const look = (/** @type {() => void} */ meanwhile = () => {}) => {
+                Object.defineProperty(doc, 'hidden', { value: true, configurable: true }); away('sunH');
+                Object.defineProperty(doc, 'hidden', { value: false, configurable: true }); meanwhile(); };
+            const after = (/** @type {() => void} */ then) => { assert.deepEqual(typing('7:30', 'sunH', ''), [':']); then(); enter('sunH'); type('sunH', '6'); const is = row(); away('sunH'); return is; };
+            assert.equal(after(() => look()), '6:30');
+            assert.equal(after(() => look(() => giveRow('ot', 'calendar'))), '6:30', 'another row’s');
+            assert.equal(after(() => look(() => giveRow('sun', 'member'))), '6:', 'cleared');
+            assert.equal(after(() => look(() => { enter('otH'); away('otH'); })), '6:', 'another box first');
+            /** @type {any} */ (doc).hasFocus = () => false;   // another window in front, and this one still in sight
+            const other = after(() => { away('sunH'); /** @type {any} */ (doc).hasFocus = () => true; });
+            delete /** @type {any} */ (doc).hasFocus;
+            assert.equal(other, '6:30');
+        });
         test('what the page or another window writes is not written over, and a box nobody is in takes nothing', () => {
             typing('17:25', 'sunH', ''); $('sunM').value = '10'; type('sunH', '8');
             assert.equal(row(), '8:10');

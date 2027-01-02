@@ -232,9 +232,7 @@ export function init() {
     /** Call on any user interaction with the grid. */
     function markChanged() {
         userMadeChanges = true;
-        // A showing over-allowance bar holds a batch that predates this edit; "Save anyway" would write that and lose
-        // this.
-        hideALConfirm('week');
+        hideALConfirm('week');   // a question showing is about the week before this edit
     }
 
     // A drawer link asks in the page, since a phone never shows the browser's own prompt.
@@ -246,7 +244,7 @@ export function init() {
         words: DISCARD_QUESTION,
         onDiscard: () => {
             userMadeChanges = false;
-            hideALConfirm('week');   // or "Save anyway" writes the batch just discarded
+            hideALConfirm('week');   // it asked about the work just discarded
             dropRefusals('formFeedback');
         },
     });
@@ -371,8 +369,7 @@ export function init() {
     document.getElementById('stagedSaveBtn')?.addEventListener('click', () => saveBtn.click());
     document.getElementById('stagedDiscardBtn')?.addEventListener('click', () => {
         userMadeChanges = false;
-        // "Save anyway" after a discard must not write the batch back.
-        hideALConfirm('week');
+        hideALConfirm('week');   // it asked about the work just discarded
         dropRefusals('formFeedback');
         // The bar is about to go under the pressed button: focus goes to the week's date button, not to a receipt
         // about the work just thrown away.
@@ -777,7 +774,8 @@ export function init() {
                 // A move asked for while it was saving: there is nothing left to lose, so there is no question left.
                 _discardQuestion.moveOn();
             },
-            markChanged, clearRefusal: hideFeedback,
+            markChanged,
+            clearRefusal: () => dropRefusals('formFeedback'),   // the line alone: a question showing is not withdrawn because what it asks about was put right
             onEditRow: handleEdit,
             // a Saved Changes delete that lowers an allowance asks first
             showALConfirm: askAs('saved'), offerUndo, withdrawUndo: undo.withdraw,

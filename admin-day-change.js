@@ -147,7 +147,7 @@ export function stagedCountWords({ saveCount, delCount, leftAlone = 0, waiting =
         else if (waiting) parts.push(`${days},\n${waiting} to answer`);
         else parts.push(writes === saveCount ? days : `${days}\n(${writes ? `${writes} to record` : 'nothing to record'})`);
     }
-    if (delCount) parts.push(`${delCount}\u00a0to\u00a0remove`);   // one piece: the narrow bar broke it after the figure
+    if (delCount) parts.push(`${delCount}\u00a0to\u00a0remove${stops && !saveCount ? '\nnot ready' : ''}`);   // one piece: the narrow bar broke it after the figure
     return parts.join(',\n').replace(/ (?=days?\b)/, '\u00a0');
 }
 

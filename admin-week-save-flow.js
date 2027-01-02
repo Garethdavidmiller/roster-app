@@ -68,7 +68,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         // IN FLIGHT and the week held, before the waits (header).
         setSaveInFlight(true, { grid: true });
         await whenOverridesReady();
-        await whenAllowanceFigures();   // bounded; the allowance check must not run on figures still on their way
+        if (!agreed) await whenAllowanceFigures();   // bounded; the allowance check must not run on figures still on their way. Answered, it has been waited for
         // …and refuse unless THIS MEMBER's records were read (header).
         if (!hasOverrideAuthorityFor(memberName)) return showError(unreadLine(loadFailedFor(memberName), { act: 'save', whose: whose() }));
 

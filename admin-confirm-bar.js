@@ -40,6 +40,7 @@
  */
 
 import { STILL_SAVING_LINE } from './slow-save.js';
+import { noteOpened } from './overlay-tap.js';
 
 const SAVE_ANYWAY = 'Save anyway';
 /** The button on a question about removing records. */
@@ -103,6 +104,7 @@ export function createConfirmBar(deps) {
         const asked = deps.activeElement();
         opener = asked && asked !== deps.body ? /** @type {HTMLElement} */ (asked) : deps.fallbackOpener(owner);
         bar.classList.add('visible');
+        noteOpened();   // the second half of a double tap is not an answer: on "Override and save", it pressed the allowance question that took its place
         subEl.tabIndex = subEl.scrollHeight > subEl.clientHeight ? 0 : -1;   // warnings that scroll are reached by the keyboard too
         saveAnywayBtn.focus();
     }
