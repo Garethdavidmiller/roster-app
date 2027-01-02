@@ -467,6 +467,7 @@ describe('cal-docs-10 · a tap made before the first answer is answered, and the
         retryBtn._listeners.click.at(-1)();
         await settle();
         assert.match(body.innerHTML, /Loading…/);
+        assert.equal(statusLine.textContent, 'Loading…', 'and it is spoken');
         assert.equal(listeners.length, 2, 'Try again asked nobody');
         listeners[1].onData(huddle('monday'), false);
         await settle();
@@ -1425,14 +1426,18 @@ describe('calendar audit T6–T10 · the guards that survived their mutations', 
         tapHuddle();
         await sanitised(1);
         assert.match(body.innerHTML, /HUDDLE-monday/, 'premise: drawn inline');
+        assert.equal(shownTimed, 1, 'App Speed times one read in place too');
         gate.set(false);                                         // locked: what was delivered is dropped
         gate.set(true);
         await settle();
-        listeners[1].onData(docx('monday'), false);              // the new grant's own answer, the same file
+        listeners[1].onError(new Error('boom'));                 // …and the new grant's first try fails
+        retryBtn._listeners.click.at(-1)();
+        await settle();
+        listeners[2].onData(docx('monday'), false);              // its own answer, the same file
         await sanitised(2);
         assert.equal(sanitizeOptions.length, 2, 'the memo the lock should have dropped was served after it');
         assert.match(body.innerHTML, /HUDDLE-monday/);
-        assert.equal(opens.length, 1, 'read, locked and brought back is one open');
+        assert.equal(opens.length, 1, 'read, locked, tried again and brought back is one open');
     });
 
     test('a Huddle read and closed is not left in the page, off screen, once it is locked', async (t) => {

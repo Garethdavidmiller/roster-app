@@ -120,10 +120,13 @@ describe('the grant finishes the tap, once', () => {
     });
     test('Try again is a tap like any other: shut by then, it says what unlocks it', async () => {
         const p = start({ open: true }); await p.decide();
-        p.taps.again('circular');
+        p.taps.again('circular'); p.taps.again('circular', true);
+        assert.deepEqual(since(), ['open circular on the page', 'open circular on the page counted']);
         p.gate(false); since();
-        p.taps.again('circular');
+        p.taps.again('circular', true);
         assert.deepEqual(since(), ['locked circular']);
+        p.gate(true);
+        assert.deepEqual(since(), ['open circular counted', 'opened']);
     });
 });
 
