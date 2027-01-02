@@ -84,9 +84,6 @@ const _answeredAt = new Map();
 // the failure, so the label clears itself when the page next comes into view with a connection.
 /** @type {Set<string>} */
 const _recheckOwed = new Set();
-// Memoised getShiftTypesInMonth() results, keyed "memberName|year|month". EVERY write to rosterOverridesCache must
-// clear it, or the legend serves a stale type set (an AL cell with no AL item).
-const shiftTypesMonthCache = new Map();
 
 // THE FIRST LOAD'S HOLD: while it is out, its own months start no read of their own, because its retry is the sync chip.
 // ANY OTHER MONTH READS FOR ITSELF: held too, it said "Checking this month" for a read that was never going to answer it.
@@ -316,16 +313,13 @@ export async function fetchOverridesForRange(startStr, endStr, ticket = issueRea
     if (snapshot.metadata?.fromCache) {
         const held = collectOverrideRecords(snapshot);
         const whole = _wholeMonths();
-        let painted = false, changed = false;
+        let painted = false;
         for (const { key, from, to } of _monthSlices(startStr, endStr)) {
             if (_monthOwner.has(key)) continue;
-            if (reconcileRangeIntoCache(rosterOverridesCache, held.filter(r => r.date >= from && r.date <= to), from, to, { authoritative: false })) changed = true;
+            reconcileRangeIntoCache(rosterOverridesCache, held.filter(r => r.date >= from && r.date <= to), from, to, { authoritative: false });
             // A copy only where this device once held the month whole.
             painted = painted || (whole.has(key) && held.some(r => r.date >= from && r.date <= to));
         }
-        // On what the merge CHANGED, not on whether the month may be called a copy: the rows are in the cache
-        // either way, and a legend worked out before them is stale.
-        if (changed) shiftTypesMonthCache.clear();
         throw Object.assign(new Error('Override read was served from the offline cache'), { code: SERVED_FROM_CACHE, painted });
     }
     if (snapshot.size >= 1900) console.warn('[Firestore] Override query returned', snapshot.size, 'docs — approaching practical limit. Consider archiving old overrides.');
@@ -335,7 +329,6 @@ export async function fetchOverridesForRange(startStr, endStr, ticket = issueRea
     const records = collectOverrideRecords(snapshot);
     // Month by month, only where this read is the newest to have landed. The records are sliced with the range
     // because `reconcileRangeIntoCache` stores EVERY winner it is handed, whatever range it evicts over.
-    let wrote = false;
     const slices = _monthSlices(startStr, endStr);
     const answeredAt = Date.now();
     for (const { key, from, to } of slices) {
@@ -343,9 +336,7 @@ export async function fetchOverridesForRange(startStr, endStr, ticket = issueRea
         _monthOwner.set(key, ticket.seq);
         reconcileRangeIntoCache(rosterOverridesCache, records.filter(r => r.date >= from && r.date <= to), from, to);
         _answeredAt.set(key, answeredAt);
-        wrote = true;
     }
-    if (wrote) shiftTypesMonthCache.clear();
     _noteHeldWhole(slices.filter(_wholeSlice).map(s => s.key));
 }
 
@@ -391,7 +382,6 @@ export async function fetchOverridesForRangeFromCache(startStr, endStr, monthsWi
             if (reconcileRangeIntoCache(rosterOverridesCache, slice, from, to,
                     { authoritative: false })) changed = true;
         }
-        if (changed) shiftTypesMonthCache.clear();
         return changed;
     } catch {
         return false;   // no cache yet, or storage unavailable: phase 2 does the real work
@@ -491,7 +481,7 @@ function _repaintWaiters(waiters) {
 }
 
 /**
- * The shift types drawn in the member's month, which updateLegend() shows and hides its items by. Memoised.
+ * The shift types drawn in the member's month, which updateLegend() shows and hides its items by.
  * @param {TeamMember} member
  * @param {number} year
  * @param {number} month - 0-indexed
@@ -500,11 +490,6 @@ function _repaintWaiters(waiters) {
  * @returns {Set<string>}
  */
 export function getShiftTypesInMonth(member, year, month, snapshot = null) {
-    const cacheKey = `${member.name}|${year}|${month}`;
-    // A month drawn from the STORED COPY is read from it and kept out of the memo: the copy is not what the server
-    // said, and the live answer must not inherit it.
-    if (!snapshot && shiftTypesMonthCache.has(cacheKey)) return shiftTypesMonthCache.get(cacheKey);
-
     const types = new Set();
     const days  = new Date(year, month + 1, 0).getDate();
 
@@ -520,6 +505,5 @@ export function getShiftTypesInMonth(member, year, month, snapshot = null) {
         else if (getShiftKind(shift) === 'night') types.add('NIGHT');
     }
 
-    if (!snapshot) shiftTypesMonthCache.set(cacheKey, types);
     return types;
 }

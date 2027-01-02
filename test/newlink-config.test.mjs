@@ -169,6 +169,19 @@ test('the start day is the one setting: this page shows its month while it is pr
     assert.deepEqual(writers, ['newlink-config.js'], 'only newlink-config.js may write "date not final" — the others ask startQualifier');
 });
 
+// Left to a second setting, a mover's Calendar drew the new link while both pages said its day was not final (2 Jan 2027).
+test('a move in the app makes the start day agreed by itself, and the first move is on that day', async () => {
+    const mover = inventedRow({ rosterChanges: [{ from: startDate(), rosterType: 'cea2027', currentWeek: 7 }] });
+    const before = teamMembers.length;
+    teamMembers.push(mover);
+    try {
+        const moved = await import(new URL('../newlink-config.js?moved', import.meta.url).href);
+        assert.deepEqual([moved.START_DAY_CONFIRMED, moved.STARTS, moved.startQualifier()], [true, START_DAY, '']);
+    } finally { teamMembers.length = before; }
+    const first = teamMembers.flatMap(m => m.rosterChanges ?? []).filter(c => c.rosterType === 'cea2027').map(c => formatISO(c.from)).sort()[0];
+    assert.ok(!first || (first === START_DAY && START_DAY_CONFIRMED), `the first move is on ${first}, and the pages say ${START_DAY}`);
+});
+
 test('the contact is the owner\'s choice, a real member of the roster, and named by the role that leads the change', () => {
     // Owner decisions: who it is, spelt in full, and never the admin; the words are held where colleagues read them
     // (newlink-render.test.mjs, "THE CONTACT LEADS THE CHANGE").

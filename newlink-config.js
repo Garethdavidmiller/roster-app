@@ -33,15 +33,19 @@ import { PROPOSALS, proposalDisplayName } from './newlink-proposals.js';
  * PROVISIONAL (owner decision). NOT the timetable's date: the new timetable comes first and the link follows (owner
  * decision).
  *
- * WHEN THE DAY IS AGREED: set it here and set `START_DAY_CONFIRMED` to true. Both pages' words
+ * WHEN THE DAY IS AGREED: set it here. Both pages' words
  * follow. ANOTHER MONTH also changes newlink.html's page head and staff-guide.html (a test names each), the Calendar's
  * preferred-week notice, and the film and the pack's PDFs, which no test can read. The browser tests that say
  * "17 January" are the page's words on the day set, so they change with it.
  */
 export const START_DAY = '2027-01-17';
 
-/** Is `START_DAY` agreed? false while it is provisional. @type {boolean} */
-export const START_DAY_CONFIRMED = false;
+/** Set to true only where the day is agreed BEFORE anybody's line is. */
+const AGREED_EARLY = false;
+
+/** Is `START_DAY` agreed? Anybody's move onto the link being in the app says so by itself: left to a second setting, their Calendar drew the
+ *  new link while both pages said the day was not final. @type {boolean} */
+export const START_DAY_CONFIRMED = AGREED_EARLY || weeksDecided();
 
 /**
  * When the new link starts, as THIS page says it: only its month ('YYYY-MM') while the day is provisional, because
@@ -69,7 +73,7 @@ export const startQualifier = (confirmed = START_DAY_CONFIRMED, today = formatIS
 /** THE MOVES ARE RELEASED BEFORE THE START DAY (docs/NEW_LINK_START.md), and a mover's Calendar draws the new link from that day at once: both pages went on saying
  *  “not on your roster yet” and “who starts on which week is decided later” (1 Jan 2027).
  *  @param {{ rosterChanges?: ReadonlyArray<{ from: Date, rosterType?: string, currentWeek?: number }> }|null|undefined} member */
-const _ontoNewLink = (member) => member?.rosterChanges?.find(c => c.rosterType === 'cea2027');
+function _ontoNewLink(member) { return member?.rosterChanges?.find(c => c.rosterType === 'cea2027'); }
 
 /** The week somebody starts on, while their move is in the app and still to come; else null.
  *  @param {Parameters<typeof _ontoNewLink>[0]} member @param {string} [today] 'YYYY-MM-DD' @returns {number|null} */
@@ -79,7 +83,7 @@ export function weekToStart(member, today = formatISO(londonNow())) {
 }
 
 /** Is who starts on which week decided: is anybody's move in the app? @param {ReadonlyArray<any>} [members] */
-export const weeksDecided = (members = teamMembers) => members.some(m => !!_ontoNewLink(m));
+export function weeksDecided(members = teamMembers) { return members.some(m => !!_ontoNewLink(m)); }
 
 /** When the new TIMETABLE starts, 'YYYY-MM-DD': the status line changes tense on it. */
 export const TIMETABLE_STARTS = '2026-12-13';

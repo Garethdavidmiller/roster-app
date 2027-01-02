@@ -254,6 +254,22 @@ test('9. a finger moving down the page is let go, so the page scrolls; one the p
     assert.deepEqual([parked(), isSwipeGestureActive(), isSwipeCooldown(), live()?.style.transform, moves], [0, false, false, '', 0]);
 });
 
+test('11. a mouse whose button was let go somewhere else moves nothing, before the swipe or part-way through it', () => {
+    start();
+    const mouse = { pointerType: 'mouse', buttons: 1 }, up = { ...mouse, buttons: 0 };
+    for (const partWay of [false, true]) {
+        pointer(display, 'pointerdown', 250, 100, mouse);
+        if (partWay) { pointer(display, 'pointermove', 200, 100, mouse); assert.equal(isSwipeCooldown(), true, 'premise: a held button drags'); }
+        pointer(display, 'pointermove', 40, 100, up);
+        assert.deepEqual([parked(), isSwipeGestureActive(), isSwipeCooldown(), live()?.style.transform, moves], [0, false, false, '', 0], `part-way: ${partWay}`);
+    }
+    // The pointer gone as the swipe is confirmed: the browser refuses to hold on to it, and no release will come.
+    /** @type {any} */ (display).setPointerCapture = () => { throw new Error('NotFoundError'); };
+    pointer(display, 'pointerdown', 250, 100);
+    pointer(display, 'pointermove', 200, 100);
+    assert.deepEqual([parked(), isSwipeGestureActive(), isSwipeCooldown(), moves], [0, false, false, 0]);
+});
+
 test('10. a long press opens no menu, by finger or pen; a mouse\'s right button starts no gesture and keeps its menu', () => {
     start();
     for (const [pointerType, stopped] of /** @type {const} */ ([['touch', true], ['pen', true], ['mouse', false]])) {
