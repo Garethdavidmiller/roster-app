@@ -10,7 +10,7 @@
 
 import { GRADES, taxYearForPeriod, getPensionForPeriod } from './paycalc-calc.js';
 import { getPeriods, currentPeriodNum, periodByNum, viewedPeriod, todaysPeriodNum, visiblePeriods, appendPayslipOptions, offerRecordedPayslip } from './paycalc-periods.js';
-import { SK, periodKey, readSavedPeriod } from './paycalc-migrations.js';
+import { SK, readSavedPeriod } from './paycalc-migrations.js';
 import { getGradeSetting, gradeDaysFor, getProRateFactor } from './paycalc-grade-setting.js';
 import { lsGetChecked } from './ls.js';
 import { paySetVerified } from './paycalc-store.js';
@@ -147,12 +147,6 @@ export function wirePensionControls({ autosave, unread = () => {}, saveSettings,
     if (!amt || amt.disabled) return;
     amt.value = moneyFieldText(own ?? periodDefaultPension(p));
   };
-  // Behind a locked £0.00 the payslip's own figure is put back after the save, so it lies dormant rather than lost.
-  const _persist = (/** @type {number|null} */ own, /** @type {Period|undefined} */ p) => {
-    const dormant = _amt()?.disabled ? own : null;
-    autosave();
-    if (dormant != null) keepSavedPension(/** @type {Period} */ (p).num, dormant);   // a figure was read from `p`, so there is one
-  };
   /** Repaint and save the payslip on screen — or neither, where its own figure is unread and the box UNLOCKED. A LOCKED
    *  box paints nothing, so a tick goes on to the save, whose own checked read says "Not saved" and keeps Retry.
    *  @param {Period|undefined} p */
@@ -160,7 +154,7 @@ export function wirePensionControls({ autosave, unread = () => {}, saveSettings,
     const saved = _own(p);
     if (saved.unread && !_amt()?.disabled) { unread(); return; }
     _repaint(saved.own, p);
-    _persist(saved.own, p);
+    autosave();   // behind a locked £0.00 it carries the payslip's own figure as it is (readFormData), so it lies dormant rather than lost
   };
 
   document.getElementById('pensionOptOutCheck')?.addEventListener('change', () => {
@@ -200,16 +194,6 @@ export function wirePensionControls({ autosave, unread = () => {}, saveSettings,
     applyPensionOptOutUI(p);
     _settle(p);
   });
-}
-
-/**
- * Put a payslip's own saved pension back after a write that replaced it. Only into a payslip that can be read.
- * @param {number} pNum @param {number} pension
- */
-function keepSavedPension(pNum, pension) {
-  const { data } = readSavedPeriod(pNum);
-  if (!data || typeof data !== 'object' || data.pension === pension) return;
-  if (!paySetVerified(periodKey(pNum), JSON.stringify({ ...data, pension }))) console.warn('[paycalc] a payslip\'s own pension could not be put back — period ' + pNum);
 }
 
 /**

@@ -289,7 +289,7 @@ test('paycalc: switching to a payslip whose read fails is the same: said, no est
 });
 
 // ── THE SETTINGS (paycalc-settings.js → loadSettings, paycalc-grade-setting.js → loadGradeSetting) ────
-// Each edit in Settings saves every setting, so a refused read that painted the page's default — 1257L,
+// An edit in Settings saved every setting, so a refused read that painted the page's default — 1257L,
 // the roster's grade, in the pension scheme — priced the payslip on it, and the next edit stored it.
 
 const SETTINGS_UNREAD = "⚠ We couldn’t load your settings — try again";
