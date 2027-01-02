@@ -50,8 +50,9 @@ export function unsavedCalendarFigures({ boxes, saved }) {
   /** @type {string[]} */ const cats = [];
   /** @type {string[]} */ const gone = [];
   for (const { cat, hId, mId } of HM_PAIRS) {
-    const mine = [hId, mId].filter(id => boxes[id]?.gold && String(boxes[id].value).trim() !== '');
-    if (mine.some(id => !data || _num(boxes[id]?.value ?? '') !== (Number(data[id]) || 0))) { ids.push(...[hId, mId].filter(id => boxes[id]?.gold)); cats.push(cat); }
+    const gold = [hId, mId].filter(id => boxes[id]?.gold), text = (/** @type {string} */ id) => String(boxes[id]?.value ?? '').trim();
+    // A blank box of a row that holds something is a 0: compared as one, or an hour saved for a shift that is now half an hour long "matched".
+    if (gold.some(text) && gold.some(id => !data || _num(text(id)) !== (Number(data[id]) || 0))) { ids.push(...gold); cats.push(cat); }
     const empty = [hId, mId].every(id => boxes[id] && String(boxes[id]?.value).trim() === '');
     if (empty && data && (Number(data[hId]) > 0 || Number(data[mId]) > 0)) gone.push(cat);
   }
