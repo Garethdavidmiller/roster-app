@@ -6,8 +6,10 @@
  */
 import { test, expect, freshBrowser } from './fixtures.js';
 
+// Each in braces: a function that ends by RETURNING another's call is gone from Safari's stack by the time it is made, and nobody would be named.
 const TAKES = `const box = id => document.getElementById(id);
-window.take = (how, id) => ({ read: () => box(id).value, write: () => { box(id).value = '8'; }, assign: () => Object.assign(box(id), { value: '9' }), mark: () => box(id).classList.add('x') })[how]();`;
+const HOW = { read: id => { box(id).value; }, write: id => { box(id).value = '8'; }, assign: id => { Object.assign(box(id), { value: '9' }); }, mark: id => { box(id).classList.add('x'); } };
+window.take = (how, id) => { HOW[how](id); };`;
 /** The page, with the other file in it. @param {import('@playwright/test').Browser} browser @param {import('@playwright/test').TestInfo} info */
 async function withAnother(browser, info) {
     const { page, context } = await freshBrowser(browser, info);

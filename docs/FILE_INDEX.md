@@ -1081,7 +1081,7 @@ roster-app/
 │   ├── flaky-reporter.mjs ← names retry-only passes; fails a PR's run on one
 │   ├── touch-projects.js ← `TOUCH_PROJECTS`; imports nothing
 │   ├── changed-pages.js ← `E2E_PAGES`: a run told which pages changed opens no others
-│   ├── one-file-rule.js ← asked of every browser test: which file took hold of Pay's hours boxes
+│   ├── one-file-rule.js ← asked of the browser tests: which file took hold of Pay's hours boxes
 │   ├── click-once.js ← `clickInView`'s fallback never clicks twice
 │   ├── helpers.js ← shared helpers, the session seeders among them
 │   ├── satin-density.spec.js ← the space a phone screen spends

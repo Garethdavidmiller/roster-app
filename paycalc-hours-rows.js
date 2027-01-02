@@ -152,8 +152,8 @@ export function typeRow(cat, h, m) {
  * A FIGURE THE PAGE WRITES MEANWHILE IS A NEW ONE, and what was set aside is not its: a tap on the calendar's row leaves the keyboard where it was on a phone.
  * Judged when the next key is pressed, by what stands there and whose it is: a payslip read again can write a row twice, and end where it was.
  *
- * The row whose hours the keyboard is in: whether its figure had hours, the minutes taken off it, the minutes as they were left, and whether a finger has
- * typed there yet.
+ * The row whose hours the keyboard is in: whether its figure had hours, the minutes taken off it, the minutes as they were left, and whether anything has
+ * been typed there yet, by a finger or as one (`typeRow`).
  * @type {{ cat: string, whole: boolean, off: string|null, left: string, typed: boolean }|null}
  */
 let _at = null;

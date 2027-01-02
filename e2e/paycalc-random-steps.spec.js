@@ -12,7 +12,7 @@
  *  2. What a save keeps is what is on screen.
  *  3. The same entries are the same take-home, however they were come to: a payslip opened again pays what it did.
  *  4. Gold is the calendar's figure, and never the member's.
- *  5. Only paycalc-hours-rows.js reads or writes an hours box: each box is made to say who did (one-file-rule.js, which every browser test runs under).
+ *  5. Only paycalc-hours-rows.js reads or writes an hours box: each box is made to say who did (one-file-rule.js, which the browser tests run under).
  *
  * THE WALK KEEPS ITS OWN SMALL RECORD of whose each row is (`mine`), and asks the page's own calendar engine for the rest. It
  * runs inside the page, so a hundred steps take seconds. A failure names its walk and its last steps: `WALK=7` runs that one

@@ -26,7 +26,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createAdjSign, wireHoursInputs, wirePayslipExtras, takeDownSatWarn } = await import('../paycalc-hours-inputs.js');
-const { fillRow, giveRow, isTouched, putOwners, showRow, typeRow } = await import('../paycalc-hours-rows.js');
+const { fillRow, giveRow, isCalendars, isTouched, putOwners, showRow, typeRow } = await import('../paycalc-hours-rows.js');
 const { wireSettingsInputs } = await import('../paycalc-settings-inputs.js');
 const { getEffectiveContr } = await import('../paycalc-settings.js');
 const { viewedPeriod } = await import('../paycalc-periods.js');
@@ -155,6 +155,10 @@ describe('the Hours card\'s pairs', () => {
             assert.equal(row(), '8:10');
             typeRow('ot', '0', ''); type('otH', '0');                    // another row's, written by the page or not
             assert.equal(row(), '8:10'); away('sunH');
+            assert.deepEqual(typing('17:25', 'sunH', ''), [':']); typeRow('ot', '8', ''); type('sunH', '16');
+            assert.equal(row(), '16:25', 'the minutes set aside wait for this row, whatever is put in another'); away('sunH');
+            fillRow('sun', 0, 30); enter('sunH'); typeRow('ot', '8', '');
+            assert.deepEqual([row(), isCalendars('sun')], [':30', true], 'nor is the calendar’s half hour here taken for a 0 typed there'); away('sunH');
             [$('sunH').value, $('sunM').value] = ['', '30']; type('sunH', '0');   // typed with the keyboard elsewhere
             assert.equal(row(), '0:30');
             [$('sunH').value, $('sunM').value] = ['17', '25']; type('sunH', '0');

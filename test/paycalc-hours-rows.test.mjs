@@ -96,7 +96,7 @@ describe('written by the page, both boxes at once', () => {
         row('7:05'); previewSplit('rdw'); assert.deepEqual([hint.textContent, hint.getAttribute('aria-hidden')], ['= 7h 05m', 'true'], 'and the boxes say it to a screen reader');
         // None is built for a row that has never needed one, nor where there is nowhere to put it.
         const col = $('otH').closest('.hhmm-wrap').parentElement;
-        row('8', '', 'ot'); previewSplit('ot'); splitRow('ot'); assert.equal(col.querySelector('.hhmm-dec-hint'), null);
+        row('8', '', 'ot'); previewSplit('ot'); row('7.5', '', 'ot'); splitRow('ot'); assert.equal(col.querySelector('.hhmm-dec-hint'), null);
         $('otH').closest('.hhmm-wrap').className = ''; row('7.5', '', 'ot'); assert.doesNotThrow(() => previewSplit('ot'));
     });
 });

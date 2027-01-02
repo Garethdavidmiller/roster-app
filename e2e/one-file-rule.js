@@ -5,11 +5,12 @@
  *
  * Pay's fourteen hours boxes are read and written by paycalc-hours-rows.js alone. Every fault of 1 and 2 Jan 2027 in them was another file reading, or writing,
  * half a figure for itself. A search of the source (paycalc-hours-rows.test.mjs) sees the plain ways in and misses any id kept in a variable, so each box is
- * made to say who took hold of it, or of its marks, whatever the test is about: the payslip check, another tab, a fill, a print. A test fails as it ends, naming
+ * made to say who took hold of it, or of its `classList`, whatever the test is about: the payslip check, another tab, a fill, a print. A test fails as it ends, naming
  * the file. Not heard: what happens as the page is being left.
  *
  * WHO ASKED is the first line of the stack with an address in it: this file's own lines have none, nor has a browser's (`Object.assign`), and a test's own hand
- * on the page reads `eval at`.
+ * on the page reads `eval at`. Safari leaves out a function that ends by returning the call it makes, so one that took hold of a row that way alone is named only
+ * in the other browsers.
  */
 
 /** Runs in the page, before anything of the app's. */
