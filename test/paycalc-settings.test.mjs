@@ -395,21 +395,12 @@ describe('gradeForRole — the role → pay-grade map every figure hangs off', (
 });
 
 // ── THE JOINING PERIOD'S PENSION (seams 1 and 2 of the v23.63 mutation sweep) ─────────────────────
-// `periodDefaultPension(p)` is `getPensionDefault(p) × getProRateFactor(p)`, rounded to the penny,
-// and DELETING THE PRO-RATE FACTOR LEFT EVERY SUITE IN THIS REPO GREEN. So did deleting the same
-// multiplication from `computeYearSoFar`.
-//
-//   · NOT PRO-RATING is the silent one. A member who joined ten days before the cut-off is shown a
-//     full period's pension deduction. It comes off gross BEFORE tax and NI, so it moves the tax, the
-//     National Insurance and the take-home together, and every figure stays plausible — on a new
-//     starter's FIRST payslip, with no earlier one from this employer to compare against.
-//   · PRO-RATING SOMEBODY WHO SHOULD NOT BE has a real population: a secondment return carries
-//     `startDate` (to suppress the shifts before they came back) with `noProRate: true`, because
-//     their pay and leave are full-year. Scaling their pension understates the deduction and
-//     OVERSTATES take-home, the direction a member does not query.
-//
-// Every figure is derived from the real period grid and the real pension table, so an award or a
-// pension step moves these cases rather than breaking them.
+// `periodDefaultPension(p)` is `getPensionDefault(p) × getProRateFactor(p)`, rounded to the penny.
+//   · NOT PRO-RATING is silent: a full period's pension comes off gross BEFORE tax and NI on a new starter's FIRST payslip, every figure
+//     stays plausible, and there is no earlier one from this employer to compare against.
+//   · PRO-RATING SOMEBODY WHO SHOULD NOT BE has a real population: a secondment return carries `startDate` (to suppress the shifts before
+//     they came back) with `noProRate: true`. Scaling their pension OVERSTATES take-home, the direction a member does not query.
+// Every figure is derived from the real period grid and the real pension table, so an award or a pension step moves these cases.
 
 /** Put a single member on the (mocked) roster and make them the session. */
 function beMember(/** @type {any} */ fields) {
