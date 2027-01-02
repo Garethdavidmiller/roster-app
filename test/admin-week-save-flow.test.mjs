@@ -108,7 +108,7 @@ mock.module('../admin-week-plan.js', {
 const { createWeekSave } = await import('../admin-week-save-flow.js');
 
 /** The handles the page hands in: enough for the handler, recording what it says and which rows it marks. `rows` are
- *  the days drawn; the grid and the page both find a row by its date, as admin.html's do. */
+ *  the days drawn; the grid finds a row by its date, as admin.html's does. */
 function build(/** @type {string[]} */ dates = []) {
     /** @type {string[]} */ const errors = [];
     const rows = dates.map(date => { const marks = new Set();

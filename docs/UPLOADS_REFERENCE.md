@@ -172,9 +172,9 @@ closes the tab and opens the viewer (nav-latest-doc.js).
 to the app. **Never a direct `window.open`/`location.href` at open time.**
 
 **Behind a sign-in (owner decision, 7 Sep 2026).** The notification carries no document content; a tap
-asks `calendar-doc-access.js` (calendar-doc-tap.js). Before the Calendar's access decision it says the roster hasn't opened yet, then lands on
-the sign-in card with the tap HELD ("Sign in to read the Daily Huddle"), and signing in opens the Huddle; no read,
-cached or live, is issued while locked. A read-tightening like this ships client-first, then the rules.
+asks `calendar-doc-access.js`. On a locked device it waits for the Calendar's access decision (without a word, where
+it opened the app), then lands on the sign-in card with the tap HELD ("Sign in to read the Daily Huddle"), and
+signing in opens the Huddle; no read, cached or live, is issued while locked. A read-tightening like this ships client-first, then the rules.
 
 **The Huddle is not printed (owner decision, 7 Sep 2026).** Printing with the viewer open gives a short notice: the
 viewer is `position: fixed`, so a long plan would reach paper cut short with nothing saying so. A PDF Huddle in the

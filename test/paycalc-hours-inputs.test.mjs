@@ -170,7 +170,9 @@ describe('the Hours card\'s pairs', () => {
         assert.ok(contr > 0, 'premise: the payslip on screen has contracted hours');
         let saves = 0;
         wireHoursInputs({ autosave: () => { saves++; } });
-        type('satH', String(contr + 20));
+        type('satH', String(contr)); leave('satH');
+        assert.deepEqual([$('satWarn').classList.contains('show'), saves], [false, 1], 'exactly the contracted hours is not over them');
+        saves = 0; type('satH', String(contr + 20));
         assert.equal($('satH').value, String(contr + 20), 'typing is never rewritten under the finger');
         assert.ok($('satWarn').classList.contains('show'), 'the warning is up');
         assert.match($('satWarn').textContent, new RegExp(`More than ${contr} hrs`));

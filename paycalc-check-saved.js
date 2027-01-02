@@ -90,7 +90,7 @@ export function agreeWithPayslip(num, cat) {
   const { [cat]: shown, ...slip } = ask.slip, mins = Math.max(0, shown - (lateBy(ask.late)[cat] ?? 0)), { hId, mId, noneId } = hoursFields(cat);
   const after = { ...data, [hId]: Math.floor(mins / 60), [mId]: mins % 60, [ASK_FIELD]: askText(slip, ask.kind, ask.late, ask.rate, ask.moved, ask.carried) || null };
   // None is the figure they gave: kept as a typed 0, which is an entry, or the calendar's hours came back when it was opened and its whole pay left "This
-  // tax year so far". Its last hours taken off, the page's own tick says so too, as the card does.
+  // tax year so far". With nothing else entered, the page's own tick says so too.
   const now = JSON.stringify({ ...(isDataEmpty(after) ? { ...after, noSpecialHours: true } : after), [noneId]: !mins });
   return paySetVerified(key, now) ? (look = false) => { const at = lsGetChecked(key); return at.ok && at.value === now && (look || paySetVerified(key, /** @type {string} */ (read.value))); } : null;
 }

@@ -172,7 +172,7 @@ test('over 600 invented weeks, something stops the line exactly where something 
         const mayPast = mayOverride && canOverride(got.rules.broken);
         const save = !!(got.changed.length || got.days.errors.length || got.leave.unanswered.length || (got.rules.errors.length && !mayPast));
         assert.equal(!!(got.stops.size || got.waiting.length || got.changed.length), save, `week ${w}: ${JSON.stringify({ memberName, asked, overrides })}`);
-        if (!save) assert.equal(got.asks.size > 0, got.rules.errors.length > 0, `week ${w}, asked`);   // stopped, it never gets to ask
+        if (!save) assert.equal(got.asks.size > 0, got.rules.errors.length > 0, `week ${w}, asked`);   // a day stopped for something else is not one it asks about
         seen[save ? 'stopped' : got.asks.size ? 'asked' : 'free']++;
     }
     assert.ok(Math.min(...Object.values(seen)) > 20, `premise: each kind of week came up: ${JSON.stringify(seen)}`);

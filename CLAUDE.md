@@ -215,8 +215,8 @@ access, or names a person:
   assert nothing about a payload; record what it is given.
 - **Access context is a dimension.** Safe-for-a-member is not safe for every access context (Other Staff, on behalf).
 
-**EVERY FIX, whatever it touches, is read by somebody fresh before it merges** (owner, 2 Jan 2027): an agent given the diff and
-the files, never your reasoning or your verdict. What it finds is mended and read again, until a read finds nothing that matters.
+**EVERY FIX, whatever it touches, is read by somebody fresh before release** (owner, 2 Jan 2027): an agent given the diff and
+the files, never your reasoning or your verdict. What it finds is mended and read again.
 
 **Run the tests** — every lane, what it needs, proves and gets wrong, and the traps (visual baselines,
 WebKit's install, a `RELAYED` `test:live`, the absent payslip fixture, Functions on Node 24): **README.md

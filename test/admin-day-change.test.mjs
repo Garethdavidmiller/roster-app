@@ -129,7 +129,7 @@ test('the preview says an accepted rest day becomes leave, and what an unaccepte
         assert.deepEqual(accepted.leftAlone, []);
         const open = previewChanges([row(undefined)], member.name, /** @type {any} */ (g), new Map());
         const waiting = 'A rest day — select “Use a leave day” to record leave on it';
-        assert.equal(open.changes.get(iso), waiting, 'unaccepted, the save refuses the day: the preview says what it waits for');
+        assert.equal(open.changes.get(iso), waiting, 'unaccepted, the save refuses the week: the preview says what it waits for');
         assert.deepEqual(open.leftAlone, [], 'never called left alone: it is refused, and named, at Save');
         assert.deepEqual(open.waiting, [iso], 'and named as waiting, so the count beside Save leaves it out');
         assert.deepEqual(accepted.waiting, [], 'accepted, it is written: not waiting');
@@ -138,7 +138,7 @@ test('the preview says an accepted rest day becomes leave, and what an unaccepte
         assert.equal(old.changes.get(iso), waiting);
         assert.deepEqual(old.leftAlone, []);
         // CHANGED UNDER THE ANSWER (follow-up to the whole-app check, 19 Dec 2026): accepted, and then a read lands a
-        // record that settles the day — an imported shift. Save refuses the day (`changedUnder`, admin-al-week-save.js),
+        // record that settles the day — an imported shift. Save refuses the week (`changedUnder`, admin-al-week-save.js),
         // so the preview may not promise "Rest day → Annual Leave", nor count it as a day the save writes.
         const imported = { id: 'imp', memberName: member.name, date: iso, type: 'shift', value: '07:00-15:00', source: 'roster_import' };
         const changed = previewChanges([row('yes')], member.name, /** @type {any} */ (g), new Map([[iso, imported]]));

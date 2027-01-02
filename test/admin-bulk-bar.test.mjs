@@ -210,7 +210,7 @@ test('an untouched saved row out of the run is only unticked — its record stay
 });
 
 // The bulk bar may not accept the rest-day warning for a row (owner, 30 Nov 2026; .claude/rules/admin.md): Apply
-// takes back any acceptance the row held, so Save refuses the day until it is accepted on the row itself.
+// takes back any acceptance the row held, so Save refuses the week until it is accepted on the row itself.
 // (records audit M28: only e2e/admin-rest-day-swap.spec.js held this.)
 test('Apply takes back a row\'s acceptance of the rest-day warning', () => {
     rows = [row(TUESDAY, true)];
