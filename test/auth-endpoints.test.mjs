@@ -730,11 +730,8 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
 });
 
 // ── THE DOOR ITSELF: ITS METHOD, ITS THROTTLE, ITS TWO WINDOWS (test audit, 22 Dec 2026) ───────
-// Every throttle and coalescing case above SEEDS the stamp it then finds, at "just now". So nothing asked whether the
-// endpoint writes the time its own throttle reads (with `requestedAt` off the row, no repeat was ever absorbed), how
-// long either window is (one second passed as well as ten minutes and five), whether the count adds up across
-// requests, or whether this public endpoint answers a GET — each survived a mutation with the whole Functions lane
-// green.
+// Every throttle case above SEEDS the stamp it then finds, at "just now". So these ask whether the endpoint writes the time its own throttle
+// reads, how long each window is, whether the count adds up across requests, and whether a public endpoint answers a GET.
 describe('the reset request: its method, its throttle and its two windows', () => {
     const minutesAgo = (m) => ({ toMillis: () => NOW - m * 60_000 });
 
@@ -812,13 +809,8 @@ describe('the reset request: its method, its throttle and its two windows', () =
 });
 
 // ── THE PUBLIC DOORBELL ONLY RINGS FOR NAMES ON THE SERVER ROSTER ──────────────────────────────
-// `requestPasswordReset` is unauthenticated: anybody who can reach the URL can POST any body.
-// One line stands between that and an attacker-chosen string, doing two jobs: it bounds a shared collection to the
-// ~50 roster names, and it is the INJECTION BOUNDARY for a value rendered into the admin's Operations card and a push
-// HEADLINE on their lock screen (the module: the name "came from OUR list, never the request body").
-// Nothing tested it: the suite never called this endpoint with a name off the roster, so deleting the check left both
-// lanes green — while its AUTHENTICATED sibling `resetMemberPassword` has always carried this case ('Z. Nobody' →
-// 404). The guard matters more on the door with no lock.
+// `requestPasswordReset` is unauthenticated: anybody can POST any body. One line bounds a shared collection to the ~50 roster names, and is
+// the INJECTION BOUNDARY for a value rendered into the admin's Operations card and a push HEADLINE on their lock screen.
 describe('the public reset request refuses a name the SERVER roster does not know', () => {
     test('an unknown name is refused, and nothing is written or sent', async () => {
         const { eps, db, sends } = build();
@@ -1181,18 +1173,9 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
 });
 
 // ── EVERY ADMIN ENDPOINT CHECKS THE TOKEN FOR REVOCATION, NOT MERELY FOR SIGNATURE ─────────────
-// A disabled or revoked admin's cached ID token stays cryptographically VALID for up to an hour. `checkRevoked` is
-// the whole difference between "was an admin" and "is an admin", and what that hour buys differs by endpoint:
-//   · `setupRosterAuth` is the worst: a revoked admin can re-stamp every claim tier on the roster AND run the leaver
-//     sweep (`removeOrphans` + `confirmOrphanRemoval`), disabling colleagues' accounts after their own access was
-//     pulled.
-//   · `resetMemberPassword` hands somebody else's account a guessable password.
-//   · `getSignInStats` and `getAccountSetupGaps` leak provisioning state, and the second one NAMES.
-// This was one test on one endpoint, and dropping the flag on the other three left every lane green, so it is a LOOP,
-// and each failure message names which endpoint let a revoked admin through.
-// Two assertions per endpoint, failing in different ways: the first is the flag itself; the second drives a genuinely
-// revoked admin through the real handler and asserts the refusal — what the flag is FOR, and the only half that would
-// survive the revocation check moving somewhere else.
+// A revoked admin's cached ID token stays VALID for up to an hour. In that hour `setupRosterAuth` could re-stamp every claim tier and disable
+// colleagues, `resetMemberPassword` hand out a guessable password, and the two reports name who has no account. A LOOP, so a fourth endpoint
+// is asked too. Two assertions each: the flag itself, and a revoked admin refused by the real handler, which survives the check moving.
 // @guards sign-in-stats-admin, setup-gaps-admin
 describe('every admin endpoint checks the token for REVOCATION, not merely for signature', () => {
     const ADMIN_ENDPOINTS = [
