@@ -118,7 +118,7 @@ export function rowLook(r, estimateH, unsaved, entered) {
   if (entered === null) return { state: '', total: calendar, meta: days + confHtml, mark: arrow, action: 'fill these hours from your calendar' };
   if (entered !== r.h * 60 + r.m) return {
     state: ' roster-row--differs',
-    total: `${whole(fmtH(Math.floor(entered / 60), entered % 60))} entered`,
+    total: `${entered ? whole(fmtH(Math.floor(entered / 60), entered % 60)) : 'None'} entered`,
     meta: `<span>Calendar: ${whole(calendar)}</span>${confHtml}`,
     mark: '<span class="roster-cat-arrow roster-cat-arrow--differs" aria-hidden="true">→</span>',
     action: 'use the calendar values',

@@ -10,7 +10,7 @@
  * `periodDefaultPension` are injected, so it needs no coordinator state.
  */
 
-import { hmPair, numVal } from './paycalc-inputs.js';
+import { hmPair, numVal, saysNone } from './paycalc-inputs.js';
 import { parseAmountOrNull } from './number-utils.js';
 import { minutesFieldText, moneyFieldText, HM_PAIRS } from './paycalc-format.js';
 import { isSavedPeriodShape } from './paycalc-inventory.js';
@@ -26,11 +26,14 @@ import { isSavedPeriodShape } from './paycalc-inventory.js';
  * `noSpecialHours` is the "No special-rate hours on this payslip" tick: the zeros were checked, so the payslip counts
  * as entered (isDataEmpty). Only ever true beside no hours.
  *
+ * `satNone` and its six fellows: a 0 TYPED in that row, which stays when the payslip is opened again (HM_PAIRS, paycalc-format.js).
+ *
  * @returns {Record<string, any>}
  */
 export function emptyPeriodData() {
     return { satH: 0, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0, rdwH: 0, rdwM: 0,
              sunH: 0, sunM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0, noSpecialHours: false,
+             satNone: false, bhNone: false, bhOtNone: false, otNone: false, rdwNone: false, sunNone: false, boxNone: false,
              actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null, askAbout: null, matched: null };
 }
 
@@ -102,14 +105,13 @@ const _readWords = id => /** @type {HTMLInputElement|null} */ (document.getEleme
 export function readFormData({ adjNegative = false, periodDefaultPension = null, savedPension = null } = {}) {
     const _pa = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionAmt'));
     // hmPair, not two intVal reads: an hours box still holding "7.5" is stored as the 7h 30m the blur would write.
-    const _hm = (/** @type {string} */ h, /** @type {string} */ m) => {
-        const r = hmPair(h, m);
-        return { [h]: r.h, [m]: r.m };
-    };
+    const _hours = Object.assign({}, ...HM_PAIRS.map(({ hId, mId, noneId }) => {
+        const r = hmPair(hId, mId);
+        return { [hId]: r.h, [mId]: r.m, [noneId]: saysNone(hId, mId) };
+    }));
     const _noSpecial = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));
     return {
-        ..._hm('satH', 'satM'), ..._hm('bhH', 'bhM'), ..._hm('bhOtH', 'bhOtM'),
-        ..._hm('otH', 'otM'), ..._hm('rdwH', 'rdwM'), ..._hm('sunH', 'sunM'), ..._hm('boxH', 'boxM'),
+        ..._hours,
         peer: +(/** @type {HTMLElement} */ (document.getElementById('peerVal'))).textContent,
         slSkip: /** @type {HTMLInputElement} */ (document.getElementById('slSkipCheck')).checked,
         noSpecialHours: !!_noSpecial?.checked && !_specialHoursOnScreen(),
@@ -185,15 +187,11 @@ export function writeFormData(d, { only } = {}) {
         if (want(id)) /** @type {HTMLInputElement} */ (document.getElementById(id)).value = v || '';
     };
     // Two digits ("05"), DISPLAY ONLY: readFormData parses the box. A saved 0 stays BLANK, which is what "nothing
-    // entered" checks look for.
-    const mins = /** @param {any} v */ v => (v ? minutesFieldText(v) : '');
-    set('satH', d.satH || ''); set('satM', mins(d.satM));
-    set('bhH',   d.bhH   || ''); set('bhM',   mins(d.bhM));
-    set('bhOtH', d.bhOtH || ''); set('bhOtM', mins(d.bhOtM));
-    set('otH',   d.otH   || ''); set('otM',   mins(d.otM));
-    set('rdwH', d.rdwH || ''); set('rdwM', mins(d.rdwM));
-    set('sunH', d.sunH || ''); set('sunM', mins(d.sunM));
-    set('boxH', d.boxH || ''); set('boxM', mins(d.boxM));
+    // entered" checks look for, unless the member typed it.
+    for (const { hId, mId, noneId } of HM_PAIRS) {
+        set(hId, d[hId] || (d[noneId] ? '0' : ''));
+        set(mId, d[mId] ? minutesFieldText(d[mId]) : '');
+    }
     if (want('peer')) showPeerDays(String(d.peer || 0));
     if (want('slSkip')) /** @type {HTMLInputElement} */ (document.getElementById('slSkipCheck')).checked = d.slSkip || false;
     const _noSpecial = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));

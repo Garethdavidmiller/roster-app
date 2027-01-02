@@ -7,7 +7,7 @@
  * anything else had been saved, about £148 too much).
  *
  * FOUR RULES, asked after every step:
- *  1. A row the member typed is theirs, whatever the calendar says since. Every other row is what the calendar says NOW; with the
+ *  1. A row the member typed is theirs, a 0 included, whatever the calendar says since. Every other row is what the calendar says NOW; with the
  *     calendar out of reach, what was saved, else the usual roster.
  *  2. What a save keeps is what is on screen.
  *  3. The same entries are the same take-home, however they were come to: a payslip opened again pays what it did.
@@ -58,6 +58,8 @@ async function walkOn({ walk, load, steps, state }) {
     /** @type {Record<string, () => Promise<boolean|void>|boolean|void>} `true`: it saved */
     const STEP = {
         async type() { const c = pick(CATS.filter(c => there(`${c}H`))), h = String(1 + Math.floor(rnd() * 6)), m = pick(['', '30', '15']); trail.push(`type ${c} ${h}:${m || 0}`); type(`${c}H`, h); type(`${c}M`, m); mine()[c] = hm(h, m); empty.delete(c); return true; },
+        /** None worked: a figure like any other, and told apart from a row emptied only by what comes after. */
+        async nought() { const c = pick(CATS.filter(c => there(`${c}H`))); trail.push(`type ${c} 0`); type(`${c}H`, '0'); type(`${c}M`, ''); mine()[c] = '0:0'; empty.delete(c); return true; },
         async empty() { const c = pick(CATS.filter(c => there(`${c}H`))); trail.push(`empty ${c}`); type(`${c}H`, ''); type(`${c}M`, ''); delete mine()[c]; empty.add(c); return true; },
         async other() { trail.push('save a pension figure'); const b = box('pensionAmt'), was = b.value; type('pensionAmt', '99.99'); type('pensionAmt', was); return true; },
         async adjust() { const v = pick(['10', '25.50', '']); trail.push(`adjustment ${v || 'none'}`); type('otherAdj', v); return true; },
@@ -67,7 +69,7 @@ async function walkOn({ walk, load, steps, state }) {
             const c = b.dataset.cat ?? ''; trail.push(`the calendar's ${c} row`); b.click(); await tick();
             delete mine()[c]; empty.delete(c); return true;
         },
-        async none() { if (!there('noSpecialCheck')) return; trail.push('No special-rate hours'); box('noSpecialCheck').click(); state.mine[num()] = {}; empty = new Set(CATS); return true; },
+        async none() { if (!there('noSpecialCheck')) return; trail.push('No special-rate hours'); box('noSpecialCheck').click(); for (const c of CATS) if (!mine()[c]) empty.add(c); return true; },   // shown only beside no hours: a typed 0 stays one
         async clear() {
             const b = /** @type {HTMLButtonElement} */ (document.getElementById('clearBtn')); if (b.disabled) return;
             trail.push('Clear, twice'); b.click(); await tick(1100); b.click(); await tick();
@@ -93,7 +95,7 @@ async function walkOn({ walk, load, steps, state }) {
         /** Typed in, or emptied, before the calendar has answered: a slow signal, or a quick finger. */
         async hurry() {
             trail.push('opened again, and not waited for:'); select.dispatchEvent(new Event('change', { bubbles: true })); empty = new Set();
-            await STEP[pick(['type', 'empty'])](); await opened();   // saved before the calendar's figures came, which are then shown and not saved
+            await STEP[pick(['type', 'nought', 'empty'])](); await opened();   // saved before the calendar's figures came, which are then shown and not saved
         },
         async away() { const from = num(); trail.push('the other payslip, and back'); await go(payslips.find((/** @type {number} */ p) => p !== from)); await go(from); },
         async switch() { trail.push('the other payslip'); await go(payslips.find((/** @type {number} */ p) => p !== num())); },
@@ -119,7 +121,7 @@ async function walkOn({ walk, load, steps, state }) {
     for (let i = 0; i < steps && !wrong; i++) {
         // Out of reach for a few steps, then back: the payslip opened again on the calendar's own answer.
         if (offline && rnd() < .4) { trail.push('the calendar back, opened again'); /** @type {any} */ (window).__E2E.failGetDocs = offline = false; await go(num()); }
-        const saved = await STEP[pick(['type', 'type', 'type', 'empty', 'empty', 'other', 'other', 'other', 'adjust', 'fill', 'fill', 'one', 'calendar', 'calendar', 'calendar', 'calendar', 'hurry', 'hurry', 'away', 'switch', 'none', 'clear', 'unreachable'])]();
+        const saved = await STEP[pick(['type', 'type', 'type', 'nought', 'nought', 'empty', 'empty', 'other', 'other', 'other', 'adjust', 'fill', 'fill', 'one', 'calendar', 'calendar', 'calendar', 'calendar', 'hurry', 'hurry', 'away', 'switch', 'none', 'clear', 'unreachable'])]();
         wrong = wrongNow(!!saved);
     }
     return { state, trail, wrong };

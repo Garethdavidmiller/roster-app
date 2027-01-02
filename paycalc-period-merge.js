@@ -24,7 +24,7 @@
  * unreadable. A disk byte-identical to the base takes the form exactly as it is (the single-tab path).
  *
  * AN HOURS ROW IS ONE UNIT, not two fields: merged by field, 8h → 3h in one tab and 8h → 8h 30m in the other
- * makes 3h 30m, a figure nobody typed.
+ * makes 3h 30m, a figure nobody typed. Whether its 0 was TYPED goes with it (HM_PAIRS, paycalc-format.js).
  *
  * A CALENDAR SUGGESTION IS NOT AN EDIT (viewing never saves): a figure another tab TYPED wins over the gold
  * suggestion, unasked.
@@ -51,7 +51,7 @@ import { isSavedPeriodShape } from './paycalc-inventory.js';
  * @type {PeriodUnit[]}
  */
 export const PERIOD_UNITS = [
-    ...HM_PAIRS.map(({ cat, hId, mId }) => /** @type {PeriodUnit} */ ({ id: cat, fields: [hId, mId], label: HOURS_LABELS[cat], kind: 'hours' })),
+    ...HM_PAIRS.map(({ cat, hId, mId, noneId }) => /** @type {PeriodUnit} */ ({ id: cat, fields: [hId, mId, noneId], label: HOURS_LABELS[cat], kind: 'hours' })),
     { id: 'peer',           fields: ['peer'],           label: 'Peer Training',                          kind: 'days' },
     { id: 'noSpecialHours', fields: ['noSpecialHours'], label: 'No special-rate hours on this payslip',  kind: 'tick' },
     { id: 'slSkip',         fields: ['slSkip'],         label: 'Student loan was not deducted on this payslip', kind: 'tick' },

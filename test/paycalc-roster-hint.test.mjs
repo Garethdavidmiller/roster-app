@@ -449,6 +449,9 @@ describe('the estimate badge reaches the rendered row', () => {
         updateRosterHint();
         assert.match(String(_els.rosterRows.innerHTML), /roster-row--differs/);
         assert.doesNotMatch(String(_els.rosterRows.innerHTML), /matches your calendar/);
+        _els.rdwH.value = '0';
+        updateRosterHint();
+        assert.match(String(_els.rosterRows.innerHTML), /<span class="roster-row-total">None entered<\/span>/, 'a typed 0 stays, and “0m entered” is no way to say it');
     });
 });
 
@@ -793,6 +796,24 @@ test('a suggestion the member emptied comes back gold on the next visit, and is 
     assert.equal(_store.get(periodKey(58)), saved, 'nothing is saved until the member acts');
 });
 
+// …and a 0 they TYPED is a figure (owner, 2 Jan 2027): the calendar leaves it, whoever answers and however fast, until they ask for the calendar's own.
+test('a 0 the member typed is still 0 on the next visit, and Replace still gives the calendar’s', async () => {
+    for (const answer of ['loaded', 'cached']) {
+        setupDom('58');
+        for (const id of HM_IDS) _els[id] = input();
+        _suggestion = () => ({ satH: 16, satM: 50, sunH: 17, sunM: 25 }); _fetchState = answer === 'loaded' ? 'loaded' : 'base-only'; _stateByNum.clear();
+        _els.sunH.value = '0'; readOwners(58);   // as the payslip's load leaves it
+        const done = refreshFromCalendarInBackground(/** @type {any} */ ({ num: 58 }), 'A', { calculate: () => {}, loadWasCorrupt: () => false });
+        _resolveFetch(answer);
+        await done;
+        assert.deepEqual([_els.satH.value, _els.sunH.value, _els.sunM.value], ['16', '0', ''], answer);
+        assert.equal(_els.sunH.classList.contains('roster-suggested'), false, answer);
+    }
+    _fetchState = 'loaded';
+    await fillFromRoster(saveLands);
+    assert.equal(_els.sunH.value, '17', 'Replace with calendar values is an explicit act');
+});
+
 // THE CARD AND THE FILL ASK ABOUT THEIR OWN PAYSLIP (the paycalc-2-8 lead)
 // While the year fill runs, the suggestion module's last fetch is another payslip's — so a bare
 // "loaded" was THAT payslip's answer. The payslip on screen then skipped its own fetch, priced itself
@@ -1135,6 +1156,25 @@ describe('a payslip whose calendar now has nothing special', () => {
             assert.equal(quiet.card && quiet.button, false, 'premise: with nothing gone there is no act here');
             assert.deepEqual(look({ ...kept, rdwH: 8 }), { card: true, button: true, says: 'Replace with calendar values' });
         }
+    });
+
+    test('a typed 0 the calendar agrees with is nothing to clear: no card, and no button left up over matching rows', () => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        Object.assign(_els, { rosterHintBar: { style: {} }, rosterRows: { innerHTML: '' },
+            rosterStateBadge: statusLine(), rosterHintText: { textContent: '' } });
+        _els.sunH.value = '0';
+        _suggestion = () => null;
+        _stateByNum.set(Number(A), 'loaded');
+        updateRosterHint();
+        assert.equal(_els.rosterHintBar.style.display, 'none', 'a button to clear a 0 the calendar has too');
+        _suggestion = () => ({ days: [], satH: 8, satM: 0, satCount: 1 });
+        _els.satH.value = '8'; _store.set(periodKey(Number(A)), JSON.stringify({ satH: 8, satM: 0, sunNone: true }));
+        updateRosterHint();
+        assert.equal(_els.fillFromRosterBtn.hidden, true);
+        _els.sunH.value = '5';
+        updateRosterHint();
+        assert.equal(_els.fillFromRosterBtn.hidden, false, 'CONTROL: 5h the calendar has not is something to clear');
     });
 
     test('CONTROL: with nothing a Replace could clear, the calendar\'s "none" draws no card at all', () => {

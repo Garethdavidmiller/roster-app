@@ -17,7 +17,7 @@ import { readSavedPeriod } from './paycalc-migrations.js';
 import { giveRow, isCalendars, isTouched } from './paycalc-row-owner.js';
 import { fdLong, minutesFieldText } from './paycalc-format.js';
 import { proRateDays } from './paycalc-calc.js';
-import { hmPair } from './paycalc-inputs.js';
+import { hmPair, saysNone } from './paycalc-inputs.js';
 import { unsavedCalendarCats, fillReceiptWords } from './paycalc-calendar-figures.js';
 import { answerWithin, FETCH_TIMEOUT_MS } from './paycalc-fill-year.js';
 
@@ -60,7 +60,7 @@ export function updateRosterHint() {
   // The one derivation the boxes' dashed edge and the save line's count use too, so the three never disagree.
   const { unsaved, gone } = unsavedCalendarCats(p.num);
   // A "none" answer is drawn only when there is a stale figure for Replace to CLEAR, on screen or saved.
-  if (!s || (s.none && !gone.length && ![...CLEARABLE_CATS].some(_hasEntry))) { card.style.display = 'none'; return; }
+  if (!s || (s.none && !gone.length && ![...CLEARABLE_CATS].some(_hasHours))) { card.style.display = 'none'; return; }
 
   const state = getOverridesFetchState(p);
   showStateBadge(state);
@@ -107,8 +107,9 @@ function updateFillButton(pNum, s, loaded, matched, gone) {
   const byId = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (s));   // a figure by its field id
   const inCalendar = (/** @type {string} */ cat) => [cat + 'H', cat + 'M'].some(id => (Number(byId[id]) || 0) > 0);
   const cats = HM_PAIRS.map(hm => hm.cat);
-  // Only what a Replace may actually clear, so the button never promises a removal that will not happen.
-  const clearable = gone || [...CLEARABLE_CATS].some(cat => _hasEntry(cat) && !inCalendar(cat));
+  // Only what a Replace may actually clear, so the button never promises a removal that will not happen. A typed 0 where the calendar has none too is no
+  // difference to put right.
+  const clearable = gone || [...CLEARABLE_CATS].some(cat => _hasHours(cat) && !inCalendar(cat));
   const nothing = loaded && !cats.some(inCalendar) && !clearable;
   // …and disabled while a tap's own fetch is in flight, whatever refresh runs meanwhile: the in-flight guard would
   // swallow the next tap without a word.
@@ -222,6 +223,9 @@ function _hasEntry(cat) {
   const m = /** @type {HTMLInputElement} */ (document.getElementById(cat + 'M'))?.value.trim() ?? '';
   return h !== '' || m !== '';
 }
+
+/** …other than a typed 0? @param {string} cat */
+const _hasHours = cat => _hasEntry(cat) && !saysNone(cat + 'H', cat + 'M');
 
 /**
  * Does any of these categories hold a figure of the MEMBER'S — typed, or saved? The calendar's are

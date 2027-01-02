@@ -267,14 +267,14 @@ export function buildBreakdownRows(d) {
  * WHAT THIS PAYSLIP WAS GIVEN NOTHING FOR, named for the paper record: the ledger omits a zero line, so on paper nobody
  * could tell whether Overtime was left out or never worked. Every Hours row this payslip OFFERS that holds nothing, by
  * the Hours card's own titles and order; a bank holiday's rows and Boxing Day only where the payslip has one. "Left
- * empty", never "Not entered": the same sheet says that of payslips not saved. NOTHING when "No special-rate hours on
+ * empty", never "Not entered": the same sheet says that of payslips not saved. NOT a row with a 0 typed in it, and NOTHING when "No special-rate hours on
  * this payslip" is ticked: that is the member's own statement, and prints as itself. Display only. Pure.
  * @param {{ satHrs: number, sHrs: number, bhHrs: number, bhOtHrs: number, oHrs: number, rHrs: number, bHrs: number,
- *   peer: number, otherAdj: number, hasBh: boolean, hasBox: boolean, noSpecial?: boolean }} d  the entered figures, not
- *   the capped ones
+ *   peer: number, otherAdj: number, hasBh: boolean, hasBox: boolean, noSpecial?: boolean, none?: string[] }} d  the entered figures, not
+ *   the capped ones; `none` — the rows with a 0 typed in them, by name
  * @returns {string[]} the names, in the Hours card's order; empty when every offered row holds a figure
  */
-export function notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs, peer, otherAdj, hasBh, hasBox, noSpecial = false }) {
+export function notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs, peer, otherAdj, hasBh, hasBox, noSpecial = false, none = [] }) {
     if (noSpecial) return [];
     /** @type {Array<[string, number, boolean]>} */
     const rows = [
@@ -283,7 +283,7 @@ export function notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs
         [HOURS_LABELS.ot, oHrs, true], [HOURS_LABELS.rdw, rHrs, true], [HOURS_LABELS.box, bHrs, hasBox],
         ['Peer Training', peer, true], ['Any other payslip adjustment', otherAdj, true],
     ];
-    return rows.filter(([, figure, offered]) => offered && !figure).map(([name]) => name);
+    return rows.filter(([name, figure, offered]) => offered && !figure && !none.includes(name)).map(([name]) => name);
 }
 
 /**

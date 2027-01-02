@@ -120,7 +120,7 @@ const ANY_CEILINGS = {
     'paycalc-app.js':                     3,
     'paycalc-backpay.js':                 1,
     'paycalc-calc.js':                    3,
-    'paycalc-form-data.js':               3,
+    'paycalc-form-data.js':               2,
     'paycalc-format.js':                  2,
     'paycalc-grade-setting.js':           1,
     'paycalc-hpp-reads.js':               1,

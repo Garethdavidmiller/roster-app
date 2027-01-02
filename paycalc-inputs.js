@@ -124,6 +124,18 @@ export function hmPair(hId, mId) {
   return hm ?? { h: hoursTextReads(raw) ? intVal(hId) : 0, m: minutesTextReads(mins) ? intVal(mId) : 0 };
 }
 
+/**
+ * Does this row SAY NONE: a 0 in its hours box, and no minutes? A blank row says nothing, and neither do the "00" minutes a
+ * calendar figure leaves behind when its hours are deleted: the calendar may suggest a figure for either (owner).
+ * @param {string} hId @param {string} mId
+ * @returns {boolean}
+ */
+export function saysNone(hId, mId) {
+  const text = (/** @type {string} */ id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
+  const { h, m } = hmPair(hId, mId);
+  return !h && !m && /\d/.test(text(hId)) && hoursTextReads(text(hId)) && minutesTextReads(text(mId));
+}
+
 /** @param {string} hId @param {string} mId */
 export function hhmmDec(hId, mId) { const { h, m } = hmPair(hId, mId); return h + m / 60; }
 

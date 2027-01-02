@@ -87,6 +87,16 @@ describe('two tabs — the three-way merge', () => {
         assert.equal(plan.data.sunH, 5);
     });
 
+    test('a 0 TYPED in another tab is its figure: it wins over this tab’s suggestion, is asked about beside typed hours, and never beside a blank', () => {
+        const typed0 = raw(period({ sunNone: true }));   // the calendar's Sunday, never saved, with a 0 typed over it
+        const shown = /** @type {any} */ (planPeriodSave({ base: base(period()), diskRaw: typed0, form: period({ sunH: 8 }), suggested: new Set(['sunH', 'sunM']) }));
+        assert.deepEqual([shown.kind, shown.data.sunH, shown.data.sunNone, shown.fromDisk], ['write', 0, true, ['sun']]);
+        assert.ok(fieldsOfUnits(['sun']).has('sunNone'), 'or the box is brought up to a blank');
+        assert.equal(planPeriodSave({ base: base(period()), diskRaw: typed0, form: period({ sunH: 8 }) }).kind, 'conflict');
+        const blank = /** @type {any} */ (planPeriodSave({ base: base(period({ sunH: 8 })), diskRaw: typed0, form: period() }));
+        assert.equal(blank.kind, 'write', '“none in the other tab, none on this screen” is no choice');
+    });
+
     test('…and the same row TYPED in this tab is a conflict', () => {
         const plan = planPeriodSave({ base: base(null), diskRaw: raw(period({ satH: 3 })), form: period({ satH: 8 }) });
         assert.equal(plan.kind, 'conflict');
