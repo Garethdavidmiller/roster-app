@@ -145,15 +145,18 @@ export function decimalToHM(val) {
 /**
  * The seven premium hour/minute field pairs: the ONE table tying a fill category to its two DOM ids, which double as
  * the saved-period data keys. Here so paycalc-fill-year.js can load in Node.
+ *
+ * `noneId` is saved beside them and has no box: the member typed 0, "I worked none of this". 0 hours alone is also what a
+ * blank row saves, and the calendar may suggest a figure for that one (owner, 2 Jan 2027; `saysNone`, paycalc-inputs.js).
  */
 export const HM_PAIRS = [
-    { cat: 'sat',  hId: 'satH',  mId: 'satM'  },
-    { cat: 'sun',  hId: 'sunH',  mId: 'sunM'  },
-    { cat: 'bh',   hId: 'bhH',   mId: 'bhM'   },
-    { cat: 'bhOt', hId: 'bhOtH', mId: 'bhOtM' },
-    { cat: 'ot',   hId: 'otH',   mId: 'otM'   },
-    { cat: 'rdw',  hId: 'rdwH',  mId: 'rdwM'  },
-    { cat: 'box',  hId: 'boxH',  mId: 'boxM'  },
+    { cat: 'sat',  hId: 'satH',  mId: 'satM',  noneId: 'satNone'  },
+    { cat: 'sun',  hId: 'sunH',  mId: 'sunM',  noneId: 'sunNone'  },
+    { cat: 'bh',   hId: 'bhH',   mId: 'bhM',   noneId: 'bhNone'   },
+    { cat: 'bhOt', hId: 'bhOtH', mId: 'bhOtM', noneId: 'bhOtNone' },
+    { cat: 'ot',   hId: 'otH',   mId: 'otM',   noneId: 'otNone'   },
+    { cat: 'rdw',  hId: 'rdwH',  mId: 'rdwM',  noneId: 'rdwNone'  },
+    { cat: 'box',  hId: 'boxH',  mId: 'boxM',  noneId: 'boxNone'  },
 ];
 
 /**
@@ -182,10 +185,11 @@ export function hasSavedComparison(d) {
  *
  * `noSpecialHours` IS AN ENTRY: the zeros were CHECKED (the member's tick, or a fill on the calendar's complete
  * answer). Without it a payslip with no special-rate hours stays "Not entered yet" for ever, out of the year so far,
- * the Holiday Pay Premium and back pay.
+ * the Holiday Pay Premium and back pay. SO IS A TYPED 0 (`noneId`): taken for nothing, the year's fill would put the
+ * calendar's hours over it.
  * @param {any} d @returns {boolean}
  */
 export function isDataEmpty(d) {
-    return HM_PAIRS.every(({ hId, mId }) => !d[hId] && !d[mId]) &&
+    return HM_PAIRS.every(({ hId, mId, noneId }) => !d[hId] && !d[mId] && !d[noneId]) &&
         !d.peer && !d.slSkip && !d.otherAdj && !d.noSpecialHours;
 }

@@ -674,6 +674,12 @@ describe('an ending that asks still says all that was found', () => {
         assert.match(ending(), /It comes to the same pay\./);
         assert.doesNotMatch(ending(), /£0\.00/);
     });
+    test('hours the payslip has none of become a typed 0: left blank, the calendar would fill them when it is opened again', () => {
+        openPage(); walkTo('rdw'); press(now(DIFF)); type('0'); press('[data-do="theirs"]');
+        assert.equal(/** @type {any} */ (doc.getElementById('rdwH')).value, '0');
+        press('[data-do="undo"]');
+        assert.equal(/** @type {any} */ (doc.getElementById('rdwH')).value, '8', 'and Undo puts back what was there');
+    });
     test('a deduction with no name here is asked about once: hours found missing after it show the note, not that question again', () => {
         openPage(); press(DIFF); hoursKind(); press(SAME); press(now(SAME)); press(now(SAME)); press('[data-extra="else"]');
         assert.match(ending(), /takes off something more.*If you don’t know what it’s for, ask Resources or your manager\./s, 'premise');

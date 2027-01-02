@@ -104,10 +104,11 @@ export const estimateHours = (s, cat) => s.defaulted8h?.[cat] ? 8 : s.defaulted7
  * What a row says and wears, by how its boxes stand to the calendar's figure. The meta text and the chip are SIBLINGS
  * with no typed separator, so when the chip wraps no " · " is left dangling.
  * @param {HintRow} r @param {number} estimateH @param {ReadonlySet<string>} unsaved @param {number|null} entered  its boxes' minutes, null for blank
+ * @param {boolean} [none]  a 0 was typed in it
  * @returns {{ state: string, total: string, meta: string, mark: string, action: string }}  `state` and `mark`: the
  *   row's extra class, and its ✓ or →
  */
-export function rowLook(r, estimateH, unsaved, entered) {
+export function rowLook(r, estimateH, unsaved, entered, none = false) {
   const calendar = fmtH(r.h, r.m);
   const whole    = (/** @type {string} */ hours) => hours.replace(' ', '\u00a0');   // at larger text the words around it may wrap, "16h 30m" never
   const days     = `<span>${r.count === 1 ? '1 day' : `${r.count} days`}</span>`;
@@ -118,7 +119,7 @@ export function rowLook(r, estimateH, unsaved, entered) {
   if (entered === null) return { state: '', total: calendar, meta: days + confHtml, mark: arrow, action: 'fill these hours from your calendar' };
   if (entered !== r.h * 60 + r.m) return {
     state: ' roster-row--differs',
-    total: `${whole(fmtH(Math.floor(entered / 60), entered % 60))} entered`,
+    total: `${none ? 'None' : whole(fmtH(Math.floor(entered / 60), entered % 60))} entered`,
     meta: `<span>Calendar: ${whole(calendar)}</span>${confHtml}`,
     mark: '<span class="roster-cat-arrow roster-cat-arrow--differs" aria-hidden="true">→</span>',
     action: 'use the calendar values',

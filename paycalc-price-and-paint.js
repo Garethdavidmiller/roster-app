@@ -36,9 +36,9 @@ import { premiumSource, premiumStillToEstimate } from './paycalc-hpp-rough.js';
 import { hppPayslipForTaxYear } from './paycalc-hpp-schedule.js';
 import { viewedAwardTaxYear, awardMayLandOn, bpState } from './paycalc-backpay.js';
 import { SK, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
-import { fdShort, fmt, HM_PAIRS } from './paycalc-format.js';
+import { fdShort, fmt, HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 import { renderYearCard } from './paycalc-year-card.js';
-import { hhmmDec, paintTaxCodeWarning, setHtml } from './paycalc-inputs.js';
+import { hhmmDec, paintTaxCodeWarning, saysNone, setHtml } from './paycalc-inputs.js';
 import { readOtherAdj, syncNoSpecialTick } from './paycalc-form-data.js';
 import { buildSummaryRows, buildLoanLines, scottishStandIn, buildBreakdownRows, buildProvChips, buildBreakBar, notEnteredNames, notEnteredRow } from './paycalc-breakdown.js';
 import { renderResultHeadline, renderYtdLine, renderUnpricedPayslip } from './paycalc-result-headline.js';
@@ -245,7 +245,7 @@ function _paintEstimate({ p, ty, thresholds, rate, parts, peer, otherAdj, bp, hp
     paidOffDay, ytdFrom,
     gross, grossWithBp,   // the Total pay the summary shows, for the ledger's penny note
   }) + notEnteredRow(notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs, peer, otherAdj,
-    hasBh: hasBankHoliday(p), hasBox: hasBoxingDay(p),
+    hasBh: hasBankHoliday(p), hasBox: hasBoxingDay(p), none: HM_PAIRS.filter(({ hId, mId }) => saysNone(hId, mId)).map(({ cat }) => HOURS_LABELS[cat]),
     noSpecial: /** @type {HTMLInputElement} */ (document.getElementById('noSpecialCheck')).checked }));
   if (bd !== drawn.ledger) {
     // #bdRows, not #bdBody: the notes in the panel are static siblings and must survive the rebuild.

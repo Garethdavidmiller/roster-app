@@ -18,7 +18,7 @@
  *    saved, so the save line names it and the Replace button stays (1 Jan 2027: "✓ Entries saved", every row ticked, and no button).
  *    The next save of the payslip's own entries takes it off, as what is saved is what is on screen (paycalc-payslip-saving.js → `_tickCalendarsNone`).
  * 4. A FIGURE IS A PAIR. The count is of hours-and-minutes pairs, so "2 figures" is two rows; where either box differs,
- *    every gold box of the two that holds something takes the edge: "8" unsaved beside "00" saved is not a figure.
+ *    both take the edge, a blank one too: "8" unsaved beside "00" saved is not a figure, nor is half an hour in one solid box and one dashed.
  * 5. A READ STORAGE REFUSED SAYS NOTHING. It is not "nothing saved": nothing is counted, and the edges stay as the last
  *    read drew them. A DAMAGED record keeps nothing on screen, so every filled gold box is unsaved; the save line's own
  *    warning outranks the count there.
@@ -50,8 +50,9 @@ export function unsavedCalendarFigures({ boxes, saved }) {
   /** @type {string[]} */ const cats = [];
   /** @type {string[]} */ const gone = [];
   for (const { cat, hId, mId } of HM_PAIRS) {
-    const mine = [hId, mId].filter(id => boxes[id]?.gold && String(boxes[id].value).trim() !== '');
-    if (mine.some(id => !data || _num(boxes[id]?.value ?? '') !== (Number(data[id]) || 0))) { ids.push(...mine); cats.push(cat); }
+    const gold = [hId, mId].filter(id => boxes[id]?.gold), text = (/** @type {string} */ id) => String(boxes[id]?.value ?? '').trim();
+    // A blank box of a row that holds something is a 0: compared as one, or an hour saved for a shift that is now half an hour long "matched".
+    if (gold.some(text) && gold.some(id => !data || _num(text(id)) !== (Number(data[id]) || 0))) { ids.push(...gold); cats.push(cat); }
     const empty = [hId, mId].every(id => boxes[id] && String(boxes[id]?.value).trim() === '');
     if (empty && data && (Number(data[hId]) > 0 || Number(data[mId]) > 0)) gone.push(cat);
   }

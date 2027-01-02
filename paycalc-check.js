@@ -300,8 +300,8 @@ export function calendarWeeks(days, cat) {
   return [...weeks.values()];
 }
 
-/** The two field ids of an Hours category. @param {string} cat */
-export const hoursFields = cat => /** @type {{ hId: string, mId: string }} */ (HM_PAIRS.find(p => p.cat === cat));
+/** The field ids of an Hours category. @param {string} cat */
+export const hoursFields = cat => /** @type {typeof HM_PAIRS[number]} */ (HM_PAIRS.find(p => p.cat === cat));
 
 /** An hours row's reader with the payslip's own figures in place of this page's, for the lines the member keeps (rule 5), and an earlier payslip's hours on top of the
  *  rest (rule 9). @param {(cat: string) => number} own this page's hours, by category @param {Record<string, number>} slip minutes by category @param {Record<string, number>} [late] the same */

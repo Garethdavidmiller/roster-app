@@ -106,6 +106,12 @@ describe('rule 1 — never a period with entered data', () => {
         assert.deepEqual([...r.filled, ...r.checked, ...r.unreached].map(p => p.num).sort(), [1, 2]);
     });
 
+    test('a period holding only a typed 0 is entered: the calendar’s hours are never put over it', () => {
+        const { fillable } = fillablePeriods({ periods: [PERIODS[0]], now: NOW, proRateFactor: () => 1, priced: () => true,
+            readSaved: () => ({ data: { ...emptyPeriodData(), sunNone: true } }) });
+        assert.equal(fillable.length, 0);
+    });
+
     test('a period holding ONLY a non-hours entry (slSkip, an adjustment) still counts as entered', () => {
         const { fillable } = fillablePeriods({
             periods: [PERIODS[0]], now: NOW, proRateFactor: () => 1, priced: () => true,
