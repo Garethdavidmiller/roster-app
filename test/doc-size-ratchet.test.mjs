@@ -96,7 +96,7 @@ const CAPS = {
     'docs/DATA_MODEL.md':                    53_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
     'docs/DECISION_MAP.md':                  12_500,   // 24 Dec 2026: new (the whole-app audit). A row a decision; a full map loses its least-asked row, not its cap.
     'docs/DECISIONS.md':                    43_000,   // 27 Dec 2026: the rule's room, after four raises in five days
-    'docs/FILE_INDEX.md':                   171_000,   // 2 Jan 2027: the one catalogue: a row of Pay, then a day of Admin, each have a file whose acts are all exports
+    'docs/FILE_INDEX.md':                   171_000,   // 2 Jan 2027: the one catalogue, so it grows with every module's exports: Pay's Hours rows have a file whose acts are all exports
     'docs/GUIDE_SOURCES.md':                146_500,   // 25 Dec 2026: RAISED 142,000 -> 146,500: seven sourced FIP rows, a second Conflict, and a fact check's findings
     'docs/NEW_LINK_START.md':                9_000,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/OPERATIONS_RARE.md':               11_500,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.

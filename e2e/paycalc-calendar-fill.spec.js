@@ -349,7 +349,7 @@ test('paycalc: 7h 30m deleted, the calendar’s 8h taken, and 9 typed over it is
     await expect(hours).toHaveValue('9'); await expect(minutes).toHaveValue('00');
 });
 
-// The payslip is in another app, or an email: the page lets go of the box as it is put away. Nothing is kept for it unseen (paycalc-hours-inputs.js).
+// The payslip is in another app, or an email: the page lets go of the box as it is put away. Nothing is kept for it unseen (paycalc-hours-rows.js).
 test('paycalc: 7h 30m with the 7 deleted, a look at another app, and 6 typed is 6h, its minutes blank to be typed again', async ({ page }) => {
     await openJuly(page);
     const hours = page.locator('#rdwH'), minutes = page.locator('#rdwM');

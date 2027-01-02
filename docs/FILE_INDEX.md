@@ -966,6 +966,7 @@ roster-app/
 │   ├── menu-search.spec.js ← the menu's search used: landing, unsaved work, Back, the keyboard, who is offered what
 │   ├── nav-drawer-look.spec.js ← the menu's one left edge, one column of names, and its row while a document opens
 │   ├── nav-drawer-swipe.spec.js ← the drawer slid closed by a finger
+│   ├── one-file-rule.spec.js ← the one-file rule broken on purpose, so the watcher is known to be awake
 │   ├── calendar-member-picker.spec.js ← the name picker, and iPhone focus and touch
 │   ├── picker-sheets.spec.js ← the month picker, dropdowns and date picker as phone sheets
 │   ├── calendar-phone-layout.spec.js ← phone widths and text scaling
@@ -1462,7 +1463,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-grade.js` — `FROM_ROSTER` · `chosenGrade` · `chooseAnotherGrade` · `gradeFromText` · `parseGradeFrom` · `earlierGradeLine` · `otherGradeLine` · `printedGrade` · `gradeDays` · `payslipPriced` · `byDays` · `settingFromLegacy` · `windowGrade` · `dayAfter` · `gradeSplitLine` · `rosterStretches` · `unpricedPayslipLine` · `rosterGradeLine` · `gradeChangeNote`
 - `paycalc-help.js` — `HELP_CONTENT`
 - `paycalc-hours-inputs.js` — `createAdjSign` · `takeDownSatWarn` · `wireHoursInputs` · `wirePayslipExtras`
-- `paycalc-hours-rows.js` — `rowText` · `rowFigure` · `rowHours` · `rowHasText` · `rowSaysNone` · `anyRowHours` · `giveRow` · `isCalendars` · `isTouched` · `ownersNow` · `putOwners` · `forgetOwners` · `edgeRows` · `fillRow` · `emptyRow` · `showRow` · `capRow` · `typeRow` · `enterBox` · `leaveBox` · `typedInBox` · `holdMinutes` · `splitRow` · `previewSplit` · `paintRowWarnings` · `snapKey` · `noteSavedOwners` · `readOwners`
+- `paycalc-hours-rows.js` — `rowText` · `rowFigure` · `rowHours` · `rowHasText` · `rowSaysNone` · `anyRowHours` · `giveRow` · `isCalendars` · `isTouched` · `ownersNow` · `putOwners` · `forgetOwners` · `edgeRows` · `fillRow` · `noneFromCalendar` · `showRow` · `capRow` · `typeRow` · `enterBox` · `leaveBox` · `typedInBox` · `holdMinutes` · `splitRow` · `previewSplit` · `paintRowWarnings` · `snapKey` · `noteSavedOwners` · `readOwners`
 - `paycalc-hpp-card.js` — `showTypedFigure` · `HPP_BLOCKS` · `setHppFillReceipt` · `renderHppLead` · `renderHppNext` · `toggleHppNext`
 - `paycalc-hpp-confirm.js` — `commitHppActual` · `renderHppConfirm`
 - `paycalc-hpp-reads.js` — `resolveHppForPeriod` · `readPayslipHpp` · `savedRowHours` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `readHppState` · `_hoursEstimate` · `estimateToStore` · `priorHppToStore`

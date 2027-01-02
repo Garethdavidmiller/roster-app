@@ -96,6 +96,8 @@ export async function appTab(context) {
 export async function freshBrowser(browser, info) {
     const { baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId } = info.project.use;
     const context = await browser.newContext({ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId, serviceWorkers: 'block' });
+    const rowsKept = await oneFileHasTheRows(context), close = context.close.bind(context);
+    context.close = async o => { try { await rowsKept(); } finally { await close(o); } };   // asked as the test closes it
     const page = await context.newPage();
     await routeAppPage(page);
     return { context, page };
@@ -199,7 +201,6 @@ export const test = base.extend({
         keepToChangedPages(page, info);
         const rowsKept = await oneFileHasTheRows(page.context());
         await use(page);
-        rowsKept();
         // A test that ends mid-navigation leaves this route's `route.fetch()` in flight when the context
         // closes, and Playwright fails the TEST for it ("Target page, context or browser has been closed")
         // although every assertion passed — once in a full run (3 Nov 2026), on a spec whose last step was a
@@ -207,6 +208,7 @@ export const test = base.extend({
         // remedy Playwright's own message names. It runs after the test body, so it hides nothing a test
         // could have asserted.
         await page.unrouteAll({ behavior: 'ignoreErrors' });
+        await rowsKept();
     },
 });
 

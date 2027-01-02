@@ -88,6 +88,7 @@ describe('the Hours card\'s pairs', () => {
             assert.deepEqual(typing('17:25', 'sunH', '0', '08'), ['0:', '08:25']); away('sunH');
             assert.deepEqual(typing('17:25', 'sunH', '0', '', '16'), ['0:', ':', '16:25']); away('sunH');
             assert.deepEqual(typing('17:25', 'sunH', '1', '', '1', '16'), ['1:25', ':', '1:25', '16:25']); away('sunH');
+            assert.deepEqual(typing('17:25', 'sunH', '0', '0.', '0.5'), ['0:', '0.:', '0.5:25']); away('sunH');
             assert.deepEqual(typing('17:25', 'sunH', '0'), ['0:']); away('sunH');
             enter('sunH'); type('sunH', '8');
             assert.equal(row(), '8:', '25 minutes nobody could see came back with a figure typed later');
@@ -113,6 +114,9 @@ describe('the Hours card\'s pairs', () => {
                 typeRow('sun', '0', '30');
                 assert.deepEqual([row(), isTouched('sun')], ['0:30', true], still ? 'still in the box' : 'elsewhere'); away('sunH');
             }
+            // …and a whole figure is a new one too: nothing set aside from the one before it comes back, then or at the next key.
+            assert.deepEqual(typing('7:30', 'sunH', ''), [':']); typeRow('sun', '8', ''); assert.equal(row(), '8:');
+            type('sunH', '9'); assert.equal(row(), '9:'); away('sunH');
         });
         // 2 Jan 2027: 7h 30m deleted, the calendar's row tapped (the keyboard stays up on a phone), and 9 typed over its 8h 00m: saved and paid as 9h 30m.
         test('a figure written while the keyboard stays in the box is a new one: the minutes set aside before it never come back', () => {
@@ -146,7 +150,7 @@ describe('the Hours card\'s pairs', () => {
         test('what the page or another window writes is not written over, and a box nobody is in takes nothing', () => {
             typing('17:25', 'sunH', ''); showRow('sun', { sunH: 0, sunM: 10 }); type('sunH', '8');
             assert.equal(row(), '8:10');
-            typeRow('ot', '0', '');                                      // another row's, written by the page
+            typeRow('ot', '0', ''); type('otH', '0');                    // another row's, written by the page or not
             assert.equal(row(), '8:10'); away('sunH');
             [$('sunH').value, $('sunM').value] = ['', '30']; type('sunH', '0');   // typed with the keyboard elsewhere
             assert.equal(row(), '0:30');

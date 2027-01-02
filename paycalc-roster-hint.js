@@ -14,7 +14,7 @@ import { getLoggedMember, getEffectiveContr } from './paycalc-settings.js';
 import { getContr } from './paycalc-grade-setting.js';
 import { getRosterSuggestion, getOverridesFetchState, fetchOverridesForPeriod, resetOverrides } from './paycalc-roster-suggestions.js';
 import { readSavedPeriod } from './paycalc-migrations.js';
-import { emptyRow, fillRow, giveRow, isCalendars, isTouched, rowFigure, rowHasText, rowSaysNone, rowText } from './paycalc-hours-rows.js';
+import { fillRow, giveRow, isCalendars, isTouched, noneFromCalendar, rowFigure, rowHasText, rowSaysNone, rowText } from './paycalc-hours-rows.js';
 import { fdLong } from './paycalc-format.js';
 import { proRateDays } from './paycalc-calc.js';
 import { unsavedCalendarCats, fillReceiptWords } from './paycalc-calendar-figures.js';
@@ -155,7 +155,7 @@ export function _applyRosterSuggestion(s, force = false, { clearZeros = false, k
     // cleared when its answer for it is now nothing, in ANY category and on the background refresh too. A hand-typed
     // figure is the member's, so CLEARABLE_CATS below still protects it.
     if (clearZeros && !figure && isCalendars(cat)) {
-      emptyRow(cat);
+      noneFromCalendar(cat);
       cleared.push(cat);
     } else if (figure && (force || isCalendars(cat) || !rowHasText(cat))) {
       fillRow(cat, hVal, mVal);
@@ -165,7 +165,7 @@ export function _applyRosterSuggestion(s, force = false, { clearZeros = false, k
       // none) and "the calendar says NONE" (a shift removed in Admin, whose stale 7h a Replace must take down). Only
       // `clearZeros` says which; it is never set in the base-only state, where the missing record might be exactly
       // the hours on screen.
-      emptyRow(cat);
+      noneFromCalendar(cat);
       cleared.push(cat);
     }
   }

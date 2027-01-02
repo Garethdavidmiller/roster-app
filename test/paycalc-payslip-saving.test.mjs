@@ -28,6 +28,7 @@ mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createPayslipSaving } = await import('../paycalc-payslip-saving.js');
 const { createAdjSign } = await import('../paycalc-hours-inputs.js');
+const { HM_PAIRS } = await import('../paycalc-format.js');
 const { giveRow, isCalendars, isTouched, snapKey } = await import('../paycalc-hours-rows.js');
 const { SK, bpKey, periodKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
@@ -536,6 +537,13 @@ test('an Undo another window’s figure is asked about keeps this screen’s, wh
     undoTo8();
     await settle();
     assert.deepEqual([asked.length, box('rdwH').value, kept(OCT, 'rdwH')], [1, '8', '8']);
+});
+
+test('a payslip opened writes all seven rows, a blank one too: hours left behind in a hidden bank holiday row would be saved into it', () => {
+    _ls.set(periodKey(NOV), JSON.stringify({ satH: 7, satM: 5 }));
+    for (const { hId, mId } of HM_PAIRS) { box(hId).value = '9'; box(mId).value = '45'; }
+    show(NOV);
+    assert.deepEqual(HM_PAIRS.map(({ hId, mId }) => `${box(hId).value}:${box(mId).value}`), ['7:05', ...Array(HM_PAIRS.length - 1).fill(':')]);
 });
 
 test('a row made blank on this visit stays blank through another window’s save, and a clear the device refused', () => {

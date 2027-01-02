@@ -222,17 +222,15 @@ const CONDITIONAL_ROWS = [
   {
     condition: hasBankHoliday,
     rows:  ['bhRow', 'bhOtRow'],
-    hours: ['bh', 'bhOt'],   // HM_PAIRS `cat`s
   },
 ];
 
-/** Show/hide the bank-holiday rows, emptying them when hidden. @param {{ start: Date, cutoff: Date }} p @param {(cat: string) => void} emptyRow
- *  paycalc-hours-rows.js's, handed in: this file is dates, and Settings loads it too */
-export function updateBhRows(p, emptyRow) {
-  CONDITIONAL_ROWS.forEach(({ condition, rows, hours }) => {
+/** Show/hide the bank-holiday rows. What they hold is the payslip's: opened, it writes all seven, a blank one too (`load`, paycalc-payslip-saving.js).
+ *  @param {{ start: Date, cutoff: Date }} p */
+export function updateBhRows(p) {
+  CONDITIONAL_ROWS.forEach(({ condition, rows }) => {
     const show = condition(p);
     rows.forEach(id => document.getElementById(id)?.classList.toggle('hidden', !show));
-    if (!show) hours.forEach(cat => emptyRow(cat));
   });
 }
 

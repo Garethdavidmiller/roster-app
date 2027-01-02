@@ -71,7 +71,7 @@ function tick(id, on = true) {
   boxOf(id).dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-/** Every box of the page a change here can write. */
+/** Every box of the page a change here can write, but the Hours rows (`held`). */
 const WRITES = ['taxCode', 'pensionAmt', 'otherAdj', 'priorHppActualInput', 'slSkipCheck', 'studentLoan', 'pgLoanCheck', 'hppBannerTick', 'bpBannerTick'];
 /** A box's text, however it is spelt: a payslip left and come back to has no hours as nothing or "0", and its money to the penny. @param {string} raw */
 const _spelt = raw => { const text = raw.toUpperCase().replace(/\s+/g, ''); return parseAmountOrNull(text || '0') ?? text; };

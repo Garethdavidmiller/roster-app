@@ -20,7 +20,7 @@
  *    so through anything read again meanwhile. Left and opened again (`forgetOwners`), a blank row is the calendar's to suggest (v31.39).
  * 4. THE NOTE SPEAKS OF SAVED FIGURES. It is written after a save that landed, and nowhere else but the year's fill, which saves the two together
  *    (paycalc-year-card.js). It is believed of a row only where both its boxes show what it says.
- * 5. NO OTHER FILE THE APP SERVES reads or writes one of these boxes, or its marks (paycalc-hours-rows.test.mjs; and every browser test, which makes each box
+ * 5. NO OTHER FILE THE APP SERVES reads or writes one of these boxes, or its marks (paycalc-hours-rows.test.mjs; and the browser tests, which make each box
  *    say who did: e2e/one-file-rule.js).
  */
 
@@ -42,8 +42,8 @@ const _row = (/** @type {string} */ cat) => /** @type {typeof HM_PAIRS[number]} 
 /** A row's two boxes, as they stand. @param {string} cat @returns {{ h: string, m: string }} */
 export function rowText(cat) { const { hId, mId } = _row(cat); return { h: _box(hId)?.value ?? '', m: _box(mId)?.value ?? '' }; }
 
-/** A whole number of hours or minutes, never below 0: a typed "-5" would take pay off. @param {string} text */
-const _whole = text => Math.max(0, parseInt(text) || 0);
+/** A whole number of hours or minutes, of text already found to read: a typed "-5" never is. @param {string} text */
+const _whole = text => parseInt(text) || 0;
 
 /**
  * A row as whole hours and minutes: the ONE reading behind the price and what is stored. A decimal or a clock time still in the hours box is read as leaving
@@ -114,8 +114,8 @@ function _put(cat, h, m) {
  *  box is one somebody typed. @param {string} cat @param {number} h @param {number} m */
 export function fillRow(cat, h, m) { _put(cat, String(h || ''), minutesFieldText(m)); giveRow(cat, 'calendar'); }
 
-/** Nothing: the calendar has none for it. @param {string} cat */
-export function emptyRow(cat) { _put(cat, '', ''); giveRow(cat, null); }
+/** Nothing, as the calendar has none for it, and it is the calendar's to fill again. A row somebody EMPTIES is theirs (rule 3): never this. @param {string} cat */
+export function noneFromCalendar(cat) { _put(cat, '', ''); giveRow(cat, null); }
 
 /** What a payslip holds, or `emptyPeriodData()`. A saved 0 is BLANK, which is what "nothing entered" looks for, unless the member typed it. Whose it is is the
  *  note's to say (`readOwners`). @param {string} cat @param {Record<string, any>} saved */
@@ -129,9 +129,13 @@ export function capRow(cat, hours) { _put(cat, String(hours), minutesFieldText(0
 
 /** A figure put in as a finger would type it: the member's, saved and priced by the listeners every keystroke meets. @param {string} cat @param {string} h @param {string} m */
 export function typeRow(cat, h, m) {
+  const { hId } = _row(cat);
   _put(cat, h, m);
-  _byPage = true;
-  try { _box(_row(cat).hId)?.dispatchEvent(new Event('input', { bubbles: true })); } finally { _byPage = false; }
+  giveRow(cat, null);
+  // A NEW FIGURE, even to a keyboard still in its hours, which is as if it had just come there: its half hour is not a 0 typed over somebody's, and minutes set
+  // aside from the figure before are not its own.
+  if (_at?.cat === cat) enterBox(hId);
+  _box(hId)?.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 // ── TYPED BY A FINGER ──
@@ -153,8 +157,6 @@ export function typeRow(cat, h, m) {
  * @type {{ cat: string, whole: boolean, off: string|null, left: string, typed: boolean }|null}
  */
 let _at = null;
-/** Is the page typing (`typeRow`)? Its half hour is a figure, not a 0 typed over one. */
-let _byPage = false;
 const _noHours = (/** @type {string} */ cat) => /^[\s0.,:]*$/.test(rowText(cat).h);
 
 /** The keyboard has gone into box `id`. @param {string} id */
@@ -167,7 +169,7 @@ export function leaveBox() { _at = null; }
 
 /** Something was typed in box `id`: its whole row is the member's, and with the "none" tick every row. @param {string} id */
 export function typedInBox(id) {
-  if (_at && !_byPage && _row(_at.cat).hId === id) {
+  if (_at && _row(_at.cat).hId === id) {
     const minutes = /** @type {HTMLInputElement} */ (_box(_row(_at.cat).mId));
     if (isCalendars(_at.cat) || (_at.typed && !isTouched(_at.cat)) || minutes.value !== _at.left) Object.assign(_at, { whole: true, off: null });
     if (_at.whole && _noHours(_at.cat)) { _at.off ??= minutes.value; minutes.value = ''; }

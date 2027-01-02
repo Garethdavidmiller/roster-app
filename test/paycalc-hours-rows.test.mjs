@@ -13,7 +13,7 @@ import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { domFrom, installDom } from './fake-dom.mjs';
 
 const { store } = installMemoryStorage();
-const { anyRowHours, capRow, edgeRows, emptyRow, fillRow, forgetOwners, giveRow, holdMinutes, isCalendars, isTouched, noteSavedOwners, ownersNow, paintRowWarnings,
+const { anyRowHours, capRow, edgeRows, fillRow, forgetOwners, giveRow, holdMinutes, isCalendars, isTouched, noneFromCalendar, noteSavedOwners, ownersNow, paintRowWarnings,
     previewSplit, putOwners, readOwners, rowFigure, rowHasText, rowHours, rowSaysNone, rowText, showRow, snapKey, splitRow, typeRow } = await import('../paycalc-hours-rows.js');
 const { HM_PAIRS } = await import('../paycalc-format.js');
 const { HOURS_UNREADABLE, MINUTES_UNREADABLE } = await import('../paycalc-inputs.js');
@@ -71,7 +71,7 @@ describe('written by the page, both boxes at once', () => {
         assert.deepEqual([rowText('rdw'), isCalendars('rdw')], [{ h: '8', m: '00' }, true]);
         fillRow('rdw', 0, 30);
         assert.deepEqual(rowText('rdw'), { h: '', m: '30' }, 'a 0 in that box is one somebody typed');
-        emptyRow('rdw');
+        noneFromCalendar('rdw');
         assert.deepEqual([rowText('rdw'), isCalendars('rdw'), isTouched('rdw')], [{ h: '', m: '' }, false, false]);
         for (const [saved, h, m] of /** @type {[any, string, string][]} */ ([[{ rdwH: 8, rdwM: 5 }, '8', '05'], [{ rdwH: 8, rdwM: 0 }, '8', ''], [{ rdwH: 0, rdwM: 0 }, '', ''], [{ rdwH: 0, rdwNone: true }, '0', ''], [{}, '', '']])) {
             showRow('rdw', saved); assert.deepEqual(rowText('rdw'), { h, m }, JSON.stringify(saved));
@@ -93,6 +93,11 @@ describe('written by the page, both boxes at once', () => {
         row('8:00', '15'); assert.deepEqual([splitRow('rdw'), rowText('rdw')], [true, { h: '8', m: '' }]);
         for (const h of ['8', '', '7h30']) { row(h, '15'); assert.deepEqual([splitRow('rdw'), rowText('rdw')], [false, { h, m: '15' }]); }
         for (const [h, hidden] of /** @type {[string, boolean][]} */ ([['7,5', false], ['7:30', false], ['8', true], ['7.5.3', true]])) { row(h); previewSplit('rdw'); assert.equal(hint.hidden, hidden, h); }
+        row('7:05'); previewSplit('rdw'); assert.deepEqual([hint.textContent, hint.getAttribute('aria-hidden')], ['= 7h 05m', 'true'], 'and the boxes say it to a screen reader');
+        // None is built for a row that has never needed one, nor where there is nowhere to put it.
+        const col = $('otH').closest('.hhmm-wrap').parentElement;
+        row('8', '', 'ot'); previewSplit('ot'); splitRow('ot'); assert.equal(col.querySelector('.hhmm-dec-hint'), null);
+        $('otH').closest('.hhmm-wrap').className = ''; row('7.5', '', 'ot'); assert.doesNotThrow(() => previewSplit('ot'));
     });
 });
 
@@ -165,7 +170,7 @@ test('a note that cannot be read makes nothing the calendar’s', () => {
 });
 
 // RULE 5. Every fault of 1 and 2 Jan 2027 in these rows was one file writing, or reading, half of what another thought it knew. This search sees the PLAIN ways
-// in, at once and without a browser; an id kept in a variable gets past it. What holds the rule is every browser test, where each box says who took hold of it
+// in, at once and without a browser; an id kept in a variable gets past it. What holds the rule is the browser tests, where each box says who took hold of it
 // (e2e/one-file-rule.js).
 test('no other file the app serves plainly takes hold of one of these boxes but to listen to it, or names their marks', () => {
     const files = readdirSync(ROOT).filter(f => f.endsWith('.js') && f !== 'paycalc-hours-rows.js');

@@ -462,7 +462,7 @@ has no time limit and ends when it is answered or left, and a confirming tap wit
 same gesture and is ignored. The coordinator calls its `reset` on a change of payslip and when the tab is hidden.
 
 **`CONDITIONAL_ROWS`** (`paycalc-periods.js`, beside `updateBhRows(p)`, which iterates it) — a data-driven array: condition → row
-IDs → their names. It holds the bank holiday rows alone: the Boxing Day row is shown and hidden BY HAND in `paintPayslipHeader`
+IDs. It holds the bank holiday rows alone: the Boxing Day row is shown and hidden BY HAND in `paintPayslipHeader`
 (`paycalc-payslip-header.js`, beside the Boxing Day banner it toggles too). A new conditional row can be one entry here, unless
 it carries something else to toggle, as Boxing Day does.
 

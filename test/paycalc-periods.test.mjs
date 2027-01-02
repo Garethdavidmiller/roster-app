@@ -54,7 +54,6 @@ const {
     visiblePeriods, isTaxYearVisible, payslipsShownTo, payslipMayBeInHand, payslipCanBeChecked, payslipToCheck,
     periodLinkMissNote, appendPayslipOptions, periodPaidInMonth, buildBackPayPeriodSelect,
 } = await import('../paycalc-periods.js');
-const { emptyRow } = await import('../paycalc-hours-rows.js');
 const {
     ytdAutoSource, ytdSourceOffered, ytdUpdateFrom, ytdHelpsNextPayslip, ytdAnchorStatus, ytdSourceToStamp, ytdSourceAfterRetype, YTD_SRC_EARLY,
 } = await import('../paycalc-ytd-source.js');
@@ -360,41 +359,28 @@ describe('hasBankHoliday', () => {
 });
 
 // paycalc-periods.js — updateBhRows
-// computeGross trusts its inputs: "BH and Boxing Day hours must already be zeroed by the caller for
-// periods without those days" (paycalc-calc.js). This is that caller. Hours typed on a payslip with a
-// bank holiday stay in the boxes when the member moves to one without — and a row that is only HIDDEN
-// goes on being read, priced at 1.25× and saved under the new payslip, with nothing on screen to show it.
-describe('updateBhRows — bank holiday hours do not stay behind in a hidden row', () => {
+// What a hidden row holds is the payslip's own: opened, it writes all seven, a blank one too (paycalc-payslip-saving.test.mjs).
+describe('updateBhRows — the bank holiday rows are there on a payslip with one, and not on another', () => {
     beforeEach(reset);
-    /** The two rows and their four boxes, holding hours, beside a Saturday box that is none of its business. */
-    function pageHoldingBhHours() {
+    /** The two rows. */
+    function pageRows() {
         /** @type {Record<string, any>} */ const els = {};
         for (const id of ['bhRow', 'bhOtRow']) {
             els[id] = { hiddenClass: /** @type {boolean|null} */ (null),
                 classList: { toggle(/** @type {string} */ c, /** @type {boolean} */ on) { if (c === 'hidden') els[id].hiddenClass = on; } } };
         }
-        for (const [id, value] of Object.entries({ bhH: '8', bhM: '30', bhOtH: '2', bhOtM: '15', satH: '7' })) els[id] = { value, classList: { toggle() {} } };
         global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] ?? null });
         return els;
     }
     const SPRING = /** @type {[number, number, number, number, number, number]} */ ([2026, 3, 15, 2026, 4, 11]);
 
-    test('a payslip with no bank holiday hides both rows AND empties their four boxes', () => {
-        _bhDatesForYear = { 2026: [] };
-        const els = pageHoldingBhHours();
-        updateBhRows(makePeriod(...SPRING), emptyRow);
-        assert.deepEqual([els.bhRow.hiddenClass, els.bhOtRow.hiddenClass], [true, true]);
-        assert.deepEqual([els.bhH.value, els.bhM.value, els.bhOtH.value, els.bhOtM.value], ['', '', '', ''],
-            'hours left in a hidden row are still read, priced and saved');
-        assert.equal(els.satH.value, '7', 'and nothing else is touched');
-    });
-
-    test('CONTROL: a payslip with a bank holiday shows both rows and keeps what they hold', () => {
-        _bhDatesForYear = { 2026: [new Date(2026, 3, 3)] };   // Good Friday, 3 Apr 2026
-        const els = pageHoldingBhHours();
-        updateBhRows(makePeriod(...SPRING), emptyRow);
-        assert.deepEqual([els.bhRow.hiddenClass, els.bhOtRow.hiddenClass], [false, false]);
-        assert.deepEqual([els.bhH.value, els.bhM.value, els.bhOtH.value, els.bhOtM.value], ['8', '30', '2', '15']);
+    test('hidden where no bank holiday falls in it, shown where one does', () => {
+        for (const [dates, hidden] of /** @type {[Date[], boolean][]} */ ([[[], true], [[new Date(2026, 3, 3)], false]])) {   // Good Friday, 3 Apr 2026
+            _bhDatesForYear = { 2026: dates };
+            const els = pageRows();
+            updateBhRows(makePeriod(...SPRING));
+            assert.deepEqual([els.bhRow.hiddenClass, els.bhOtRow.hiddenClass], [hidden, hidden]);
+        }
         reset();   // the page built here is not left standing for the suites below
     });
 });
