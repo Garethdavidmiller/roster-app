@@ -137,14 +137,16 @@ describe('fillFromRoster — the period on screen when the fetch returns is the 
         for (const id of HM_IDS) _els[id] = input();
         _els.rosterHintText = statusLine();
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        _els.sunH.value = '6';
-        _suggestion = () => ({ satH: 16, satM: 0, otH: 5, otM: 0, sunH: 0, sunM: 0, days: [] });
+        _els.sunH.value = '6'; _els.rdwH.value = '8';
+        _suggestion = () => ({ satH: 16, satM: 0, otH: 5, otM: 0, sunH: 0, sunM: 0, rdwH: 8, rdwM: 0, days: [] });
         const run = fillFromRoster(autosave);
         _els.satH.value = '3'; _els.satM.value = '15';
         _els.sunH.value = '7';
+        _els.rdwH.value = ''; giveRow('rdw', 'member');   // …and one emptied
         _resolveFetch(answer);
         await run;
-        assert.deepEqual([_els.satH.value, _els.satM.value, _els.sunH.value], ['3', '15', '7']);
+        assert.deepEqual([_els.satH.value, _els.satM.value, _els.sunH.value, _els.rdwH.value], ['3', '15', '7', '']);
+        assert.ok(isTouched('rdw'), 'handed back to the calendar, the next answer would fill it again');
         assert.equal(_els.otH.value, '5', 'the rest are filled');
         assert.match(_els.rosterHintText.textContent, /✓ Filled Overtime.* · kept what you had for Rostered Saturday/);
         assert.equal(_autosaves, 1);

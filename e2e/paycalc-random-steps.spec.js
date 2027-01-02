@@ -97,6 +97,11 @@ async function walkOn({ walk, load, steps, state }) {
             trail.push('opened again, and not waited for:'); select.dispatchEvent(new Event('change', { bubbles: true })); empty = new Set();
             await STEP[pick(['type', 'nought', 'empty'])](); await opened();   // saved before the calendar's figures came, which are then shown and not saved
         },
+        /** Another window changes a setting: this payslip is read again, by nobody's asking, and every row stays whose it is. */
+        async elsewhere() {
+            const code = pick(['1257L', '1000L', '1100L']), was = box('taxCode').value, key = 'myb_pc_gmiller_code'; if (code === was || offline) return; trail.push(`another window's tax code, ${code}`);
+            for (const c of [code, was]) { localStorage.setItem(key, c); window.dispatchEvent(new StorageEvent('storage', { key })); await opened(); if (box('taxCode').value !== c) throw new Error(`the tax code stayed ${box('taxCode').value}`); }
+        },
         async away() { const from = num(); trail.push('the other payslip, and back'); await go(payslips.find((/** @type {number} */ p) => p !== from)); await go(from); },
         async switch() { trail.push('the other payslip'); await go(payslips.find((/** @type {number} */ p) => p !== num())); },
     };
@@ -121,7 +126,7 @@ async function walkOn({ walk, load, steps, state }) {
     for (let i = 0; i < steps && !wrong; i++) {
         // Out of reach for a few steps, then back: the payslip opened again on the calendar's own answer.
         if (offline && rnd() < .4) { trail.push('the calendar back, opened again'); /** @type {any} */ (window).__E2E.failGetDocs = offline = false; await go(num()); }
-        const saved = await STEP[pick(['type', 'type', 'type', 'nought', 'nought', 'empty', 'empty', 'other', 'other', 'other', 'adjust', 'fill', 'fill', 'one', 'calendar', 'calendar', 'calendar', 'calendar', 'hurry', 'hurry', 'away', 'switch', 'none', 'clear', 'unreachable'])]();
+        const saved = await STEP[pick(['type', 'type', 'type', 'nought', 'nought', 'empty', 'empty', 'other', 'other', 'other', 'adjust', 'fill', 'fill', 'one', 'calendar', 'calendar', 'calendar', 'calendar', 'hurry', 'hurry', 'away', 'switch', 'elsewhere', 'elsewhere', 'none', 'clear', 'unreachable'])]();
         wrong = wrongNow(!!saved);
     }
     return { state, trail, wrong };

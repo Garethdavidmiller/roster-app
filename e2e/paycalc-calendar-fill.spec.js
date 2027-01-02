@@ -333,6 +333,38 @@ test('paycalc: a Sunday changed to 16h 25m, then to 0 on the next visit, is 0 on
     await expect(page.locator('#sunM')).toHaveValue('');
 });
 
+// On a phone a tap on the calendar's row leaves the keyboard up, so the box is never left: 30 minutes of the figure deleted came back beside the next one.
+test('paycalc: 7h 30m deleted, the calendar’s 8h taken, and 9 typed over it is 9h, not 9h 30m', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'with a mouse, pressing the row leaves the box');
+    await openJuly(page);
+    const hours = page.locator('#rdwH'), minutes = page.locator('#rdwM');
+    await hours.fill('7'); await minutes.fill('30'); await minutes.blur();
+    await hours.tap();
+    await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.press('Backspace');
+    await expect(minutes, 'premise: its minutes went with it').toHaveValue('');
+    await page.locator('#rosterRows [data-cat="rdw"]').tap();
+    await expect(hours).toHaveValue('8'); await expect(minutes).toHaveValue('00');
+    await expect(hours, 'premise: the keyboard is still up').toBeFocused();
+    await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.press('Backspace'); await page.keyboard.type('9');
+    await expect(hours).toHaveValue('9'); await expect(minutes).toHaveValue('00');
+});
+
+// The same payslip read again is the same visit: a tax code changed in another window brought the calendar's hours back in gold, and the next save paid them.
+test('paycalc: a row emptied stays empty when another window changes a setting', async ({ page }) => {
+    await openJuly(page);
+    await expect(page.locator('#rdwH'), 'premise: the calendar gives it').toHaveValue('8');
+    await page.locator('#rdwH').fill('');
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    const key = await page.evaluate(async () => { const { SK } = await import('./paycalc-migrations.js');
+        localStorage.setItem(SK.code, '1000L'); window.dispatchEvent(new StorageEvent('storage', { key: SK.code })); return SK.code; });
+    expect(key).toMatch(/code/);
+    await expect(page.locator('#taxCode')).toHaveValue('1000L');
+    await calendarLoaded(page);
+    await expect(page.locator('#rdwH')).toHaveValue('');
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    expect(await unsavedRows(page)).toEqual([]);
+});
+
 // Owner, 2 Jan 2027. It said "✓ Entries saved", and the calendar's 8h were back in the estimate on the next visit.
 test('paycalc: a 0 typed over the calendar’s hours is still 0 after a reload, pays nothing, and the row gives the hours back', async ({ page }) => {
     await openJuly(page);

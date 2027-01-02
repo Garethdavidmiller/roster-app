@@ -95,6 +95,7 @@ describe('the Hours card\'s pairs', () => {
         test('hours or minutes changed leave the other alone, and a 0 typed beside minutes already there is half an hour', () => {
             assert.deepEqual(typing('17:25', 'sunM', '', '0'), ['17:', '17:0']); away('sunM');
             assert.deepEqual(typing('0:30', 'sunM', ''), ['0:'], 'the 0 somebody typed stays'); away('sunM');
+            putOwners(new Map());   // as the payslip was opened
             assert.deepEqual(typing(':30', 'sunH', '0'), ['0:30']); away('sunH');
             assert.deepEqual(typing('0:30', 'sunH', '1', '0'), ['1:30', '0:30'], 'typed by mistake, and put back'); away('sunH');
             typing('17:25', 'sunH', '0'); away('sunH'); enter('sunM'); type('sunM', '45');
@@ -110,6 +111,20 @@ describe('the Hours card\'s pairs', () => {
             giveRow('sun', 'calendar'); [$('sunH').value, $('sunM').value] = ['', '30'];
             type('sunH', '0');   // the payslip check writes a half hour over the calendar's row
             assert.equal(row(), '0:30');
+        });
+        // 2 Jan 2027: 7h 30m deleted, the calendar's row tapped (the keyboard stays up on a phone), and 9 typed over its 8h 00m: saved and paid as 9h 30m.
+        test('a figure written while the keyboard stays in the box is a new one: the minutes set aside before it never come back', () => {
+            /** @type {[string, () => void][]} */ const writes = [['the calendar’s row', () => giveRow('sun', 'calendar')], ['another window’s', () => giveRow('sun', null)]];
+            for (const [who, give] of writes) for (const minutes of ['00', '', '45']) {
+                assert.deepEqual(typing('7:30', 'sunH', ''), [':']);
+                [$('sunH').value, $('sunM').value] = ['8', minutes]; give();
+                type('sunH', ''); assert.equal(row(), ':', who);
+                type('sunH', '9'); assert.equal(row(), `9:${minutes}`, `${who}: its own minutes are all that come back`); away('sunH');
+            }
+            putOwners(new Map()); [$('sunH').value, $('sunM').value] = ['', '']; enter('sunH');
+            [$('sunH').value, $('sunM').value] = ['8', '30'];   // another window's, in a box that was blank when it was entered
+            type('sunH', '0');
+            assert.equal(row(), '0:');
         });
         test('what the page or another window writes is not written over, and a box nobody is in takes nothing', () => {
             typing('17:25', 'sunH', ''); $('sunM').value = '10'; type('sunH', '8');

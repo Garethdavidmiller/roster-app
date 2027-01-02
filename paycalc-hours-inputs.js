@@ -16,7 +16,7 @@ import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, hoursTextToHM } from './paycalc-inputs.js';
 import { setStatus } from './status-text.js';
 import { showPeerDays } from './paycalc-form-data.js';
-import { giveRow, isCalendars } from './paycalc-row-owner.js';
+import { giveRow, isCalendars, isTouched } from './paycalc-row-owner.js';
 
 /**
  * The adjustment's ± sign: the INTENDED sign, kept apart so the box can hold a plain amount. One per page start; the
@@ -98,25 +98,27 @@ export function takeDownSatWarn() { const warn = document.getElementById('satWar
 /**
  * THE MINUTES GO WITH THE HOURS: 17h 25m with its hours typed 0, or deleted, left 25 minutes saved and paid, which nobody typed (2 Jan 2027). They come back
  * if that was only the start of another figure ("08", or 17 deleted to type 16): for as long as the box is being typed in, and no longer, or a figure typed
- * later would carry minutes nobody can see. Only where the box HELD hours when it was entered, or the figure is the calendar's: a 0 typed beside minutes of
- * their own is half an hour, and one over the calendar's half hour, or a figure that came while they were in the box, is none of it.
+ * later would carry minutes nobody can see. Only of a figure that HAD hours, or the calendar's: a 0 typed beside minutes of their own is half an hour, and one
+ * over the calendar's half hour is none of it. A FIGURE WRITTEN WHILE THE KEYBOARD STAYS IN THE BOX (a tap on the calendar's row, another window's save) is a
+ * new one: what was set aside is not its, and 30 minutes of a 7h 30m came back beside a 9 typed over the calendar's 8h 00m.
  * @returns {{ enter: (id: string) => void, leave: () => void, typed: (id: string) => void }}
  */
 function minutesGoWithHours() {
-  /** The row whose hours are being typed in, and its minutes while they are taken off. @type {{ hId: string, mId: string, off: string|null }|null} */ let at = null;
+  /** The row whose hours are being typed in: whether the figure had hours, its minutes as they were left, and those taken off it.
+   *  @type {{ cat: string, hId: string, mId: string, whole: boolean, left: string, off: string|null, typed: boolean }|null} */ let at = null;
   const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
   const none = (/** @type {string} */ id) => /^[\s0.,:]*$/.test(box(id).value);
   return {
-    enter(id) { const row = HM_PAIRS.find(p => p.hId === id); at = row && !none(id) ? { ...row, off: null } : null; },
+    enter(id) { const row = HM_PAIRS.find(p => p.hId === id); at = row ? { ...row, whole: !none(id), left: box(row.mId).value, off: null, typed: false } : null; },
     leave() { at = null; },
     /** Asked BEFORE the row is made theirs. Of the box the keyboard is in, never one the page writes (the payslip check's half hour). */
     typed(id) {
-      const row = HM_PAIRS.find(p => p.hId === id);
-      if (!at && row && isCalendars(row.cat) && document.activeElement === box(id)) at = { ...row, off: null };
       if (at?.hId !== id) return;
       const minutes = box(at.mId);
-      if (none(id)) { at.off ??= minutes.value; minutes.value = ''; }
-      else if (at.off !== null) { minutes.value ||= at.off; at.off = null; }   // another window's figure may have come meanwhile
+      if (isCalendars(at.cat) || (at.typed && !isTouched(at.cat)) || minutes.value !== at.left) Object.assign(at, { whole: true, off: null });
+      if (at.whole && none(id)) { at.off ??= minutes.value; minutes.value = ''; }
+      else if (at.off !== null) { minutes.value = at.off; at.off = null; }
+      Object.assign(at, { typed: true, left: minutes.value });
     },
   };
 }
