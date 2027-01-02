@@ -2,8 +2,9 @@
 /**
  * calendar-huddle-viewer.js — Daily Huddle overlay for index.html.
  *
- * Owns: Huddle viewer overlay, auto-open on notification tap, live Firestore subscription, HTML sanitising.
- * Does NOT own: Huddle upload (huddle.js), Firestore writes (firebase-client.js), push notifications (notif.js).
+ * Owns: Huddle viewer overlay, live Firestore subscription, HTML sanitising.
+ * Does NOT own: the tap that opens it, until the documents are open (calendar-doc-tap.js); Huddle upload (huddle.js), Firestore writes
+ * (firebase-client.js), push notifications (notif.js).
  *
  * Two render paths — do NOT collapse into one, and do NOT open the file with window.open/location.href at
  * viewer-open time:
@@ -28,24 +29,19 @@ function _loadPurify() {
     return (_purifyPromise ||= import('./purify.es.mjs').then(m => m.default)
         .catch(err => { _purifyPromise = null; throw err; }));
 }
-import { subscribeToLatestHuddle, resolveDocumentOpenUrl, fetchSignedDocumentUrl } from './firebase-client.js';
-import {
-    lockBodyScroll, _pushOverlayState, dismissOverlay, trapFocus, holdPageBehind, _isTopOverlay, registerPopInterceptor,
-} from './overlay.js';
-import { lockCardId } from './calendar-lock-slot.js';
-import { savedCopyNote, signInButton, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
+import { subscribeToLatestHuddle, fetchSignedDocumentUrl } from './firebase-client.js';
+import { lockBodyScroll, _pushOverlayState, dismissOverlay, trapFocus, holdPageBehind, _isTopOverlay } from './overlay.js';
+import { followDocTaps } from './calendar-doc-tap.js';
+import { savedCopyNote, signInButton, openDocFile, docWords } from './doc-viewer-common.js';
 import { recordOpen } from './usage-reporter.js';
-import { startDocTiming, NO_DOC_TIMING } from './perf-reporter.js';
+import { NO_DOC_TIMING } from './perf-reporter.js';
 import { getSession } from './session.js';
 import { firstColumnMask } from './huddle-table-grid.js';
 import { recordDocDate, recordHuddleForm, huddleForDate } from './doc-dates.js';
 import { NAV_INFORMATION } from './nav-destinations.js';
 
-/** Said where there is no Huddle: the menu's own words for it (`NAV_INFORMATION`), as the other two documents'. */
-const NONE_YET = NAV_INFORMATION.find(d => d.id === 'huddle')?.body ?? '';
-
-/** Said in the Circular and Newsletter viewer's words (`unopenableText`, calendar-doc-viewer.js). */
-const UNOPENABLE_HUDDLE = 'The latest Daily Huddle can’t be opened — please tell the admin.';
+/** What this viewer says of the Huddle: the other two documents' words (`docWords`), and the menu's own where there is none. */
+const WORDS = { ...docWords('Daily Huddle'), none: NAV_INFORMATION.find(d => d.id === 'huddle')?.body ?? '' };
 
 /** @type {any} */
 let _huddleData  = null;
@@ -67,19 +63,6 @@ const _fileOf = (h) => h?.storagePath ?? h?.storageUrl;
 /** How long a tap waits on the Huddle's first answer before it is told it could not be loaded. A late answer still
  *  replaces the message. */
 const ANSWER_DEADLINE_MS = 8000;
-
-/** A tap the LOCK was holding when the page unloaded (carried by doc-viewer-common.js), recording whether its open is
- *  still to be counted. Read and written only here. */
-const HELD_TAP_KEY = 'myb_held_huddle_tap';
-
-/**
- * Take the held tap this tab's last unload left, if it is recent enough (`takeCarriedTap`).
- * @returns {{ countPending: boolean } | null}
- */
-function _takeHeldTap() {
-    const count = takeCarriedTap(HELD_TAP_KEY);
-    return count === null ? null : { countPending: count === '1' };
-}
 
 /**
  * Sanitise HTML from a Huddle document before rendering it in the viewer.
@@ -190,12 +173,8 @@ function _watchWideTables(root) {
  *   authReady — resolves once a Firebase session exists; awaited before the snapshot listener attaches
  *   (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). Defaults to already-resolved.
  *   docAccess — THE DOCUMENT GATE (calendar-doc-access.js, CALENDAR_DATA.md 15). The subscription attaches only while
- *   it is open and is torn down when it shuts. A `#huddle` tap while shut shows a message and is FINISHED when access
- *   arrives, in place or across the reload a sign-in makes on a page granted before. Defaults to always-open.
- *   accessDecided — settles at the Calendar's first ANSWER on access, a grant or a refusal. A COLD `#huddle` tap finds
- *   the gate shut only because nothing is answered yet, so it is answered then. NO ANSWER never settles it, and this
- *   viewer sets no time limit of its own: the no-connection card is the message, and the grant finishes the tap.
- *   Defaults to already-settled.
+ *   it is open and is torn down when it shuts; what a tap is told meanwhile is calendar-doc-tap.js's. Defaults to always-open.
+ *   accessDecided — settles at the Calendar's first ANSWER on access (calendar-doc-tap.js). Defaults to already-settled.
  */
 export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided = /** @type {Promise<any>} */ (Promise.resolve()), docAccess = { has: () => true, onChange: () => () => {} } } = {}) {
     const viewer = /** @type {HTMLElement} */ (document.getElementById('huddleViewer'));
@@ -204,35 +183,14 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     /** The dialog's own status line (visually hidden), so a message replacing "Loading…" is spoken. */
     const status = document.getElementById('huddleViewerStatus');
 
-    // A notification tap arrives as #huddle, and the viewer auto-opens once the subscription delivers. A COLD tap's
-    // entry is the page's own, so its hash is rewritten in place; a tap on an open page pushed an entry, which is taken
-    // back off (the hashchange handler).
-    // A TAP THE LOCK HELD SURVIVES A RELOAD: a sign-in that reloads (`finishSignIn`) needs the tap written down as the
-    // page unloads (`carryTapAcrossUnload`, below) and taken back here.
-    const held = _takeHeldTap();
-    let _autoOpen = window.location.hash === '#huddle';
+    /** A tap is here to be answered, and `_autoOpened`: has been, with a Huddle. Set by calendar-doc-tap.js once the documents are open. */
+    let _autoOpen = false, _autoOpened = false;
     // One count per open GESTURE, consumed by the first _triggerAutoOpen it produces. Counted inside _triggerAutoOpen,
-    // the server's re-trigger would count twice, and an admin re-upload would count too. A carried tap keeps its own
+    // the server's re-trigger would count twice, and an admin re-upload would count too. A tap a lock held keeps its own
     // count.
-    let _openCountPending = _autoOpen;
-    /** Is the waiting tap one an earlier load carried here? Until the access decision (foot of this function). */
-    let _carriedTap = false;
-    /** Is the waiting tap this load's COLD one? Until the access decision answers it, or a later tap supersedes it. */
-    let _coldTap = _autoOpen;
-    /**
-     * This tap's App Speed timing (perf-reporter.js → `startDocTiming`): settled once, and cancelled by a newer tap, a
-     * lock (a sign-in is not the Huddle being slow) or "none uploaded". A cold tap is timed from the start of the load,
-     * the wait the reader had; a carried tap is not timed.
-     * @type {import('./perf-reporter.js').DocTiming}
-     */
-    let _docTiming = _autoOpen ? startDocTiming('huddle', getSession()?.name ?? null, { fromLoad: true }) : NO_DOC_TIMING;
-    /** Settle this tap's timing with `how`, and hold nothing after. @param {'shown'|'failed'|'closed'|'cancel'} how */
-    const _settleTiming = (how) => { _docTiming[how](); _docTiming = NO_DOC_TIMING; };
-    if (_autoOpen) history.replaceState(null, '', window.location.pathname + window.location.search);
-    else if (held) { _autoOpen = true; _openCountPending = held.countPending; _carriedTap = true; }
-    let _autoOpened = false;
-
-    carryTapAcrossUnload(HELD_TAP_KEY, () => (_autoOpen && !_autoOpened && !docAccess.has() ? (_openCountPending ? '1' : '0') : null));
+    let _openCountPending = false;
+    /** This tap's App Speed timing (calendar-doc-tap.js). @type {import('./perf-reporter.js').DocTiming} */
+    let _docTiming = NO_DOC_TIMING;
 
     /** @type {any} */
     let _viewerFocusReturn = null;
@@ -286,11 +244,9 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         _viewerOpen = false;
         ++_bodySeq;   // an answer still on its way must not draw into, or re-open, a closed viewer
         // A tap answered with "none"/"couldn't load"/"Loading…" is DONE when dismissed, or a Huddle landing later would
-        // open over whatever the member had moved on to. (A LOCKED tap stays armed: closing it is how the sign-in form
-        // is reached.)
-        if (_disarmOnClose && !_autoOpened) _autoOpen = false;
-        _disarmOnClose = false;
-        _settleTiming('closed');
+        // open over whatever the member had moved on to.
+        if (!_autoOpened) _autoOpen = false;
+        _taps.closed();
         const focusReturn = _viewerFocusReturn;
         _viewerFocusReturn = null;
         _letPageBack();
@@ -344,20 +300,13 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         /** @type {import('./document-url.js').SignedDocumentUrl|null} */
         let signed = null;
         btn?.addEventListener('click', () => {
-            // Resolved AT THE TAP: a url minted when the prompt appeared can have lapsed, and resolveDocumentOpenUrl
-            // passes a near-expiry one over for the stored one. Only a recognised Firebase Storage HTTPS url is opened.
             // The SAME FILE's latest record, if one has come since: a replaced link does not redraw the viewer
             // (`_fileOf`).
-            const rec = _fileOf(_huddleData) === _fileOf(huddle) ? _huddleData : huddle;
-            const open = resolveDocumentOpenUrl({ signed, stored: rec.storageUrl, fileType: rec.fileType, storagePath: rec.storagePath });
-            if (open) {
-                window.open(open.url, '_blank', 'noopener');
-            } else {
-                ++_bodySeq;
-                body.innerHTML = `<div class="huddle-open-prompt"><p class="huddle-error">${UNOPENABLE_HUDDLE}</p></div>`;
-                say(UNOPENABLE_HUDDLE);
-                close?.focus();   // the button that was tapped has gone
-            }
+            if (openDocFile(_fileOf(_huddleData) === _fileOf(huddle) ? _huddleData : huddle, signed)) return;
+            ++_bodySeq;
+            body.innerHTML = `<div class="huddle-open-prompt"><p class="huddle-error">${WORDS.unopenable}</p></div>`;
+            say(WORDS.unopenable);
+            close?.focus();   // the button that was tapped has gone
         });
         // A null is ORDINARY (no IAM grant, a lapsed claim, a timeout): the stored url is used.
         const minted = await fetchSignedDocumentUrl('huddle');
@@ -385,7 +334,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         const openBtn = document.getElementById('huddleOpenFileBtn');
         const minting = _wireOpenFile(openBtn, huddle, seq);
         openBtn?.focus();
-        _settleTiming('shown');
+        _docTiming.shown();
         await minting;
     }
 
@@ -433,7 +382,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
             _tableWatch?.disconnect();
             _tableWatch = _watchWideTables(body);
             close?.focus();
-            _settleTiming('shown');
+            _docTiming.shown();
         } catch (err) {
             if (seq !== _bodySeq) return;   // overtaken: whatever replaced it stands
             // Never render unsanitised HTML, and never leave the tap silently consumed: fall back to the Open-file
@@ -447,35 +396,18 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         close.addEventListener('click', closeViewer);
     }
 
-    // NOT A DEAD TAP: a tap while locked is told why nothing came. Not the error class: this is not a fault.
-    function showLockedMessage() {
-        _settleTiming('cancel');
+    /** What a tap is told while the documents are shut (calendar-doc-tap.js). Not the error class: this is not a fault.
+     *  @param {'locked'|'waiting'} why */
+    function showShut(why) {
         ++_bodySeq;
-        _disarmOnClose = false;
-        body.innerHTML = '<div class="huddle-open-prompt">'
-            + '<p>Sign in to read the Daily Huddle.</p>'
-            + '</div>';
-        const signIn = signInButton('huddle-open-btn', closeViewer);
-        body.querySelector('.huddle-open-prompt')?.appendChild(signIn);
-        say('Sign in to read the Daily Huddle.');
+        body.innerHTML = `<div class="huddle-open-prompt"><p>${WORDS[why]}</p></div>`;
+        const signIn = why === 'locked' ? signInButton('huddle-open-btn', closeViewer) : null;
+        if (signIn) body.querySelector('.huddle-open-prompt')?.appendChild(signIn);
+        say(WORDS[why]);
         openViewer();
-        signIn.focus();
+        (signIn ?? close)?.focus();
     }
 
-    /** A tap before access has an answer: still opening, or no signal. Never "Loading…", which would have no end. Closed, the tap is given up, as the other two documents'. */
-    function showNotOpenYet() {
-        const words = 'Your roster hasn’t opened yet. The Daily Huddle will open here when it does.';
-        _settleTiming('cancel');
-        _loadingSeq = ++_bodySeq;   // a refusal may take its place
-        _disarmOnClose = true;
-        body.innerHTML = `<div class="huddle-open-prompt"><p>${words}</p></div>`;
-        say(words);
-        openViewer();
-        close?.focus();
-    }
-
-    /** Whether closing the viewer should drop the pending tap — see closeViewer. */
-    let _disarmOnClose = false;
     /**
      * A tap with nothing to show is ANSWERED, not ignored. It stays armed while the viewer is up, so a Huddle arriving
      * now still opens in place of the message.
@@ -483,20 +415,19 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
      */
     function showStateMessage(state) {
         ++_bodySeq;
-        _settleTiming(state === 'none' ? 'cancel' : 'failed');
+        if (state === 'none') _docTiming.cancel(); else _docTiming.failed();
         body.innerHTML = state === 'none'
-            ? `<div class="huddle-open-prompt"><p>${NONE_YET}</p></div>`
-            : '<div class="huddle-open-prompt"><p class="huddle-error">Couldn’t load the Daily Huddle.</p>'
+            ? `<div class="huddle-open-prompt"><p>${WORDS.none}</p></div>`
+            : `<div class="huddle-open-prompt"><p class="huddle-error">${WORDS.failed}</p>`
               + '<button type="button" id="huddleRetryBtn" class="huddle-open-btn">Try again</button></div>';
-        say(state === 'none' ? NONE_YET : 'Couldn’t load the Daily Huddle.');
+        say(state === 'none' ? WORDS.none : WORDS.failed);
         const retry = document.getElementById('huddleRetryBtn');
         retry?.addEventListener('click', () => {
             _huddleState = 'loading';
-            showLoading();
-            _startHuddleSubscriptionSafe();
+            _taps.again('huddle', !_openCountPending);   // a tap like any other: pressed as the viewer faded, one given up with it said "Loading…" for ever
+            if (docAccess.has()) _startHuddleSubscriptionSafe();
         });
         openViewer();
-        _disarmOnClose = true;
         (retry ?? close)?.focus();
     }
 
@@ -507,9 +438,8 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     function showLoading() {
         _loadingSeq = ++_bodySeq;
         body.innerHTML = '<p id="huddleViewerLoading">Loading…</p>';
-        say('');
+        say('Loading…');
         openViewer();
-        _disarmOnClose = true;
         close?.focus();
         _armDeadline();
     }
@@ -567,35 +497,22 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         }
     }
 
-    // A TAP IS NOT A BACK PRESS, AND LEAVES NO DEAD ENTRY. A hash navigation fires `popstate` before `hashchange`, and
-    // overlay.js reads every popstate as Android Back, so a Huddle tap would close whatever was open. Claimed here, it
-    // closes nothing, and `consumeHashEntry` (doc-viewer-common.js has the argument) takes the tap's own entry off.
-    registerPopInterceptor(() => window.location.hash === '#huddle');
-
-    /** Has access been answered, by a grant or a refusal (`accessDecided`)? */
-    let _decided = false;
-    // The SW navigated an already open page to #huddle: hash only, no reload.
-    window.addEventListener('hashchange', () => {
-        if (window.location.hash !== '#huddle') return;
-        consumeHashEntry(() => {
-            _autoOpen   = true;
-            _autoOpened = false;
-            _carriedTap = false; _coldTap = false;
-            _openCountPending = true;
-            _docTiming.cancel();
-            _docTiming = startDocTiming('huddle', getSession()?.name ?? null);
-            // Locked: say so, and keep `_autoOpen` armed so the grant that follows finishes the tap. With NO ANSWER yet no
-            // sign-in is asked for (CALENDAR_DATA.md 11), unless the member has gone to the sign-in card themselves.
-            if (!docAccess.has()) { if (_decided || lockCardId() === 'calendarLock') showLockedMessage(); else showNotOpenYet(); return; }
-            // Put away since that answer, a kept app is a COLD START: what it holds is a saved copy, so ask again.
-            const putAway = _awaySinceAnswer && _huddleState === 'ready' && !_huddleFromCache;
-            if (putAway) _huddleFromCache = true;
-            if (_huddleState === 'ready' && _huddleData && !_mustWaitForServer()) _triggerAutoOpen(_huddleData);
-            else if (_huddleState === 'none' || _huddleState === 'error') showStateMessage(_huddleState);
-            else showLoading();   // no answer yet, or only the cache's
-            if (putAway) _startHuddleSubscriptionSafe();
-        });
-    });
+    /** The documents are open, and a tap is here to be answered. @param {import('./calendar-doc-tap.js').TapOpen} tap */
+    function openForTap({ counted, onPage, timing }) {
+        _autoOpen = true; _autoOpened = false;
+        _openCountPending = !counted;
+        _docTiming = timing;
+        // One that came with the page, or that a lock held: the subscription now starting answers it, within its deadline. Nothing is said until then,
+        // unless the viewer is up with what it said while they were shut.
+        if (!onPage && !_viewerOpen) return;
+        // Put away since that answer, a kept app is a COLD START: what it holds is a saved copy, so ask again.
+        const putAway = _awaySinceAnswer && _huddleState === 'ready' && !_huddleFromCache;
+        if (putAway) _huddleFromCache = true;
+        if (_huddleState === 'ready' && _huddleData && !_mustWaitForServer()) _triggerAutoOpen(_huddleData);
+        else if (_huddleState === 'none' || _huddleState === 'error') showStateMessage(_huddleState);
+        else showLoading();   // no answer yet, or only the cache's
+        if (putAway) _startHuddleSubscriptionSafe();
+    }
 
     // Real-time listener: the IndexedDB cache answers first, then the server, then any new upload.
     /** @type {any} */
@@ -613,7 +530,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         const _gen = ++_subGen;
         if (_unsubHuddle) { _unsubHuddle(); _unsubHuddle = null; }
         _serverAsked = false;
-        // REFUSED AT SOURCE while the gate is shut: no query, cached or live. `onChange(true)` below starts it. A lock
+        // REFUSED AT SOURCE while the gate is shut: no query, cached or live. The grant starts it (`_taps`, below). A lock
         // landing DURING the wait is caught by the generation guard.
         if (!docAccess.has()) { _huddleState = 'locked'; return; }
         // LISTENING AGAIN MEANS LOADING AGAIN: left 'locked', a tap before the first answer would draw nothing.
@@ -672,45 +589,25 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
             }
         );
     }
-    _startHuddleSubscriptionSafe();
-
-    // THE GATE MOVES; THE SUBSCRIPTION FOLLOWS. Opening starts the listener, and an armed tap opens on the first
-    // snapshot. Shutting tears it down and DROPS what it delivered, so a re-locked screen holds nothing a later tap
-    // could show; an open viewer says so, and the sign-in it asks for reopens it.
-    docAccess.onChange((open) => {
-        if (open) { _startHuddleSubscriptionSafe(); return; }
+    /** A lock: the subscription stops, and what it delivered is DROPPED, so a re-locked screen holds nothing a later tap could show. */
+    function shut() {
         ++_subGen;   // a subscription still awaiting authReady must not attach after this
-        const showing = _viewerOpen || _inlineWaiting();   // read before the bump below ends a render's wait
         ++_bodySeq;  // …and a render still waiting on the sanitiser must not draw after this
         if (_unsubHuddle) { _unsubHuddle(); _unsubHuddle = null; }
         _huddleData = null; _huddleFromCache = false; _sanitisedHtml = null; _sanitisedFile = null;
         _serverWaitExpired = false; _serverAsked = false; _savedNote = null;   // the next grant's tap waits for its own answer
         _huddleState = 'locked';
+        body.innerHTML = ''; say('');   // a viewer closed on a Huddle still held it, off screen
         _clearDeadline();
-        if (showing) {
-            _autoOpen = true; _autoOpened = false;
-            showLockedMessage();
-        }
-    });
+        _autoOpen = false;   // a tap still to be answered is the shared piece's to hold now, and to hand back
+    }
 
-    // A COLD TAP ON A LOCKED CALENDAR IS ANSWERED AT THE ANSWER (`accessDecided`). Granted, the subscription opens the
-    // Huddle. Refused, the viewer says what unlocks it, never the sign-in card alone. No answer: it keeps waiting,
-    // unbounded.
-    // A CARRIED TAP IS FOR THE SIGN-IN'S RELOAD ALONE. `pagehide` cannot tell that reload from a manual one, but the
-    // next load can: after a sign-in it is granted. So a carried tap still refused at the answer is DROPPED without a
-    // word.
-    Promise.resolve(accessDecided)
-        .catch(() => {})
-        .then(() => {
-            _decided = true;
-            const carried = _carriedTap, cold = _coldTap;
-            _carriedTap = false; _coldTap = false;
-            if (!_autoOpen || _autoOpened || docAccess.has()) return;   // nothing waiting, or the grant has it
-            if (carried) { _autoOpen = false; _openCountPending = false; return; }
-            // A tap still waiting in the viewer, or the cold one: a message closed to reach the sign-in form must not come
-            // back over that form.
-            if (_viewerOpen ? _loadingSeq === _bodySeq : cold) showLockedMessage();
-        });
+    // THE GATE MOVES; THE SUBSCRIPTION FOLLOWS. Opening starts the listener, and a tap opens on the first snapshot. It is started below for a page
+    // already open, AFTER a tap the page loaded on has been taken.
+    const _taps = followDocTaps({ docs: ['huddle'], heldKey: 'myb_held_huddle_tap', docAccess, accessDecided, quietFromLoad: true,
+        viewer: { open: (_doc, tap) => openForTap(tap), say: (_doc, why) => showShut(why), shut, opened: _startHuddleSubscriptionSafe,
+            showing: () => (_viewerOpen || _inlineWaiting() || (_autoOpen && !_autoOpened) ? { doc: 'huddle', counted: !_openCountPending, up: _viewerOpen || _inlineWaiting() } : null) } });
+    _startHuddleSubscriptionSafe();
 
     // Back in sight mid-load, or after an error (which ends an onSnapshot listener): subscribe again. Never stacks.
     document.addEventListener('visibilitychange', () => {

@@ -50,7 +50,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | The notification prompt and silent renewal | `calendar-notif-prompt.js` |
 | The install strip | `install-prompt.js` |
 | The Huddle viewer | `calendar-huddle-viewer.js` · its sticky first column `huddle-table-grid.js` |
-| The Circular and Newsletter viewer | `calendar-doc-viewer.js` |
+| The Circular and Newsletter viewer | `calendar-doc-viewer.js` · its tap `calendar-doc-tap.js` |
 | Team Week View | `calendar-team-view.js` · its week `calendar-team-week.js` · around the grid `calendar-team-chrome.js` |
 | "Who’s on with me" | `calendar-team-onwith.js` · the overlap arithmetic `team-overlap.js` |
 | Override priority, member start, the display ladder, the Sunday rule | `override-utils.js` |
@@ -191,6 +191,7 @@ roster-app/
 ├── calendar-huddle-viewer.js ← the Huddle viewer (`#huddle`)
 ├── huddle-table-grid.js ← which Huddle cells are really in column 1
 ├── calendar-doc-viewer.js ← the Circular and Newsletter viewer (`#circular`, `#newsletter`)
+├── calendar-doc-tap.js ← one tap on any document: held, carried, given up
 ├── doc-viewer-common.js ← what those two viewers share
 ├── nav-panel.js ← the drawer's coordinator: open and close, history, clicks, sign-out
 ├── nav-panel-markup.js ← the drawer's HTML
@@ -924,6 +925,7 @@ roster-app/
 │   ├── notice-words.test.mjs ← what every notice says: house rules and facts
 │   ├── install-route.test.mjs ← the install notice's `installRoute()`
 │   ├── calendar-doc-viewer.test.mjs ← the Circular and Newsletter viewer
+│   ├── calendar-doc-tap.test.mjs ← …and while shut
 │   ├── calendar-huddle-viewer.test.mjs ← the Huddle viewer and the document gate
 │   ├── calendar-keyboard.test.mjs ← the keyboard grammar and shortcuts
 │   ├── calendar-month-jump.test.mjs ← the picker, stopped by a lost grant
@@ -1282,6 +1284,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-data-state.js` — `SAVED_COPY_WORDS` · `withheldWords` · `monthKey` · `noteKnowledge` · `noteCheckFailed` · `STALE_MONTH_MS` · `forget` · `knowledgeOf` · `worstKnowledge` · `decideDisplay` · `showsRoster`
 - `calendar-day-sheet.js` — `SHEET_GAP_PX` · `liftFor` · `liftDayAboveSheet` · `daySheetKind` · `refocusDay` · `sayToday`
 - `calendar-doc-access.js` — `hasDocumentAccess` · `onDocumentAccess` · `documentAccess` · `_clearDocumentSubscribersForTests`
+- `calendar-doc-tap.js` — `followDocTaps`
 - `calendar-doc-viewer.js` — `initDocViewer`
 - `calendar-drawer.js` — `calendarDrawerOptions` · `wireCalendarDrawer` · `rewireCalendarDrawer`
 - `calendar-first-grant.js` — `createFirstGrant`
@@ -1325,7 +1328,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `doc-dates.js` — `DOC_DATE_KEYS` · `recordDocDate` · `noteUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `huddleReplaceQuestion` · `docDate` · `HUDDLE_FORM_KEY` · `recordHuddleForm` · `huddleOpensAsFile` · `docDateLabel` · `checkLatest`
 - `doc-retention.js` — `pruneOldDocs`
 - `doc-upload.js` — `MAX_UPLOAD_MB` · `docUploadInFlight` · `isPdfFile` · `initDocUploadCard`
-- `doc-viewer-common.js` — `savedCopyNote` · `signInButton` · `takeCarriedTap` · `carryTapAcrossUnload` · `consumeHashEntry`
+- `doc-viewer-common.js` — `docWords` · `openDocFile` · `savedCopyNote` · `signInButton` · `takeCarriedTap` · `carryTapAcrossUnload` · `consumeHashEntry`
 - `document-url.js` — `DOCUMENT_URL_ENDPOINT` · `DOCUMENT_URL_TIMEOUT_MS` · `requestSignedDocumentUrl`
 - `documents-client.js` — `assertFileSignature` · `buildDocumentClient`
 - `drawer-drag.js` — `DRAWER_SLOP_PX` · `drawerGesture` · `drawerDragOutcome` · `wireDrawerDrag`
