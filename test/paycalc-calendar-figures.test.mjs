@@ -46,6 +46,13 @@ describe('unsavedCalendarFigures — one answer for the edge, the count and the 
         for (const data of [null, { rdwH: 0, rdwM: 0 }, {}]) assert.deepEqual(of({ rdwH: '', rdwM: '' }, data).gone, [], 'nothing saved is nothing gone');
     });
 
+    test('a figure of only minutes has both its boxes edged, the blank one too', () => {
+        const of = (/** @type {any} */ data) => unsavedCalendarFigures({ boxes: boxes({ rdwH: '', rdwM: '30' }), saved: data && saved(data) }).ids;
+        assert.deepEqual(of(null), ['rdwH', 'rdwM']);
+        assert.deepEqual(of({ rdwH: 1, rdwM: 30 }), ['rdwH', 'rdwM'], 'an hour the shift no longer has is still what is saved, and the page said it matched');
+        assert.deepEqual(of({ rdwH: 0, rdwM: 30 }), []);
+    });
+
     test('a typed figure is the member\'s, never the calendar\'s, whatever storage holds', () => {
         assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({}, { otH: '3', otM: '15' }), saved: null }).cats, []);
     });

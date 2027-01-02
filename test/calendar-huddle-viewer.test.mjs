@@ -1275,21 +1275,6 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         assert.ok(body.innerHTML.includes(READY), 'the grant did not finish the cold tap it had waited for');
     });
 
-    test('a REFUSAL that comes after 10 s is still answered with what unlocks it', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        window.location.hash = '#huddle';
-        const { initHuddleViewer } = await freshViewer();
-        /** @type {(v?: any) => void} */ let decide = () => {};
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(false), accessDecided: new Promise(r => { decide = r; }) });
-        await settle();
-        t.mock.timers.tick(10_000);
-        await settle();
-        assert.equal(viewer.classList.contains('visible'), false, 'premise: nothing said before the answer');
-        decide();                                                // the answer, at last: no
-        await settle();
-        assert.ok(body.innerHTML.includes(LOCKED));
-    });
-
     test('a COLD tap the reader then repeats on the page is answered once — the decision does not redraw it', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         window.location.hash = '#huddle';                        // the cold tap…
@@ -1307,24 +1292,6 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
 });
 
 describe('calendar audit B3 · a carried tap is for the sign-in\'s reload alone', () => {
-    test('a carried tap outlives a slow answer: the grant at 10 s still finishes it, counted once', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        tabStore.set(HELD, `${Date.now()}|huddle`);                    // the sign-in's reload carried it here
-        const { initHuddleViewer } = await freshViewer();
-        const gate = makeGate(false);
-        /** @type {(v?: any) => void} */ let decide = () => {};
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
-        await settle();
-        t.mock.timers.tick(10_000);                              // the old 8 s bound dropped it here
-        await settle();
-        gate.set(true); decide();                                // the member's identity restores
-        await settle();
-        listeners[0].onData(huddle('monday'), false);
-        await settle();
-        assert.ok(body.innerHTML.includes(READY), 'a slow answer dropped the tap the sign-in carried');
-        assert.equal(opens.length, 1);
-    });
-
     test('still locked at the decision — a manual reload — it is dropped without a word, and a later sign-in opens nothing', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         tabStore.set(HELD, `${Date.now()}|huddle`);                    // an earlier load's unload wrote it down

@@ -124,6 +124,18 @@ export function hmPair(hId, mId) {
   return hm ?? { h: hoursTextReads(raw) ? intVal(hId) : 0, m: minutesTextReads(mins) ? intVal(mId) : 0 };
 }
 
+/**
+ * Does this row SAY NONE: a typed 0, and no hours or minutes? A blank row says nothing: the calendar may suggest a figure for it (owner). Nor does "00" alone
+ * in the minutes, which is the page's own way of writing none and never somebody's.
+ * @param {string} hId @param {string} mId
+ * @returns {boolean}
+ */
+export function saysNone(hId, mId) {
+  const [hours, minutes] = [hId, mId].map(id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value.trim() ?? '');
+  const { h, m } = hmPair(hId, mId);
+  return !h && !m && hoursTextReads(hours) && minutesTextReads(minutes) && (/\d/.test(hours) || minutes === '0');
+}
+
 /** @param {string} hId @param {string} mId */
 export function hhmmDec(hId, mId) { const { h, m } = hmPair(hId, mId); return h + m / 60; }
 

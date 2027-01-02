@@ -17,7 +17,7 @@ import { readSavedPeriod } from './paycalc-migrations.js';
 import { giveRow, isCalendars, isTouched } from './paycalc-row-owner.js';
 import { fdLong, minutesFieldText } from './paycalc-format.js';
 import { proRateDays } from './paycalc-calc.js';
-import { hmPair } from './paycalc-inputs.js';
+import { hmPair, saysNone } from './paycalc-inputs.js';
 import { unsavedCalendarCats, fillReceiptWords } from './paycalc-calendar-figures.js';
 import { answerWithin, FETCH_TIMEOUT_MS } from './paycalc-fill-year.js';
 
@@ -35,7 +35,7 @@ const _box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (docu
 
 /** Put a calendar figure in a row: the ONE place a figure becomes the calendar's. @param {{ cat: string, hId: string, mId: string }} row @param {number} hVal @param {number} mVal */
 function _writePair({ cat, hId, mId }, hVal, mVal) {
-  _box(hId).value = String(hVal ?? '');
+  _box(hId).value = String(hVal || '');       // no hours is a blank, as when the payslip is opened again: a 0 in that box is one somebody typed
   _box(mId).value = minutesFieldText(mVal);   // "00", not "0" — display only
   giveRow(cat, 'calendar');
 }
@@ -60,11 +60,11 @@ export function updateRosterHint() {
   // The one derivation the boxes' dashed edge and the save line's count use too, so the three never disagree.
   const { unsaved, gone } = unsavedCalendarCats(p.num);
   // A "none" answer is drawn only when there is a stale figure for Replace to CLEAR, on screen or saved.
-  if (!s || (s.none && !gone.length && ![...CLEARABLE_CATS].some(_hasEntry))) { card.style.display = 'none'; return; }
+  if (!s || (s.none && !gone.length && ![...CLEARABLE_CATS].some(_hasHours))) { card.style.display = 'none'; return; }
 
   const state = getOverridesFetchState(p);
   showStateBadge(state);
-  const drawn = hintRows(s).map(r => ({ r, look: rowLook(r, estimateHours(s, r.cat), unsaved, enteredMinutes(r.cat)) }));
+  const drawn = hintRows(s).map(r => ({ r, look: rowLook(r, estimateHours(s, r.cat), unsaved, enteredMinutes(r.cat), saysNone(r.cat + 'H', r.cat + 'M')) }));
   const rows = document.getElementById('rosterRows');
   if (rows) {
     redrawRows(rows, drawn.map(({ r, look }) => rowHtml(r, look)).join('')
@@ -107,8 +107,9 @@ function updateFillButton(pNum, s, loaded, matched, gone) {
   const byId = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (s));   // a figure by its field id
   const inCalendar = (/** @type {string} */ cat) => [cat + 'H', cat + 'M'].some(id => (Number(byId[id]) || 0) > 0);
   const cats = HM_PAIRS.map(hm => hm.cat);
-  // Only what a Replace may actually clear, so the button never promises a removal that will not happen.
-  const clearable = gone || [...CLEARABLE_CATS].some(cat => _hasEntry(cat) && !inCalendar(cat));
+  // Only what a Replace may actually clear, so the button never promises a removal that will not happen. A typed 0 where the calendar has none too is no
+  // difference to put right.
+  const clearable = gone || [...CLEARABLE_CATS].some(cat => _hasHours(cat) && !inCalendar(cat));
   const nothing = loaded && !cats.some(inCalendar) && !clearable;
   // …and disabled while a tap's own fetch is in flight, whatever refresh runs meanwhile: the in-flight guard would
   // swallow the next tap without a word.
@@ -176,7 +177,7 @@ export function _applyRosterSuggestion(s, force = false, { clearZeros = false, k
     } else if (figure && (force || isCalendars(cat) || !_hasEntry(cat))) {
       _writePair(row, hVal, mVal);
       written.push(cat);
-    } else if (force && !figure && clearZeros && CLEARABLE_CATS.has(cat) && _hasEntry(cat)) {
+    } else if (force && !figure && clearZeros && CLEARABLE_CATS.has(cat) && _hasHours(cat)) {
       // Zero is TWO different answers: "the engine knows nothing" (never write: a gold 0 would look like a confirmed
       // none) and "the calendar says NONE" (a shift removed in Admin, whose stale 7h a Replace must take down). Only
       // `clearZeros` says which; it is never set in the base-only state, where the missing record might be exactly
@@ -222,6 +223,9 @@ function _hasEntry(cat) {
   const m = /** @type {HTMLInputElement} */ (document.getElementById(cat + 'M'))?.value.trim() ?? '';
   return h !== '' || m !== '';
 }
+
+/** …other than a typed 0? @param {string} cat */
+const _hasHours = cat => _hasEntry(cat) && !saysNone(cat + 'H', cat + 'M');
 
 /**
  * Does any of these categories hold a figure of the MEMBER'S — typed, or saved? The calendar's are

@@ -376,7 +376,7 @@ describe('the stored payslips', () => {
         test('its hours become what it printed; what else it is asked about stands', () => {
             save(59, was);
             const back = agreeWithPayslip(59, 'rdw');
-            assert.deepEqual(now(), { ...was, rdwH: 3, rdwM: 30, askAbout: 'hours ot:0' });
+            assert.deepEqual(now(), { ...was, rdwH: 3, rdwM: 30, rdwNone: false, askAbout: 'hours ot:0' });
             back?.(); assert.deepEqual(now(), was);
         });
         test('a line taken as the payslip’s on it stands too, with what the adjustment box held', () => {
@@ -394,7 +394,7 @@ describe('the stored payslips', () => {
             const only = { rdwH: 8, rdwM: 0, askAbout: 'hours rdw:0' };
             save(59, only);
             const back = agreeWithPayslip(59, 'rdw');
-            assert.deepEqual(now(), { rdwH: 0, rdwM: 0, askAbout: null, noSpecialHours: true });
+            assert.deepEqual(now(), { rdwH: 0, rdwM: 0, rdwNone: true, askAbout: null, noSpecialHours: true }, 'a 0 they gave, which the calendar leaves');
             assert.equal(isDataEmpty(now()), false, 'the year so far counts it');
             back?.(); assert.deepEqual(now(), only);
             save(59, { ...only, otherAdj: 5 }); agreeWithPayslip(59, 'rdw');

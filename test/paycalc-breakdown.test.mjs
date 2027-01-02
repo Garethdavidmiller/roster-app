@@ -615,6 +615,7 @@ describe('notEnteredNames / notEnteredRow', () => {
     });
 
     test('a bank holiday\'s two rows and Boxing Day are named only on a payslip that offers them', () => {
+        assert.ok(!notEnteredNames({ ...NONE, none: ['Sunday Working'] }).includes('Sunday Working'), 'a 0 typed in a row is not a row left empty');
         assert.deepEqual(notEnteredNames({ ...NONE, hasBh: true, hasBox: true }).slice(2, 4), ['Bank Holiday Rostered', 'Bank Holiday Overtime']);
         assert.ok(notEnteredNames({ ...NONE, hasBox: true }).includes('Boxing Day Working'));
         assert.ok(!notEnteredNames(NONE).some(n => /Bank Holiday|Boxing/.test(n)), 'a row the page does not show was never left out');

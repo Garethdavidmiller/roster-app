@@ -110,6 +110,28 @@ test('hours the calendar took off the screen go at the next save; the last of th
     assert.equal(tick.checked, false, 'emptied by hand, the tick is theirs to give');
 });
 
+test('a 0 typed is there when the payslip is opened again, nobody’s but the member’s, and it is the payslip’s entry', () => {
+    type({ sunH: '8' }); type({ sunH: '0' });
+    show(NOV);
+    assert.equal(box('sunH').value, '', 'November says nothing of its own');
+    show(OCT);
+    assert.deepEqual([box('sunH').value, isCalendars('sun')], ['0', false]);
+    assert.match(status(), /^✓ Entries saved for this payslip/);
+    type({ sunH: '' });
+    show(OCT);
+    assert.equal(box('sunH').value, '', 'emptied, it says nothing again');
+});
+
+test('a 0 typed in another window is a 0 here, over a figure this one is only showing', () => {
+    type({ satH: '7' });
+    box('sunH').value = '6'; giveRow('sun', 'calendar');   // the calendar's, shown and not saved
+    _ls.set(periodKey(OCT), JSON.stringify({ ...JSON.parse(_ls.get(periodKey(OCT)) ?? '{}'), sunNone: true }));
+    win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: periodKey(OCT) }));
+    assert.deepEqual([box('sunH').value, isCalendars('sun')], ['0', false]);
+    type({ pensionAmt: '170' });
+    assert.deepEqual([kept(OCT, 'sunH'), kept(OCT, 'sunNone'), kept(OCT, 'satH')], ['0', 'true', '7']);
+});
+
 test('figures the device refused are held while another payslip is open, then put back and saved', () => {
     refuse.write.add(periodKey(OCT));
     type({ satH: '8' });

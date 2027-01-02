@@ -220,7 +220,8 @@ It pre-fills every special-rate row's hours, in gold, from the base roster + Fir
   calendar's answer for it is now nothing, in any category and on the background refresh too (display-only there).
 - **Saved hours whose calendar record has gone stay saved only until the payslip's next save**: the boxes empty, the
   save line says so (`paycalc-calendar-figures.js` 3).
-- **A suggestion the member emptied comes back gold on the next visit** (owner; DECISIONS.md → "Fill from calendar").
+- **An emptied suggestion comes back gold on the next visit; a typed 0 stays 0** (owner; DECISIONS.md → "Fill from
+  calendar"), kept as `sunNone`… (`HM_PAIRS`), an entry.
 - **The single Fill re-checks that the payslip on screen is still the one it fetched for** before writing.
 - **A payslip with no special-rate hours is entered when it says so**, because one that saves only zeros reads as empty.
   `noSpecialHours` in the period blob counts as entered (`isDataEmpty`), set by the Hours card's "No special-rate hours on this
