@@ -293,14 +293,16 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
 
   /**
    * Save settings' question of the payslip on screen: is what it shows kept? What is not is saved again first, and a clash with another tab asked
-   * about again. Never a write where nothing was waiting: this tab may be behind another's.
+   * about again. Never a write where nothing was waiting: this tab may be behind another's. NEVER A CLEAR: the line one leaves has its own Try again,
+   * and Save settings is not a yes to emptying the payslip.
    * @returns {'kept'|'asking'|'not-kept'|'damaged'}
    */
   function settle() {
-    if (_line.text && !unreadNow()) (_line.retry ?? autosave)();
+    const waiting = () => !!_line.text && _line.retry !== clearPeriod;
+    if (waiting() && !unreadNow()) (_line.retry ?? autosave)();
     if (_asking) return 'asking';
     const disk = lsGetChecked(periodKey(currentPeriodNum()));
-    return _line.text || !disk.ok ? 'not-kept' : parseSavedPeriod(disk.value).error ? 'damaged' : 'kept';
+    return waiting() ? 'not-kept' : parseSavedPeriod(disk.value).error ? 'damaged' : 'kept';
   }
 
   /** Paint payslip `p`'s own default pension into the field; no payslip, no paint. @param {any} p */

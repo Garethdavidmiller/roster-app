@@ -33,8 +33,9 @@ const { SK, bpKey, periodKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
 const { periodByNum } = await import('../paycalc-periods.js');
 const { setUnread, unreadNow } = await import('../paycalc-store.js');
-const { loadSettings, saveSettings, confirmSettings } = await import('../paycalc-settings.js');
+const { loadSettings, saveSettings, confirmSettings, paintSettingsForYear } = await import('../paycalc-settings.js');
 const { TWO_TAP_MIN_MS } = await import('../two-tap.js');
+const { wireSettingsInputs } = await import('../paycalc-settings-inputs.js');
 
 const TY26 = /** @type {any} */ (TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
 const [OCT, NOV] = [firstPNumOf(TY26) + 7, firstPNumOf(TY26) + 8];
@@ -594,7 +595,65 @@ describe('Save settings, beside another tab', () => {
             assert.equal(saveSettings(), true);
             assert.deepEqual([_ls.get(SK.grade), _ls.get(SK.gradeFrom)], theirs);
             assert.deepEqual([save().outcome, box('gradeSelect').value, save().outcome, _ls.get(SK.gradeFrom)], ['refused', theirs[0], 'saved', theirs[1]]);
+            put(mine); box('gradeSelect').value = 'cea' === theirs[0] ? 'ces' : 'cea';
+            assert.equal(saveSettings(), true);
+            assert.equal(_ls.get(SK.grade), box('gradeSelect').value, 'one picked here is this tab’s to save');
         }
+    });
+
+    test('a Clear the device refused is never finished by Save settings, and the payslip is whole', (t) => {
+        type({ satH: '7' });
+        refuse.remove.add(periodKey(OCT));
+        box('clearBtn').click();
+        const later = performance.now() + TWO_TAP_MIN_MS + 1; t.mock.method(performance, 'now', () => later);
+        box('clearBtn').click();
+        assert.match(status(), /^⚠ Couldn’t clear this payslip/, 'premise');
+        refuse.remove.clear();
+        assert.deepEqual([save().line, kept(OCT, 'satH'), box('satH').value], ['✓ Settings saved', '7', '7']);
+    });
+
+    test('ticked again and then dated to another payslip, the start moves, whatever the other tab has saved meanwhile', () => {
+        _ls.set(SK.pensionTimeline, JSON.stringify([{ from: OCT - 2, out: true }]));
+        loadSettings(); show(OCT);
+        wireSettingsInputs({ calculate: () => {}, autosave: form.autosave, persistSetting: form.persistSetting, becomeUnread: form.becomeUnread });
+        const change = (/** @type {string} */ id) => box(id).dispatchEvent(new Event('change', { bubbles: true }));
+        for (const on of [false, true]) { box('pensionOptOutCheck').checked = on; change('pensionOptOutCheck'); }
+        assert.equal(box('pensionOptOutFrom').value, String(OCT - 2), 'premise: ticked again, the list goes back to where it began');
+        _ls.set(SK.pensionTimeline, JSON.stringify([{ from: OCT - 1, out: true }]));
+        box('pensionOptOutFrom').value = String(OCT); change('pensionOptOutFrom');
+        assert.deepEqual([_ls.get(SK.pensionTimeline), box('pensionOptOutFrom').value], [JSON.stringify([{ from: OCT, out: true }]), String(OCT)]);
+    });
+
+    test('“changed in another tab” goes once a setting is kept here, or another payslip is opened', () => {
+        for (const next of [() => { box('taxCode').value = '1190L'; saveSettings(); }, () => paintSettingsForYear(TY26, periodByNum(NOV))]) {
+            _ls.set(SK.sl, _ls.get(SK.sl) === 'plan2' ? 'plan1' : 'plan2');
+            assert.equal(save().outcome, 'refused', 'premise');
+            next();
+            assert.equal(box('settingsSaveFeedback').textContent, '');
+        }
+    });
+
+    test('Year to Date is saved as the pair one payslip prints, never one tab’s tax beside another’s pay', () => {
+        const pair = () => [_ls.get(ytdPayKey(TY26)), _ls.get(ytdTaxKey(TY26))];
+        _ls.set(ytdPayKey(TY26), '5000'); _ls.set(ytdTaxKey(TY26), '500'); loadSettings(); show(OCT);
+        _ls.set(ytdPayKey(TY26), '9000'); _ls.set(ytdTaxKey(TY26), '900');
+        box('pgLoanCheck').checked = true; saveSettings();
+        assert.deepEqual(pair(), ['9000', '900'], 'nobody touched them here');
+        box('ytdTax').value = '510'; saveSettings();
+        assert.deepEqual(pair(), ['5000', '510']);
+    });
+
+    test('a setting the device kept but would not read back, then put back by hand, is not taken for another tab’s', () => {
+        refuse.read.add(SK.code); box('taxCode').value = '1190L';
+        assert.equal(saveSettings(), false, 'premise'); refuse.read.clear();
+        box('taxCode').value = '1257L';
+        assert.deepEqual([saveSettings(), _ls.get(SK.code)], [true, '1257L']);
+    });
+
+    test('an old loan plan whose conversion was not kept goes when its tick is taken off', () => {
+        refuse.write.add(SK.sl); _ls.set(SK.sl, 'postgrad'); loadSettings(); refuse.write.clear();
+        box('pgLoanCheck').checked = false; saveSettings();
+        assert.deepEqual([_ls.get(SK.sl), _ls.get(SK.pgLoan)], ['none', ''], 'the loan would be back at the next visit');
     });
 
     test('CONTROL: a setting changed here is this tab’s to save, and one put back to what it was is saved too', () => {

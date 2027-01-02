@@ -683,7 +683,6 @@ describe('confirmSettings', () => {
         const p = postAward();
         const { saveSettings } = await import('../paycalc-settings.js');
         await saveRefusing(p, []);                       // builds the fake card
-        els.taxCode.value = '1190L';
         _refuse.add(SK.code);
         try { assert.equal(saveSettings(), false); } finally { _refuse.clear(); }
         assert.match(els.settingsSaveFeedback.textContent, /Not saved/);
@@ -749,7 +748,7 @@ describe('confirmSettings', () => {
         const { saveSettings } = await import('../paycalc-settings.js');
         assert.equal(saveSettings(), true);
         assert.equal(els.settingsSaveFeedback.textContent, '');
-        els.taxCode.value = '1190L'; _refuse.add(SK.code);
+        _refuse.add(SK.code);
         try { saveSettings(); } finally { _refuse.clear(); }
         assert.match(els.settingsSaveFeedback.textContent, /Not saved/);
     });

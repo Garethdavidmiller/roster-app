@@ -465,13 +465,13 @@ function noteGradeSave(ok, grade, start) {
 let _seen = null;
 export function _forgetGradeForTest() { _seen = null; }
 const _gradeBoxes = () => ['gradeSelect', 'gradeFrom'].map(id => /** @type {HTMLSelectElement|null} */ (document.getElementById(id))?.value ?? '').join('|');
+const _gradeStored = () => `${lsGet(SK.grade)}|${lsGet(SK.gradeFrom)}`;
 /** A save not kept may have kept half, the grade or its date, so the next one writes whatever the boxes say. @param {boolean} [ok] */
 const noteGradeSeen = (ok = true) => { _seen = ok ? { shown: _gradeBoxes(), stored: _gradeStored() } : null; };
-const _gradeStored = () => `${lsGet(SK.grade)}|${lsGet(SK.gradeFrom)}`;
-/** Is there nothing to save: the boxes as they were, over a grade that is stored? */
-const notChangedHere = () => _seen?.shown === _gradeBoxes() && lsGet(SK.grade) !== null;
 /** Has another tab saved a grade since this one last read or saved it? */
-export const gradeChangedElsewhere = () => !!_seen && [SK.grade, SK.gradeFrom].every(k => lsGetChecked(k).ok) && _gradeStored() !== _seen.stored;
+export const gradeChangedElsewhere = () => !!_seen && [SK.grade, SK.gradeFrom].every(k => lsGetChecked(k).ok) && lsGet(SK.grade) !== null && _gradeStored() !== _seen.stored;
+/** …and nobody has touched the boxes here: theirs stands. */
+const gradeIsTheirs = () => gradeChangedElsewhere() && _seen?.shown === _gradeBoxes();
 
 /**
  * Save the setting from the Grade box and its "from which payslip?". Called FIRST by saveSettings, because every helper
@@ -489,7 +489,7 @@ export const gradeChangedElsewhere = () => !!_seen && [SK.grade, SK.gradeFrom].e
  * @returns {boolean} false when a write did not read back: the Settings card says it was not saved
  */
 export function saveGradeSetting(pNum) {
-  if (notChangedHere()) return true;
+  if (gradeIsTheirs()) return true;
   const saved = /** @type {HTMLSelectElement} */ (document.getElementById('gradeSelect')).value;
   let ok = true;
   const start = startFor(saved, pNum);

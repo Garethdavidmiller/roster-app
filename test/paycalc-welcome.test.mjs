@@ -184,8 +184,8 @@ describe('the welcome on the page — read from the Settings card, painted into 
         assert.equal(line.textContent, '', 'a later save that kept ends the warning');
     });
 
-    test('"Mine match" saved but for the payslip\u2019s pension: the card\u2019s own words, never "saved"', () => {
-        const partial = '\u26A0 Settings saved, but this payslip\u2019s pension figure couldn\u2019t be updated on this device. Try Save again.';
+    test('"Mine match" saved but for the payslip\u2019s own figures: the card\u2019s own words, never "saved"', () => {
+        const partial = '\u26A0 Settings saved, but this payslip\u2019s figures couldn\u2019t be saved on this device. Try Save again.';
         confirmFromWelcome(() => ({ outcome: 'partial', line: partial }), '2026/27');
         const line = byId('setupSaveFeedback');
         assert.equal(line.textContent, partial);
