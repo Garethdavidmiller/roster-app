@@ -25,8 +25,8 @@
  * saved that was not pressed for, and nothing pressed for is thrown away.
  *
  * ── THE BUTTON IS DISARMED WHILE THE BAR GOES ──
- * The bar slides out over 0.25s and stays hit-testable, so a tap could reach the range branch unchecked. Hiding
- * disables Save anyway, and so does pressing it, against a double tap; `show` re-arms it.
+ * The bar slides out over 0.25s and stays hit-testable. Hiding disables Save anyway, so that a tap on it then is not a press of nothing, and so does
+ * pressing it, against a double tap; `show` re-arms it.
  *
  * ── ESCAPE IS CANCEL, WHILE THE BAR IS THE TOPMOST QUESTION ──
  * As Escape declines every question on the page. Only while the bar is up and nothing above it owns that Escape

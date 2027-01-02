@@ -7,7 +7,7 @@
  * transaction (`commitIfUnchanged`, admin-override-store.js) and asks this before it deletes or rewrites it. Pure: no
  * DOM, no Firebase.
  *
- * Its own module because it is the RULE those writes share, and the line beside Save with them (`dayChangedSince`). Tests: override-utils.test.mjs → `sameOverrideRecord`.
+ * Its own module because it is the RULE those writes share, and the line beside Save with them (`dayChangedSince`). Tests: override-utils.test.mjs → `sameOverrideRecord`; admin-week-plan.test.mjs → `dayChangedSince`.
  */
 
 import { tsToMillis } from './override-utils.js';

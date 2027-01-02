@@ -55,33 +55,21 @@ function autoDecimalHours(hId, mId, autosave) {
 }
 
 /**
- * The Saturday contracted-hours cap. It does not re-price: every caller follows it with `autosave()`.
+ * Saturday's cap, the contracted hours. It does not re-price: every caller follows it with `autosave()`.
  * CAPPED WHEN THE BOX IS LEFT, WARNED WHILE TYPING: per keystroke it would cap an edit passing through a larger number
  * ("32" to "36" reads 362). The pay maths caps the hours itself (`capHours`).
- * @param {string} hId
- * @param {string} mId
- * @param {string | null} warnId
- * @param {{ cap?: boolean }} [opts]  `cap: false` while the member is still typing
+ * @param {{ typing?: boolean }} [opts]  `typing`: only warn
  * @returns {boolean} whether it REWROTE the boxes, the one case leaving the box must save
  */
-function onHhMm(hId, mId, warnId, { cap = true } = {}) {
-  if (warnId) {
-    const hrs   = hhmmDec(hId, mId);
-    const warn  = document.getElementById(warnId);
-    const curP  = viewedPeriod();
-    const contr = getEffectiveContr(curP);
-    if (hrs > contr && !cap) {
-      if (warn) { setStatus(warn, `⚠ More than ${contr} hrs, your contracted maximum for this period — it is capped there when you leave the box`); warn.classList.add('show'); }
-    } else if (hrs > contr) {
-      /** @type {HTMLInputElement} */ (document.getElementById(hId)).value = String(contr);
-      /** @type {HTMLInputElement} */ (document.getElementById(mId)).value = minutesFieldText(0);
-      if (warn) { setStatus(warn, `⚠ Capped at ${contr} hrs — your contracted maximum for this period`); warn.classList.add('show'); }
-      return true;
-    } else {
-      takeDownSatWarn();
-    }
-  }
-  return false;
+function capSaturday({ typing = false } = {}) {
+  const contr = getEffectiveContr(viewedPeriod());
+  if (!(hhmmDec('satH', 'satM') > contr)) { takeDownSatWarn(); return false; }
+  const warn = document.getElementById('satWarn');
+  if (warn) { setStatus(warn, typing ? `⚠ More than ${contr} hrs, your contracted maximum for this period — it is capped there when you leave the box` : `⚠ Capped at ${contr} hrs — your contracted maximum for this period`); warn.classList.add('show'); }
+  if (typing) return false;
+  /** @type {HTMLInputElement} */ (document.getElementById('satH')).value = String(contr);
+  /** @type {HTMLInputElement} */ (document.getElementById('satM')).value = minutesFieldText(0);
+  return true;
 }
 
 /** The peer-training count, from 0 to every day a payslip covers: it can be any shift (owner, 1 Jan 2027; it stopped at 10). @param {number} delta @param {() => void} autosave */
@@ -138,13 +126,14 @@ export function wireHoursInputs({ autosave }) {
     }, true);
     card?.addEventListener('focusin', e => pair.enter(/** @type {HTMLElement} */ (e.target).id));
     card?.addEventListener('focusout', () => pair.leave());
-    // Saturday: warned as typed, capped when either box is left (onHhMm says why).
-    /** @type {HTMLElement} */ (document.getElementById('satH')).addEventListener('input', () => { onHhMm('satH','satM','satWarn', { cap: false }); autosave(); });
-    /** @type {HTMLElement} */ (document.getElementById('satM')).addEventListener('input', () => { clampMins('satM'); onHhMm('satH','satM','satWarn', { cap: false }); autosave(); });
+
+    // Saturday: warned as typed, capped when either box is left (`capSaturday`).
+    /** @type {HTMLElement} */ (document.getElementById('satH')).addEventListener('input', () => { capSaturday({ typing: true }); autosave(); });
+    /** @type {HTMLElement} */ (document.getElementById('satM')).addEventListener('input', () => { clampMins('satM'); capSaturday({ typing: true }); autosave(); });
     for (const id of ['satH', 'satM']) {
       // SAVED ON LEAVING ONLY WHEN THE CAP REWROTE THE BOXES: a save on every blur would also save the display-only
       // gold figures of a box merely tapped and left (invariant 11).
-      /** @type {HTMLElement} */ (document.getElementById(id)).addEventListener('blur', () => { if (onHhMm('satH','satM','satWarn')) autosave(); });
+      /** @type {HTMLElement} */ (document.getElementById(id)).addEventListener('blur', () => { if (capSaturday()) autosave(); });
     }
 
     for (const { cat, hId, mId } of HM_PAIRS) {

@@ -124,6 +124,17 @@ test('a 0 typed is there when the payslip is opened again, nobody’s but the me
 });
 
 // 2 Jan 2027: a tax code changed in another window put the calendar's 8h back in gold over a row just emptied, and the next save paid it.
+test('a payslip opened again knows which of its saved figures are the calendar’s, and a figure put back to what is saved is no unsaved work', () => {
+    giveRow('sat', 'calendar'); type({ satH: '7', rdwH: '8' });
+    show(NOV); show(OCT);
+    assert.deepEqual([isCalendars('sat'), isCalendars('rdw')], [true, false]);
+    refuse.write.add(periodKey(OCT));
+    type({ rdwH: '9' }); type({ rdwH: '8' });
+    assert.equal(form.busy(), true, 'premise: the line still says not saved');
+    show(NOV);
+    assert.equal(form.busy(), false, 'nothing of theirs is waiting, and an update would be held off for good');
+});
+
 test('a row emptied stays so when another window’s setting has the same payslip read again', () => {
     type({ rdwH: '8' });
     box('rdwH').value = ''; giveRow('rdw', 'member'); form.autosave();

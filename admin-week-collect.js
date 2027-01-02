@@ -131,7 +131,7 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
         const picked = row.dataset.type === 'shift' && sunday ? 'rdw' : row.dataset.type;
 
         // LEAVE ON A REST DAY IS SAVED ONLY ONCE ITS WARNING IS ACCEPTED (owner decision). Accepted, it is written as
-        // counting (`swapped`); unaccepted, the day is refused and named.
+        // counting (`swapped`); unaccepted, the save is refused and names it.
         const isLeave = picked === 'annual_leave', accepted = isLeave && row.dataset.alSwap === 'yes';
         if (isLeave && row.dataset.alSwapAsk === '1' && !accepted) return refuse({ why: REST_DAY_WAITING, waits: true }, restDayRefusal(formatDate(date)));
         if (accepted) swapAnswers.set(date, true);

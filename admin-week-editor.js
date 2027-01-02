@@ -247,7 +247,7 @@ function rowHtml(day, isToday, badgeHTML) {
     const timeBox = (/** @type {string} */ cls, /** @type {string} */ label) => `<input type="text" autocomplete="off" class="time-input ${cls}" inputmode="numeric" placeholder="HH:MM" maxlength="5" tabindex="-1" aria-label="${label} time (HH:MM)" aria-describedby="${timeErrId}">`;
     // Today is a navy pill round its number, as on the Calendar (admin.css, `.sp-today-num`), and the word for a screen reader. The badge is
     // drawn empty: `prefillRow` writes its words before the row is painted.
-    // The rest-day warning (`col-al-swap`) is never pre-pressed, and Save refuses the day until it is accepted (owner).
+    // The rest-day warning (`col-al-swap`) is never pre-pressed, and Save refuses the week until it is accepted (owner).
     return `
             <div class="col-check">
                 <input type="checkbox" autocomplete="off" class="day-cb" id="day-cb-${dateISO}" aria-label="${name} ${number} ${month}">
@@ -343,7 +343,7 @@ function wireRow(row, { existing, baseShift }) {
     for (const box of [startEl, endEl]) for (const ev of ['input', 'change']) box?.addEventListener(ev, () => { delete row.dataset.timesFromBase; edited(); });
 
     // The rest-day warning's ONE answer, a toggle: pressed accepts, pressed again takes it back. There is no "no": an
-    // unaccepted warning is the day not saved (owner decision).
+    // unaccepted warning is the week not saved (owner decision).
     row.querySelectorAll('.al-swap-btn').forEach(btn => btn.addEventListener('click', () => {
         const accepted = row.dataset.alSwap !== 'yes';
         if (accepted) row.dataset.alSwap = 'yes'; else delete row.dataset.alSwap;
@@ -547,6 +547,7 @@ function syncStagedBar(total, words) {
     if (height) document.documentElement.style.setProperty('--staged-bar-h', `${height}px`);
 }
 
+/** What the line was last given: a browser hands its own HTML back written its own way. @type {WeakMap<HTMLElement, string|undefined>} */ const _said = new WeakMap();
 /** The change preview: what you are about to do, and what each day becomes (admin-day-change.js). A live region asked
  *  on every keystroke, so it is rewritten (and re-announced) only on a change.
  *  @param {ReturnType<typeof stagedWords>['preview']} preview @returns {boolean} is it shown? */
@@ -555,8 +556,7 @@ function syncPreview(preview) {
     if (!gridPreview) return false;
     gridPreview.hidden = !preview;
     gridPreview.classList.toggle('needs-you', !!preview?.needsYou);
-    if (!preview) { gridPreview.textContent = ''; delete gridPreview.dataset.sig; }
-    else if (gridPreview.dataset.sig !== preview.sig) { gridPreview.innerHTML = preview.html; gridPreview.dataset.sig = preview.sig; }
+    if (_said.get(gridPreview) !== preview?.html) { gridPreview.innerHTML = preview?.html ?? ''; _said.set(gridPreview, preview?.html); }
     return !!preview;
 }
 

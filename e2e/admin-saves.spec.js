@@ -1462,6 +1462,12 @@ test('admin: a double tap stages the day once, and a second tap later still take
     await day.locator('.day-cb').dblclick();
     await expect(day.locator('.day-cb')).toBeChecked();
     await expect(page.locator('.week-panel .day-cb:checked'), 'the day beside it moved under the second tap').toHaveCount(1);
+    // …and another, with the many-days panel open already: the first tick opened it, and moved the day out from under its own second tap.
+    const next = page.locator('.week-panel .day-row[data-date="2026-08-27"] .day-cb');
+    await next.dblclick();
+    await expect(next).toBeChecked();
+    await pastDoubleTap(page);
+    await next.click();
     await pill.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));   // clear of the staged bar, which takes the second tap
     await pill.dblclick();
     await expect(pill).toHaveAttribute('aria-pressed', 'true');

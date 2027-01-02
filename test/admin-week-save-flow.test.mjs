@@ -29,7 +29,7 @@ const page = { inFlight: false, weekHeld: false };
 /** The allowance wait, released by hand. @type {{ promise: Promise<any>, release: (v?: any) => void }} */ let figures;
 /** @type {any[][]} */ let committed = [];
 /** Whether this member's records were read. */ let authority = true;
-/** Whether their last read failed. */ let loadFailed = false;
+/** Why their last read failed, as the store says it. @type {false|'offline'|'error'} */ let loadFailed = false;
 /** What each planning of the batch was handed. @type {any[]} */ let planned = [];
 /** The allowance figures' state as the planner is asked it. @type {'loaded'|'checking'|'stale'|'unchecked'} */ let figState = 'checking';
 /** The member's day map and the collected rest-day answers: the planner must be handed THESE, not copies or blanks. */
@@ -117,9 +117,9 @@ function build(/** @type {string[]} */ dates = []) {
     const weekGrid = /** @type {any} */ ({ querySelector: one,
         querySelectorAll: (/** @type {string} */ sel) => (sel === '.day-row' ? rows : sel === '.day-row.row-error' ? rows.filter(r => r.marks.has('row-error')) : []) });
     const save = createWeekSave({
-        doc: /** @type {any} */ ({ querySelector: one }), weekGrid,
+        weekGrid,
         fieldMember: /** @type {any} */ ({ get value() { return chosen; } }),
-        showError: (m) => { errors.push(m); }, hideFeedback: () => {}, askOverAllowance: (o) => { order.push('asked'); asked.push(o); },
+        showError: (m) => { errors.push(m); }, hideFeedback: () => { errors.length = 0; }, askOverAllowance: (o) => { order.push('asked'); asked.push(o); },
         mayOverride: () => isAdmin, askOverride: (o) => { overrides.push(o); }, whose: () => reader,
     });
     /** The dates of the rows marked as refused. */
@@ -172,7 +172,7 @@ describe('Save holds the week still from the press', () => {
     // Audit, 24 Dec 2026: a read that had FAILED was called "Still loading… try again in a moment", which no moment cures.
     it('a member whose read failed is told how to read them again, not to wait', async () => {
         const { save, errors } = build();
-        authority = false; loadFailed = true;
+        authority = false; loadFailed = 'error';
         figures.release('unchecked');
         await save();
         assert.match(errors[0], /^Couldn’t load this person’s saved changes — open Saved Changes and select Try again\./);
@@ -362,8 +362,7 @@ describe('Save refuses a day before the member\'s start date', () => {
         assert.equal(committed.length, 0);
         collected = collected.slice(1);
         await save();
-        assert.equal(errors.length, 1, 'nothing more refused');
-        assert.deepEqual(marked(), [], 'and the old mark is cleared at the next press');
+        assert.deepEqual([errors, marked()], [[], []], 'nothing more refused, and the old sentence and mark go at the next press');
         assert.equal(committed.length, 1);
     });
     it('a member on their own week is told of their own start date', async () => {

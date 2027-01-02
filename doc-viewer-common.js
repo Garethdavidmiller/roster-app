@@ -112,7 +112,7 @@ export function carryTapAcrossUnload(key, held) {
  * A TAP ON AN OPEN PAGE LEAVES NO DEAD ENTRY. The service worker's hash navigation pushed an entry of its own; take
  * it OFF the history rather than rewrite it, which would leave a second copy of the page and a Back press that does
  * nothing. `then` runs once that Back has landed, so the viewer's own entry is not taken by it (overlay.js, "WHEN HAS
- * A BUTTON-CLOSE ACTUALLY LANDED?"). A COLD tap's entry is the page's own: each viewer rewrites that in place.
+ * A BUTTON-CLOSE ACTUALLY LANDED?"). A COLD tap's entry is the page's own: calendar-doc-tap.js rewrites that in place.
  * @param {() => void} then
  */
 export function consumeHashEntry(then) {

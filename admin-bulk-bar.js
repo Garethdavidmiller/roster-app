@@ -256,7 +256,7 @@ export function initBulkBar(deps) {
             // Cleared FIRST, so _activateRow sees a staged row (the rest-day warning shows only on one).
             row.classList.remove('prefilled-existing');
             // Any acceptance of the rest-day warning goes too (owner decision): the bulk bar may not accept it for a
-            // row, so leave applied to a rest day shows it UNACCEPTED and Save refuses the day until it is accepted
+            // row, so leave applied to a rest day shows it UNACCEPTED and Save refuses the week until it is accepted
             // there.
             delete row.dataset.alSwap;
             row.querySelectorAll('.al-swap-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));

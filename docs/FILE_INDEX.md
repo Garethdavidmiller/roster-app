@@ -49,7 +49,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | A one-time notice: add, change or retire | `calendar-notice-list.js` (how: the new-notice skill; what is live: `npm run notices`) |
 | The notification prompt and silent renewal | `calendar-notif-prompt.js` |
 | The install strip | `install-prompt.js` |
-| The Huddle viewer | `calendar-huddle-viewer.js` · its sticky first column `huddle-table-grid.js` |
+| The Huddle viewer | `calendar-huddle-viewer.js` · its tap `calendar-doc-tap.js` · its sticky first column `huddle-table-grid.js` |
 | The Circular and Newsletter viewer | `calendar-doc-viewer.js` · its tap `calendar-doc-tap.js` |
 | Team Week View | `calendar-team-view.js` · its week `calendar-team-week.js` · around the grid `calendar-team-chrome.js` |
 | "Who’s on with me" | `calendar-team-onwith.js` · the overlap arithmetic `team-overlap.js` |
@@ -300,7 +300,7 @@ roster-app/
 ├── admin-period-dates.js ← what a run of booked dates is, and how it reads
 ├── admin-booked-periods.js ← the recorded-dates list, by year
 ├── admin-period-delete.js ← what one recorded period's ✕ does, in order
-├── admin-confirm-bar.js ← the over-allowance question's bar
+├── admin-confirm-bar.js ← the bar that asks: over the allowance, or past a shift rule
 ├── two-tap.js ← the two-tap destructive control
 ├── feedback-line.js ← a feedback line's one fade
 ├── print-guard.js ← can `window.print()` work here; print through `printOrExplain`
@@ -925,7 +925,7 @@ roster-app/
 │   ├── notice-words.test.mjs ← what every notice says: house rules and facts
 │   ├── install-route.test.mjs ← the install notice's `installRoute()`
 │   ├── calendar-doc-viewer.test.mjs ← the Circular and Newsletter viewer
-│   ├── calendar-doc-tap.test.mjs ← …and while shut
+│   ├── calendar-doc-tap.test.mjs ← a tap on a document, open and while shut
 │   ├── calendar-huddle-viewer.test.mjs ← the Huddle viewer and the document gate
 │   ├── calendar-keyboard.test.mjs ← the keyboard grammar and shortcuts
 │   ├── calendar-month-jump.test.mjs ← the picker, stopped by a lost grant
@@ -1251,7 +1251,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-week-editor.js` — `initWeekEditor` · `_hasStagedEdits` · `openAskedDay` · `shortWeekLabel` · `updateWeekNavLabel` · `buildWeekGridInto` · `renderWeekGrid` · `setSaveInFlight` · `keepSending` · `isSaveInFlight` · `sendAlone` · `sendingDays` · `updateSaveBtn`
 - `admin-week-head.js` — `initWeekHead` · `foldBulkBar`
 - `admin-week-plan.js` — `shiftsAround` · `weekPlan`
-- `admin-week-row-state.js` — `drawnRecords` · `drawnDays` · `rosteredWords` · `_syncOtherRdwWarn` · `_syncOtherSpareMode` · `_activateRow` · `_syncAlSwap` · `warnRestDay` · `_syncOverwriteBadge` · `prefillRow` · `askRow` · `_deactivateRow` · `isStagedRow` · `readRowDraft` · `applyRowDraft` · `readWeekDraft` · `sendingEntries` · `keptWeekDraft` · `unsavedWeekDraft` · `applyWeekDraft`
+- `admin-week-row-state.js` — `drawnDays` · `rosteredWords` · `_syncOtherRdwWarn` · `_syncOtherSpareMode` · `_activateRow` · `warnRestDay` · `_syncOverwriteBadge` · `prefillRow` · `askRow` · `_deactivateRow` · `isStagedRow` · `readRowDraft` · `applyRowDraft` · `readWeekDraft` · `sendingEntries` · `keptWeekDraft` · `unsavedWeekDraft` · `applyWeekDraft`
 - `admin-week-save-flow.js` — `createWeekSave`
 - `admin-week-swipe.js` — `initAdminWeekSwipe`
 - `al-allowance-figures.js` — `ALLOWANCE_YEARS` · `ALLOWANCE_MAX` · `allowanceDocId` · `LEAVE_SHEET` · `allowanceRow` · `storedAllowance` · `setAllowanceFigures` · `withStoredAllowance` · `allowanceEntry` · `parseAllowanceEntry` · `undoAllowanceStep` · `clearAllowanceFigures`

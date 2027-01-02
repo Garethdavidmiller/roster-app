@@ -23,15 +23,11 @@ import assert from 'node:assert/strict';
 import { checkShiftRules, checkDaysInARow, canOverride, overrideHeadline, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, weekStepAllowed, weekStepTarget, sameWeek } from '../admin-shift-rules.js';
 import { CONFIG, linkableDate } from '../roster-data.js';
 import { parseISODate, formatISO } from '../date-format.js';
-import { TYPES } from '../admin-shift-types.js';
 
 /** A harness with no neighbours unless the test supplies them. */
 function check(toSave, { shifts = {}, base = {} } = {}) {
     return checkShiftRules({
         toSave,
-        // Production's own predicate (admin-overrides.js), not a list of this file's: a local list
-        // that named `rdw` as fixed would hide every RDW time from these cases.
-        isFixedType: t => Boolean(TYPES[t]?.fixed),
         resolveShift: iso => shifts[iso] ?? '',
         baseShiftFor: iso => base[iso] ?? '',
         formatDate: iso => iso,

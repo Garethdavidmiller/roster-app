@@ -37,17 +37,17 @@ const _overageSaid = o => (o ? `${o.headline}\n${o.detail}` : '');
 
 /**
  * The Save button's handler, over the page's handles.
- * @param {{ doc: Document, weekGrid: HTMLElement, fieldMember: HTMLSelectElement, showError: (msg: string) => void,
+ * @param {{ weekGrid: HTMLElement, fieldMember: HTMLSelectElement, showError: (msg: string) => void,
  *           hideFeedback: () => void,
  *           askOverAllowance: (o: { msg: string, sub: string, resume: () => Promise<void>, recheck: () => ({ headline: string, detail: string }|null) }) => void,
  *           mayOverride: () => boolean,
  *           askOverride: (o: { msg: string, sub: string, resume: () => Promise<void>, onCancel: () => void }) => void,
- *           whose?: () => 'their'|'your' }} deps
+ *           whose: () => 'their'|'your' }} deps
  *   `askOverAllowance`: the over-allowance bar's `show` (admin-confirm-bar.js)
  *   `mayOverride`: is this the master admin, asked at each press; `askOverride`: the same bar, for a rule they may override; `whose`: to the reader
  * @returns {() => Promise<void>}
  */
-export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeedback, askOverAllowance, mayOverride, askOverride, whose = () => 'their' }) {
+export function createWeekSave({ weekGrid, fieldMember, showError, hideFeedback, askOverAllowance, mayOverride, askOverride, whose }) {
     /** @param {string[]} read the rule sentences the master admin has read and overridden @param {string} [agreed] what the allowance question said, answered yes
      *  @returns {Promise<void>} */
     const save = async (read, agreed = '') => {
@@ -72,11 +72,12 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         // …and refuse unless THIS MEMBER's records were read (header).
         if (!hasOverrideAuthorityFor(memberName)) return showError(unreadLine(loadFailedFor(memberName), { act: 'save', whose: whose() }));
 
-        // Before the start date; an Other day, a Spare turn or an absence on Christmas Day or Boxing Day
-        // (admin-shift-rules.js). Here, because an absence there turns on the saved records.
+        // Of the records as they are now: an absence on Christmas Day turns on what is saved there, and a SWAPPED-IN day on record costs leave, its `shift`
+        // still there and the leave not yet written.
         const judge = () => weekPlan({ asked: collected, memberName, formatDate: formatDisplay, ovByDate: buildMemberDateMap(memberName), overrides: getAllOverrides(), drawn: drawnDays(weekGrid),
             removed: [...withManualDuplicates(toDelete)], whose: whose(), figures: figuresTrust({ state: allowanceFiguresState, held: allowanceFiguresHeld }) });
-        const mark = (/** @type {string} */ d) => weekGrid.querySelector(`.day-row[data-date="${d}"]`)?.classList.add('row-error');
+        const rowOf = (/** @type {string} */ d) => /** @type {HTMLElement|null} */ (weekGrid.querySelector(`.day-row[data-date="${d}"]`));
+        const mark = (/** @type {string} */ d) => rowOf(d)?.classList.add('row-error');
         const plan = judge();
         // A day somebody else has changed since its row was drawn, or its question answered: in the words of the commit's own check.
         if (plan.changed.length) { plan.changed.forEach(mark); return showError(refusedLine(plan.changed)); }
@@ -99,17 +100,11 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         // Overridden: the days are no longer refused.
         if (rules.errors.length) weekGrid.querySelectorAll('.day-row.row-error').forEach(r => r.classList.remove('row-error'));
 
-        // ANNUAL LEAVE (admin-al-week-save.js). The day map makes a SWAPPED-IN day on record cost a day: its `shift` override is
-        // still there, the leave not yet written.
+        // ANNUAL LEAVE (admin-al-week-save.js).
         const alPlan = plan.leave;
         // Ordinarily the collector has already refused; this is reached when its input was stale.
         if (alPlan.unanswered.length) {
-            alPlan.unanswered.forEach(d => {
-                const row = /** @type {HTMLElement|null} */ (doc.querySelector(`.day-row[data-date="${d}"]`));
-                if (!row) return;
-                row.classList.add('row-error');
-                warnRestDay(row);
-            });
+            alPlan.unanswered.forEach(d => { const row = rowOf(d); if (row) { mark(d); warnRestDay(row); } });
             return showError(alPlan.unanswered.map(d => restDayRefusal(formatDisplay(d))).join(' · '));
         }
         const { overage } = alPlan;

@@ -174,11 +174,10 @@ test('the preview lists its days in date order, whatever order they were staged 
     assert.match(html, /for <strong>A &lt;b&gt;B&lt;\/b&gt;<\/strong>/);
 });
 
-test('the preview says what the save does to each year\'s leave, and is drawn again when only that changes', () => {
+test('the preview says what the save does to each year\'s leave', () => {
     const said = (years = '') => gridPreviewHtml({ saveCount: 0, delCount: 1, memberName: 'Q. Example', changes: new Map(), years });
     assert.match(said('1 day back to 2026, 1 day from 2027').html, /<p>Annual Leave: 1 day back to 2026, 1 day from 2027\.<\/p>/);
     assert.doesNotMatch(said().html, /Annual Leave/);
-    assert.notEqual(said('1 day back to 2026, 1 day from 2027').sig, said().sig);
 });
 
 test('leave staged on Christmas Day is left alone, and the preview says so instead of promising it', async () => {

@@ -16,6 +16,7 @@ import { winnersByDate } from '../override-utils.js';
 import { manualOverrideId } from '../override-id.js';
 import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
 import { shiftsAround, weekPlan } from '../admin-week-plan.js';
+import { canOverride } from '../admin-shift-rules.js';
 
 serveInventedRows(teamMembers, [inventedRow({ name: 'Q. Fixedexample', rosterType: 'fixed' }), inventedRow({ name: 'S. Siexample', currentWeek: 17 }),
     inventedRow({ name: 'N. Newexample', rosterType: 'fixed', startDate: new Date(2026, 5, 17) }),
@@ -67,6 +68,11 @@ describe('what is worked either side of the save', () => {
 });
 
 describe('the shift rules, asked of the save and the records round it', () => {
+    test('untimed Training is measured by the shift rostered that day', () => {
+        const training = { ...held('2026-06-15', 'TRG', FIXED), type: 'other' };   // over 12:00 to 19:00
+        assert.deepEqual(plan([shift('2026-06-16', '05:00-13:00')], { memberName: FIXED, overrides: [training] }).rules.broken, ['rest']);
+    });
+
     test('nothing refused: fixed kinds, untimed or sound Other days, Spare, 8 hours, exactly 12, overnight', () => {
         for (const [value, type] of [['AL', 'annual_leave'], ['RD', 'correction'], ['SICK', 'sick'], ['TRG', 'other'], ['IND RDW', 'other'], ['ASSESS', 'other'],
             ['TRG 08:00-16:00', 'other'], ['SPARE', 'shift'], ['07:00-15:00', 'shift'], ['07:00-19:00', 'shift'], ['22:00-06:00', 'shift']])
@@ -150,6 +156,28 @@ describe('which days stop the save, and which Save asks about', () => {
     });
 });
 
+// SAVE READS ONE HALF OF THE PLAN (`days`, `rules`, `leave`, `changed`) AND THE LINE BESIDE IT THE OTHER (`stops`, `asks`, `waiting`, `changed`), so that the two
+// cannot disagree rests on both being worked out alike. A pretend plan in Save's own test cannot see it (2 Jan 2027).
+test('over 600 invented weeks, something stops the line exactly where something stops Save, and it asks exactly where Save will', () => {
+    let n = 7; const rnd = () => (n = (n * 48271) % 2147483647) / 2147483647, pick = (/** @type {any[]} */ a) => a[Math.floor(rnd() * a.length)], some = (/** @type {number} */ p) => rnd() < p;
+    const KINDS = [['shift', '06:00-14:00'], ['shift', '14:00-22:00'], ['rdw', '22:00-06:00'], ['shift', '05:00-19:00'], ['annual_leave', 'AL'], ['sick', 'SICK'], ['correction', 'RD'], ['spare_shift', 'SPARE'], ['other', 'TRG'], ['other', 'UNION 09:00-17:00']];
+    const seen = { stopped: 0, asked: 0, free: 0 };
+    for (let w = 0; w < 600; w++) {
+        const memberName = pick([FIXED, 'S. Siexample', 'N. Newexample', 'Y. Year3']), sunday = pick(['2026-06-14', '2026-06-21', '2026-12-20', '2026-12-27']), mayOverride = some(.5);
+        const week = Array.from({ length: 9 }, (_, i) => formatISO(new Date(parseISODate(sunday).getTime() + (i - 1) * 864e5 + 36e5 * 3)));
+        const overrides = week.filter(() => some(.4)).map(date => { const [type, value] = pick(KINDS); return { id: some(.7) ? manualOverrideId(memberName, date) : `i${date}`, memberName, date, type, value, source: 'manual' }; });
+        const was = winnersByDate(overrides, memberName), drawn = new Map(week.slice(1, 8).map(d => [d, some(.9) ? was.get(d) ?? null : null])), swapAnswers = new Map();
+        const asked = week.slice(1, 8).filter(() => some(.4)).map(date => { const [type, value] = pick(KINDS); if (type === 'annual_leave' && some(.4)) swapAnswers.set(date, true); return { ...shift(date, value, type), swapped: swapAnswers.has(date) }; });
+        const got = plan(asked, { memberName, overrides, drawn, mayOverride, swapAnswers });
+        const mayPast = mayOverride && canOverride(got.rules.broken);
+        const save = !!(got.changed.length || got.days.errors.length || got.leave.unanswered.length || (got.rules.errors.length && !mayPast));
+        assert.equal(!!(got.stops.size || got.waiting.length || got.changed.length), save, `week ${w}: ${JSON.stringify({ memberName, asked, overrides })}`);
+        if (!save) assert.equal(got.asks.size > 0, got.rules.errors.length > 0, `week ${w}, asked`);   // stopped, it never gets to ask
+        seen[save ? 'stopped' : got.asks.size ? 'asked' : 'free']++;
+    }
+    assert.ok(Math.min(...Object.values(seen)) > 20, `premise: each kind of week came up: ${JSON.stringify(seen)}`);
+});
+
 describe('the leave in it', () => {
     const SATURDAY = '2026-06-20', leave = { date: SATURDAY, type: 'annual_leave', value: 'AL', memberName: FIXED };
     test('premise: a Saturday this line rests on', () => assert.equal(getBaseShift(teamMembers.find(m => m.name === FIXED), parseISODate(SATURDAY)), 'RD'));
@@ -176,6 +204,8 @@ describe('the leave in it', () => {
         assert.equal(taken([shift('2027-01-01', '01:00-23:00')]), '', 'refused for its length, so nothing is written');
         const since = plan([], { memberName: who.name, overrides, removed: days.slice(0, 4), drawn: new Map([[days[0], { ...overrides[0], value: 'x' }]]) });
         assert.deepEqual([since.changed, since.years], [[days[0]], ''], 'changed by a colleague since');
+        const waits = plan([], { memberName: who.name, overrides, removed: days.slice(0, 4), refused: [{ date: days[5], why: 'x', waits: true }] });
+        assert.deepEqual([waits.waiting, waits.years], [[days[5]], ''], 'waiting for “Use a leave day”');
     });
 
     // 2 Jan 2027: "All staff" had already read a colleague's leave, and the line went on promising a change that Save refused. Asked too roughly, it refused

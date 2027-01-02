@@ -171,8 +171,8 @@ closes the tab and opens the viewer (nav-latest-doc.js).
 `location.href` would take the installed app's window to another origin. The button IS a gesture, and Back returns
 to the app. **Never a direct `window.open`/`location.href` at open time.**
 
-**Behind a sign-in (owner decision, 7 Sep 2026).** The notification carries no document content; the viewers
-consult `calendar-doc-access.js`. A tap on a locked device waits for the Calendar's access decision, then lands on
+**Behind a sign-in (owner decision, 7 Sep 2026).** The notification carries no document content; a tap
+asks `calendar-doc-access.js` (calendar-doc-tap.js). Before the Calendar's access decision it says the roster hasn't opened yet, then lands on
 the sign-in card with the tap HELD ("Sign in to read the Daily Huddle"), and signing in opens the Huddle; no read,
 cached or live, is issued while locked. A read-tightening like this ships client-first, then the rules.
 
