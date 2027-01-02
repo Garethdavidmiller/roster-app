@@ -111,7 +111,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | localStorage: wrappers / cross-file keys | `ls.js` / `storage-keys.js` |
 | Cloud Functions: what is deployed | `functions/index.js` |
 | Cloud Functions: documents and the Huddle | `functions/documents.js` · `functions/huddle-ingest.js` · `functions/huddle-retention.js` |
-| Cloud Functions: accounts and resets | `functions/auth-endpoints.js` · `functions/account-lifecycle.js` · `functions/account-rules.js` · `functions/recovery-codes.js` · `functions/recovery-code-rules.js` · `functions/reset-request.js` · `functions/reset-request-rules.js` |
+| Cloud Functions: accounts and resets | `functions/auth-endpoints.js` · `functions/account-lifecycle.js` · `functions/account-rules.js` · `functions/recovery-codes.js` · `functions/member-account.js` · `functions/recovery-code-rules.js` · `functions/reset-request.js` · `functions/reset-request-rules.js` |
 | Cloud Functions: push | `functions/push.js` · `functions/push-guards.js` · `functions/push-notices.js` (every payload) · `functions/pay-reminder.js` |
 | The Functions' region / their address in the browser | `functions/region.js` / `function-url.js` |
 | A guide page | its `.html` and `.css` · shared chrome `guide-shell.css` · FIP's script `fip-guide.js` |
@@ -1167,6 +1167,7 @@ roster-app/
     ├── account-lifecycle.js ← the pure rules at the edges of an account's life
     ├── account-rules.js ← claim tiers, leaver orphans, the provisioning audit, sign-in counts
     ├── recovery-codes.js ← one-time codes: the admin gives one, the member sets their own password with it
+    ├── member-account.js ← finding one member's account to change, and the bounded steps that follow a change
     ├── recovery-code-rules.js ← what a code is, how it is kept, and when it still works
     ├── reset-request.js ← `requestPasswordReset`, the public doorbell: it resets nothing
     ├── reset-request-rules.js ← its throttle, push window and words
@@ -1390,7 +1391,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `old-address.js` — `cameFromOldAddress` · `payFiguresArrived` · `answeredOldAddress`
 - `operations-account-row.js` — `createRowLedger` · `say` · `sayEmail` · `REMOVE_WORDS` · `nextAct` · `paintCode` · `paintRemove` · `buildAccountRow`
 - `operations-account-setup.js` — `initAuthSetup`
-- `operations-accounts.js` — `initAccountStatus` · `createResetRequests`
+- `operations-accounts.js` — `initAccountStatus` · `requestRemedy` · `createResetRequests`
 - `operations-al-save.js` — `alSaveWorking` · `alSaveUnsaved` · `forgetReview` · `el` · `finishPendingLog` · `createReview`
 - `operations-al-sheet.js` — `alSheetBusy` · `alSheetUnsaved` · `initAlSheetCard`
 - `operations-app.js` — `init`
@@ -1572,7 +1573,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/huddle-retention.js` — `pruneOldHuddles` · `isFileOfDate` · `huddleCutoffISO`
 - `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints` returns
 - `functions/london-clock.js` — `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
-- `functions/member-identity.js` — `isRosterAddress` · `holdsRole` · `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `unlinkOtherProviders`
+- `functions/member-account.js` — `findAccount` · `stage` · `STAGE_TIMEOUT_MS`
+- `functions/member-identity.js` — `isRosterAddress` · `holdsRole` · `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `accountState` · `unlinkOtherProviders`
 - `functions/pay-cycle.js` — `isPayCutoffDay`
 - `functions/pay-reminder.js` — `PAY_REMINDER_GRADES` · `sendPayReminder`
 - `functions/push-guards.js` — `shouldDeleteSubscription` · `isAllowedPushEndpoint`

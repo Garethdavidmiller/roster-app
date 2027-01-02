@@ -2288,7 +2288,7 @@ test('satin pages: Operations wears it — its head, tile, labels and strip; its
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window);
         w.__E2E = Object.assign(w.__E2E || {}, { docsByPath: { resetRequests: [
-            { id: 'S. Siexample', memberName: 'S. Siexample', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true }] } });
+            { id: 'S. Siexample', memberName: 'S. Siexample', requestedAt: Date.now() - 3600e3, count: 2 }] } });
     });
     await page.goto('/operations.html');
     await expect(page.locator('#huddleUploadCard')).toBeVisible();

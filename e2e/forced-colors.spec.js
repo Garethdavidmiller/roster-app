@@ -486,7 +486,7 @@ async function opsEveryCardOpen(page) {
     await page.addInitScript(t => {
         const w = /** @type {any} */ (window);
         w.__E2E = Object.assign(w.__E2E || {}, { authUser: true,
-            docsByPath: { resetRequests: [{ id: 'T. Example', memberName: 'T. Example', requestedAt: t - 3600e3, count: 2, provisioned: true }] },
+            docsByPath: { resetRequests: [{ id: 'T. Example', memberName: 'T. Example', requestedAt: t - 3600e3, count: 2 }] },
             docs: [{ id: 'e1', memberName: 'X. Tester', page: 'admin.html', message: 'TypeError', stack: 'at save (admin.js:12)', appVersion: '29.40',
                 userAgent: 'Mozilla/5.0 (Linux; Android 14)', timestamp: t - 7200e3, resolved: false }] });
     }, now);

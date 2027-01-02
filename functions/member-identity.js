@@ -91,6 +91,24 @@ function claimedByAnotherMember(user) {
 }
 
 /**
+ * What state the login at a member's address is in: THE ONE ANSWER, in the one order, for everything that asks. Set up accounts mends all but two of
+ * them: `other-member`, which it refuses, and `usable`. A one-time code and a reset are of no use to any but `usable`, except that a reset takes an
+ * `unstamped` account back. The Operations card says what each needs first (operations-accounts.js → `requestRemedy`).
+ *   no-account   · nobody is at the address
+ *   other-member · its claims name somebody else (`claimedByAnotherMember`)
+ *   unstamped    · no claim at all, so it was registered from outside the app (`mustReclaim`)
+ *   disabled     · switched off
+ * @param {{ email?: string, disabled?: boolean, customClaims?: Record<string, any>|null }|null|undefined} user
+ * @returns {'no-account'|'other-member'|'unstamped'|'disabled'|'usable'}
+ */
+function accountState(user) {
+    if (!user) return 'no-account';
+    if (claimedByAnotherMember(user)) return 'other-member';
+    if (mustReclaim(user)) return 'unstamped';
+    return user.disabled ? 'disabled' : 'usable';
+}
+
+/**
  * Whether a decoded ID token holds a TIER on an account at its roster sign-in address. The server's copy of
  * `isAdmin()`/`isManager()` in firestore.rules, which says why the claim alone is not enough. Strictly `true`; a token
  * with NO `member` claim (the runbook's hand-set admin) needs only a roster address, and any other must be the one that
@@ -108,4 +126,4 @@ function holdsRole(claims, role) {
     return typeof member === 'string' && member !== '' && claimedByAnotherMember({ email, customClaims: { member } }) === null;
 }
 
-module.exports = { isRosterAddress, holdsRole, memberNameFromClaims, mustReclaim, claimedByAnotherMember, unlinkOtherProviders };
+module.exports = { isRosterAddress, holdsRole, memberNameFromClaims, mustReclaim, claimedByAnotherMember, accountState, unlinkOtherProviders };
