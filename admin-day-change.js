@@ -22,7 +22,7 @@ import { ifItIsRight } from './admin-shift-rules.js';
 import { weekPlan } from './admin-week-plan.js';
 import { collectWeekRows, REST_DAY_WAITING, USE_A_LEAVE_DAY } from './admin-week-collect.js';
 import { changeWords, hiddenAbsenceWords, leftAloneWords, leaveYearsSaid } from './admin-save-receipt.js';
-import { formatDisplay, keepWholeHtml } from './admin-period-dates.js';
+import { formatDisplay, keepWholeHtml, tuckStops } from './admin-period-dates.js';
 import { drawnDays } from './admin-week-row-state.js';
 
 /**
@@ -169,11 +169,13 @@ export function stagedCountWords({ saveCount, delCount, leftAlone = 0, waiting =
 export function gridPreviewHtml({ saveCount, delCount, memberName, changes, leftAlone = 0, waiting = 0, stops = 0, asks = 0, askAdmin = false, needsYou = false, years = '' }) {
     const writes = Math.max(0, saveCount - leftAlone - waiting);
     const bits = [];
-    if (writes)   bits.push(`change <strong>${writes} day${writes > 1 ? 's' : ''}</strong>`);
-    if (delCount) bits.push(`remove <strong>${delCount} change${delCount > 1 ? 's' : ''}</strong>`);
+    /** In one piece while it fits, and never wider than the box: a long name in large text pushed the reasons off the screen. */
+    const bold = (/** @type {string} */ s) => `<strong>${escapeHtml(s).replace(/ /g, '\u00a0')}</strong>`;
+    if (writes)   bits.push(`change ${bold(`${writes} day${writes > 1 ? 's' : ''}`)}`);
+    if (delCount) bits.push(`remove ${bold(`${delCount} change${delCount > 1 ? 's' : ''}`)}`);
     const dayLines = [...changes].sort(([a], [b]) => a.localeCompare(b))
-        .map(([d, words]) => `<li>${keepWholeHtml(`${formatDisplay(d)}: ${words}`)}</li>`).join('');
-    const who = `<strong>${escapeHtml(memberName)}</strong>`;
+        .map(([d, words]) => `<li>${tuckStops(keepWholeHtml(`${formatDisplay(d)}: ${words}`))}</li>`).join('');
+    const who = bold(memberName);
     const held = waiting ? ` (${waiting} waiting for “${USE_A_LEAVE_DAY}”)` : '';
     const lead = stops ? `Not ready to save for ${who}${dayLines ? ':' : '.'}`
         : bits.length && !waiting ? `You’re about to ${bits.join(' and ')} for ${who}.${asks ? ' Save will ask if you want to override.' : ''}`
@@ -188,7 +190,8 @@ export function gridPreviewHtml({ saveCount, delCount, memberName, changes, left
  * What the staged week is said to be, in both places that say it: the Unsaved bar and the preview beside Save, from ONE reading of the plan.
  * @param {{ saveCount: number, delCount: number, memberName: string }} staged
  * @param {ReturnType<typeof previewChanges>|null} plan none with nothing staged, or nobody chosen: there is then no preview
- * @returns {{ bar: string, preview: ReturnType<typeof gridPreviewHtml>|null }}
+ * @returns {{ bar: string, preview: ReturnType<typeof gridPreviewHtml>|null, filling?: boolean }} `filling`: all that holds it up is a day still being filled
+ *   in (`hushWhileTyping`)
  */
 export function stagedWords({ saveCount, delCount, memberName }, plan) {
     if (!plan) return { bar: stagedCountWords({ saveCount, delCount }), preview: null };
@@ -197,5 +200,15 @@ export function stagedWords({ saveCount, delCount, memberName }, plan) {
     // While something holds it up, only what does; else a line for every day of a few, and of more, the days it is not simply writing.
     const holds = [...stops, ...waiting], told = new Set(holds.length ? holds : [...asks, ...leftAlone]);
     const lines = !holds.length && saveCount <= 4 ? changes : new Map([...changes].filter(([d]) => told.has(d)));
-    return { bar: stagedCountWords(counts), preview: gridPreviewHtml({ ...counts, asks: asks.length, askAdmin, needsYou, years, memberName, changes: lines }) };
+    return { bar: stagedCountWords(counts), filling: stops.length > 0 && !needsYou, preview: gridPreviewHtml({ ...counts, asks: asks.length, askAdmin, needsYou, years, memberName, changes: lines }) };
+}
+
+/**
+ * The line beside Save and the Unsaved bar are read aloud as they change, but not while a time is being typed: each digit was “Not ready to save”, twice
+ * over. Once it is whole they speak, and for another day changed meanwhile.
+ * @param {boolean} [filling] as `stagedWords`
+ */
+export function hushWhileTyping(filling = false) {
+    const quiet = filling && !!document.activeElement?.matches?.('.day-start, .day-end');
+    for (const id of ['gridPreview', 'stagedBar']) document.getElementById(id)?.setAttribute('aria-live', quiet ? 'off' : 'polite');
 }

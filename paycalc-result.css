@@ -233,10 +233,11 @@
     .bd-btn:focus-visible { outline-offset: -2px; }
     /* A containing block, so the clip reaches a picker's 1px select (select-sheet-parity contract 12;
        `.collapsible-body`, below, has the measurement). */
-    .bd-body { position: relative; max-height: 0; overflow: hidden; transition: max-height var(--dur-slower) var(--ease-standard); }
+    /* `visibility`, or a screen reader reads every line of a breakdown whose button says it is closed. */
+    .bd-body { position: relative; max-height: 0; overflow: hidden; visibility: hidden; transition: max-height var(--dur-slower) var(--ease-standard), visibility 0s linear var(--dur-slower); }
     /* A FINITE cap so the open/close can animate, well above the tallest real content (~550–800px). Print
        unclips it. In `em`, as every cap here is: 1400px at 14px, growing with the text. */
-    .bd-body.open { max-height: 100em; padding-bottom: 14px; }   /* its last box stood 2px off the next section's line */
+    .bd-body.open { max-height: 100em; visibility: visible; transition-delay: 0s; padding-bottom: 14px; }   /* its last box stood 2px off the next section's line */
     .bd-row {
       display: flex; justify-content: space-between; align-items: center;
       padding: 8px 16px; border-bottom: 1px solid var(--border-light);

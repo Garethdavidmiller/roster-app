@@ -1222,7 +1222,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-bulk-apply.js` — `bulkApplyWaitingFor` · `bulkAppliedLine`
 - `admin-bulk-bar.js` — `updateBulkSelCount` · `bulkWorkOnScreen` · `resetBulkPills` · `initBulkBar`
 - `admin-confirm-bar.js` — `DELETE_ANYWAY` · `createConfirmBar`
-- `admin-day-change.js` — `shownValue` · `nowShows` · `stagedDayChanges` · `previewChanges` · `stagedCountWords` · `gridPreviewHtml` · `stagedWords`
+- `admin-day-change.js` — `shownValue` · `nowShows` · `stagedDayChanges` · `previewChanges` · `stagedCountWords` · `gridPreviewHtml` · `stagedWords` · `hushWhileTyping`
 - `admin-day-pills.js` — `restrictDayPills`
 - `admin-deep-link.js` — `NESTED_DEEP_LINKS` · `resolveDeepLink` · `createDayArrival` · `CARD_SCROLL_IN_FLIGHT_MS` · `createDeepLinkLanding`
 - `admin-discard-question.js` — `createDiscardQuestion`

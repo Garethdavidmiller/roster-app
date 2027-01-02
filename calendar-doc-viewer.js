@@ -122,11 +122,14 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     }
     /** What a tap is told while the documents are shut (calendar-doc-tap.js). @param {string} key @param {'locked'|'waiting'} why */
     function showShut(key, why) {
+        const takenDown = _viewing !== null;
         _openSeq++; _viewing = null;
         paintTitle(DOCS[key]);
         showMessage(DOCS[key][why], 'doc-viewer-empty');
-        if (why === 'locked') bodyEl.appendChild(signInButton('doc-open-btn', () => lb.close()));
+        const signIn = why === 'locked' ? signInButton('doc-open-btn', () => lb.close()) : null;
+        if (signIn) bodyEl.appendChild(signIn);
         lb.open();
+        if (takenDown) (signIn ?? content)?.focus({ preventScroll: true });   // a lock took the document's own button, and the keyboard with it
     }
 
     /** @param {string} key 'circular' | 'newsletter' @param {import('./perf-reporter.js').DocTiming} timing */

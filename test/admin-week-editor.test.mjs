@@ -111,10 +111,11 @@ let _waiting = [];
 /** What the plan was asked about besides the week: every record, whose it is, and may the reader override. @type {any} */
 let _askedWith = null;
 /** Is something to be put right before, or as, it is saved? */ let _needsYou = false;
+/** The days that stop the save. @type {string[]} */ let _stops = [];
 const _realDayChange = await import('../admin-day-change.js');
 mock.module('../admin-day-change.js', {
     namedExports: { ..._realDayChange, previewChanges: (_rows, name, _grid, ovByDate, o) => { const right = name === onPage() && ovByDate === _dateMap; _askedWith = o;
-        return { changes: right ? _previewLines : new Map(), leftAlone: right ? _leftAlone : [], waiting: right ? _waiting : [], stops: [], asks: [], askAdmin: false, needsYou: _needsYou }; } },
+        return { changes: right ? _previewLines : new Map(), leftAlone: right ? _leftAlone : [], waiting: right ? _waiting : [], stops: _stops, asks: [], askAdmin: false, needsYou: _needsYou, years: '' }; } },
 });
 
 const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initWeekEditor, setSaveInFlight }
@@ -211,6 +212,20 @@ test('the line beside Save is written when what it says changes, and not again a
     Object.defineProperty(line, 'innerHTML', { get: () => html, set: v => { html = v; writes++; }, configurable: true });
     const staged = row({ type: 'sick', date: '2026-12-08' }), says = (/** @type {HTMLElement[]} */ rows) => { writes = 0; grid(rows); updateSaveBtn(); updateSaveBtn(); return writes; };
     assert.deepEqual([says([staged]), says([staged]), says([row()]), says([staged])], [1, 0, 1, 1], 'staged, the same, nothing staged, and staged again');
+});
+
+test('a day still being filled in is not read out at each digit, in either place; one that can be saved, or needs something, is', () => {
+    for (const id of ['saveBtn', 'stagedCount', 'saveBtnHint']) put(id);
+    put('fieldMember').value = 'G. Miller';
+    const live = ['gridPreview', 'stagedBar'].map(id => { const el = put(id), at = { now: '' }; el.setAttribute = (k, v) => { if (k === 'aria-live') at.now = v; }; return at; });
+    const says = (/** @type {string[]} */ stops, /** @type {boolean} */ needsYou) => { _stops = stops; _needsYou = needsYou; grid([row({ type: 'rdw', date: '2026-12-08' })]); updateSaveBtn(); return live.map(l => l.now).join(); };
+    const doc = /** @type {any} */ (globalThis.document), was = doc.activeElement, inBox = { matches: (/** @type {string} */ s) => s.includes('.day-start') && s.includes('.day-end') };
+    try {
+        doc.activeElement = inBox;
+        assert.deepEqual([says(['2026-12-08'], false), says([], false), says(['2026-12-08'], true)], ['off,off', 'polite,polite', 'polite,polite']);
+        doc.activeElement = { matches: () => false };
+        assert.equal(says(['2026-12-08'], false), 'polite,polite', 'another day changed meanwhile, by its pill');
+    } finally { _stops = []; _needsYou = false; doc.activeElement = was; }
 });
 
 describe('staged work is noticed in BOTH directions', () => {
@@ -341,14 +356,14 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
         _leftAlone = ['2026-12-02'];
         try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _previewLines = new Map(); _leftAlone = []; }
         const html = byId.get('gridPreview').innerHTML;
-        assert.match(html, /Nothing will be recorded for <strong>G\. Miller<\/strong>:/);
+        assert.match(html, /Nothing will be recorded for <strong>G\.\sMiller<\/strong>:/);
         assert.doesNotMatch(html, /about to change/);
         assert.match(html, /rest day — no leave needed, nothing to record/);
         // …and beside a day it does write, only that day is counted.
         _previewLines = new Map([['2026-12-02', 'rest day — no leave needed, nothing to record']]);
         _leftAlone = ['2026-12-02'];
         try { saveEnabledFor([row({ type: 'annual_leave' }), row({ type: 'rdw' })]); } finally { _previewLines = new Map(); _leftAlone = []; }
-        assert.match(byId.get('gridPreview').innerHTML, /You’re about to change <strong>1 day<\/strong> for/);
+        assert.match(byId.get('gridPreview').innerHTML, /You’re about to change <strong>1\sday<\/strong> for/);
     });
 
     // THE BAR MAY NOT CONTRADICT THE PREVIEW (28 Nov 2026): "Unsaved: 3 days" sat under "You're about to change
@@ -358,7 +373,7 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
         try { saveEnabledFor([row({ type: 'annual_leave' }), row({ type: 'rdw' }), row({ type: 'shift' }), row({ existingId: 'ov1' })]); }
         finally { _leftAlone = []; }
         assert.equal(byId.get('stagedCount').textContent, '3\u00a0days\n(2 to record),\n1\u00a0to\u00a0remove');
-        assert.match(byId.get('gridPreview').innerHTML, /change <strong>2 days<\/strong>/, 'the preview counts the same two');
+        assert.match(byId.get('gridPreview').innerHTML, /change <strong>2\sdays<\/strong>/, 'the preview counts the same two');
         _leftAlone = ['2026-12-02'];
         try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _leftAlone = []; }
         assert.equal(byId.get('stagedCount').textContent, '1\u00a0day\n(nothing to record)');
@@ -369,11 +384,11 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
     test('a rest day waiting for “Use a leave day” holds the whole week, and the count says it waits', () => {
         _waiting = ['2026-12-05'];
         try { saveEnabledFor([row({ type: 'annual_leave' }), row({ type: 'rdw' })]); } finally { _waiting = []; }
-        assert.match(byId.get('gridPreview').innerHTML, /Nothing will be recorded for <strong>G\. Miller<\/strong> \(1 waiting for “Use a leave day”\)\./, 'Save refuses the week beside it too');
+        assert.match(byId.get('gridPreview').innerHTML, /Nothing will be recorded for <strong>G\.\sMiller<\/strong> \(1 waiting for “Use a leave day”\)\./, 'Save refuses the week beside it too');
         assert.equal(byId.get('stagedCount').textContent, '2\u00a0days,\n1 to answer');
         _waiting = ['2026-12-05'];
         try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _waiting = []; }
-        assert.match(byId.get('gridPreview').innerHTML, /Nothing will be recorded for <strong>G\. Miller<\/strong> \(1 waiting/);
+        assert.match(byId.get('gridPreview').innerHTML, /Nothing will be recorded for <strong>G\.\sMiller<\/strong> \(1 waiting/);
         assert.equal(byId.get('stagedCount').textContent, '1\u00a0day\nneeds an answer');
     });
 

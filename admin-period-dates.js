@@ -92,7 +92,8 @@ export function namedDays(dates) {
 const WHOLE = /(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) )?\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?: \d{4})?|\d\d:\d\d[–-]\d\d:\d\d/;
 
 /**
- * `text` cut into [piece, keptWhole] runs, for a line built as nodes.
+ * `text` cut into [piece, keptWhole] runs, for a line built as nodes. An arrow goes inside the piece it points to, where it points to one: a line may
+ * break between a no-break space and the box after it.
  * @param {string} text @param {string[]} [names] @returns {Array<[string, boolean]>}
  */
 export function keepWholeParts(text, names = []) {
@@ -102,8 +103,9 @@ export function keepWholeParts(text, names = []) {
     let at = 0;
     for (const m of text.matchAll(re)) {
         const i = /** @type {number} */ (m.index);
-        if (i > at) out.push([text.slice(at, i), false]);
-        out.push([m[0], true]);
+        const arrow = /→[ \u00a0]$/.exec(text.slice(at, i))?.[0] ?? '', from = i - arrow.length;
+        if (from > at) out.push([text.slice(at, from), false]);
+        out.push([arrow + m[0], true]);
         at = i + m[0].length;
     }
     if (at < text.length) out.push([text.slice(at), false]);

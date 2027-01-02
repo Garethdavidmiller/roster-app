@@ -398,9 +398,10 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     const read = _line.text ? null : lsGetChecked(periodKey(pNum));
     const raw = read && (read.ok ? read.value : _base.raw);   // refused: the copy last read or written
     const { unsavedShown, gone } = _calendarNow(pNum);
+    const ownToo = HM_PAIRS.some(({ cat, hId, mId }) => !isCalendars(cat) && [hId, mId].some(id => /** @type {HTMLInputElement} */ (document.getElementById(id)).value.trim()));
     const { text, cls } = saveStatusWords({ failure: _line.text, saved: raw ? parseSavedPeriod(raw) : null,
       defaultPension: periodDefaultPension(periodByNum(pNum)),
-      unsavedShown, gone, counted: _priced, canSave: unsavedShown === 0 || lsAvailable() });   // the probe WRITES
+      unsavedShown, gone, ownToo, counted: _priced, canSave: unsavedShown === 0 || lsAvailable() });   // the probe WRITES
     setStatus(el, text);
     el.className = `save-status ${cls}`;
     // Nothing saved and no calendar figure on screen: nothing to clear, so no red act beside the words that say so.

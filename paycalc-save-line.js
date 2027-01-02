@@ -46,12 +46,12 @@ import { isDataEmpty, hasSavedComparison, HOURS_LABELS } from './paycalc-format.
  *     why.
  *   - Hours saved here whose record has gone from the calendar since are in the saved entries and not in the £ above: named, with both ways on.
  * @param {{ failure: string|null, saved: { data: any, error: any }|null, defaultPension: number, unsavedShown?: number, gone?: string[],
- *   counted?: boolean, canSave?: boolean }} a
+ *   ownToo?: boolean, counted?: boolean, canSave?: boolean }} a
  *   saved — `parseSavedPeriod`'s answer for what storage holds, null for nothing stored; unsavedShown — how many
- *   calendar figures on screen are not saved; gone — the rows saved that the calendar no longer has; counted — the payslip was priced; canSave — the browser saves at all
+ *   calendar figures on screen are not saved; gone — the rows saved that the calendar no longer has; ownToo — are other rows the member's own; counted — the payslip was priced; canSave — the browser saves at all
  * @returns {{ text: string, cls: 'failed'|'corrupt'|'saved'|'unsaved' }}
  */
-export function saveStatusWords({ failure, saved, defaultPension, unsavedShown = 0, gone = [], counted = true, canSave = true }) {
+export function saveStatusWords({ failure, saved, defaultPension, unsavedShown = 0, gone = [], ownToo = false, counted = true, canSave = true }) {
   if (failure) return { text: failure, cls: 'failed' };
   if (saved?.error) return { text: "⚠ Couldn’t read this payslip’s saved entries — anything you type will replace them", cls: 'corrupt' };
   const d = saved?.data;
@@ -60,15 +60,16 @@ export function saveStatusWords({ failure, saved, defaultPension, unsavedShown =
     const entries = !!d && !isDataEmpty(d);
     return { text: `${kept && !entries ? `${kept}. ` : ''}${unsavedWords(unsavedShown, entries, counted)}`, cls: 'unsaved' };
   }
-  if (gone.length) return { text: goneWords(gone), cls: 'unsaved' };
+  if (gone.length) return { text: goneWords(gone, ownToo), cls: 'unsaved' };
   return kept ? { text: kept, cls: 'saved' } : { text: 'No entries saved for this payslip', cls: 'unsaved' };
 }
 
-/** @param {string[]} gone rows, by HM_PAIRS `cat` */
-function goneWords(gone) {
+/** Replace takes them off at once, and writes over every row they typed as well, with no undo: then it is not what the line says to do (2 Jan 2027). Nor is a
+ *  typed 0, which stays when the shift is put back on the calendar. What is saved next is what is on screen. @param {string[]} gone rows, by HM_PAIRS `cat` @param {boolean} ownToo */
+function goneWords(gone, ownToo) {
   const names = gone.map(c => /** @type {Record<string, string>} */ (HOURS_LABELS)[c]), last = names.pop();
   return `✓ Entries saved, but your calendar no longer has the ${names.length ? `${names.join(', ')} and ` : ''}${last} hours.`
-    + ' Select Replace with calendar values to take them off, or type them in again to keep them.';
+    + ` ${ownToo ? 'They come off the next time you change your hours' : 'Select Replace with calendar values to take them off'}, or type them in again to keep them.`;
 }
 
 /** What storage keeps for the payslip, named for what it is, or null for nothing.

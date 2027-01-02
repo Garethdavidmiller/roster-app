@@ -1836,11 +1836,11 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         assert.deepEqual(errors, []);
         assert.equal(successes.length, 1);
         assert.match(successes[0], /^1 change saved for G\. Miller/);
-        assert.deepEqual(receipt, ['18 June 2026 — Shift 07:00-15:00']);
+        assert.deepEqual(receipt, ['18 June 2026 — Shift 07:00–15:00']);
         assert.deepEqual(batchWrites().map(w => `${w.date} ${w.type}`), [`${DAY} shift`]);
         // An Other day is raw grammar in the record, and is never said as its code (24 Dec 2026: no test here read it).
         await executeSave([{ memberName: MEMBER, date: DAY, type: 'other', value: 'TRG RDW 09:00-17:00', note: '' }]);
-        assert.deepEqual(receipt, ['18 June 2026 — Training RDW 09:00-17:00']);
+        assert.deepEqual(receipt, ['18 June 2026 — Training RDW 09:00–17:00']);
     });
 
     test('a week save the server REFUSES says so in the failure line — never the success line — and the day is not drawn as saved', async () => {

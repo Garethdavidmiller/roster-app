@@ -33,7 +33,7 @@ import { hasOverrideAuthorityFor, loadFailedFor, loadOverrides, getAllOverrides,
 import { _syncOtherRdwWarn, _syncOtherSpareMode, _activateRow, _syncOverwriteBadge, _deactivateRow, isStagedRow, prefillRow, rosteredWords, askRow, warnRestDay } from './admin-week-row-state.js';
 import { initBulkBar, updateBulkSelCount, resetBulkPills } from './admin-bulk-bar.js';
 import { initTimeInputs } from './admin-time-inputs.js';
-import { previewChanges, stagedWords, nowShows } from './admin-day-change.js';
+import { previewChanges, stagedWords, nowShows, hushWhileTyping } from './admin-day-change.js';
 import { scrollMotion, redrawInPlace } from './card-collapse.js';
 import { STILL_SAVING_LINE } from './slow-save.js';
 import { noteOpened } from './overlay-tap.js';
@@ -585,10 +585,10 @@ export function updateSaveBtn({ recordsOnly = false } = {}) {
     const holds = plan ? [...plan.stops, ...plan.waiting, ...plan.asks] : [], freed = _holds.filter(d => !holds.includes(d)); _holds = holds;
     rows.filter(r => freed.includes(r.dataset.date ?? '')).forEach(r => r.classList.remove('row-error'));   // never one only the commit refused, over a change this page has not read
     // THE SENTENCE THAT SAID WHY GOES WITH THE LAST RED DAY, however that went: edited, put right in Saved Changes, or drawn afresh by the page's own write.
-    const red = rows.some(r => r.classList.contains('row-error'));
-    if (_red && !red) _clearRefusal();   // or "Can’t save…" stands beside "You’re about to change 1 day"
-    _red = red;
+    const was = _red; _red = rows.some(r => r.classList.contains('row-error'));
+    if (was && !_red) _clearRefusal();   // or "Can’t save…" stands beside "You’re about to change 1 day"
     const said = stagedWords({ saveCount, delCount, memberName }, plan);
+    hushWhileTyping(said.filling);
     syncStagedBar(total, said.bar);
     const previewShown = syncPreview(said.preview);
 

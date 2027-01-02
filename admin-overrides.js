@@ -16,12 +16,12 @@ import { sessionReady } from './session.js';
 import { replacedTypeOnWrite, rangeWriteDates } from './al-swapped-days.js';
 import { rangeSundayCorrections } from './admin-al-projection.js';
 import { weekYearWords } from './admin-al-week-save.js';
-import { buildSaveReceipt } from './admin-save-receipt.js';
+import { buildSaveReceipt, dayWords } from './admin-save-receipt.js';
 import { withSlowSaveNotice, redrawSlowSaveNotice } from './slow-save.js';
 import { drawnDays, sendingEntries } from './admin-week-row-state.js';
 import { formatDisplay, namedDays } from './admin-period-dates.js';
 import { initOwnWrite, syncWeekAfterOwnWrite } from './admin-own-write.js';
-import { TYPES, PILL_TYPES, rowValueText } from './admin-shift-types.js';
+import { TYPES, PILL_TYPES } from './admin-shift-types.js';
 import { unreadLine } from './admin-override-coverage.js';
 import { asksReload } from './status-text.js';
 import { initSavedChanges, renderTable, resetTableMemberFilter } from './admin-saved-changes.js';
@@ -243,8 +243,8 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
             // An Other day's value is raw grammar (`TRG RDW 09:00-17:00`): name it by its full word.
             describe: e => {
                 if (TYPES[e.type]?.fixed) return TYPES[e.type].label;
-                if (e.type === 'other') return rowValueText(e.type, e.value) || 'Other';
-                return `${TYPES[e.type]?.label ?? e.type}${e.value ? ' ' + e.value : ''}`;
+                if (e.type === 'other') return dayWords(e.value) || 'Other';
+                return `${TYPES[e.type]?.label ?? e.type}${e.value ? ' ' + dayWords(e.value) : ''}`;
             },
         });
         _showSuccess(receipt.summary, receipt.lines);

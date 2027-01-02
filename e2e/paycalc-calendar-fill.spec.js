@@ -497,6 +497,38 @@ test('paycalc: a filled figure whose record has gone — the save line names it,
     await expect(button).toBeHidden();
 });
 
+// The line said to select Replace, which wrote over a Saturday they had typed as well, and there is no undo (2 Jan 2027).
+test('paycalc: …and what the line says to do leaves the figures they typed alone', async ({ page }) => {
+    await openJuly(page);
+    await page.locator('#fillFromRosterBtn').click();
+    await page.locator('#satH').fill('8'); await page.locator('#satM').fill('0');
+    await page.evaluate(() => sessionStorage.setItem('noRdw', '1'));
+    await page.reload(); await calendarLoaded(page);
+    await expect(page.locator('#saveStatus')).toContainText('They come off the next time you change your hours');
+    await clickInView(page.locator('#peerPlus'));
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await page.evaluate(() => sessionStorage.removeItem('noRdw'));   // and the shift put back on the calendar is offered, as it would not be over a typed 0
+    await page.reload(); await calendarLoaded(page);
+    await expect(page.locator('#satH')).toHaveValue('8');
+    await expect(page.locator('#rdwH')).toHaveValue('8');
+    await expect(page.locator('#rdwH')).toHaveClass(/roster-suggested/);
+});
+
+// What is folded away on screen is not there for a screen reader either: it read "Boxing Day is on this payslip" in July, and a breakdown whose button says closed.
+test('paycalc: the Boxing Day banner and the closed breakdown are hidden from everybody, and there when they are shown', async ({ page }) => {
+    await openJuly(page);
+    const lines = page.locator('#bdRows');
+    await expect(lines).toBeHidden();
+    await page.locator('.bd-btn').first().click();
+    await expect(lines).toBeVisible();
+    await page.locator('.bd-btn').first().click();
+    await expect(lines).toBeHidden();
+    await expect(page.locator('#boxingBanner')).toHaveCSS('visibility', 'hidden');   // no height is not enough for a screen reader; asked last, as everything is hidden while the page loads
+    await page.emulateMedia({ media: 'print' });
+    await expect(lines, 'closed on screen, and on paper all the same').toBeVisible();
+    await expect(lines.locator('xpath=ancestor-or-self::*[contains(@class,"bd-body")]'), 'paper does not wait for it').toHaveCSS('transition-property', 'none');
+});
+
 // Fill this tax year from Calendar (v22.06)
 // The rules are unit-tested (paycalc-fill-year.test.mjs); only a browser can prove the WIRING —
 // that the button the "Not entered yet" line offers runs the real engine against the real
