@@ -421,6 +421,16 @@ describe('saving the setting from the Grade box', () => {
         assert.equal(_ls.get(SK.code), '1257L', 'a setting was written while the grade was unread');
     });
 
+    test('a grade half kept, then put back in the box by hand, is put back in storage too', (t) => {
+        load(STEADY_CES, { grade: 'roster' }, t, NOV_13);
+        _setNot.add(SK.gradeFrom);
+        page.gradeSelect.value = 'cea';
+        assert.deepEqual([G.saveGradeSetting(58), _ls.get(SK.grade)], [false, 'cea'], 'premise: the grade landed, its date did not');
+        _setNot.clear();
+        page.gradeSelect.value = 'roster';
+        assert.deepEqual([G.saveGradeSetting(58), _ls.get(SK.grade)], [true, 'roster']);
+    });
+
     test('a save may hide the grade prompt, never raise it', (t) => {
         load(STEADY_CES, { grade: 'roster' }, t, NOV_13);
         assert.equal(page.gradePrompt.hidden, true);

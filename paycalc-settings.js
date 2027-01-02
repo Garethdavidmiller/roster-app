@@ -11,11 +11,11 @@
 
 import { GRADES, taxYearForPeriod, getRateForPeriod, isPreAwardPeriod, awardRatesFor, awardFromForYear, lastPNumOf } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, todaysPeriodNum, taxYearBegun, offerRecordedPayslip } from './paycalc-periods.js';
-import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, markNotLegacy, setupYearsKey, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
+import { SK, ytdPayKey, ytdTaxKey, pcPrefix, markNotLegacy, setupYearsKey, taxYearSlug } from './paycalc-migrations.js';
 import { byDays, chosenGrade, dayAfter, gradeSplitLine, otherGradeLine, printedGrade, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
-  getGradeSetting, gradeDaysFor, getLoggedMember, holdPageMember, saveGradeSetting, loadGradeSetting, isPeriodPriced,
+  getGradeSetting, gradeDaysFor, getLoggedMember, holdPageMember, saveGradeSetting, loadGradeSetting, gradeChangedElsewhere, _forgetGradeForTest, isPeriodPriced,
   unpricedLineFor, gradeSettingRead, getEffectiveContr, getProRateFactor, payslipWords,
 } from './paycalc-grade-setting.js';
 import { lsGet, lsSet, lsSetVerified, lsSetBothVerified, lsGetChecked } from './ls.js';
@@ -23,7 +23,6 @@ import { paySetVerified, unreadNow } from './paycalc-store.js';
 import { fdShort } from './paycalc-format.js';
 import { MONTH_NAMES, londonNow } from './date-format.js';
 import { setStatus } from './status-text.js';
-import { pensionToStore } from './paycalc-form-data.js';
 import { notSavedWhileUnread } from './paycalc-unread.js';
 import { readWelcomeSettings, paintWelcomeDefaults, clearWelcomeLine, clearWelcomeWarning } from './paycalc-welcome.js';
 import { parsePensionTimeline, serialisePensionTimeline, withOptOutStartAt, withRejoinAt, optOutStartsAt } from './paycalc-pension.js';
@@ -199,6 +198,7 @@ export function updateYtdForTaxYear(ty) {
   // A box left focused when the member went to another tab is painted too, or its old figure is saved back over theirs.
   payEl.value = pay.value || '';
   taxEl.value = tax.value || '';
+  if (ok) { _last.set(ytdPayKey(ty), { shown: payEl.value, stored: pay.value }); _last.set(ytdTaxKey(ty), { shown: taxEl.value, stored: tax.value }); }
   return ok;
 }
 
@@ -215,6 +215,7 @@ const SETTINGS_NOT_SAVED = '⚠ Not saved — this device didn\u2019t keep your 
  * and the line stays until an edit or another payslip ends it.
  */
 const SETTINGS_SAVED = '✓ Settings saved';
+const CHANGED_ELSEWHERE = '⚠ Not saved — your settings were changed in another tab, and are shown here now. Check them, then save.';
 
 /**
  * Say a line on the Settings card as the app's one receipt (shared-cards.css → THE RECEIPT): ✓ is a success, any other a
@@ -244,10 +245,33 @@ function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
   const fb = document.getElementById('settingsSaveFeedback');
   if (!fb) return;
   if (!ok) sayOnSettingsCard(fb, line);
-  else { clearCardLine(SETTINGS_NOT_SAVED, SETTINGS_SAVED); clearWelcomeWarning(); }
+  else { clearCardLine(SETTINGS_NOT_SAVED, SETTINGS_SAVED, CHANGED_ELSEWHERE); clearWelcomeWarning(); }
 }
 
-/** Persist every setting, on every input change. Confirming and folding the card are confirmSettings'.
+/**
+ * EACH SETTING AS THIS TAB LAST PAINTED OR WROTE IT: what its box showed, and what was stored. An edit writes every setting, EXCEPT one another tab has
+ * saved since and nobody has touched here: a tab that had missed another's save put its own old tax code back when a loan was ticked (2 Jan 2027).
+ * @type {Map<string, { shown: string, stored: string|null }>}
+ */
+const _last = new Map();
+export function _forgetSettingsForTest() { _last.clear(); _forgetGradeForTest(); }
+/** The opt-out's two controls as one answer: the payslip it is from counts only while it is ticked. */
+const _optOutShown = () => (/** @type {HTMLInputElement|null} */ (document.getElementById('pensionOptOutCheck'))?.checked
+  ? `from ${/** @type {HTMLSelectElement|null} */ (document.getElementById('pensionOptOutFrom'))?.value ?? ''}` : '');
+/** Note setting `k` as it is now: `shown` by its box, and stored. Unread is not "nothing stored", so it is not noted. @param {string} k @param {string} shown */
+const noteSetting = (k, shown) => { const now = lsGetChecked(k); if (now.ok) _last.set(k, { shown, stored: now.value }); else _last.delete(k); };
+/** The device refused to save setting `k`. One changed here may have been kept all the same, so what is stored is no longer known; one untouched is as it
+ *  was noted. @param {string} k @param {string} shown */
+const noteRefused = (k, shown) => { if (_last.get(k)?.shown !== shown) _last.delete(k); };
+/** Has another tab saved setting `k`, or removed it, since this one last read or wrote it? The browser tells a tab, and the card is read again; a tab
+ *  can miss it. @param {string} k */
+const changedElsewhere = (k) => { const was = _last.get(k), now = lsGetChecked(k); return !!was && now.ok && now.value !== was.stored; };
+/** Is any of these another tab's to keep: saved there since, and every box as it was here? @param {...[string, string]} boxes each key, and what its box shows */
+const theirs = (...boxes) => boxes.some(([k]) => changedElsewhere(k)) && boxes.every(([k, shown]) => _last.get(k)?.shown === shown);
+/** Has another tab saved one of the card's settings? The Year to Date figures are not asked about: they are another card's. */
+const settingsChangedElsewhere = () => gradeChangedElsewhere() || [SK.code, SK.sl, SK.pgLoan, SK.slPaidOff, SK.pensionTimeline].some(changedElsewhere);
+
+/** Persist the settings, on every input change, but never over another tab's (`theirs`). Confirming and folding the card are confirmSettings'.
  *  Every write goes through the gate and is read back: a setting the device did not keep says so on the card.
  *  @returns {boolean} true only when every write read back */
 export function saveSettings() {
@@ -256,42 +280,49 @@ export function saveSettings() {
   const _held = settingsRead() ? unreadNow() : 'settings';   // the grade's reads too (`gradeSettingRead`)
   if (_held) { reportSettingsWrite(false, notSavedWhileUnread(_held)); return false; }
   let ok = true;
-  /** @param {string} k @param {string} v */
-  const put = (k, v) => { ok = paySetVerified(k, v) && ok; };
+  /** Save these boxes, together where there is more than one. @param {...[string, string]} boxes */
+  const put = (...boxes) => {
+    if (theirs(...boxes)) return;
+    for (const [k, v] of boxes) if (paySetVerified(k, v)) _last.set(k, { shown: v, stored: v }); else { ok = false; noteRefused(k, v); }
+  };
   const pNum    = currentPeriodNum();
   const curP    = periodByNum(pNum);
   const curTy   = taxYearForPeriod(curP);
   // The grade setting FIRST: everything below that prices a payslip must read the NEW one.
   ok = saveGradeSetting(pNum) && ok;
   // The hourly rate is never persisted (invariant 8).
-  put(SK.code,      /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value);
-  put(SK.sl,        /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan')).value);
-  put(SK.pgLoan,    /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked ? '1' : '');
+  put([SK.code,     /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value]);
+  put([SK.sl,       /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan')).value]);
+  put([SK.pgLoan,   /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked ? '1' : '']);
   // The loans' stop: the p.num of the first payslip with no deduction, '' = still repaying. A select with NOTHING
   // chosen never overwrites the record.
   const _slPaidOffEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('slPaidOffFrom'));
-  if (_slPaidOffEl && _slPaidOffEl.selectedIndex !== -1) put(SK.slPaidOff, _slPaidOffEl.value);
+  if (_slPaidOffEl && _slPaidOffEl.selectedIndex !== -1) put([SK.slPaidOff, _slPaidOffEl.value]);
   // Out of the scheme: A CHANGE DATED TO A PAYSLIP, not a global flag. TICKED and UNTICKED are two different edits
   // (invariant 12): ticked MOVES the current spell's start, so a LATER pick corrects it; unticked ENDS the spell at
   // the payslip on screen. Both are idempotent, as every settings save lands here.
   const _optOut = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionOptOutCheck'));
-  if (_optOut) {
+  // CHECKED: an unread timeline parses as "contributing", which would then be written over an opt-out spell.
+  const _tlRead = lsGetChecked(SK.pensionTimeline);
+  if (_optOut && !(_tlRead.ok && theirs([SK.pensionTimeline, _optOutShown()]))) {
     const _fromEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('pensionOptOutFrom'));
     const _fromNum = parseInt(_fromEl?.value ?? '', 10);
-    // CHECKED: an unread timeline parses as "contributing", which would then be written over an opt-out spell.
     // Nothing stored may be the retired flag, where its conversion was not kept.
-    const _tlRead = lsGetChecked(SK.pensionTimeline);
     const _tl = _tlRead.value === null ? getPensionTimeline() : parsePensionTimeline(_tlRead.value);
     // A select that names no payslip leaves a spell ON RECORD where it began: the payslip on screen would MOVE it.
     const _recorded = _optOut.checked ? optOutStartsAt(_tl) : null;
     const _from = Number.isFinite(_fromNum) ? _fromNum : (_recorded ?? currentPeriodNum());
-    ok = _tlRead.ok && savePensionTimeline(_optOut.checked ? withOptOutStartAt(_tl, _from) : withRejoinAt(_tl, _from)) && ok;
+    if (_tlRead.ok && savePensionTimeline(_optOut.checked ? withOptOutStartAt(_tl, _from) : withRejoinAt(_tl, _from))) {
+      const start = optOutStartsAt(getPensionTimeline());   // what the two controls are painted from next, not the pick: the record may refuse it
+      noteSetting(SK.pensionTimeline, start === null ? '' : `from ${start}`);
+    } else { ok = false; noteRefused(SK.pensionTimeline, _optOutShown()); }
   }
   // No member-level pension is stored: each payslip keeps its own.
   // Figures this page could not read are never written back as blanks (`updateYtdForTaxYear`).
   if (_ytdUnreadYear !== curTy?.label) {
-    put(ytdPayKey(curTy), /** @type {HTMLInputElement} */ (document.getElementById('ytdPay')).value);
-    put(ytdTaxKey(curTy), /** @type {HTMLInputElement} */ (document.getElementById('ytdTax')).value);
+    // Together: one payslip's two figures, never this tab's tax beside another's pay.
+    put([ytdPayKey(curTy), /** @type {HTMLInputElement} */ (document.getElementById('ytdPay')).value],
+        [ytdTaxKey(curTy), /** @type {HTMLInputElement} */ (document.getElementById('ytdTax')).value]);
   }
   reportSettingsWrite(ok);
   return ok;
@@ -300,51 +331,32 @@ export function saveSettings() {
 /**
  * Save settings (the card's button and the welcome's): save, mark this tax year confirmed, update the header hint.
  *
- * NOTHING while anything the payslip is priced on is unread (paycalc-unread.js rule 4) — above all not the pension
- * patch below: the box then holds the period DEFAULT, and would replace the member's own figure. The card is locked
- * then; this is for a Save that gets past it.
+ * NOTHING while anything the payslip is priced on is unread (paycalc-unread.js rule 4). The card is locked then; this is for a Save that gets past it.
+ * NOTHING EITHER over settings another tab has saved and this one has not shown: they are read onto the card, to be checked.
+ * THE PAYSLIP'S PENSION IS NOT SAVED HERE: its box saves itself as it is typed (paycalc-payslip-saving.js). A second writer here went past that
+ * one's merge, and over another tab's figure (2 Jan 2027). Save asks for what is not kept yet to be tried again, and says how that went.
  * @param {Function} calculate - Coordinator's calculate() callback.
- * @param {{ unread?: import('./paycalc-unread.js').UnreadPart|null, foldOnSaved?: boolean }} [o]  what of the page is
- *   unread; and whether a full save folds the card at once (the welcome's, which says its own receipt)
+ * @param {{ unread?: import('./paycalc-unread.js').UnreadPart|null, foldOnSaved?: boolean, settle?: () => 'kept'|'asking'|'not-kept'|'damaged', readAgain?: () => void }} [o]
+ *   what of the page is unread; whether a full save folds the card at once (the welcome's, which says its own receipt); `settle`, the payslip on
+ *   screen, kept if it was not; `readAgain`, the settings read onto the card again
  * @returns {{ outcome: 'saved'|'partial'|'refused', line: string }}  what happened, in the card's own words. 'partial':
- *   the year is checked, a payslip's pension not.
+ *   the year is checked, the payslip's own figures not.
  */
-export function confirmSettings(calculate, { unread = null, foldOnSaved = false } = {}) {
+export function confirmSettings(calculate, { unread = null, foldOnSaved = false, settle = () => 'kept', readAgain = () => {} } = {}) {
   const fb = document.getElementById('settingsSaveFeedback');
   /** @param {'saved'|'partial'|'refused'} outcome @param {string} line */
   const said = (outcome, line) => { calculate(); return { outcome, line }; };
   if (unread) { const line = notSavedWhileUnread(unread); if (fb) sayOnSettingsCard(fb, line); return said('refused', line); }
+  if (settingsChangedElsewhere()) {
+    readAgain();
+    if (fb) sayOnSettingsCard(fb, CHANGED_ELSEWHERE);
+    return said('refused', CHANGED_ELSEWHERE);
+  }
   // Nothing is marked confirmed over settings the device did not keep (saveSettings has said so).
   if (!saveSettings()) return said('refused', fb?.textContent || SETTINGS_NOT_SAVED);
-  const pNum  = currentPeriodNum();
-  const curP  = periodByNum(pNum);
+  const curP  = periodByNum(currentPeriodNum());
   const curTy = taxYearForPeriod(curP);
-  // A payslip with saved hours has its pension patched in place. CHECKED: a failed read is not "nothing saved".
-  const _existing = lsGetChecked(periodKey(pNum));
-  const existingRaw = _existing.value;
-  /** The patch met a damaged payslip. */
-  let _pensionPatchFailed = false;
-  /** The patch's write did not read back (storage refused it — the payslip is not damaged). */
-  let _pensionPatchNotKept = !_existing.ok;
-  if (existingRaw) {
-    try {
-      // `parseSavedPeriod`, never a bare JSON.parse: a list is valid JSON, and `.pension` set on it vanishes in
-      // JSON.stringify, so Save would report success over a payslip it had not touched.
-      const { data: d, error } = parseSavedPeriod(existingRaw);
-      if (error) throw new Error('not a saved period');
-      // Blank field → null (the period default), NOT a permanent £0; a typed "0" is a genuine opt-out and is kept
-      // (`pensionToStore`, the autosave's own rule). Out of the scheme → LEFT AS IT IS, never an explicit 0: the lock
-      // already prices it at £0, and a figure the member typed stays dormant for a rejoin.
-      const _pRaw = /** @type {HTMLInputElement} */ (document.getElementById('pensionAmt')).value;
-      if (!isPensionOptedOut(curP)) d.pension = pensionToStore(_pRaw, curP ? periodDefaultPension(curP) : null);
-      if (!paySetVerified(periodKey(pNum), JSON.stringify(d))) _pensionPatchNotKept = true;
-    } catch (err) {
-      // A corrupt saved period must not break Save, nor be reported as a success: `console.warn` does not reach the
-      // Operations Error Log, so the member is told of a PARTIAL SUCCESS.
-      _pensionPatchFailed = true;
-      console.warn('[paycalc] pension patch skipped — period ' + pNum + ' is unreadable:', /** @type {{ message?: string }|null|undefined} */ (err)?.message);
-    }
-  }
+  const payslip = settle();
   // If the marks that say this year is confirmed did not keep, the card asks again next time, so say so now.
   markNotLegacy();
   if (!((!taxYearBegun(curTy) || paySetVerified(settingsKey(curTy), '1')) && paySetVerified(SK.setup, '1'))) {
@@ -355,9 +367,9 @@ export function confirmSettings(calculate, { unread = null, foldOnSaved = false 
   clearWelcomeWarning();   // the welcome's "⚠ Not saved" is over: this year is checked
   document.getElementById('settingsNewYearNotice')?.classList.add('hidden');
   paintSettingsHint(curTy, curP);
-  // A failed pension patch asks the member to act, so its line STAYS and the card stays open.
-  const partial = _pensionPatchNotKept ? '⚠ Settings saved, but this payslip\u2019s pension figure couldn\u2019t be updated on this device. Try Save again.'
-    : _pensionPatchFailed ? '⚠ Settings saved, but this payslip\u2019s saved data is damaged and kept its old pension figure — clear and re-enter this payslip\u2019s hours.'
+  // A payslip not kept asks the member to act, so its line STAYS and the card stays open. One being ASKED about has its own question up.
+  const partial = payslip === 'not-kept' ? '⚠ Settings saved, but this payslip\u2019s figures couldn\u2019t be saved on this device. Try Save again.'
+    : payslip === 'damaged' ? '⚠ Settings saved, but this payslip\u2019s saved data is damaged and kept its old pension figure — clear and re-enter this payslip\u2019s hours.'
       : '';
   if (partial) {
     if (fb) sayOnSettingsCard(fb, partial);
@@ -423,7 +435,7 @@ let _settingsHintDefault = null;
  */
 export function paintSettingsForYear(ty, p) {
   clearWelcomeLine();   // "✓ Settings saved" was about the payslip left behind
-  clearCardLine(SETTINGS_SAVED);
+  clearCardLine(SETTINGS_SAVED, CHANGED_ELSEWHERE);
   // The year alone is written: "take-home" is a span of its own, kept whole (never "take- / home" at 320px).
   /** @type {HTMLElement} */ (document.getElementById('setupBannerYear')).textContent = ` for ${ty.label}`;
   const hintEl = /** @type {HTMLElement} */ (document.getElementById('settingsHint'));
@@ -564,6 +576,9 @@ export function loadSettings({ again = false } = {}) {
   const _optOutEl = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionOptOutCheck'));
   if (_optOutEl) _optOutEl.checked = optOutStartsAt(_tl) !== null;
   buildPensionFromSelect(_tl);
+  // As painted, and as stored once the conversions above have run.
+  for (const [k, shown] of /** @type {[string, string][]} */ ([[SK.code, _codeEl.value], [SK.sl, _slEl.value], [SK.pgLoan, pgLoan === '1' ? '1' : ''],
+    [SK.slPaidOff, _slPaidOffEl?.value ?? ''], [SK.pensionTimeline, _optOutShown()]])) noteSetting(k, shown);
   // Today's default, so the box is never left on static text; loadPeriodData paints the payslip's own a moment later.
   // Not on a re-read: the box is then the payslip's on screen, and may hold a figure not yet saved.
   if (!again) {

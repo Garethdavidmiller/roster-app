@@ -460,6 +460,24 @@ function noteGradeSave(ok, grade, start) {
   _notKept = ok || _exact || !GRADES[grade] ? null : { grade, num: start };
 }
 
+/** The grade's two boxes as this tab last painted or saved them, and what was stored then (paycalc-settings.js → `_last`, and why): a tab that had
+ *  missed another's promotion put the old grade back when a loan was ticked, and re-priced every payslip since. @type {{ shown: string, stored: string }|null} */
+let _seen = null;
+export function _forgetGradeForTest() { _seen = null; }
+const _gradeBoxes = () => ['gradeSelect', 'gradeFrom'].map(id => /** @type {HTMLSelectElement|null} */ (document.getElementById(id))?.value ?? '').join('|');
+/** The grade and its date as stored, or null where either could not be read. */
+const _gradeStored = () => { const reads = [SK.grade, SK.gradeFrom].map(k => lsGetChecked(k)); return reads.every(r => r.ok) ? reads.map(r => r.value ?? '').join('|') : null; };
+/** A grade picked here and not kept may have been kept by half, the grade or its date, so the next save writes whatever the boxes say. @param {boolean} [ok] */
+const noteGradeSeen = (ok = true) => {
+  const shown = _gradeBoxes(), stored = ok ? _gradeStored() : null;
+  if (stored !== null) _seen = { shown, stored };
+  else if (ok || _seen?.shown !== shown) _seen = null;
+};
+/** Has another tab saved a grade since this one last read or saved it? */
+export const gradeChangedElsewhere = () => { const now = _seen && _gradeStored(); return now !== null && now !== _seen?.stored; };
+/** …and nobody has touched the boxes here: theirs stands. */
+const gradeIsTheirs = () => gradeChangedElsewhere() && _seen?.shown === _gradeBoxes();
+
 /**
  * Save the setting from the Grade box and its "from which payslip?". Called FIRST by saveSettings, because every helper
  * after it that prices a payslip must read the NEW setting. A chosen grade covers every payslip from the one #gradeFrom
@@ -476,6 +494,7 @@ function noteGradeSave(ok, grade, start) {
  * @returns {boolean} false when a write did not read back: the Settings card says it was not saved
  */
 export function saveGradeSetting(pNum) {
+  if (gradeIsTheirs()) return true;
   const saved = /** @type {HTMLSelectElement} */ (document.getElementById('gradeSelect')).value;
   let ok = true;
   const start = startFor(saved, pNum);
@@ -508,6 +527,7 @@ export function saveGradeSetting(pNum) {
   invalidateGrade();
   gradeFromShown();
   renderGradePrompt();
+  noteGradeSeen(ok);
   return ok;
 }
 
@@ -553,6 +573,7 @@ export function loadGradeSetting({ mayAsk = true } = {}) {
   _gradeRefused = false;
   /** @type {HTMLSelectElement} */ (document.getElementById('gradeSelect')).value = setting.grade;
   buildGradeFromSelect(setting);
+  noteGradeSeen();
   renderGradeRosterLine();
   renderGradePrompt(mayAsk);
   renderGradeNote(mayAsk);

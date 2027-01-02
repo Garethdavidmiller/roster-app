@@ -447,10 +447,10 @@ alone. A Clear checks its delete (`payDelVerified`); a refused one puts the stor
 clear.
 
 **Two tabs on one payslip merge, they do not overwrite** (`planPeriodSave`, `paycalc-period-merge.js`, whose header holds the
-rule): a save takes another tab's figures for the rows this tab did not change, and asks — in the app's own dialog — about a
+rule): a save takes another tab's figures for the rows this tab did not change, and asks about a
 row both changed differently, or a payslip cleared elsewhere. The `storage` event only brings a quiet tab up to date early;
-every save checks storage itself. **A setting changed in another tab is always read again here**, because every Settings save
-writes all of them; the payslip is reloaded with it, except over figures that are on screen only (`settingsReread`); a
+every save checks storage itself. **A setting changed in another tab is read again here**, no save writes over one untouched
+here (`theirs`), and Save settings shows it first; the payslip is reloaded with it, except over figures on screen only (`settingsReread`); a
 setting this device refused gives way to it, and the card goes on saying "Not saved". A release's reload and a notification tap
 wait only while "⚠ Not saved" is on show, a money box's own included, a merge question is up, or figures are held for a
 payslip that could not take them (`_payBusy`; owner, 16 Dec 2026).

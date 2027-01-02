@@ -148,18 +148,16 @@ test('paycalc welcome: a save the device refuses keeps the welcome and focus, sa
     await expect(page.locator('#setupSaveFeedback'), 'no stale "Not saved" over settings that saved').toBeEmpty();
 });
 
-test('paycalc welcome: saved but for the payslip\u2019s pension, it says what the card says — never "saved"', async ({ page }) => {
+test('paycalc welcome: saved but for the payslip\u2019s own figures, it says what the card says — never "saved"', async ({ page }) => {
     await firstVisit(page);
     const key = `myb_pc_gmiller_p${await page.locator('#periodSelect').inputValue()}`;
-    await page.evaluate((k) => {   // the Save's read of the payslip fails, so its pension cannot be patched
-        const get = Storage.prototype.getItem;
-        Storage.prototype.getItem = function (key) {
-            if (key === k) { Storage.prototype.getItem = get; throw new DOMException('busy', 'UnknownError'); }
-            return get.call(this, key);
-        };
+    await page.evaluate((k) => {   // the device will not keep this payslip
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, v) { if (key === k) throw new DOMException('full', 'QuotaExceededError'); set.call(this, key, v); };
     }, key);
+    await page.locator('#satH').fill('4');
     await page.locator('#setupConfirmBtn').click();
-    await expect(page.locator('#settingsSaveFeedback')).toHaveText(/pension figure couldn.t be updated/);
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText(/this payslip.s figures couldn.t be saved on this device/);
     const card = await page.locator('#settingsSaveFeedback').textContent();
     await expect(page.locator('#setupSaveFeedback')).toHaveText(String(card));
     await expect(page.locator('#setupSaveFeedback')).toHaveClass(/\bis-warn\b/);
