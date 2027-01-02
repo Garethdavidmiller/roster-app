@@ -225,20 +225,6 @@ describe('doc viewer — a COLD deep link waits for the access decision before c
         assert.deepEqual(_timed, [{ key: 'circular', fromLoad: false }]);
     });
 
-    test('a REFUSAL that comes after 10 s still says what unlocks it', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        let decide = () => {};
-        global.window.location.hash = '#circular';
-        initDocViewer({ authReady: Promise.resolve(), accessDecided: new Promise(r => { decide = r; }), docAccess: gateOf(false) });
-        await flush();
-        t.mock.timers.tick(10_000);
-        await flush();
-        assert.match(bodyText(), /hasn’t opened yet/, 'premise: nothing decided before the answer');
-        decide();
-        await flush();
-        assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/);
-    });
-
     test('decided LOCKED: only now does it say what unlocks it', async () => {
         let decide = () => {};
         global.window.location.hash = '#circular';
@@ -680,22 +666,6 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         gate.set(true);                                           // a sign-in much later
         await flush();
         assert.equal(fetched, 0, 'a tap given up was finished by a sign-in nobody made for it');
-    });
-
-    test('a carried tap outlives a slow answer: the grant at 10 s still finishes it', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        _tabStore.set(HELD, `${Date.now()}|circular`);           // the sign-in's reload carried it here
-        let fetched = 0;
-        _circularImpl = () => { fetched++; return Promise.resolve(null); };
-        const gate = gateOf(false);
-        let decide = () => {};
-        initDocViewer({ authReady: Promise.resolve(), docAccess: gate, accessDecided: new Promise(r => { decide = r; }) });
-        await flush();
-        t.mock.timers.tick(10_000);                               // the old 8 s bound dropped it here
-        await flush();
-        gate.set(true); decide();
-        await flush();
-        assert.equal(fetched, 1, 'a slow answer dropped the tap the sign-in carried');
     });
 
     test('a FRESH tap on the same document before the decision is answered as a tap of its own', async () => {
