@@ -244,7 +244,7 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
         const say = (/** @type {string[]} */ gone, more = {}) => saveStatusWords({ failure: null, saved: saved({ rdwH: 8, otH: 2, satH: 3 }), defaultPension: DEF, gone, ...more });
         assert.deepEqual(say(['rdw']), { cls: 'unsaved',
             text: '✓ Entries saved, but your calendar no longer has the Rest Day Working hours. Select Replace with calendar values to take them off, or type them in again to keep them.' });
-        assert.match(say(['rdw'], { ownToo: true }).text, /hours\. They come off the next time you change anything here, or type them in again to keep them\.$/, 'Replace would write over the rows they typed');
+        assert.match(say(['rdw'], { ownToo: true }).text, /hours\. They come off the next time you change your hours, or type them in again to keep them\.$/, 'Replace would write over the rows they typed');
         assert.match(say(['ot', 'rdw']).text, /no longer has the Overtime and Rest Day Working hours\./);
         assert.match(say(['sat', 'ot', 'rdw']).text, /no longer has the Rostered Saturday, Overtime and Rest Day Working hours\./);
         assert.match(say(['rdw'], { unsavedShown: 1 }).text, /except 1 figure from your calendar/, 'saving that one takes the other off');

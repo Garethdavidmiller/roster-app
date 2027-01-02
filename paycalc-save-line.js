@@ -69,7 +69,7 @@ export function saveStatusWords({ failure, saved, defaultPension, unsavedShown =
 function goneWords(gone, ownToo) {
   const names = gone.map(c => /** @type {Record<string, string>} */ (HOURS_LABELS)[c]), last = names.pop();
   return `✓ Entries saved, but your calendar no longer has the ${names.length ? `${names.join(', ')} and ` : ''}${last} hours.`
-    + ` ${ownToo ? 'They come off the next time you change anything here' : 'Select Replace with calendar values to take them off'}, or type them in again to keep them.`;
+    + ` ${ownToo ? 'They come off the next time you change your hours' : 'Select Replace with calendar values to take them off'}, or type them in again to keep them.`;
 }
 
 /** What storage keeps for the payslip, named for what it is, or null for nothing.

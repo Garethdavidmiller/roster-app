@@ -219,7 +219,7 @@ test('a day still being filled in is not read out at each digit, in either place
     put('fieldMember').value = 'G. Miller';
     const live = ['gridPreview', 'stagedBar'].map(id => { const el = put(id), at = { now: '' }; el.setAttribute = (k, v) => { if (k === 'aria-live') at.now = v; }; return at; });
     const says = (/** @type {string[]} */ stops, /** @type {boolean} */ needsYou) => { _stops = stops; _needsYou = needsYou; grid([row({ type: 'rdw', date: '2026-12-08' })]); updateSaveBtn(); return live.map(l => l.now).join(); };
-    const doc = /** @type {any} */ (globalThis.document), was = doc.activeElement, inBox = { matches: (/** @type {string} */ s) => s.includes('.day-start') };
+    const doc = /** @type {any} */ (globalThis.document), was = doc.activeElement, inBox = { matches: (/** @type {string} */ s) => s.includes('.day-start') && s.includes('.day-end') };
     try {
         doc.activeElement = inBox;
         assert.deepEqual([says(['2026-12-08'], false), says([], false), says(['2026-12-08'], true)], ['off,off', 'polite,polite', 'polite,polite']);
