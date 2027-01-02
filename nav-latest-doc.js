@@ -61,7 +61,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         if (_fetching.has(docId)) return;
         // THE DOCUMENT GATE (calendar-doc-access.js), before the blank tab: one closing a second later looks broken.
         if (!canReadDocuments()) {
-            // The viewers' own words (calendar-doc-viewer.js). Until access is ANSWERED (the boot's skeleton, the member's stored copy, the no-connection card) no sign-in is
+            // The viewers' own words (`docWords`, doc-viewer-common.js). Until access is ANSWERED (the boot's skeleton, the member's stored copy, the no-connection card) no sign-in is
             // asked for: no answer is not a refusal (CALENDAR_DATA.md 11).
             _docFailureFallback(triggerEl, document.querySelector('#calendarBooting, #calendarSnapshot, #calendarNoConnection')
                 ? `Your roster hasn’t opened yet. Try the ${triggerEl.dataset.infoTitle} again once it has.`

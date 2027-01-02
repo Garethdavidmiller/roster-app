@@ -191,8 +191,17 @@ describe('carried across the sign-in’s reload', () => {
         assert.deepEqual(since(), ['open circular counted']);
         put('circular'); start({ open: true, hash: '#newsletter' });
         assert.deepEqual(since(), ['open newsletter']);
-        for (const other of ['huddle', '1', '', 'constructor']) { put(other); const p = start({ open: true }); p.gate(false); p.gate(true); assert.deepEqual(since(), ['shut', 'opened'], other); }
+        for (const other of ['huddle', '', 'constructor']) { put(other); const p = start({ open: true }); p.gate(false); p.gate(true); assert.deepEqual(since(), ['shut', 'opened'], other); }
     });
+});
+
+test('a Huddle tap carried by the version before this one is still opened, with its count', () => {
+    for (const [was, now] of [['1', 'open huddle'], ['0', 'open huddle counted']]) {
+        store.set(KEY, `${Date.now()}|${was}`); start({ open: true, docs: ['huddle'] });
+        assert.deepEqual(since(), [now]);
+        store.set(KEY, `${Date.now()}|${was}`); start({ open: true });
+        assert.deepEqual(since(), [], 'the other viewer never wrote one');
+    }
 });
 
 describe('a tap is not a Back press, and leaves nothing behind it', () => {
@@ -217,6 +226,9 @@ describe('the App Speed timing', () => {
             p.gate(true); lastTap.timing.shown();
             assert.deepEqual([timed.splice(0), running], [['circular A. Sample from the load: shown'], 0], `${quiet}: one left running is “left before it came” when the page goes`);
         }
+        const r = start({ hash: '#circular', quiet: true }); await r.decide(); timed = [];
+        r.gate(true); lastTap.timing.shown();
+        assert.deepEqual(timed.splice(0), ['circular A. Sample from the load: shown'], 'refused first: its own timing is over, and another begins');
         const p = start(); await p.decide();
         p.tap('circular'); p.gate(true); lastTap.timing.failed();
         assert.deepEqual(timed.splice(0), ['circular A. Sample from the tap: failed']);

@@ -120,7 +120,10 @@ export function followDocTaps({ docs, heldKey, docAccess, accessDecided, quietFr
         if (doc) consumeHashEntry(() => _tap(doc, false));
     });
 
-    const [carried, counted] = (takeCarriedTap(heldKey) ?? '').split(':');
+    let record = takeCarriedTap(heldKey) ?? '';
+    // @removeAfter 2027-02-02 this line — how the Huddle's viewer wrote one until v31.91: the sign-in's reload can be the one that brings this version
+    if (record === '1' || record === '0') record = record === '1' ? 'huddle' : 'huddle:counted';
+    const [carried, counted] = record.split(':');
     const cold = _hashDoc();
     if (cold) {
         // The page's own entry: rewritten in place, so a manual reload or Back never opens the viewer again.

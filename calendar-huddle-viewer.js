@@ -424,8 +424,8 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         const retry = document.getElementById('huddleRetryBtn');
         retry?.addEventListener('click', () => {
             _huddleState = 'loading';
-            showLoading();
-            _startHuddleSubscriptionSafe();
+            _taps.again('huddle');   // a tap like any other: pressed as the viewer faded, one given up with it said "Loading…" for ever
+            if (docAccess.has()) _startHuddleSubscriptionSafe();
         });
         openViewer();
         (retry ?? close)?.focus();
@@ -438,7 +438,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     function showLoading() {
         _loadingSeq = ++_bodySeq;
         body.innerHTML = '<p id="huddleViewerLoading">Loading…</p>';
-        say('');
+        say('Loading…');
         openViewer();
         close?.focus();
         _armDeadline();
@@ -597,6 +597,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         _huddleData = null; _huddleFromCache = false; _sanitisedHtml = null; _sanitisedFile = null;
         _serverWaitExpired = false; _serverAsked = false; _savedNote = null;   // the next grant's tap waits for its own answer
         _huddleState = 'locked';
+        body.innerHTML = ''; say('');   // a viewer closed on a Huddle still held it, off screen
         _clearDeadline();
         _autoOpen = false;   // a tap still to be answered is the shared piece's to hold now, and to hand back
     }

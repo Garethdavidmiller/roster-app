@@ -78,7 +78,9 @@ mock.module('../overlay.js', {
 mock.module('../usage-reporter.js', { namedExports: { recordOpen: (/** @type {any[]} */ ...a) => { opens.push(a); } } });
 // The App Speed document timing (perf-reporter.js): its rules are perf-reporter.test.mjs's, and the page proves the
 // viewer settles it (calendar-documents.spec.js); here it records nothing, so the viewer's own behaviour is all that is read.
-const _noTiming = Object.freeze({ shown() {}, failed() {}, closed() {}, cancel() {} });
+/** What took the focus last. @type {any} */ let focused = null;
+/** How many opens were settled as SHOWN. */ let shownTimed = 0;
+const _noTiming = Object.freeze({ shown() { shownTimed++; }, failed() {}, closed() {}, cancel() {} });
 mock.module('../perf-reporter.js', { namedExports: { startDocTiming: () => _noTiming, NO_DOC_TIMING: _noTiming } });
 mock.module('../session.js', { namedExports: { getSession: () => session } });
 /** Every date the viewer handed the ☰ menu (doc-dates.js), as [kind, date] (calendar audit T8). @type {any[][]} */
@@ -153,7 +155,7 @@ function el() {
         removeAttribute(/** @type {string} */ k) { delete this._attrs[k]; if (k === 'tabindex') this.tabIndex = -1; },
         querySelector(/** @type {string} */ sel) { return (this._q[sel] ?? [])[0] ?? null; },
         querySelectorAll(/** @type {string} */ sel) { return this._q[sel] ?? []; },
-        focus() {},
+        focus() { focused = this; },
     };
 }
 /** The words an element carries, its children's included. @param {any} n @returns {string} */
@@ -218,7 +220,7 @@ const READY  = 'The latest Daily Huddle is ready.';
 const huddle = (/** @type {string} */ n) => ({ storageUrl: `https://firebasestorage.googleapis.com/v0/b/x/o/${n}.pdf`, storagePath: `huddles/${n}.pdf`, fileType: 'pdf' });
 
 beforeEach(() => {
-    listeners = []; historyCalls = []; interceptors = []; pendingFinishes = []; fadeCloses = false;
+    shownTimed = 0; listeners = []; historyCalls = []; interceptors = []; pendingFinishes = []; fadeCloses = false;
     opens = []; sanitizeOptions = []; isTop = true; dismissals = 0; held = 0; docDates = []; forms = [];
     signedFor = () => null; session = null; sanitiserFails = false;
     resolveOpen = () => ({ url: 'https://firebasestorage.googleapis.com/v0/b/x/o/huddle.pdf' });
@@ -469,6 +471,20 @@ describe('cal-docs-10 · a tap made before the first answer is answered, and the
         listeners[1].onData(huddle('monday'), false);
         await settle();
         assert.ok(body.innerHTML.includes(READY));
+    });
+
+    test('Try again pressed as the viewer fades away is a tap like any other: never “Loading…” for ever', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        await startViewer({ docAccess: makeGate(true) });
+        await settle();
+        tapHuddle();
+        listeners[0].onError(new Error('boom'));
+        fadeCloses = true; closeTap();
+        retryBtn._listeners.click.at(-1)();
+        await settle();
+        listeners[1].onData(huddle('monday'), false);
+        await settle();
+        assert.ok(body.innerHTML.includes(READY), 'the tap had been given up with the close, so nothing answered it');
     });
 
     test('a COLD tap the offline cache answered empty is answered at the deadline, and once closed it stays closed', async (t) => {
@@ -1203,6 +1219,7 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         listeners[1].onData(huddle('monday'), false);
         await settle();
         assert.ok(body.innerHTML.includes(READY));
+        assert.equal(shownTimed, 1, 'App Speed times it');
     });
 
     test('a message still up when the sign-in lands gives way to “Loading…”, with its end: never “Sign in” to somebody who has', async (t) => {
@@ -1213,6 +1230,7 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         await settle();
         tapHuddle();
         assert.ok(body.innerHTML.includes(LOCKED), 'premise');
+        assert.equal(focused.textContent, 'Sign in', 'the keyboard is on the way in, not on the page behind');
         gate.set(true);                                          // signed in beside it, as another tab's sign-in is
         await settle();
         assert.match(body.innerHTML, /Loading…/);
@@ -1414,6 +1432,21 @@ describe('calendar audit T6–T10 · the guards that survived their mutations', 
         await sanitised(2);
         assert.equal(sanitizeOptions.length, 2, 'the memo the lock should have dropped was served after it');
         assert.match(body.innerHTML, /HUDDLE-monday/);
+        assert.equal(opens.length, 1, 'read, locked and brought back is one open');
+    });
+
+    test('a Huddle read and closed is not left in the page, off screen, once it is locked', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { initHuddleViewer } = await freshViewer();
+        const gate = makeGate(true);
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate });
+        await settle();
+        listeners[0].onData(docx('monday'), false);
+        tapHuddle();
+        await sanitised(1);
+        closeTap();
+        gate.set(false);
+        assert.equal(body.innerHTML, '');
     });
 });
 
