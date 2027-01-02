@@ -12,7 +12,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
 import { createPayslipCheck } from '../paycalc-check-card.js';
-import { giveRow } from '../paycalc-row-owner.js';
 import { readTaxCode } from '../paycalc-calc.js';
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
@@ -680,11 +679,6 @@ describe('an ending that asks still says all that was found', () => {
         assert.equal(/** @type {any} */ (doc.getElementById('rdwH')).value, '0');
         press('[data-do="undo"]');
         assert.equal(/** @type {any} */ (doc.getElementById('rdwH')).value, '8', 'and Undo puts back what was there');
-    });
-    test('a half hour the payslip has for the calendar’s own row is kept: its minutes are the payslip’s, and do not go with the calendar’s hours', () => {
-        openPage(); giveRow('rdw', 'calendar');
-        walkTo('rdw'); press(now(DIFF)); type('0.5'); press('[data-do="theirs"]');
-        assert.deepEqual(['rdwH', 'rdwM'].map(id => /** @type {any} */ (doc.getElementById(id)).value), ['0', '30']);
     });
     test('a deduction with no name here is asked about once: hours found missing after it show the note, not that question again', () => {
         openPage(); press(DIFF); hoursKind(); press(SAME); press(now(SAME)); press(now(SAME)); press('[data-extra="else"]');

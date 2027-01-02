@@ -191,8 +191,7 @@ describe('round trip — what is written must read back unchanged', () => {
     });
 });
 
-// A 0 TYPED OVER THE CALENDAR'S HOURS STAYS (owner, 2 Jan 2027): "✓ Entries saved", and on the next visit the hours were back and counted,
-// because 0 hours is also what a blank row saves. A row emptied still comes back in gold (owner, 22 Dec 2026), so the two are kept apart.
+// A 0 TYPED OVER THE CALENDAR'S HOURS STAYS (owner, 2 Jan 2027); a row emptied comes back in gold (22 Dec 2026). Both save 0 hours, so they are kept apart.
 describe('a typed 0 is an answer, and a blank row is not', () => {
     test('a 0 in the hours box is kept and shown again, in every row, and counts as entered', async () => {
         const { HM_PAIRS, isDataEmpty } = await import('../paycalc-format.js');

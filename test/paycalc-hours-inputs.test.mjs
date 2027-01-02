@@ -26,7 +26,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createAdjSign, wireHoursInputs, wirePayslipExtras, takeDownSatWarn } = await import('../paycalc-hours-inputs.js');
-const { giveRow, isCalendars, isTouched, putOwners } = await import('../paycalc-row-owner.js');
+const { giveRow, isTouched, putOwners } = await import('../paycalc-row-owner.js');
 const { wireSettingsInputs } = await import('../paycalc-settings-inputs.js');
 const { getEffectiveContr } = await import('../paycalc-settings.js');
 const { viewedPeriod } = await import('../paycalc-periods.js');
@@ -71,38 +71,44 @@ describe('the Hours card\'s pairs', () => {
         assert.deepEqual(theirs('otherAdj'), [], 'an adjustment typed on a slow signal stopped the calendar for every row');
     });
 
-    // 2 Jan 2027: a 0 typed over the calendar's 17h 25m left 25 minutes saved and paid; so did deleting its hours, before that.
-    describe('the calendar’s figure goes as one', () => {
-        /** A row as the calendar fills it, then each text typed in a box of it; what the two boxes show after each. @param {string} h @param {string} m @param {...[string, string]} steps */
-        const after = (h, m, ...steps) => {
-            putOwners(new Map()); $('sunH').value = h; $('sunM').value = m; giveRow('sun', 'calendar');
-            return steps.map(([id, v]) => { type(id, v); return `${$('sunH').value}:${$('sunM').value}`; });
-        };
+    describe('the minutes go with the hours', () => {
+        const row = () => `${$('sunH').value}:${$('sunM').value}`, enter = (/** @type {string} */ id) => $(id).dispatchEvent(new Event('focusin', { bubbles: true }));
+        const away = (/** @type {string} */ id) => { leave(id); $(id).dispatchEvent(new Event('focusout', { bubbles: true })); };
+        /** A row holding a figure, one box entered, and each text typed in it; what the row shows after each. @param {string} figure @param {string} id @param {string[]} texts */
+        const typing = (figure, id, ...texts) => { [$('sunH').value, $('sunM').value] = figure.split(':'); enter(id); return texts.map(t => { type(id, t); return row(); }); };
         beforeEach(() => wireHoursInputs({ autosave: () => {} }));
-        test('a 0 over its hours, or its hours deleted, takes its minutes', () => {
-            assert.deepEqual(after('17', '25', ['sunH', '0']), ['0:']);
-            assert.deepEqual(after('8', '00', ['sunH', '']), [':'], 'emptied, so the calendar may offer it again');
-            assert.deepEqual(after('0', '30', ['sunM', '']), [':'], 'its 0 hours are not a 0 they typed');
-            assert.deepEqual(after('0', '30', ['sunM', '0']), [':0']);
+        test('hours typed 0, or deleted, take the minutes, whoever’s the figure is', () => {
+            for (const owner of /** @type {any[]} */ (['calendar', 'member', null])) {
+                giveRow('sun', owner);
+                assert.deepEqual(typing('17:25', 'sunH', '0'), ['0:'], owner); away('sunH');
+                assert.deepEqual(typing('8:00', 'sunH', ''), [':'], owner); away('sunH');
+            }
         });
-        test('the start of another figure brings them back, and hours or minutes changed leave the other alone', () => {
-            assert.deepEqual(after('17', '25', ['sunH', '0'], ['sunH', '08']), ['0:', '08:25']);
-            assert.deepEqual(after('17', '25', ['sunH', '1'], ['sunH', ''], ['sunH', '1'], ['sunH', '16']), ['1:25', ':', '1:25', '16:25']);
-            assert.deepEqual(after('17', '25', ['sunM', ''], ['sunM', '0']), ['17:', '17:0']);
-            assert.deepEqual(after('0', '30', ['sunM', ''], ['sunM', '45']), [':', '0:45']);
+        test('while that box is being typed in, another figure brings them back; once it is left, never', () => {
+            assert.deepEqual(typing('17:25', 'sunH', '0', '08'), ['0:', '08:25']); away('sunH');
+            assert.deepEqual(typing('17:25', 'sunH', '0', '', '16'), ['0:', ':', '16:25']); away('sunH');
+            assert.deepEqual(typing('17:25', 'sunH', '1', '', '1', '16'), ['1:25', ':', '1:25', '16:25']); away('sunH');
+            assert.deepEqual(typing('17:25', 'sunH', '0'), ['0:']); away('sunH');
+            enter('sunH'); type('sunH', '8');
+            assert.equal(row(), '8:', '25 minutes nobody could see came back with a figure typed later');
         });
-        test('minutes typed by hand are theirs, and no later 0 takes them', () => {
-            assert.deepEqual(after('17', '25', ['sunM', '30'], ['sunH', '0']), ['17:30', '0:30']);
-            assert.deepEqual(after('17', '25', ['sunH', '0'], ['sunM', '45'], ['sunH', '']), ['0:', '0:45', ':45']);
-            after('17', '25', ['sunH', '16']);   // the calendar's row, and then a payslip where it is their own
-            putOwners(new Map()); $('sunH').value = '17'; $('sunM').value = '25'; type('sunH', '0');
-            assert.equal($('sunM').value, '25', 'a figure of their own');
+        test('hours or minutes changed leave the other alone, and a 0 typed beside minutes already there is half an hour', () => {
+            assert.deepEqual(typing('17:25', 'sunM', '', '0'), ['17:', '17:0']); away('sunM');
+            assert.deepEqual(typing('0:30', 'sunM', ''), ['0:'], 'the 0 somebody typed stays'); away('sunM');
+            assert.deepEqual(typing(':30', 'sunH', '0'), ['0:30']); away('sunH');
+            assert.deepEqual(typing('0:30', 'sunH', '1', '0'), ['1:30', '0:30'], 'typed by mistake, and put back'); away('sunH');
+            typing('17:25', 'sunH', '0'); away('sunH'); enter('sunM'); type('sunM', '45');
+            assert.equal(row(), '0:45');
         });
-        test('what leaving the box wrote is not written over: 7.5 is 7h 30m, then 8 is 8h 30m', () => {
-            after('17', '25', ['sunH', '7.5']); leave('sunH');
-            assert.deepEqual([$('sunH').value, $('sunM').value], ['7', '30'], 'premise');
-            type('sunH', ''); type('sunH', '8');
-            assert.deepEqual([$('sunH').value, $('sunM').value, isCalendars('sun')], ['8', '30', false]);
+        test('what the page or another window writes is not written over, and a box nobody is in takes nothing', () => {
+            typing('17:25', 'sunH', ''); $('sunM').value = '10'; type('sunH', '8');
+            assert.equal(row(), '8:10');
+            type('otH', '0');                                            // another row's, written by the page
+            assert.equal(row(), '8:10'); away('sunH');
+            [$('sunH').value, $('sunM').value] = ['', '30']; type('sunH', '0');   // the payslip check writes a half hour
+            assert.equal(row(), '0:30');
+            [$('sunH').value, $('sunM').value] = ['17', '25']; type('sunH', '0');
+            assert.equal(row(), '0:25');
         });
     });
 

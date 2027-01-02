@@ -59,8 +59,8 @@ async function walkOn({ walk, load, steps, state }) {
     const STEP = {
         async type() { const c = pick(CATS.filter(c => there(`${c}H`))), h = String(1 + Math.floor(rnd() * 6)), m = pick(['', '30', '15']); trail.push(`type ${c} ${h}:${m || 0}`); type(`${c}H`, h); type(`${c}M`, m); mine()[c] = hm(h, m); empty.delete(c); return true; },
         /** None worked: a figure like any other, and told apart from a row emptied only by what comes after. */
-        async nought() { const c = pick(CATS.filter(c => there(`${c}H`))); const gold0 = gold(c); trail.push(`type ${c} 0${gold0 ? ' over the calendar’s' : ''}`); type(`${c}H`, '0'); if (!gold0) type(`${c}M`, ''); mine()[c] = '0:0'; empty.delete(c); return true; },
-        async empty() { const c = pick(CATS.filter(c => there(`${c}H`))), gold0 = gold(c); trail.push(`empty ${c}`); type(`${c}H`, ''); if (!gold0) type(`${c}M`, ''); delete mine()[c]; empty.add(c); return true; },
+        async nought() { const c = pick(CATS.filter(c => there(`${c}H`))); const had = Number(box(`${c}H`).value) > 0; trail.push(`type ${c} 0${had ? ' over hours' : ''}`); type(`${c}H`, '0'); if (!had) type(`${c}M`, ''); mine()[c] = '0:0'; empty.delete(c); return true; },
+        async empty() { const c = pick(CATS.filter(c => there(`${c}H`))), had = Number(box(`${c}H`).value) > 0; trail.push(`empty ${c}`); type(`${c}H`, ''); if (!had) type(`${c}M`, ''); delete mine()[c]; empty.add(c); return true; },
         async other() { trail.push('save a pension figure'); const b = box('pensionAmt'), was = b.value; type('pensionAmt', '99.99'); type('pensionAmt', was); return true; },
         async adjust() { const v = pick(['10', '25.50', '']); trail.push(`adjustment ${v || 'none'}`); type('otherAdj', v); return true; },
         async one() {

@@ -303,6 +303,21 @@ for (const [typed, back] of /** @type {[string, string[]][]} */ ([['0', ['0', ''
     });
 }
 
+// …whoever's the figure is: one changed on an earlier visit is theirs, and a 0 over it left its minutes, and then the calendar's hours came back.
+test('paycalc: a Sunday changed to 16h 25m, then to 0 on the next visit, is 0 on the one after', async ({ page }) => {
+    await openJuly(page);
+    await page.locator('#sunH').fill('16');
+    for (const typed of ['0', null]) {
+        await page.reload(); await calendarLoaded(page);
+        if (typed === null) break;
+        await expect(page.locator('#sunM'), 'premise').toHaveValue('25');
+        await page.locator('#sunH').fill(typed);
+        await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    }
+    await expect(page.locator('#sunH')).toHaveValue('0');
+    await expect(page.locator('#sunM')).toHaveValue('');
+});
+
 // Owner, 2 Jan 2027. It said "✓ Entries saved", and the calendar's 8h were back in the estimate on the next visit.
 test('paycalc: a 0 typed over the calendar’s hours is still 0 after a reload, pays nothing, and the row gives the hours back', async ({ page }) => {
     await openJuly(page);

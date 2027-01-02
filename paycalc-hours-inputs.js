@@ -16,7 +16,7 @@ import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, hoursTextToHM } from './paycalc-inputs.js';
 import { setStatus } from './status-text.js';
 import { showPeerDays } from './paycalc-form-data.js';
-import { giveRow, typedIn } from './paycalc-row-owner.js';
+import { giveRow } from './paycalc-row-owner.js';
 
 /**
  * The adjustment's ± sign: the INTENDED sign, kept apart so the box can hold a plain amount. One per page start; the
@@ -95,15 +95,40 @@ function stepPeer(delta, autosave) {
  *  it. ITS WORDS GO TOO: both boxes are described by it, and a screen reader reads a description that is hidden (1 Jan 2027). */
 export function takeDownSatWarn() { const warn = document.getElementById('satWarn'); if (!warn) return; warn.classList.remove('show'); warn.textContent = ''; }
 
+/**
+ * THE MINUTES GO WITH THE HOURS: 17h 25m with its hours typed 0, or deleted, left 25 minutes saved and paid, which nobody typed (2 Jan 2027). They come back
+ * if that was only the start of another figure ("08", or 17 deleted to type 16): for as long as the box is being typed in, and no longer, or a figure typed
+ * later would carry minutes nobody can see. Only where the box HELD hours when it was entered: a 0 typed beside minutes already there is half an hour.
+ * @returns {{ enter: (id: string) => void, leave: () => void, typed: (id: string) => void }}
+ */
+function minutesGoWithHours() {
+  /** The row whose hours are being typed in, and its minutes while they are taken off. @type {{ hId: string, mId: string, off: string|null }|null} */ let at = null;
+  const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
+  const none = (/** @type {string} */ id) => /^[\s0.,:]*$/.test(box(id).value);
+  return {
+    enter(id) { const row = HM_PAIRS.find(p => p.hId === id); at = row && !none(id) ? { ...row, off: null } : null; },
+    leave() { at = null; },
+    typed(id) {
+      if (at?.hId !== id) return;
+      const minutes = box(at.mId);
+      if (none(id)) { at.off ??= minutes.value; minutes.value = ''; }
+      else if (at.off !== null) { minutes.value ||= at.off; at.off = null; }   // another window's figure may have come meanwhile
+    },
+  };
+}
+
 /** Wire the Hours card's rows and the peer stepper. @param {{ autosave: () => void }} deps */
 export function wireHoursInputs({ autosave }) {
     // AN EDIT MAKES ITS WHOLE ROW THE MEMBER'S (paycalc-row-owner.js), and the "none" tick every row, in the CAPTURE phase: before the save and the pricing
     // below ask whose it is. On 'input', so what the calendar writes never trips it.
-    /** @type {HTMLElement|null} */ (document.getElementById('hoursCard'))?.addEventListener('input', e => {
+    const card = /** @type {HTMLElement|null} */ (document.getElementById('hoursCard')), pair = minutesGoWithHours();
+    card?.addEventListener('input', e => {
       const { id } = /** @type {HTMLElement} */ (e.target);
-      if (id === 'noSpecialCheck') for (const { cat } of HM_PAIRS) giveRow(cat, 'member');
-      else typedIn(id);
+      for (const { cat, hId, mId } of HM_PAIRS) if (id === 'noSpecialCheck' || id === hId || id === mId) giveRow(cat, 'member');
+      pair.typed(id);
     }, true);
+    card?.addEventListener('focusin', e => pair.enter(/** @type {HTMLElement} */ (e.target).id));
+    card?.addEventListener('focusout', () => pair.leave());
 
     // Saturday: warned as typed, capped when either box is left (onHhMm says why).
     /** @type {HTMLElement} */ (document.getElementById('satH')).addEventListener('input', () => { onHhMm('satH','satM','satWarn', { cap: false }); autosave(); });

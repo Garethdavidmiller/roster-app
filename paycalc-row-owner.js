@@ -13,8 +13,7 @@
  * the two still matched the note; another window's calendar figure became the member's, and so did one an Undo put back.
  *
  * ── THE RULES ──
- * 1. A ROW IS ONE FIGURE, hours and minutes together, with one owner. Never half of each. So the calendar's figure GOES AS ONE: its 17h 25m with the hours
- *    typed 0, or deleted, left 25 minutes saved and paid, which nobody typed (`typedIn`; 2 Jan 2027).
+ * 1. A ROW IS ONE FIGURE, hours and minutes together, with one owner. Never half of each.
  * 2. THE GOLD SHOWS THE OWNER AND IS NEVER ASKED FOR IT: nothing else in the app reads or writes the class (paycalc-row-owner.test.mjs).
  * 3. A ROW TYPED IN, EMPTIED OR CLEARED is the member's for the rest of the visit, a blank one too, or a late calendar answer would fill it again:
  *    so through anything read again meanwhile. Left and opened again (`forgetOwners`), a blank row is the calendar's to suggest (v31.39).
@@ -33,32 +32,10 @@ import { HM_PAIRS } from './paycalc-format.js';
 const _owners = new Map();
 const _box = (/** @type {string} */ id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id));
 
-/** A row the calendar filled, typed in since in ONE of its boxes: the other box, and its text while that is taken off. @type {Map<string, { id: string, off: string|null }>} */
-const _rest = new Map();
-
 /** Say whose a row is now, and show it. @param {string} cat @param {RowOwner} owner */
 export function giveRow(cat, owner) {
-  _owners.set(cat, owner); _rest.delete(cat);
+  _owners.set(cat, owner);
   for (const { hId, mId } of HM_PAIRS.filter(hm => hm.cat === cat)) for (const id of [hId, mId]) _box(id)?.classList.toggle('roster-suggested', owner === 'calendar');
-}
-
-/**
- * One of a row's two boxes was typed in: the row is the member's. Left with no hours (0, or nothing), the calendar's minutes go with them, and come back if
- * that was only the start of another figure ("08", or 17 deleted to type 16). Its 0 hours go the same way once its minutes do.
- * @param {string} id the box
- */
-export function typedIn(id) {
-  for (const { cat, hId, mId } of HM_PAIRS) {
-    if (id !== hId && id !== mId) continue;
-    const other = id === hId ? mId : hId, rest = isCalendars(cat) ? { id: other, off: null } : _rest.get(cat);
-    giveRow(cat, 'member');
-    const box = _box(other);
-    if (!box || rest?.id !== other) return;   // both boxes are theirs
-    _rest.set(cat, rest);
-    const none = /^[\s0.,:]*$/.test(_box(id)?.value ?? '') && (id === hId || !Number(box.value));
-    if (none && rest.off === null) { rest.off = box.value; box.value = ''; }
-    else if (!none && rest.off !== null) { box.value = rest.off; rest.off = null; }
-  }
 }
 
 /** Is the figure in this row the calendar's? @param {string} cat */

@@ -35,7 +35,7 @@ const _box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (docu
 
 /** Put a calendar figure in a row: the ONE place a figure becomes the calendar's. @param {{ cat: string, hId: string, mId: string }} row @param {number} hVal @param {number} mVal */
 function _writePair({ cat, hId, mId }, hVal, mVal) {
-  _box(hId).value = String(hVal ?? '');
+  _box(hId).value = String(hVal || '');       // no hours is a blank, as when the payslip is opened again: a 0 in that box is one somebody typed
   _box(mId).value = minutesFieldText(mVal);   // "00", not "0" — display only
   giveRow(cat, 'calendar');
 }
