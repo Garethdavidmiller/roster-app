@@ -245,13 +245,13 @@ function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
   const fb = document.getElementById('settingsSaveFeedback');
   if (!fb) return;
   if (!ok) sayOnSettingsCard(fb, line);
-  else { clearCardLine(SETTINGS_NOT_SAVED, SETTINGS_SAVED); clearWelcomeWarning(); }
+  else { clearCardLine(SETTINGS_NOT_SAVED, SETTINGS_SAVED, CHANGED_ELSEWHERE); clearWelcomeWarning(); }
 }
 
 /**
- * EACH SETTING AS THIS TAB LAST PAINTED OR WROTE IT: what its box showed, and what was stored. An edit saves the settings whose boxes have changed
- * since, never all of them: a tab that had missed another's save put its own old tax code back when a loan was ticked (2 Jan 2027). What is stored
- * NOW against what was stored then is how Save settings knows somebody else has saved (`settingsChangedElsewhere`).
+ * EACH SETTING AS THIS TAB LAST PAINTED OR WROTE IT: what its box showed, and what was stored. An edit writes every setting, EXCEPT one another tab has
+ * saved since and nobody has touched here: a tab that had missed another's save put its own old tax code back when a loan was ticked (2 Jan 2027).
+ * A write the device refused is forgotten: what it kept is not known.
  * @type {Map<string, { shown: string, stored: string|null }>}
  */
 const _last = new Map();
@@ -259,14 +259,15 @@ export function _forgetSettingsForTest() { _last.clear(); _forgetGradeForTest();
 /** The opt-out's two controls as one answer: the payslip it is from counts only while it is ticked. */
 const _optOutShown = () => (/** @type {HTMLInputElement|null} */ (document.getElementById('pensionOptOutCheck'))?.checked
   ? `from ${/** @type {HTMLSelectElement|null} */ (document.getElementById('pensionOptOutFrom'))?.value ?? ''}` : '');
-/** Has another tab saved one of the card's settings since this one last read or wrote it? The browser tells a tab, and the card is read again; a tab
- *  can miss it. The Year to Date figures are not asked about: they are another card's. */
-const settingsChangedElsewhere = () => gradeChangedElsewhere() || [SK.code, SK.sl, SK.pgLoan, SK.slPaidOff, SK.pensionTimeline].some(k => {
-  const was = _last.get(k), now = lsGetChecked(k);
-  return !!was && now.ok && now.value !== was.stored;
-});
+/** Has another tab saved setting `k` since this one last read or wrote it? The browser tells a tab, and the card is read again; a tab can miss it.
+ *  @param {string} k */
+const changedElsewhere = (k) => { const was = _last.get(k), now = lsGetChecked(k); return !!was && now.ok && now.value !== null && now.value !== was.stored; };
+/** Is any of these another tab's to keep: saved there since, and every box as it was here? @param {...[string, string]} boxes each key, and what its box shows */
+const theirs = (...boxes) => boxes.some(([k]) => changedElsewhere(k)) && boxes.every(([k, shown]) => _last.get(k)?.shown === shown);
+/** Has another tab saved one of the card's settings? The Year to Date figures are not asked about: they are another card's. */
+const settingsChangedElsewhere = () => gradeChangedElsewhere() || [SK.code, SK.sl, SK.pgLoan, SK.slPaidOff, SK.pensionTimeline].some(changedElsewhere);
 
-/** Persist the settings changed here, on every input change. Confirming and folding the card are confirmSettings'.
+/** Persist the settings, on every input change, but never over another tab's (`theirs`). Confirming and folding the card are confirmSettings'.
  *  Every write goes through the gate and is read back: a setting the device did not keep says so on the card.
  *  @returns {boolean} true only when every write read back */
 export function saveSettings() {
@@ -275,45 +276,49 @@ export function saveSettings() {
   const _held = settingsRead() ? unreadNow() : 'settings';   // the grade's reads too (`gradeSettingRead`)
   if (_held) { reportSettingsWrite(false, notSavedWhileUnread(_held)); return false; }
   let ok = true;
-  /** Nothing to write: its box is as it was, over something stored. @param {string} k @param {string} shown */
-  const same = (k, shown) => _last.get(k)?.shown === shown && lsGet(k) !== null;
-  /** @param {string} k @param {string} v */
-  const put = (k, v) => { if (same(k, v)) return; if (paySetVerified(k, v)) _last.set(k, { shown: v, stored: v }); else ok = false; };
+  /** Save these boxes, together where there is more than one. @param {...[string, string]} boxes */
+  const put = (...boxes) => {
+    if (theirs(...boxes)) return;
+    for (const [k, v] of boxes) if (paySetVerified(k, v)) _last.set(k, { shown: v, stored: v }); else { ok = false; _last.delete(k); }
+  };
   const pNum    = currentPeriodNum();
   const curP    = periodByNum(pNum);
   const curTy   = taxYearForPeriod(curP);
   // The grade setting FIRST: everything below that prices a payslip must read the NEW one.
   ok = saveGradeSetting(pNum) && ok;
   // The hourly rate is never persisted (invariant 8).
-  put(SK.code,      /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value);
-  put(SK.sl,        /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan')).value);
-  put(SK.pgLoan,    /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked ? '1' : '');
+  put([SK.code,     /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value]);
+  put([SK.sl,       /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan')).value]);
+  put([SK.pgLoan,   /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked ? '1' : '']);
   // The loans' stop: the p.num of the first payslip with no deduction, '' = still repaying. A select with NOTHING
   // chosen never overwrites the record.
   const _slPaidOffEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('slPaidOffFrom'));
-  if (_slPaidOffEl && _slPaidOffEl.selectedIndex !== -1) put(SK.slPaidOff, _slPaidOffEl.value);
+  if (_slPaidOffEl && _slPaidOffEl.selectedIndex !== -1) put([SK.slPaidOff, _slPaidOffEl.value]);
   // Out of the scheme: A CHANGE DATED TO A PAYSLIP, not a global flag. TICKED and UNTICKED are two different edits
   // (invariant 12): ticked MOVES the current spell's start, so a LATER pick corrects it; unticked ENDS the spell at
-  // the payslip on screen. Neither is run again by another setting's save, and both may be.
+  // the payslip on screen. Both are idempotent, as every settings save lands here.
   const _optOut = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionOptOutCheck'));
-  if (_optOut && !same(SK.pensionTimeline, _optOutShown())) {
+  // CHECKED: an unread timeline parses as "contributing", which would then be written over an opt-out spell.
+  const _tlRead = lsGetChecked(SK.pensionTimeline);
+  if (_optOut && !(_tlRead.ok && theirs([SK.pensionTimeline, _optOutShown()]))) {
     const _fromEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('pensionOptOutFrom'));
     const _fromNum = parseInt(_fromEl?.value ?? '', 10);
-    // CHECKED: an unread timeline parses as "contributing", which would then be written over an opt-out spell.
     // Nothing stored may be the retired flag, where its conversion was not kept.
-    const _tlRead = lsGetChecked(SK.pensionTimeline);
     const _tl = _tlRead.value === null ? getPensionTimeline() : parsePensionTimeline(_tlRead.value);
     // A select that names no payslip leaves a spell ON RECORD where it began: the payslip on screen would MOVE it.
     const _recorded = _optOut.checked ? optOutStartsAt(_tl) : null;
     const _from = Number.isFinite(_fromNum) ? _fromNum : (_recorded ?? currentPeriodNum());
-    if (_tlRead.ok && savePensionTimeline(_optOut.checked ? withOptOutStartAt(_tl, _from) : withRejoinAt(_tl, _from))) _last.set(SK.pensionTimeline, { shown: _optOutShown(), stored: lsGet(SK.pensionTimeline) });
-    else ok = false;
+    if (_tlRead.ok && savePensionTimeline(_optOut.checked ? withOptOutStartAt(_tl, _from) : withRejoinAt(_tl, _from))) {
+      const start = optOutStartsAt(getPensionTimeline());   // what the two controls are painted from next, not the pick: the record may refuse it
+      _last.set(SK.pensionTimeline, { shown: start === null ? '' : `from ${start}`, stored: lsGet(SK.pensionTimeline) });
+    } else { ok = false; _last.delete(SK.pensionTimeline); }
   }
   // No member-level pension is stored: each payslip keeps its own.
   // Figures this page could not read are never written back as blanks (`updateYtdForTaxYear`).
   if (_ytdUnreadYear !== curTy?.label) {
-    put(ytdPayKey(curTy), /** @type {HTMLInputElement} */ (document.getElementById('ytdPay')).value);
-    put(ytdTaxKey(curTy), /** @type {HTMLInputElement} */ (document.getElementById('ytdTax')).value);
+    // Together: one payslip's two figures, never this tab's tax beside another's pay.
+    put([ytdPayKey(curTy), /** @type {HTMLInputElement} */ (document.getElementById('ytdPay')).value],
+        [ytdTaxKey(curTy), /** @type {HTMLInputElement} */ (document.getElementById('ytdTax')).value]);
   }
   reportSettingsWrite(ok);
   return ok;
@@ -333,7 +338,7 @@ export function saveSettings() {
  * @returns {{ outcome: 'saved'|'partial'|'refused', line: string }}  what happened, in the card's own words. 'partial':
  *   the year is checked, the payslip's own figures not.
  */
-export function confirmSettings(calculate, { unread = null, foldOnSaved = false, settle = () => 'kept', readAgain = () => { loadSettings({ again: true }); } } = {}) {
+export function confirmSettings(calculate, { unread = null, foldOnSaved = false, settle = () => 'kept', readAgain = () => {} } = {}) {
   const fb = document.getElementById('settingsSaveFeedback');
   /** @param {'saved'|'partial'|'refused'} outcome @param {string} line */
   const said = (outcome, line) => { calculate(); return { outcome, line }; };
@@ -426,7 +431,7 @@ let _settingsHintDefault = null;
  */
 export function paintSettingsForYear(ty, p) {
   clearWelcomeLine();   // "✓ Settings saved" was about the payslip left behind
-  clearCardLine(SETTINGS_SAVED);
+  clearCardLine(SETTINGS_SAVED, CHANGED_ELSEWHERE);
   // The year alone is written: "take-home" is a span of its own, kept whole (never "take- / home" at 320px).
   /** @type {HTMLElement} */ (document.getElementById('setupBannerYear')).textContent = ` for ${ty.label}`;
   const hintEl = /** @type {HTMLElement} */ (document.getElementById('settingsHint'));

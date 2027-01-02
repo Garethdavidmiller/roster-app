@@ -704,6 +704,31 @@ test('paycalc: a page brought back by Back reads the settings changed since, and
     expect(errors).toHaveLength(0);
 });
 
+// …AND A PAGE THAT NEVER HEARD, a phone's tab asleep as the other one saved: its next setting saves that setting alone, and Save settings shows what
+// changed before it saves anything (2 Jan 2027).
+test('paycalc: a page that missed another tab’s settings leaves them, and Save settings shows them first', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(DAY);
+    await openOctober(page, { satH: 8, satM: 0, pension: 120 });
+    const changed = await page.locator('#taxCode').inputValue() === '1100L' ? '1150L' : '1100L';
+    await page.evaluate(([k, code]) => {                          // no `storage` event reaches the page whose own script writes
+        localStorage.setItem('myb_pc_gmiller_code', code);
+        localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), pension: 130 }));
+    }, [KEY, changed]);
+    const kept = (/** @type {string} */ k) => page.evaluate(key => localStorage.getItem(`myb_pc_gmiller_${key}`), k);
+    await page.locator('#pgLoanCheck').check();                  // the card is open: this year is not checked yet
+    await expect.poll(() => kept('pg_loan')).toBe('1');
+    expect(await kept('code'), 'its old tax code was put back').toBe(changed);
+    await page.locator('#saveSettingsBtn').click();
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText('⚠ Not saved — your settings were changed in another tab, and are shown here now. Check them, then save.');
+    await expect(page.locator('#taxCode')).toHaveValue(changed);
+    await expect(page.locator('#pensionAmt'), 'the payslip is read again with them').toHaveValue(/^130(\.00)?$/);
+    await page.locator('#saveSettingsBtn').click();
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText('✓ Settings saved');
+    expect([await kept('code'), (await stored(page)).pension]).toEqual([changed, 130]);
+    expect(errors).toHaveLength(0);
+});
+
 // The premium and back pay are neither a setting nor this payslip, so their write was passed over, and this
 // tab's card went on without them until its next edit.
 test('paycalc: a premium confirmed in another tab is drawn on this tab’s card, and its typed hours stay', async ({ page }) => {

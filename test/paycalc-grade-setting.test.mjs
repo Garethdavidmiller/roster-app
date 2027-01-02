@@ -373,7 +373,7 @@ describe('saving the setting from the Grade box', () => {
         load(STEADY_CES, { grade: 'cea', gradeFrom: '50' }, t, NOV_13);
         page.gradePrompt.dataset.answered = '1';  // the question is answered, so nothing re-reads between saves
         page.periodSelect = { value: '58' };       // another payslip on screen
-        G._forgetGradeForTest(); G.saveGradeSetting(58);              // an earlier save: nothing cached
+        G.saveGradeSetting(58);                    // an earlier save (every Settings edit saves the grade): nothing cached
         assert.equal(_ls.get(SK.gradeFrom), '50', 'premise: the record');
         _fail.add(SK.grade);                       // storage refuses the stored grade's read ...
         page.gradeSelect.value = 'ces';            // ... as the member picks another grade
@@ -391,7 +391,7 @@ describe('saving the setting from the Grade box', () => {
     test('a payslip priced while the grade could not be read leaves the settings unread until a load reads it', (t) => {
         load(STEADY_CES, { grade: 'cea', gradeFrom: '50' }, t, NOV_13);
         page.gradePrompt.dataset.answered = '1';
-        G._forgetGradeForTest(); G.saveGradeSetting(58);              // nothing cached
+        G.saveGradeSetting(58);                    // nothing cached
         const p = P.periodByNum(58);
         _fail.add(SK.grade);
         S.periodRate(taxYearForPeriod(p), p);      // what calculate() asks first
@@ -409,7 +409,7 @@ describe('saving the setting from the Grade box', () => {
     test('…and a Settings save in that gap writes nothing, as after any settings read that failed', (t) => {
         load(STEADY_CES, { grade: 'cea', gradeFrom: '50', code: '1257L' }, t, NOV_13);
         page.gradePrompt.dataset.answered = '1';
-        G._forgetGradeForTest(); G.saveGradeSetting(58);
+        G.saveGradeSetting(58);
         const p = P.periodByNum(58);
         _fail.add(SK.grade);
         S.periodRate(taxYearForPeriod(p), p);
