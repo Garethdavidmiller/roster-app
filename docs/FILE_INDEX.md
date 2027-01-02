@@ -1209,9 +1209,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `about-lightbox.js` — `UPDATE_STATUS` · `showUpdateStatus` · `initAboutLightbox` · `wireHeaderLogo`
 - `account-calls.js` — `RESET_NOT_SENT` · `buildAccountCalls`
 - `admin-al-banner.js` — `createAlBanner`
-- `admin-al-projection.js` — `projectAlBooking` · `yearShiftWords` · `deleteShiftWords` · `bookingTally` · `rangeSkippedDays` · `replacedWords` · `rangeSundayCorrections` · `rangeWorkedSundays` · `workedSundayWords` · `workedSundayLine` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `figuresTrust` · `projectAlOverage` · `bookingOverage`
+- `admin-al-projection.js` — `projectAlBooking` · `yearShiftWords` · `leaveYearWords` · `deleteYearWords` · `deleteYearsSaid` · `bookingTally` · `rangeSkippedDays` · `replacedWords` · `rangeSundayCorrections` · `rangeWorkedSundays` · `workedSundayWords` · `workedSundayLine` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `figuresTrust` · `projectAlOverage` · `bookingOverage`
 - `admin-al-spare-note.js` — `spareShiftNote` · `spareDaysOf` · `spareWeekDaysOf`
-- `admin-al-week-save.js` — `planAlLeave` · `planAlWeekSave` · `planAlDelete`
+- `admin-al-week-save.js` — `planAlLeave` · `weekYearWords` · `planAlWeekSave` · `planAlDelete`
 - `admin-al-year.js` — `alFigureYear`
 - `admin-al.js` — `initALSection`
 - `admin-app.js` — `init`
@@ -1236,7 +1236,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-period-delete.js` — `createPeriodDelete`
 - `admin-range-booking.js` — `createRangeBookingSection`
 - `admin-rangepicker.js` — `getDateRange` · `buildRangePicker`
-- `admin-save-receipt.js` — `dayWords` · `changeWords` · `hiddenAbsenceWords` · `leftAloneWords` · `buildSaveReceipt`
+- `admin-save-receipt.js` — `dayWords` · `changeWords` · `hiddenAbsenceWords` · `leftAloneWords` · `leaveYearsSaid` · `buildSaveReceipt`
 - `admin-saved-changes-render.js` — `savedChangeCardHtml` · `unreadListHtml` · `staleListHtml` · `emptyListHtml` · `nobodyChosenHtml` · `listCountText` · `monthLabel`
 - `admin-saved-changes.js` — `initSavedChanges` · `resetTableMemberFilter` · `renderTable`
 - `admin-shift-rules.js` — `MAX_SHIFT_MINS` · `LIMIT_WORDS` · `canOverride` · `parseMinutes` · `effectiveEndMins` · `constrainingTime` · `checkShiftRules` · `checkDaysInARow` · `overrideHeadline` · `ifItIsRight` · `weekStepTarget` · `weekStepAllowed` · `weekSunday` · `sameWeek` · `checkDayRules`
@@ -1301,7 +1301,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-notif-prompt.js` — `initNotifPrompt`
 - `calendar-overrides.js` — `SERVED_FROM_CACHE` · `READ_SUPERSEDED` · `rosterOverridesCache` · `hasOverrideAccess` · `setOverrideAccessLostHandler` · `_initialFetchInProgress` · `setInitialFetchInProgress` · `firstLoadHolds` · `addFetchedMonths` · `clearFetchedMonth` · `releaseFirstLoadMonths` · `monthAnsweredAt` · `releaseStaleMonths` · `oweRecheck` · `issueReadTicket` · `answerStillWanted` · `_monthSlices` · `fetchOverridesForRange` · `fetchOverridesForRangeFromCache` · `ensureOverridesCached` · `getShiftTypesInMonth`
 - `calendar-own-copy.js` — `ownCopyWindow` · `ownMonthsToStore` · `createOwnCopy`
-- `calendar-period-numbers.js` — `KINDS` · `payslipsAt` · `sumDays` · `whenIs` · `weeksOf` · `periodNumbers` · `yearNumbers` · `hoursText` · `hoursSaid` · `daysText` · `heroLabel` · `soFarLine` · `untimedLine` · `christmasLine`
+- `calendar-period-numbers.js` — `KINDS` · `payslipsAt` · `sumDays` · `whenIs` · `weeksOf` · `periodNumbers` · `yearNumbers` · `hoursText` · `hoursSaid` · `daysText` · `heroLabel` · `soFarLine` · `untimedLine` · `christmasLine` · `freeLeaveLine`
 - `calendar-period-sheet.js` — `openPeriodSheet`
 - `calendar-redraw.js` — `GESTURE_POLL_MS` · `START_STAGES` · `createRedrawScheduler`
 - `calendar-renderer.js` — `dayMarkers` · `markDay` · `weekContext` · `isAwayFromNow` · `createCalendarHeader` · `dayCellParts` · `dayCellName` · `createDayCell` · `cellFace` · `drawCellFace` · `getSwipeDirection` · `RENDER_FAILED_WORDS` · `buildRenderErrorPanel` · `setSnapshotSource` · `monthOnScreen` · `buildCalendarContainer` · `rovingCellFor`

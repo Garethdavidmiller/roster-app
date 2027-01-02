@@ -79,6 +79,9 @@ export function leftAloneWords(date, kept, fromRange = false) {
         : 'rest day — no leave needed, nothing to record';
 }
 
+/** What a save does to each year's leave, as the preview and the receipt say it beside other changes. @param {string} years `leaveYearWords` */
+export const leaveYearsSaid = years => `Annual Leave: ${years}`;
+
 /**
  * Build the receipt for one save.
  *
@@ -95,10 +98,11 @@ export function leftAloneWords(date, kept, fromRange = false) {
  * @param {Map<string, string>} [args.changes] date → before → after (`changeWords`); a day with none is described by
  *   `describe`
  * @param {string[]} [args.keptLeave] the SUBSET of `skipped` that still holds leave after the save
+ * @param {string} [args.years] what it does to each year's leave, or '' (`leaveYearWords`): on the summary, which the bar at the foot repeats
  * @returns {{ summary: string, lines: string[] }} `lines`: one per day, in date order
  */
 export function buildSaveReceipt({ toSave, removed, memberName, formatDate, describe, skipped = [],
-                                   keptLeave = [], changes = new Map(), fromRange = false }) {
+                                   keptLeave = [], changes = new Map(), fromRange = false, years = '' }) {
     /** @type {Array<{ date: string, text: string }>} */
     const rows = [];
 
@@ -127,6 +131,6 @@ export function buildSaveReceipt({ toSave, removed, memberName, formatDate, desc
     // Nothing written because every staged day was left alone: "0 changes saved" would read as a failure.
     const summary = (!changed && skipped.length)
         ? `Nothing to record for ${memberName}`
-        : `${changed} ${changed === 1 ? 'change' : 'changes'} saved for ${memberName}`;
+        : `${changed} ${changed === 1 ? 'change' : 'changes'} saved for ${memberName}${years && ` — ${leaveYearsSaid(years)}`}`;
     return { summary, lines: rows.map(r => r.text.replace(/→ /g, '→\u00a0')) };   // the arrow stays with what it points to
 }

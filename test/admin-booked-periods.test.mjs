@@ -502,6 +502,8 @@ describe('periodDelete — what a row\'s ✕ deletes, and the line that says so'
         assert.equal(r.ids.length, 6);
         assert.equal(r.said, '✓ Deleted 5 days of Annual Leave for Q. Example, and 1 more day that was not counted');
         assert.equal(ask(overrides, '2027-03-01', '2027-03-05', 5).said, '✓ Deleted 5 days of Annual Leave for Q. Example', 'CONTROL: nothing more, nothing said');
+        assert.equal(ask(overrides, '2027-03-04', '2027-03-05', 0).said, '✓ Deleted 2 days of Annual Leave for Q. Example that were not counted', 'every day past a Spare week\'s four');
+        assert.equal(ask(overrides, '2027-03-04', '2027-03-04', 0).said, '✓ Deleted 1 day of Annual Leave for Q. Example that was not counted');
     });
 
     // THE OLDER COPY A DELETED RECORD OUTRANKS GOES WITH IT (review, Nov 2026), as in every other Admin delete
@@ -761,6 +763,8 @@ describe('a January day moved to the year before says so, in both years\' lists 
             ['1 Spare day not counted — a Spare week uses at most 4']);
         assert.equal(all(janRows[0], e => e.className === 'al-period-count')[0]?.textContent, '1 days',
             'the pill counts the day charged, not the two listed');
+        twoTaps(in2027.xs()[0]);
+        assert.equal(in2027.calls[0][6], 1, 'its ✕ is told the pill\'s figure: a Spare week read "4 days", and "Deleted 6 days" (2 Jan 2027)');
         const in2026 = renderList({ ...opts, entries, listed, counted, year: '2026' });
         assert.equal(all(in2026.els.body, e => e.className === 'ly-note').length, 0, 'nor does 2026 claim it');
     });

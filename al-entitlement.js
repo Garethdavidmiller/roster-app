@@ -158,12 +158,14 @@ export function lowersAllowance(member, date, ovByDate, written = { type: 'annua
     return after < before;
 }
 
+/** The winning record of any day: a Map, or anything asked the same way. @typedef {{ get: (date: string) => any }} RecordsByDate */
+
 /**
  * Does AL on this date consume `member`'s entitlement? Both halves of the overage projection must ask: the
  * week-grid save has no `isWorkingDate` filter, so it calls this.
  * @param {TeamMember|null|undefined} member
  * @param {string} date ISO `YYYY-MM-DD`
- * @param {Map<string, any>|null} [ovByDate] the overrides in play, by date. Omit only where there genuinely are
+ * @param {RecordsByDate|null} [ovByDate] the overrides in play, by date. Omit only where there genuinely are
  *        none: without it a swapped-in day reads as a rest day.
  * @returns {boolean}
  */
@@ -226,7 +228,7 @@ export function spareWeekDays(date) {
 /**
  * Has this Spare week spent its four days BEFORE `date`? The first four leave days in date order cost one each,
  * the rest nothing (owner decision); only days that would cost on their own count.
- * @param {TeamMember|null|undefined} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
+ * @param {TeamMember|null|undefined} member @param {string} date @param {RecordsByDate|null|undefined} ovByDate
  * @returns {boolean}
  */
 function pastSpareWeekCap(member, date, ovByDate) {
@@ -242,7 +244,7 @@ function pastSpareWeekCap(member, date, ovByDate) {
 
 /**
  * Would leave on `date` cost a day ON ITS OWN, ignoring the Spare cap? Separate so the cap cannot recurse.
- * @param {TeamMember|null|undefined} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
+ * @param {TeamMember|null|undefined} member @param {string} date @param {RecordsByDate|null|undefined} ovByDate
  * @returns {boolean}
  */
 export function costsWithoutSpareCap(member, date, ovByDate) {

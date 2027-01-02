@@ -17,7 +17,8 @@ import { inventedRow, serveInventedRows } from '../test-fixtures/invented-member
 import { shiftsAround, weekPlan } from '../admin-week-plan.js';
 
 serveInventedRows(teamMembers, [inventedRow({ name: 'Q. Fixedexample', rosterType: 'fixed' }), inventedRow({ name: 'S. Siexample', currentWeek: 17 }),
-    inventedRow({ name: 'N. Newexample', rosterType: 'fixed', startDate: new Date(2026, 5, 17) })]);
+    inventedRow({ name: 'N. Newexample', rosterType: 'fixed', startDate: new Date(2026, 5, 17) }),
+    ...Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, w) => inventedRow({ name: `Y. Year${w}`, currentWeek: w + 1 }))]);
 /** Nobody on the roster, so every neighbouring day reads as rest and only what a test puts there is worked. */
 const NOBODY = 'NONEXISTENT', FIXED = 'Q. Fixedexample';
 
@@ -163,6 +164,15 @@ describe('the leave in it', () => {
     test('leave already saved on a rest day is not waiting for anything when another day is changed', () => {
         const got = plan([shift('2026-06-16', '12:00-20:00')], { memberName: FIXED, overrides: [{ ...leave, id: 'old' }] });
         assert.deepEqual([got.waiting, [...got.stops], got.changed, got.leave.toSave.length], [[], [], [], 1]);
+    });
+
+    test('what it does to each year\'s leave is said only of a save that will go ahead', () => {
+        const days = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
+        const who = teamMembers.find(m => m.name.startsWith('Y. Year') && days.every(d => getBaseShift(m, parseISODate(d)) === 'SPARE')) ?? assert.fail('premise: a Spare week over New Year');
+        const overrides = days.map(d => ({ id: d, memberName: who.name, date: d, type: 'annual_leave', value: 'AL' }));
+        const taken = (/** @type {any[]} */ toSave = []) => plan(toSave, { memberName: who.name, overrides, removed: days.slice(0, 4) }).years;
+        assert.equal(taken(), '4 days back to 2026, 2 days from 2027');
+        assert.equal(taken([shift('2027-01-01', '01:00-23:00')]), '', 'refused for its length, so nothing is written');
     });
 
     test('answered, and a shift recorded there since: changed under the answer', () =>

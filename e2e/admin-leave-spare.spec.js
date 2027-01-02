@@ -8,20 +8,18 @@
  * stay there.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, clickInView } from './helpers.js';
+import { seedSession, clickInView, pastDoubleTap } from './helpers.js';
 import { getBaseShift, CONFIG } from '../roster-data.js';
 import { isBankHoliday } from '../special-days.js';
 import { formatISO } from '../date-format.js';
 import { inventedCea, serveInventedMember } from './admin-helpers.js';
 
 // ── AN INVENTED MEMBER, ON A PINNED DAY ─────────────────────────────────────────────────────────
-// Every test here books leave on a Spare day, so each needs a CEA whose BASE shift is Spare on the days it picks.
-// The day is FOUND from the roster rather than written down — a hardcoded date rots the moment a pattern is edited,
+// Each needs a CEA whose BASE shift is Spare. The day is FOUND from the roster: a hardcoded date rots the moment a pattern is edited,
 // silently turning it into an ordinary working day — but it is found for an INVENTED member (`inventedCea`, served
 // into the roster file for the one test) from a PINNED today, never a colleague from `teamMembers` on the real clock:
 //   - the page prints the member's name beside the record (admin-helpers.js), and
-//   - a search from the real clock is a time bomb with no fuse visible in the diff. It went off on 19 Sep 2026, when
-//     the first CEA with a Spare day in the next 200 days was Spare on a SUNDAY, where leave costs nothing.
+//   - a search from the real clock went wrong on 19 Sep 2026: the first Spare day found was a SUNDAY, where leave costs nothing.
 // Every week of the main line (`currentWeek`) is tried, so some week is Spare soon after TODAY whatever the line's
 // pattern. And the filter encodes every rule the surface obeys, not only the one a test is named after: never a
 // Sunday (`annual_leave` is in `SUNDAY_FORBIDDEN_TYPES`), never a bank holiday.
@@ -86,13 +84,8 @@ async function openLeaveCard(page, { who, monthsAhead, docs, today = TODAY }) {
 }
 
 test('admin: the AL preview names a Spare day and says it costs one day of leave', async ({ page }) => {
-    // THE WIRING, not the helper. `spareShiftNote` has its own unit test, and a unit test is exactly
-    // what would NOT have caught the defect this replaces: the broken sentence lived in a template
-    // literal inside `admin-al.js`, which imports Firebase, so nothing in Node could render it and
-    // nothing did — it shipped ungrammatical from v11.35 to v23.72 and was found by the owner
-    // reading it off a phone. This drives the real card and reads the real banner.
-    //
-    // The note renders only for CEA/CES, and only on a day whose BASE shift is SPARE (`firstSpareDay`, above).
+    // THE WIRING, not the helper (`spareShiftNote` has its own unit test): the sentence shipped ungrammatical from v11.35 to
+    // v23.72 in a template nothing in Node could render. The note renders only for CEA/CES, and only on a day whose BASE shift is SPARE (`firstSpareDay`, above).
     const pick = firstSpareDay();
     await openLeaveCard(page, pick);
     // Twice on the same cell is a one-day range: the first click sets the start, the second the end.
@@ -197,6 +190,38 @@ test('admin: a December day that moves a charge out of January says so per year,
         `Recorded 1 day of Annual Leave for ${p.who.name} — 1 day from 2026, 1 day back to 2027`, { timeout: 10000 });
     await expect(page.locator('#alFeedback')).not.toContainText('at no cost');
 });
+
+// …AND SO DOES EVERY WAY OF TAKING THAT WEEK'S LEAVE AWAY (2 Jan 2027): only the Recorded dates ✕ said the January days now cost 2027.
+for (const way of ['Change a Shift', 'Saved Changes’ ✕', 'Delete selected']) {
+    test(`admin: December’s leave taken out of a Spare week over New Year says what it does to each year — ${way}`, async ({ page }) => {
+        const NY = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
+        const who = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, w) => inventedCea(w + 1)).find(m => NY.every(d => getBaseShift(m, new Date(`${d}T12:00:00`)) === 'SPARE'));
+        if (!who) throw new Error('premise: some week of the main line is Spare over New Year 2026/27');
+        await openLeaveCard(page, { who, monthsAhead: 0, today: new Date('2026-12-29T09:00:00Z'),
+            docs: NY.map((date, i) => ({ id: `ny${i}`, memberName: who.name, date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' })) });
+        const all = '4 days back to 2026, 2 days from 2027', foot = page.locator('#saveToast');
+        if (way === 'Change a Shift') {
+            for (const d of NY.slice(0, 4)) await clickInView(page.locator(`.day-row[data-date="${d}"] .pill-annual_leave`));
+            await expect(page.locator('#gridPreview')).toContainText(`Annual Leave: ${all}.`);
+            await clickInView(page.locator('#saveBtn'));
+            await expect(page.locator('#formFeedback')).toContainText(`4 changes saved for ${who.name} — Annual Leave: ${all}`);
+            await expect(foot).toContainText(`Annual Leave: ${all}`);
+            return;
+        }
+        await page.locator('#overridesToggleHeader').click();
+        const rows = page.locator('#overrideTableBody'), said = page.locator('#listFeedback');
+        const deleteTwice = async (/** @type {import('@playwright/test').Locator} */ btn) => { await clickInView(btn); await pastDoubleTap(page); await clickInView(btn); };
+        if (way === 'Delete selected') {
+            for (const i of [0, 1, 2, 3]) await clickInView(rows.locator(`.row-select[data-id="ny${i}"]`));
+            await deleteTwice(page.locator('#bulkDeleteBtn'));
+            await expect(said).toHaveText(`✓ Deleted 4 saved changes — Annual Leave: ${all}`);
+        } else {
+            await deleteTwice(rows.locator('.btn-delete[data-id="ny0"]'));
+            await expect(said).toContainText(`for ${who.name} — 1 day back to 2026, 1 day from 2027`);
+        }
+        await expect(foot).toContainText('from 2027');
+    });
+}
 
 // THE SPARE LINE COUNTS THE WEEK AS ROSTERED, AS THE HEADLINE DOES (owner, 22 Nov 2026). A week the roster
 // upload had partly assigned read "5 of these days are Spare days … so they use 3 days" under "4 days",

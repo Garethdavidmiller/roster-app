@@ -183,17 +183,39 @@ export function yearShiftWords(byYear) {
 }
 
 /**
- * …and what DELETING leave does: take four December days out of a Spare week over New Year and its January days, free until then, cost the new year. "4 days back
- * to 2026, 2 days from 2027", or the January figure falls with nothing said (1 Jan 2027). '' when no year is charged more.
- * @param {{ member: any, overrides: any[], deleted: any[] }} a deleted — the records that go
+ * …and what ANY CHANGE to the records does, where it gives one year a day back and takes one from another: take the December leave out of a Spare
+ * week over New Year and its January days, free until then, cost the new year. "4 days back to 2026, 2 days from 2027", or the January figure
+ * falls with nothing said. '' otherwise. THE ONE ANSWER for every delete and for Change a Shift: one of the three ways to delete said it (2 Jan 2027).
+ * @param {{ member: any, overrides: any[], after: any[], dates: string[] }} a `after` — the records once it is done; `dates` — the days it touches
  * @returns {string}
  */
-export function deleteShiftWords({ member, overrides, deleted }) {
-    const ids = new Set(deleted.map(o => o.id)), after = overrides.filter(o => !ids.has(o.id));
-    const years = [...new Set(deleted.flatMap(o => [-1, 0, 1].map(n => Number(String(o.date).slice(0, 4)) + n)))].sort();
+export function leaveYearWords({ member, overrides, after, dates }) {
+    const years = [...new Set(dates.flatMap(d => [-1, 0, 1].map(n => Number(String(d).slice(0, 4)) + n)))].sort();
     const count = (/** @type {any[]} */ list, /** @type {number} */ year) => countedAlDates({ overrides: list, member, year }).size;
     const byYear = years.map(year => ({ year, charged: count(after, year) - count(overrides, year) })).filter(y => y.charged);
     return byYear.some(y => y.charged > 0) ? yearShiftWords(byYear) : '';
+}
+
+/**
+ * The same for a DELETE of `rows`, one person's or several's: whose leave it moves, and how. Only people whose records have been read.
+ * @param {{ rows: any[], members: any[], overrides: any[], isRead: (memberName: string) => boolean }} a
+ * @returns {Array<{ memberName: string, words: string }>}
+ */
+export function deleteYearWords({ rows, members, overrides, isRead }) {
+    const gone = new Set(rows.map(r => r?.id)), after = overrides.filter(o => !gone.has(o.id));
+    return [...new Set(rows.map(r => r?.memberName))].filter(n => n && isRead(n)).map(memberName => ({ memberName,
+        words: leaveYearWords({ member: members.find(m => m.name === memberName), overrides, after, dates: rows.filter(r => r?.memberName === memberName).map(r => r.date) }) }))
+        .filter(x => x.words);
+}
+
+/**
+ * …as Saved Changes says it after what it deleted, each person named where the rows are several people's; '' where no year's leave moves.
+ * @param {Parameters<typeof deleteYearWords>[0]} a @param {string} [lead] '' after a line that says Annual Leave already
+ * @returns {string}
+ */
+export function deleteYearsSaid(a, lead = 'Annual Leave') {
+    const moved = deleteYearWords(a), several = new Set(a.rows.map(r => r?.memberName)).size > 1;
+    return moved.length ? ` — ${moved.map(m => `${lead}${several ? ` for ${m.memberName}` : ''}${lead && ': '}${m.words}`).join('; ')}` : '';
 }
 
 /**
