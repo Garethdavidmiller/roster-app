@@ -13,9 +13,7 @@
  */
 
 const { onRequest } = require('firebase-functions/v2/https');
-const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
-const { nameToEmail } = require('./auth-identity');
 const { buildPushPayload } = require('./push-notices');
 const { resolveRosterAuthConfig } = require('./account-rules');
 const { shouldRecordResetRequest, buildResetRequestNotice, shouldNotifyAdmin } = require('./reset-request-rules');
@@ -204,14 +202,13 @@ async function ringAdmin(member, adminNames, { codeStopped = false } = {}) {
 }
 
 /**
- * A member's one-time code has stopped: put them in the queue, marked, and tell the admin. Called only for an account
- * the caller has just found usable, so the row may say so.
+ * A member's one-time code has stopped: put them in the queue, marked, and tell the admin.
  * @param {string} member @param {string[]} adminNames
  * @returns {Promise<void>}
  */
 async function reportStoppedCode(member, adminNames) {
     await getFirestore().collection('resetRequests').doc(member).set({ memberName: member, codeStopped: true,
-        requestedAt: FieldValue.serverTimestamp(), provisioned: true, disabled: false }, { merge: true });
+        requestedAt: FieldValue.serverTimestamp() }, { merge: true });
     await ringAdmin(member, adminNames, { codeStopped: true });
 }
 
@@ -243,22 +240,8 @@ const requestPasswordReset = onRequest(
         try {
             const docRef = getFirestore().collection('resetRequests').doc(member);
 
-            // Whether an account exists, and is enabled, decides the admin's remedy: Reset, or Set up accounts. Only
-            // the admin's card may say which; the login overlay must not (it would leak which names are provisioned). A
-            // FAILURE HERE MUST NOT LOSE THE REQUEST. `provisioned` is then CLEARED, with `disabled` (an older row's
-            // answer must not stand in), and the card treats unknown as "check yourself".
-            /** @type {boolean|null} */
-            let provisioned = true;
-            let disabled = false;
-            try {
-                disabled = !!(await getAuth().getUserByEmail(nameToEmail(member)))?.disabled;
-            } catch (e) {
-                if (fieldsOf(e).code === 'auth/user-not-found') provisioned = false;
-                else {
-                    provisioned = null;
-                    console.warn('[requestPasswordReset] provisioned lookup failed for', member, fieldsOf(e).code);
-                }
-            }
+            // THE ACCOUNT IS NOT LOOKED AT. What their request needs first is the login check's answer on the admin's page, as it is when they read it;
+            // kept here, it went on saying "run Set up accounts" after that had been done (2 Jan 2027).
 
             // TRANSACTION, not read-then-write: concurrent taps would each record inside the window the throttle exists
             // to collapse to 1, and the admin reads the count as "how stuck is this person".
@@ -267,21 +250,16 @@ const requestPasswordReset = onRequest(
                 const stamp  = snap.exists ? snap.data()?.requestedAt : null;
                 const lastMs = stamp && typeof stamp.toMillis === 'function' ? stamp.toMillis() : null;
                 if (!shouldRecordResetRequest(lastMs, Date.now(), RESET_REQUEST_THROTTLE_MS)) return false;
-                /** @type {any} */
-                const data = {
+                tx.set(docRef, {
                     memberName:  member,
                     requestedAt: FieldValue.serverTimestamp(),
                     count:       FieldValue.increment(1),
                     codeStopped: FieldValue.delete(),   // this time they asked
-                };
-                Object.assign(data, provisioned === null
-                    ? { provisioned: FieldValue.delete(), disabled: FieldValue.delete() } : { provisioned, disabled });
-                tx.set(docRef, data, { merge: true });
+                }, { merge: true });
                 return true;
             });
 
-            console.log('[requestPasswordReset]', recorded ? 'recorded' : 'throttled', 'for', member,
-                        'provisioned:', provisioned);
+            console.log('[requestPasswordReset]', recorded ? 'recorded' : 'throttled', 'for', member);
 
             // Tell the admin ONLY on a recorded request. It can NEVER fail the request: a push outage turned into a 500
             // would send the member away thinking nobody heard.

@@ -7,7 +7,7 @@
  */
 
 const { nameToEmail } = require('./auth-identity');
-const { claimedByAnotherMember, mustReclaim, isRosterAddress } = require('./member-identity');
+const { claimedByAnotherMember, accountState, isRosterAddress } = require('./member-identity');
 const { jsonBodyOf } = require('./request-helpers');
 
 // ── setupRosterAuth — pure decision helpers (B4) ──
@@ -204,12 +204,9 @@ function summariseAccountGaps(users, { processMembers, adminSet, managerSet }) {
         const email = nameToEmail(name).toLowerCase();
         activeEmails.add(email);
         const user = byEmail.get(email);
-        if (!user)         { setUp.push({ name, why: 'no-account' }); continue; }
-        if (claimedByAnotherMember(user)) { setUp.push({ name, why: 'other-member' }); continue; }
-        // The button's own test: the audit names what the press will take back.
-        if (mustReclaim(user)) { setUp.push({ name, why: 'unstamped' }); continue; }
-        if (user.disabled) { setUp.push({ name, why: 'disabled' });   continue; }
-        const actual = user.customClaims || {};
+        const state = accountState(user);   // the button's own test: the audit names what the press will take back
+        if (state !== 'usable') { setUp.push({ name, why: state }); continue; }
+        const actual = user?.customClaims || {};
         const expected = claimsForTier(name, { adminSet, managerSet });
         for (const key of MANAGED_CLAIMS) {
             // `undefined` and absent must compare equal: setCustomUserClaims stores neither.

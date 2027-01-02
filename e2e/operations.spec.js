@@ -239,8 +239,8 @@ test('operations: outstanding resets and errors surface in the strip, and an ite
     await page.addInitScript(() => {
         window.__E2E = Object.assign(window.__E2E || {}, {
             docsByPath: { resetRequests: [
-                { id: 'S. Siexample', memberName: 'S. Siexample', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true },
-                { id: 'M. Roexample', memberName: 'M. Roexample', requestedAt: Date.now() - 60e3, count: 1, provisioned: true },
+                { id: 'S. Siexample', memberName: 'S. Siexample', requestedAt: Date.now() - 3600e3, count: 2 },
+                { id: 'M. Roexample', memberName: 'M. Roexample', requestedAt: Date.now() - 60e3, count: 1 },
             ] },
             docs: [
                 { id: 'err1', memberName: 'G. Miller', page: 'admin.html', message: 'boom', stack: '', appVersion: 'x', userAgent: 'ua', timestamp: Date.now(), resolved: false },
@@ -275,7 +275,7 @@ test('operations: resets alone show one item, and the strip never renders a zero
     await page.addInitScript(() => {
         window.__E2E = Object.assign(window.__E2E || {}, {
             docsByPath: { resetRequests: [
-                { id: 'S. Siexample', memberName: 'S. Siexample', requestedAt: Date.now(), count: 1, provisioned: true },
+                { id: 'S. Siexample', memberName: 'S. Siexample', requestedAt: Date.now(), count: 1 },
             ] },
         });
     });
@@ -294,14 +294,14 @@ test('operations: resets alone show one item, and the strip never renders a zero
 test('operations: a strip link keeps keyboard focus when the strip updates under it', async ({ page }) => {
     await seedSession(page);
     await page.addInitScript(() => {
-        /** @type {any} */ (window).__E2E = { docs: [{ id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1, provisioned: true }] };
+        /** @type {any} */ (window).__E2E = { docs: [{ id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1 }] };
     });
     await page.goto('/operations.html');
     const link = page.locator('#attentionStrip').getByRole('link', { name: 'Password resets: 1 waiting' });
     await link.focus();
     await page.evaluate(() => {
         const w = /** @type {any} */ (window);
-        w.__E2E.docs.push({ id: 'K. Jeexample', requestedAt: Date.now(), count: 1, provisioned: true });
+        w.__E2E.docs.push({ id: 'K. Jeexample', requestedAt: Date.now(), count: 1 });
         document.dispatchEvent(new Event('visibilitychange'));       // back to the tab: the queue re-reads
     });
     const updated = page.locator('#attentionStrip').getByRole('link', { name: 'Password resets: 2 waiting' });
@@ -360,7 +360,7 @@ test('operations offline: a re-read the cache answers says "couldn’t check" on
     const pageErrors = collectFatalErrors(page);
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { docsByPath: { resetRequests: [
-            { id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1, provisioned: true },
+            { id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1 },
         ] } };
     });
     await seedSession(page, 'G. Miller');

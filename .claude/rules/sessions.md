@@ -28,6 +28,7 @@ paths:
   - "functions/reset-request*.js"
   - "functions/recovery-code*.js"
   - "storage.rules"
+  - "functions/member-account.js"
   - "functions/member-identity.js"
   - "functions/auth-identity.js"
 ---

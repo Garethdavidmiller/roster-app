@@ -148,15 +148,6 @@ Written/read by: `savePasswordSetAt` / `getPasswordStatus` (owner) in `firebase-
 memberName   Must match teamMembers[n].name exactly — used as the document ID
 requestedAt  Firestore server timestamp — when they last asked
 count        int — asks since the row last went: the admin's Clear, or a code or a reset that answered it (so "asked 3 times" is visible)
-provisioned  boolean — whether a Firebase account exists at all. false ⇒ the remedy is Set up
-             accounts, NOT Reset. The login overlay must never distinguish these two (it would leak
-             which names are provisioned); the admin's own card has no such constraint.
-disabled     boolean — the account exists but is disabled (a leaver's, or one brought back since the
-             last Set up accounts). A reset is refused for one this server has stamped (it carries
-             claims); the remedy is Set up accounts, which re-enables it. One with NO claims —
-             registered outside the app — is TAKEN BACK by the reset instead, re-enabled on the
-             surname default (`mustReclaim`, `resetMemberPassword`). Written beside `provisioned`,
-             and absent with it when the lookup failed.
 notifiedAt   Firestore server timestamp — when a push about this row was last ACCEPTED by at least
              one of the admin's subscriptions. Written only after `sendTargetedPush` reports a
              non-zero count, and read only by the global coalescing decision, which asks "was the

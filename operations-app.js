@@ -174,7 +174,7 @@ export function init() {
     function followDeepLink(hash, refresh) {
         openDeepLinkedCard(hash);
         if (!refresh) return;
-        if (hash === '#reset-requests') initResetRequests();
+        if (hash === '#reset-requests') resetRequests.load();
         if (hash === '#login-accounts') authSetup.refresh();
     }
     // A COLD deep link: the hash is on the page's own history entry, so it is rewritten in place.
@@ -208,7 +208,7 @@ export function init() {
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState !== 'visible') return;
         // A REFRESH, not a re-open: the admin may have closed the card.
-        initResetRequests({ autoOpen: false });
+        resetRequests.load({ autoOpen: false });
         authSetup.refresh();
         accountStatus.then(c => c.refresh());
         // Its reads are sequenced, so this cannot paint over a newer one (operations-errors.js, `_loadSeq`).
@@ -227,20 +227,22 @@ export function init() {
     /** @type {Parameters<typeof initErrorLog>[0]} */
     const errorLogOpts = { onAttention: (n, extra) => attention.report('errors', n, extra), onWithdraw: () => attention.withdraw('errors') };
 
+    const resetRequests = createResetRequests({ attention, card: resetRequestsCard });
+
     // AFTER the strip exists. The audit feeds the strip only when it ANSWERED (unreported is UNKNOWN, absent reads as
     // nothing to do), and a check that fails WITHDRAWS what an earlier one reported.
     const authSetup = initAuthSetup({
         onAttention: (counts) => { reportLoginAccounts(attention, counts); chips.accounts(counts); },
         onWithdraw: () => { withdrawLoginAccounts(attention); chips.accounts(null); },
+        onAccounts: resetRequests.accountsAre,
         onRun: () => accountStatus.then(c => c.refresh()),   // a run can reset somebody: their row must not stay "Own"
     });
 
     // Its collapse is wired ONCE above, not in the card: a retry re-runs the card, and initCardCollapse has no
     // idempotency guard (an even number of retries → a dead toggle).
-    const accountStatus = initAccountStatus({ onRequestAnswered: () => { initResetRequests({ autoOpen: false }); } });
+    const accountStatus = initAccountStatus({ onRequestAnswered: () => { resetRequests.load({ autoOpen: false }); } });
 
-    const initResetRequests = createResetRequests({ attention, card: resetRequestsCard });
-    initResetRequests();
+    resetRequests.load();
 
     // Everything here needs a valid admin token, and would otherwise fail with less to say.
     sessionReady.then(ok => {
