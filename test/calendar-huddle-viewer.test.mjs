@@ -3,19 +3,10 @@
  * calendar-huddle-viewer.test.mjs — the Daily Huddle viewer obeys the document gate (CALENDAR_DATA.md 15).
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-huddle-viewer.test.mjs
  *
- * WHY THIS FILE EXISTS. The viewer is the one document surface that holds
- * a LIVE subscription, so it is the one that has to be taken down when access goes: the listener
- * detached, what it delivered dropped, and an open viewer told why it no longer shows the Huddle.
- * Its sibling, calendar-doc-viewer.js, had 24 Node tests; this module had none, and its lock
- * teardown and generation guard rested on the browser suite alone.
- *
- * It drives the real `initHuddleViewer` through its own seams (the gate's `onChange`, the `#huddle` tap,
- * the snapshot callback). Two things first, then a block per later finding (each headed):
- *   · the TEARDOWN: shutting the gate detaches the listener, a snapshot that outlives it delivers
- *     nothing, and an open viewer says "locked" instead of showing the Huddle;
- *   · the GENERATION GUARD: a subscription still waiting for a session must not attach after a lock
- *     has landed, and two starts waiting together attach ONE listener, not two.
- * Rendering (wrapTables, the sticky column) is e2e/pages.spec.js's.
+ * The one document that holds a LIVE subscription, so the one to be taken down when access goes. It drives the real `initHuddleViewer` through its own
+ * seams (the gate's `onChange`, the `#huddle` tap, the snapshot callback): the TEARDOWN, the GENERATION GUARD (one still waiting for a session never
+ * attaches after a lock, and two starts attach one listener), then a block per later finding. Rendering is e2e/pages.spec.js's; a tap while the
+ * documents are shut is calendar-doc-tap.test.mjs's.
  *
  * Each test imports a FRESH copy of the module (a query string makes a new instance; its own imports
  * still resolve to the mocks below), because `_huddleData` and `_huddleState` are module state that
@@ -87,7 +78,9 @@ mock.module('../overlay.js', {
 mock.module('../usage-reporter.js', { namedExports: { recordOpen: (/** @type {any[]} */ ...a) => { opens.push(a); } } });
 // The App Speed document timing (perf-reporter.js): its rules are perf-reporter.test.mjs's, and the page proves the
 // viewer settles it (calendar-documents.spec.js); here it records nothing, so the viewer's own behaviour is all that is read.
-const _noTiming = Object.freeze({ shown() {}, failed() {}, closed() {}, cancel() {} });
+/** What took the focus last. @type {any} */ let focused = null;
+/** How many opens were settled as SHOWN. */ let shownTimed = 0;
+const _noTiming = Object.freeze({ shown() { shownTimed++; }, failed() {}, closed() {}, cancel() {} });
 mock.module('../perf-reporter.js', { namedExports: { startDocTiming: () => _noTiming, NO_DOC_TIMING: _noTiming } });
 mock.module('../session.js', { namedExports: { getSession: () => session } });
 /** Every date the viewer handed the ☰ menu (doc-dates.js), as [kind, date] (calendar audit T8). @type {any[][]} */
@@ -162,7 +155,7 @@ function el() {
         removeAttribute(/** @type {string} */ k) { delete this._attrs[k]; if (k === 'tabindex') this.tabIndex = -1; },
         querySelector(/** @type {string} */ sel) { return (this._q[sel] ?? [])[0] ?? null; },
         querySelectorAll(/** @type {string} */ sel) { return this._q[sel] ?? []; },
-        focus() {},
+        focus() { focused = this; },
     };
 }
 /** The words an element carries, its children's included. @param {any} n @returns {string} */
@@ -227,7 +220,7 @@ const READY  = 'The latest Daily Huddle is ready.';
 const huddle = (/** @type {string} */ n) => ({ storageUrl: `https://firebasestorage.googleapis.com/v0/b/x/o/${n}.pdf`, storagePath: `huddles/${n}.pdf`, fileType: 'pdf' });
 
 beforeEach(() => {
-    listeners = []; historyCalls = []; interceptors = []; pendingFinishes = []; fadeCloses = false;
+    shownTimed = 0; listeners = []; historyCalls = []; interceptors = []; pendingFinishes = []; fadeCloses = false;
     opens = []; sanitizeOptions = []; isTop = true; dismissals = 0; held = 0; docDates = []; forms = [];
     signedFor = () => null; session = null; sanitiserFails = false;
     resolveOpen = () => ({ url: 'https://firebasestorage.googleapis.com/v0/b/x/o/huddle.pdf' });
@@ -346,11 +339,8 @@ const docx = (/** @type {string} */ n, extra = '') => ({ storageUrl: `https://fi
 const settle = async (ms = 60) => { const end = performance.now() + ms; while (performance.now() < end) await new Promise(r => setImmediate(r)); };
 /**
  * Wait until the sanitiser has been called `n` times in this test, then let the render that follows
- * it finish. The gap before that call is a REAL dynamic import of DOMPurify (mocked, but imported
- * through the loader all the same), and its length is the machine's: a fixed 60 ms was enough for
- * this file alone and not beside the rest of `npm test` — four inline cases failed there on
- * 10 Nov 2026. Waiting for the EVENT rather than a time also gives the "nothing was drawn" checks
- * after it their meaning: they run once the render they are about has had its chance.
+ * it finish: the gap before that call is a REAL dynamic import, whose length is the machine's. Waiting for the EVENT also gives the "nothing was drawn"
+ * checks their meaning: the render they are about has had its chance.
  * @param {number} n
  */
 const sanitised = async (n) => {
@@ -477,10 +467,25 @@ describe('cal-docs-10 · a tap made before the first answer is answered, and the
         retryBtn._listeners.click.at(-1)();
         await settle();
         assert.match(body.innerHTML, /Loading…/);
+        assert.equal(statusLine.textContent, 'Loading…', 'and it is spoken');
         assert.equal(listeners.length, 2, 'Try again asked nobody');
         listeners[1].onData(huddle('monday'), false);
         await settle();
         assert.ok(body.innerHTML.includes(READY));
+    });
+
+    test('Try again pressed as the viewer fades away is a tap like any other: never “Loading…” for ever', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        await startViewer({ docAccess: makeGate(true) });
+        await settle();
+        tapHuddle();
+        listeners[0].onError(new Error('boom'));
+        fadeCloses = true; closeTap();
+        retryBtn._listeners.click.at(-1)();
+        await settle();
+        listeners[1].onData(huddle('monday'), false);
+        await settle();
+        assert.ok(body.innerHTML.includes(READY), 'the tap had been given up with the close, so nothing answered it');
     });
 
     test('a COLD tap the offline cache answered empty is answered at the deadline, and once closed it stays closed', async (t) => {
@@ -510,7 +515,7 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         tapHuddle();                                             // a notification tap on the sign-in card
         assert.ok(body.innerHTML.includes(LOCKED));
         winListeners.pagehide.forEach(fn => fn());               // the sign-in reloads the page
-        assert.match(tabStore.get(HELD) ?? '', /^\d+\|1$/, 'the held tap was not written down');
+        assert.match(tabStore.get(HELD) ?? '', /^\d+\|huddle$/, 'the held tap was not written down');
 
         const kept = new Map(tabStore);                          // the reloaded page: nothing else survives
         setupDOM(); tabStore = kept; listeners = [];
@@ -537,7 +542,7 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         assert.equal(tabStore.has(HELD), false, 'a tap on an open Calendar was carried');
         listeners[0].onData(huddle('monday'), false);
         await settle();
-        tabStore.set(HELD, `${Date.now()}|1`);                    // a stale record from an earlier unload…
+        tabStore.set(HELD, `${Date.now()}|huddle`);                    // a stale record from an earlier unload…
         winListeners.pagehide.forEach(fn => fn());
         assert.equal(tabStore.has(HELD), false, '…is removed once the tap it carried has been answered');
     });
@@ -1203,6 +1208,37 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         assert.equal(viewer.classList.contains('visible'), false);
     });
 
+    test('a lock while the Huddle a notification was for is still on its way: the next sign-in brings it', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        window.location.hash = '#huddle';
+        const { initHuddleViewer } = await freshViewer();
+        const gate = makeGate(true);
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate });
+        await settle();
+        gate.set(false); gate.set(true);
+        await settle();
+        listeners[1].onData(huddle('monday'), false);
+        await settle();
+        assert.ok(body.innerHTML.includes(READY));
+        assert.equal(shownTimed, 1, 'App Speed times it');
+    });
+
+    test('a message still up when the sign-in lands gives way to “Loading…”, with its end: never “Sign in” to somebody who has', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { initHuddleViewer } = await freshViewer();
+        const gate = makeGate(false);
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate });
+        await settle();
+        tapHuddle();
+        assert.ok(body.innerHTML.includes(LOCKED), 'premise');
+        assert.equal(focused.textContent, 'Sign in', 'the keyboard is on the way in, not on the page behind');
+        gate.set(true);                                          // signed in beside it, as another tab's sign-in is
+        await settle();
+        assert.match(body.innerHTML, /Loading…/);
+        t.mock.timers.tick(8000); await settle();
+        assert.match(body.innerHTML, /Couldn’t load the Daily Huddle/, 'an answer that never comes is told');
+    });
+
     test('decided GRANTED: the locked message never appears, and the Huddle opens', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         window.location.hash = '#huddle';
@@ -1219,10 +1255,7 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
         assert.ok(body.innerHTML.includes(READY));
     });
 
-    // NO ANSWER IS WAITED ON, NOT TIMED OUT (calendar audit 1-1, 18 Dec 2026). The answer can take the whole access
-    // budget and the silent sign-in's bound after it — 10.5 s — and the viewer's own 8 s bound told a member whose
-    // answer was still coming to sign in. Under the no-connection card there is no answer at all, and the card is the
-    // message: the viewer says nothing, however long, and the grant the connection's return brings finishes the tap.
+    // NO ANSWER IS WAITED ON, NOT TIMED OUT (18 Dec 2026): one can take 10.5 s, and under the no-connection card there is none, so the card is the message.
     test('an answer that is slow, or never comes, is not cut short: no "Sign in" at 8 s or a minute, and the grant still opens it', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         window.location.hash = '#huddle';
@@ -1276,7 +1309,7 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
 describe('calendar audit B3 · a carried tap is for the sign-in\'s reload alone', () => {
     test('a carried tap outlives a slow answer: the grant at 10 s still finishes it, counted once', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        tabStore.set(HELD, `${Date.now()}|1`);                    // the sign-in's reload carried it here
+        tabStore.set(HELD, `${Date.now()}|huddle`);                    // the sign-in's reload carried it here
         const { initHuddleViewer } = await freshViewer();
         const gate = makeGate(false);
         /** @type {(v?: any) => void} */ let decide = () => {};
@@ -1294,7 +1327,7 @@ describe('calendar audit B3 · a carried tap is for the sign-in\'s reload alone'
 
     test('still locked at the decision — a manual reload — it is dropped without a word, and a later sign-in opens nothing', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        tabStore.set(HELD, `${Date.now()}|1`);                    // an earlier load's unload wrote it down
+        tabStore.set(HELD, `${Date.now()}|huddle`);                    // an earlier load's unload wrote it down
         const { initHuddleViewer } = await freshViewer();
         const gate = makeGate(false);
         /** @type {(v?: any) => void} */ let decide = () => {};
@@ -1369,7 +1402,7 @@ describe('calendar audit T6–T10 · the guards that survived their mutations', 
 
     test('T9 · a carried tap keeps its own count: one counted before the reload is not counted again', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        tabStore.set(HELD, `${Date.now()}|0`);                    // already counted on the load that unloaded
+        tabStore.set(HELD, `${Date.now()}|huddle:counted`);                    // already counted on the load that unloaded
         const { initHuddleViewer } = await freshViewer();
         const gate = makeGate(false);
         /** @type {(v?: any) => void} */ let decide = () => {};
@@ -1393,13 +1426,32 @@ describe('calendar audit T6–T10 · the guards that survived their mutations', 
         tapHuddle();
         await sanitised(1);
         assert.match(body.innerHTML, /HUDDLE-monday/, 'premise: drawn inline');
+        assert.equal(shownTimed, 1, 'App Speed times one read in place too');
         gate.set(false);                                         // locked: what was delivered is dropped
         gate.set(true);
         await settle();
-        listeners[1].onData(docx('monday'), false);              // the new grant's own answer, the same file
+        listeners[1].onError(new Error('boom'));                 // …and the new grant's first try fails
+        retryBtn._listeners.click.at(-1)();
+        await settle();
+        listeners[2].onData(docx('monday'), false);              // its own answer, the same file
         await sanitised(2);
         assert.equal(sanitizeOptions.length, 2, 'the memo the lock should have dropped was served after it');
         assert.match(body.innerHTML, /HUDDLE-monday/);
+        assert.equal(opens.length, 1, 'read, locked, tried again and brought back is one open');
+    });
+
+    test('a Huddle read and closed is not left in the page, off screen, once it is locked', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { initHuddleViewer } = await freshViewer();
+        const gate = makeGate(true);
+        initHuddleViewer({ authReady: Promise.resolve(), docAccess: gate });
+        await settle();
+        listeners[0].onData(docx('monday'), false);
+        tapHuddle();
+        await sanitised(1);
+        closeTap();
+        gate.set(false);
+        assert.equal(body.innerHTML, '');
     });
 });
 

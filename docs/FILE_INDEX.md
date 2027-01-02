@@ -50,7 +50,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | The notification prompt and silent renewal | `calendar-notif-prompt.js` |
 | The install strip | `install-prompt.js` |
 | The Huddle viewer | `calendar-huddle-viewer.js` · its sticky first column `huddle-table-grid.js` |
-| The Circular and Newsletter viewer | `calendar-doc-viewer.js` |
+| The Circular and Newsletter viewer | `calendar-doc-viewer.js` · its tap `calendar-doc-tap.js` |
 | Team Week View | `calendar-team-view.js` · its week `calendar-team-week.js` · around the grid `calendar-team-chrome.js` |
 | "Who’s on with me" | `calendar-team-onwith.js` · the overlap arithmetic `team-overlap.js` |
 | Override priority, member start, the display ladder, the Sunday rule | `override-utils.js` |
@@ -191,6 +191,7 @@ roster-app/
 ├── calendar-huddle-viewer.js ← the Huddle viewer (`#huddle`)
 ├── huddle-table-grid.js ← which Huddle cells are really in column 1
 ├── calendar-doc-viewer.js ← the Circular and Newsletter viewer (`#circular`, `#newsletter`)
+├── calendar-doc-tap.js ← one tap on any document: held, carried, given up
 ├── doc-viewer-common.js ← what those two viewers share
 ├── nav-panel.js ← the drawer's coordinator: open and close, history, clicks, sign-out
 ├── nav-panel-markup.js ← the drawer's HTML
@@ -226,7 +227,7 @@ roster-app/
 ├── overlay-focus.js ← what can be reached while a dialog is open: the page behind it `inert`, the Tab trap, the focus guard
 ├── overlay-panel-scroll.js ← a scrolling panel's "more below" fade and pinned ✕
 ├── overlay-fade.js ← an overlay's fade out, the one copy
-├── overlay-tap.js ← What a tap means around something that opens: which taps close a lightbox (`closeOnBackdropTap`), and which were never aimed at it at all.
+├── overlay-tap.js ← which taps close a lightbox (`closeOnBackdropTap`), and which were never aimed at it
 ├── sheet-drag.js ← the phone bottom sheets' handle drag
 ├── drawer-drag.js ← the drawer's swipe to close
 ├── card-collapse.js ← a card's collapsible header, and the deep link that opens it
@@ -404,7 +405,7 @@ roster-app/
 ├── paycalc-roster-hint.js ← the roster-assist bar and its fills
 ├── paycalc-hpp.js ← the Holiday Pay Premium: one figure per tax year, ONE writer
 ├── paycalc-hpp-reads.js ← its arithmetic and reads; writes nothing
-├── paycalc-hpp-rough.js ← the Holiday Pay Premium worked ROUGHLY from a year's Year to Date pay, and which source a year's figure comes from when nobody has chosen one.
+├── paycalc-hpp-rough.js ← the Holiday Pay Premium worked ROUGHLY from a year's Year to Date pay, and which source is used when nobody has chosen
 ├── paycalc-hpp-schedule.js ← which payslip carries which year's premium
 ├── paycalc-hpp-confirm.js ← the premium card's payslip figure beside the estimate
 ├── paycalc-hpp-card.js ← paints the premium card
@@ -434,10 +435,10 @@ roster-app/
 ├── paycalc-check-card.js ← "Check Your Payslip" on the page: its taps and drawing
 ├── paycalc-check-html.js ← "Check Your Payslip": its words and markup
 ├── paycalc-check-names.js ← "Check Your Payslip", the two payslips staff can download: what each calls a line, where it prints it, and what the line is.
-├── paycalc-check-owed-html.js ← "Check Your Payslip", the words for what an EARLIER payslip got wrong: the question on the next one, how it was answered, and the earlier payslip's own end once it is put right.
-├── paycalc-check-owed.js ← "Check Your Payslip", what it REMEMBERS: hours an earlier payslip was said to be short of, asked about on the next one, or January's missing hours paid in February look like a mistake in February's.
-├── paycalc-check-parts.js ← "Check Your Payslip", the pieces its two files of words are built from (paycalc-check-html.js, paycalc-check-owed-html.js): a button, a box, a question's tile, hours said one way, and one hours line put to the payroll…
-├── paycalc-check-saved.js ← "Check Your Payslip", the STORED payslips' checks: what earlier ones are still owed, what later ones put right, and the last one still to be checked.
+├── paycalc-check-owed-html.js ← "Check Your Payslip", the words for what an EARLIER payslip got wrong, from the question to its own end
+├── paycalc-check-owed.js ← "Check Your Payslip", what it REMEMBERS: hours an earlier payslip was said to be short of, asked about on the next one
+├── paycalc-check-parts.js ← "Check Your Payslip", the pieces its two files of words share: a button, a box, a question's tile, an hours line put to the payroll
+├── paycalc-check-saved.js ← "Check Your Payslip", the STORED payslips' checks: what is still owed, what was put right, and the last one to check
 ├── paycalc-check-rate.js ← "Check Your Payslip", a payslip PAID AT ANOTHER GRADE'S RATE: the rule that knows it, and its words.
 ├── paycalc-check-loan.js ← "Check Your Payslip", the STUDENT LOAN: which plan the payslip took, and its words.
 ├── paycalc-check.js ← "Check Your Payslip": its rules
@@ -924,6 +925,7 @@ roster-app/
 │   ├── notice-words.test.mjs ← what every notice says: house rules and facts
 │   ├── install-route.test.mjs ← the install notice's `installRoute()`
 │   ├── calendar-doc-viewer.test.mjs ← the Circular and Newsletter viewer
+│   ├── calendar-doc-tap.test.mjs ← …and while shut
 │   ├── calendar-huddle-viewer.test.mjs ← the Huddle viewer and the document gate
 │   ├── calendar-keyboard.test.mjs ← the keyboard grammar and shortcuts
 │   ├── calendar-month-jump.test.mjs ← the picker, stopped by a lost grant
@@ -1282,6 +1284,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-data-state.js` — `SAVED_COPY_WORDS` · `withheldWords` · `monthKey` · `noteKnowledge` · `noteCheckFailed` · `STALE_MONTH_MS` · `forget` · `knowledgeOf` · `worstKnowledge` · `decideDisplay` · `showsRoster`
 - `calendar-day-sheet.js` — `SHEET_GAP_PX` · `liftFor` · `liftDayAboveSheet` · `daySheetKind` · `refocusDay` · `sayToday`
 - `calendar-doc-access.js` — `hasDocumentAccess` · `onDocumentAccess` · `documentAccess` · `_clearDocumentSubscribersForTests`
+- `calendar-doc-tap.js` — `followDocTaps`
 - `calendar-doc-viewer.js` — `initDocViewer`
 - `calendar-drawer.js` — `calendarDrawerOptions` · `wireCalendarDrawer` · `rewireCalendarDrawer`
 - `calendar-first-grant.js` — `createFirstGrant`
@@ -1325,7 +1328,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `doc-dates.js` — `DOC_DATE_KEYS` · `recordDocDate` · `noteUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `huddleReplaceQuestion` · `docDate` · `HUDDLE_FORM_KEY` · `recordHuddleForm` · `huddleOpensAsFile` · `docDateLabel` · `checkLatest`
 - `doc-retention.js` — `pruneOldDocs`
 - `doc-upload.js` — `MAX_UPLOAD_MB` · `docUploadInFlight` · `isPdfFile` · `initDocUploadCard`
-- `doc-viewer-common.js` — `savedCopyNote` · `signInButton` · `takeCarriedTap` · `carryTapAcrossUnload` · `consumeHashEntry`
+- `doc-viewer-common.js` — `docWords` · `openDocFile` · `savedCopyNote` · `signInButton` · `takeCarriedTap` · `carryTapAcrossUnload` · `consumeHashEntry`
 - `document-url.js` — `DOCUMENT_URL_ENDPOINT` · `DOCUMENT_URL_TIMEOUT_MS` · `requestSignedDocumentUrl`
 - `documents-client.js` — `assertFileSignature` · `buildDocumentClient`
 - `drawer-drag.js` — `DRAWER_SLOP_PX` · `drawerGesture` · `drawerDragOutcome` · `wireDrawerDrag`

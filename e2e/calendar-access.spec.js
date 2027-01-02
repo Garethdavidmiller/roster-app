@@ -428,8 +428,8 @@ test('still opening: the Circular\'s row in the menu says so, and never “Sign 
 
 // …AND BY A SIGN-IN (whole-app review, 10 Nov 2026). The sign-in once ended in a reload after the tap had been spent,
 // so "Sign in to read it" was not true. A sign-in on a never-granted page now grants IN PLACE, and the grant opens the
-// held tap; one that still reloads (`finishSignIn`'s fallback) carries it across (`pagehide`, calendar-doc-viewer.js
-// and calendar-huddle-viewer.js). These two are the in-place half, and say so.
+// held tap; one that still reloads (`finishSignIn`'s fallback) carries it across (`pagehide`, calendar-doc-tap.js).
+// These two are the in-place half, and say so.
 test('locked: a Circular deep link is FINISHED by a sign-in — in place', async ({ page }) => {
     await page.goto('/index.html#circular');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
