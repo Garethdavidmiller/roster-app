@@ -33,8 +33,9 @@ const { SK, bpKey, periodKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
 const { periodByNum } = await import('../paycalc-periods.js');
 const { setUnread, unreadNow } = await import('../paycalc-store.js');
-const { loadSettings } = await import('../paycalc-settings.js');
+const { loadSettings, saveSettings, confirmSettings, paintSettingsForYear } = await import('../paycalc-settings.js');
 const { TWO_TAP_MIN_MS } = await import('../two-tap.js');
+const { wireSettingsInputs } = await import('../paycalc-settings-inputs.js');
 
 const TY26 = /** @type {any} */ (TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
 const [OCT, NOV] = [firstPNumOf(TY26) + 7, firstPNumOf(TY26) + 8];
@@ -522,4 +523,170 @@ test('a Fill the device refused is held as work too: the calendar’s figures, a
     refuse.write.clear();
     show(OCT);
     assert.deepEqual([box('satH').value, kept(OCT, 'satH'), isCalendars('sat')], ['8', '8', true], 'the old 3h came back under “Entries saved”');
+});
+
+// SAVE SETTINGS HAD A WRITER OF ITS OWN FOR THE PAYSLIP'S PENSION, past the merge, and every edit wrote every setting from the screen (2 Jan 2027).
+describe('Save settings, beside another tab', () => {
+    const save = () => confirmSettings(() => {}, { unread: unreadNow(), settle: form.settle, readAgain: form.readAgain });
+    /** Another tab's save of this payslip, whose news this one missed. @param {Record<string, any>} change */
+    const other = (change) => _ls.set(periodKey(OCT), JSON.stringify({ ...JSON.parse(_ls.get(periodKey(OCT)) ?? '{}'), ...change }));
+
+    test('a pension saved there stands: nothing was waiting here, so nothing is written', () => {
+        type({ satH: '8' });
+        other({ pension: 120 });
+        const raw = _ls.get(periodKey(OCT));
+        assert.equal(save().outcome, 'saved');
+        assert.equal(_ls.get(periodKey(OCT)), raw);
+    });
+
+    test('a pension the device refused is tried again by Save, and correcting it after asks nothing', async () => {
+        type({ satH: '8' });
+        refuse.write.add(periodKey(OCT));
+        type({ pensionAmt: '120' });
+        assert.deepEqual([save().outcome, kept(OCT, 'pension')], ['partial', '']);
+        assert.match(save().line, /^⚠ Settings saved, but this payslip’s figures couldn’t be saved on this device/);
+        refuse.write.clear();
+        assert.deepEqual([save().line, kept(OCT, 'pension')], ['✓ Settings saved', '120']);
+        assert.match(status(), /^✓ Entries saved/);
+        type({ pensionAmt: '130' }); await settle();
+        assert.deepEqual([asked.length, kept(OCT, 'pension')], [0, '130'], 'it asked about “£120.00 in the other tab”, and there was no other tab');
+    });
+
+    test('a clash put off is asked about again, and theirs is never written over meanwhile', async () => {
+        type({ satH: '8' });
+        other({ pension: 120 });
+        type({ pensionAmt: '130' }); await settle();
+        assert.deepEqual([asked.length, kept(OCT, 'pension')], [1, '120'], 'premise: asked, and dismissed');
+        answer = true;
+        assert.equal(save().outcome, 'saved', 'the settings are; the payslip has its own question up');
+        assert.equal(kept(OCT, 'pension'), '120', 'under a line still saying “Not saved”, it was written over');
+        await settle();
+        assert.deepEqual([asked.length, kept(OCT, 'pension')], [2, '130'], 'theirs to answer');
+    });
+
+    test('a damaged payslip is said, and left exactly as it is', () => {
+        for (const raw of ['[1,2]', '"text"', '7', 'null', '{']) {
+            _ls.set(periodKey(OCT), raw); show(OCT);
+            assert.deepEqual([save().outcome, _ls.get(periodKey(OCT))], ['partial', raw]);
+            assert.match(save().line, /saved data is damaged and kept its old pension figure/);
+        }
+    });
+
+    test('a setting saved there stands when another is changed here; Save reads it onto the card first, to be checked', () => {
+        _ls.set(SK.code, '1190L');
+        _ls.set(SK.pensionTimeline, JSON.stringify([{ from: OCT - 3, out: true }]));
+        box('pgLoanCheck').checked = true;
+        assert.equal(saveSettings(), true);
+        assert.deepEqual([_ls.get(SK.code), _ls.get(SK.pgLoan), JSON.parse(_ls.get(SK.pensionTimeline) ?? '')], ['1190L', '1', [{ from: OCT - 3, out: true }]]);
+        assert.equal(box('taxCode').value, '1257L', 'premise: this tab has not heard');
+        const first = save();
+        assert.equal(first.outcome, 'refused');
+        assert.match(first.line, /^⚠ Not saved — your settings were changed in another tab, and are shown here now\. Check them, then save\.$/);
+        assert.deepEqual([box('taxCode').value, box('pgLoanCheck').checked, box('pensionOptOutCheck').checked], ['1190L', true, true]);
+        assert.deepEqual([save().outcome, _ls.get(SK.code)], ['saved', '1190L']);
+    });
+
+    test('a grade saved there stands too, or every payslip since would be re-priced; Save shows it first', () => {
+        for (const [mine, theirs] of [[['roster', null], ['ces', String(OCT - 2)]], [['cea', '49'], ['ces', String(OCT - 2)]], [['cea', '49'], ['cea', '52']]]) {
+            const put = (/** @type {(string|null)[]} */ [g, from]) => { _ls.set(SK.grade, String(g)); if (from) _ls.set(SK.gradeFrom, from); else _ls.delete(SK.gradeFrom); };
+            put(mine); loadSettings(); show(OCT);
+            put(theirs);
+            box('pgLoanCheck').checked = !box('pgLoanCheck').checked;
+            assert.equal(saveSettings(), true);
+            assert.deepEqual([_ls.get(SK.grade), _ls.get(SK.gradeFrom)], theirs);
+            assert.deepEqual([save().outcome, box('gradeSelect').value, save().outcome, _ls.get(SK.gradeFrom)], ['refused', theirs[0], 'saved', theirs[1]]);
+            put(mine); box('gradeSelect').value = 'cea' === theirs[0] ? 'ces' : 'cea';
+            assert.equal(saveSettings(), true);
+            assert.equal(_ls.get(SK.grade), box('gradeSelect').value, 'one picked here is this tab’s to save');
+        }
+    });
+
+    test('a Clear the device refused is never finished by Save settings, and the payslip is whole', (t) => {
+        type({ satH: '7' });
+        refuse.remove.add(periodKey(OCT));
+        box('clearBtn').click();
+        const later = performance.now() + TWO_TAP_MIN_MS + 1; t.mock.method(performance, 'now', () => later);
+        box('clearBtn').click();
+        assert.match(status(), /^⚠ Couldn’t clear this payslip/, 'premise');
+        refuse.remove.clear();
+        assert.deepEqual([save().line, kept(OCT, 'satH'), box('satH').value], ['✓ Settings saved', '7', '7']);
+    });
+
+    test('ticked again and then dated to another payslip, the start moves, whatever the other tab has saved meanwhile', () => {
+        _ls.set(SK.pensionTimeline, JSON.stringify([{ from: OCT - 2, out: true }]));
+        loadSettings(); show(OCT);
+        wireSettingsInputs({ calculate: () => {}, autosave: form.autosave, persistSetting: form.persistSetting, becomeUnread: form.becomeUnread });
+        const change = (/** @type {string} */ id) => box(id).dispatchEvent(new Event('change', { bubbles: true }));
+        for (const on of [false, true]) { box('pensionOptOutCheck').checked = on; change('pensionOptOutCheck'); }
+        assert.equal(box('pensionOptOutFrom').value, String(OCT - 2), 'premise: ticked again, the list goes back to where it began');
+        _ls.set(SK.pensionTimeline, JSON.stringify([{ from: OCT - 1, out: true }]));
+        box('pensionOptOutFrom').value = String(OCT); change('pensionOptOutFrom');
+        assert.deepEqual([_ls.get(SK.pensionTimeline), box('pensionOptOutFrom').value], [JSON.stringify([{ from: OCT, out: true }]), String(OCT)]);
+    });
+
+    test('“changed in another tab” goes once a setting is kept here, or another payslip is opened', () => {
+        for (const next of [() => { box('taxCode').value = '1190L'; saveSettings(); }, () => paintSettingsForYear(TY26, periodByNum(NOV))]) {
+            _ls.set(SK.sl, _ls.get(SK.sl) === 'plan2' ? 'plan1' : 'plan2');
+            assert.equal(save().outcome, 'refused', 'premise');
+            next();
+            assert.equal(box('settingsSaveFeedback').textContent, '');
+        }
+    });
+
+    test('Year to Date is saved as the pair one payslip prints, never one tab’s tax beside another’s pay', () => {
+        const pair = () => [_ls.get(ytdPayKey(TY26)), _ls.get(ytdTaxKey(TY26))];
+        _ls.set(ytdPayKey(TY26), '5000'); _ls.set(ytdTaxKey(TY26), '500'); loadSettings(); show(OCT);
+        _ls.set(ytdPayKey(TY26), '9000'); _ls.set(ytdTaxKey(TY26), '900');
+        box('pgLoanCheck').checked = true; saveSettings();
+        assert.deepEqual(pair(), ['9000', '900'], 'nobody touched them here');
+        box('ytdTax').value = '510'; saveSettings();
+        assert.deepEqual(pair(), ['5000', '510']);
+    });
+
+    test('a setting the device kept but would not read back, then put back by hand, is not taken for another tab’s', () => {
+        refuse.read.add(SK.code); box('taxCode').value = '1190L';
+        assert.equal(saveSettings(), false, 'premise'); refuse.read.clear();
+        box('taxCode').value = '1257L';
+        assert.deepEqual([saveSettings(), _ls.get(SK.code)], [true, '1257L']);
+    });
+
+    test('a write refused for a setting nobody touched does not make the other tab’s next save this tab’s to write over', () => {
+        refuse.write.add(SK.code); refuse.write.add(SK.grade); box('pgLoanCheck').checked = true;
+        assert.equal(saveSettings(), false, 'premise'); refuse.write.clear();
+        _ls.set(SK.code, '1190L'); _ls.set(SK.grade, 'ces'); _ls.set(SK.gradeFrom, String(OCT - 2));
+        box('pgLoanCheck').checked = false; saveSettings();
+        assert.deepEqual([_ls.get(SK.code), _ls.get(SK.grade), _ls.get(SK.pgLoan)], ['1190L', 'ces', '']);
+    });
+
+    test('one removed there, as a backup restored without it does, is not put back', () => {
+        _ls.set(SK.slPaidOff, String(OCT)); loadSettings(); show(OCT);
+        _ls.delete(SK.slPaidOff);
+        box('pgLoanCheck').checked = true; saveSettings();
+        assert.equal(_ls.has(SK.slPaidOff), false);
+        assert.deepEqual([save().outcome, box('slPaidOffFrom').value], ['refused', '']);
+    });
+
+    test('one read refused as the settings are noted is not “changed in another tab” at the next Save', () => {
+        const real = globalThis.localStorage.getItem;
+        let loaded = 0;
+        for (const key of [SK.code, SK.pensionTimeline, SK.grade, SK.gradeFrom]) for (let nth = 1; nth <= 8; nth++) {
+            let n = 0;
+            globalThis.localStorage.getItem = (/** @type {string} */ k) => { if (k === key && ++n === nth) throw new Error('busy'); return real.call(globalThis.localStorage, k); };
+            let read; try { read = loadSettings({ again: true }); } finally { globalThis.localStorage.getItem = real; }
+            if (read && n >= nth) { loaded++; assert.equal(save().outcome, 'saved', `${key}, read ${nth}`); }
+            loadSettings({ again: true });
+        }
+        assert.ok(loaded >= 4, `premise: ${loaded} loads went on past a refused read`);
+    });
+
+    test('an old loan plan whose conversion was not kept goes when its tick is taken off', () => {
+        refuse.write.add(SK.sl); _ls.set(SK.sl, 'postgrad'); loadSettings(); refuse.write.clear();
+        box('pgLoanCheck').checked = false; saveSettings();
+        assert.deepEqual([_ls.get(SK.sl), _ls.get(SK.pgLoan)], ['none', ''], 'the loan would be back at the next visit');
+    });
+
+    test('CONTROL: a setting changed here is this tab’s to save, and one put back to what it was is saved too', () => {
+        for (const code of ['1190L', '1257L', 'BR', '1257L']) { box('taxCode').value = code; assert.equal(saveSettings(), true); assert.equal(_ls.get(SK.code), code); }
+        assert.equal(save().outcome, 'saved');
+    });
 });

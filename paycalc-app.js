@@ -371,13 +371,13 @@ export function init() {
     // anchor the scroll, so the button and its "✓ Settings saved" would slide off the top.
     const keepSaveInPlace = () => {
       const btn = /** @type {HTMLElement} */ (document.getElementById('saveSettingsBtn')), top = btn.getBoundingClientRect().top;
-      confirmSettings(calculate, { unread: unreadNow() });
+      confirmSettings(calculate, { unread: unreadNow(), settle: _saving.settle, readAgain: _saving.readAgain });
       window.scrollBy({ top: btn.getBoundingClientRect().top - top, behavior: 'instant' });
     };
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('saveSettingsBtn')), keepSaveInPlace, { releaseFocus: true });
     // The welcome's "Mine match — save them" IS Save settings, with its own receipt and focus.
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('setupConfirmBtn')), () => confirmFromWelcome(
-      () => confirmSettings(calculate, { unread: unreadNow(), foldOnSaved: true }), taxYearForPeriod(viewedPeriod())?.label ?? '', _saving.countsCalendar), { releaseFocus: true });
+      () => confirmSettings(calculate, { unread: unreadNow(), foldOnSaved: true, settle: _saving.settle, readAgain: _saving.readAgain }), taxYearForPeriod(viewedPeriod())?.label ?? '', _saving.countsCalendar), { releaseFocus: true });
 
     /** @type {HTMLElement} */ (document.getElementById('hoursShowMore')).addEventListener('click', toggleHoursExtra);
 

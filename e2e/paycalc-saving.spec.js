@@ -651,7 +651,7 @@ test('paycalc: a "Not saved" ended by the next edit announces the recovery once'
 });
 
 // ── A SETTING CHANGED IN ANOTHER TAB IS READ HERE, NOT WRITTEN BACK OVER (4 Dec 2026) ──
-// Every settings save writes every setting from its own screen, so a tab left open wrote its old tax code over a
+// A settings save wrote every setting from its own screen, so a tab left open wrote its old tax code over a
 // new one at its next keystroke in any setting — Year to Date figures included — and every payslip was priced on it.
 test('paycalc: a tax code changed in another tab is read here, and this tab\'s next setting keeps it', async ({ page }) => {
     const errors = collectFatalErrors(page);
@@ -701,6 +701,31 @@ test('paycalc: a page brought back by Back reads the settings changed since, and
     await expect(page.locator('#satH'), 'the payslip on screen is read again too').toHaveValue('6');
     await page.locator('#ytdPay').evaluate((el) => { /** @type {HTMLInputElement} */ (el).value = '12345'; el.dispatchEvent(new Event('input', { bubbles: true })); });
     await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_pc_gmiller_code'))).toBe(changed);
+    expect(errors).toHaveLength(0);
+});
+
+// …AND A PAGE THAT NEVER HEARD, a phone's tab asleep as the other one saved: its next setting saves that setting alone, and Save settings shows what
+// changed before it saves anything (2 Jan 2027).
+test('paycalc: a page that missed another tab’s settings leaves them, and Save settings shows them first', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(DAY);
+    await openOctober(page, { satH: 8, satM: 0, pension: 120 });
+    const changed = await page.locator('#taxCode').inputValue() === '1100L' ? '1150L' : '1100L';
+    await page.evaluate(([k, code]) => {                          // no `storage` event reaches the page whose own script writes
+        localStorage.setItem('myb_pc_gmiller_code', code);
+        localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), pension: 130 }));
+    }, [KEY, changed]);
+    const kept = (/** @type {string} */ k) => page.evaluate(key => localStorage.getItem(`myb_pc_gmiller_${key}`), k);
+    await page.locator('#pgLoanCheck').check();                  // the card is open: this year is not checked yet
+    await expect.poll(() => kept('pg_loan')).toBe('1');
+    expect(await kept('code'), 'its old tax code was put back').toBe(changed);
+    await page.locator('#saveSettingsBtn').click();
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText('⚠ Not saved — your settings were changed in another tab, and are shown here now. Check them, then save.');
+    await expect(page.locator('#taxCode')).toHaveValue(changed);
+    await expect(page.locator('#pensionAmt'), 'the payslip is read again with them').toHaveValue(/^130(\.00)?$/);
+    await page.locator('#saveSettingsBtn').click();
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText('✓ Settings saved');
+    expect([await kept('code'), (await stored(page)).pension]).toEqual([changed, 130]);
     expect(errors).toHaveLength(0);
 });
 

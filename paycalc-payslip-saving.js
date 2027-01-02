@@ -228,9 +228,8 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   // ── ANOTHER PAGE WROTE (one listener: two would each run on another tab's clear(), `key: null`). Another tab, whose
   // writes arrive as `storage` events; or a LATER page of this tab, where Back brings this one back as it was left: a
   // kept page is frozen and hears none of them, so its return reads everything again, as a clear() does.
-  // A SETTING, or this year's Year to Date figures: read them again. Every settings save writes EVERY setting from
-  // this tab's screen, so a stale tab would write its old tax code and figures over the new ones. `again`: no grade
-  // question mid-visit. The payslip is reloaded too, except over figures on screen only (`settingsReread`,
+  // A SETTING, or this year's Year to Date figures: read them again, or this tab prices on, and shows, the
+  // old ones. `again`: no grade question mid-visit. The payslip is reloaded too, except over figures on screen only (`settingsReread`,
   // paycalc-save-line.js).
   // THE PAYSLIP ON SCREEN: brought up to date now where nothing this tab changed is in the way. Only a prompt:
   // `_savePeriod` checks storage itself, as a tab can miss the event.
@@ -291,6 +290,20 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     if (!plan || (plan.write && !paySetVerified(periodKey(pNum), plan.write))) _notSaved(pNum, NOT_SAVED, 'setting', persist, all);
     else { if (plan.write) _base = { raw: plan.base }; _line.settingStored(all); updateSaveStatus(pNum); }
     calculate(); };
+
+  /**
+   * Save settings' question of the payslip on screen: is what it shows kept? What is not is saved again first, and a clash with another tab asked
+   * about again. Never a write where nothing was waiting: this tab may be behind another's. NEVER A CLEAR: the line one leaves has its own Try again,
+   * and Save settings is not a yes to emptying the payslip.
+   * @returns {'kept'|'asking'|'not-kept'|'damaged'}
+   */
+  function settle() {
+    const waiting = () => !!_line.text && _line.retry !== clearPeriod;
+    if (waiting() && !unreadNow()) (_line.retry ?? autosave)();
+    if (_asking) return 'asking';
+    const disk = lsGetChecked(periodKey(currentPeriodNum()));
+    return waiting() ? 'not-kept' : parseSavedPeriod(disk.value).error ? 'damaged' : 'kept';
+  }
 
   /** Paint payslip `p`'s own default pension into the field; no payslip, no paint. @param {any} p */
   function _paintDefaultPension(p) {
@@ -461,7 +474,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   }
 
   return {
-    autosave, persistSetting, readFor, busy, load: loadPeriodData, leave() { _keepUnsaved(); forgetOwners(); }, handBack, bringBack: _bringBackUnsaved, becomeUnread: _becomeUnread,
+    autosave, persistSetting, settle, readAgain: () => _writtenElsewhere(null), readFor, busy, load: loadPeriodData, leave() { _keepUnsaved(); forgetOwners(); }, handBack, bringBack: _bringBackUnsaved, becomeUnread: _becomeUnread,
     onScreenOnly: _onScreenOnly, loadWasCorrupt: () => _periodLoadWasCorrupt, ytdRead: () => _ytdRead, disarmClear: () => _clearConfirm.reset(),
     /** Are the calendar's hours in the estimate on screen, though not saved? */
     countsCalendar: () => _priced && _calendarNow(currentPeriodNum()).unsavedShown > 0,

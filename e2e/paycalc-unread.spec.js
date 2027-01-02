@@ -199,16 +199,25 @@ test('paycalc: a Settings save whose read of the pension opt-out fails leaves th
     await expect(page.locator('#settingsSaveFeedback')).toHaveText(/Not saved/);
 });
 
-test('paycalc: Save in Settings over a payslip whose read fails says its pension was not updated, never "Settings saved"', async ({ page }) => {
+test('paycalc: Save in Settings over a payslip the device will not keep says so, never "Settings saved"; kept, the next Save says that', async ({ page }) => {
     await openOctober(page, { [KEY]: JSON.stringify(SAVED) }, []);
     await expect(page.locator('#saveSettingsBtn')).toBeVisible();
-    await failNextRead(page, KEY);
+    await page.evaluate((k) => {
+        const w = /** @type {any} */ (window), set = Storage.prototype.setItem;
+        w.__refuse = true;
+        Storage.prototype.setItem = function (key, v) { if (w.__refuse && key === k) throw new DOMException('full', 'QuotaExceededError'); set.call(this, key, v); };
+    }, KEY);
+    await page.locator('#pensionAmt').fill('120');
     await page.locator('#saveSettingsBtn').click();
-    await expect(page.locator('#settingsSaveFeedback')).toHaveText(/pension figure couldn.t be updated/);
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText(/this payslip.s figures couldn.t be saved on this device/);
     // …said as a WARNING (the app's one receipt): this line was once drawn in the success green.
     await expect(page.locator('#settingsSaveFeedback')).toHaveClass(/\bis-warn\b/);
     await expect(page.locator('#settingsSaveFeedback')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     expect(await storedRaw(page)).toBe(JSON.stringify(SAVED));
+    await page.evaluate(() => { /** @type {any} */ (window).__refuse = false; });
+    await page.locator('#saveSettingsBtn').click();
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText('✓ Settings saved');
+    expect(JSON.parse(await storedRaw(page) ?? '{}').pension).toBe(120);
 });
 
 test('paycalc: a status read that fails after a save that read back says what was saved, never "No entries saved"', async ({ page }) => {
@@ -289,7 +298,7 @@ test('paycalc: switching to a payslip whose read fails is the same: said, no est
 });
 
 // ── THE SETTINGS (paycalc-settings.js → loadSettings, paycalc-grade-setting.js → loadGradeSetting) ────
-// Each edit in Settings saves every setting, so a refused read that painted the page's default — 1257L,
+// An edit in Settings saved every setting, so a refused read that painted the page's default — 1257L,
 // the roster's grade, in the pension scheme — priced the payslip on it, and the next edit stored it.
 
 const SETTINGS_UNREAD = "⚠ We couldn’t load your settings — try again";
