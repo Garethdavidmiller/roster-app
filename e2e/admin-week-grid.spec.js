@@ -1714,13 +1714,13 @@ async function shortRestSaved(page, who, by) {
     await day.locator('.day-end').fill('15:00');
     await day.locator('.day-end').blur();   // as the 12-hour test above
     // What the page promises before Save is pressed: held to what Save then does in each test below.
-    const [line, count] = await Promise.all(['#gridPreview', '#stagedCount'].map(async id => (await page.locator(id).innerText()).replace(/\s+/g, ' ')));
+    const [line, count] = await Promise.all(['#gridPreview', '#stagedCount'].map(async id => (await page.locator(id).textContent() ?? '').replace(/\s+/g, ' ')));   // WebKit's `innerText` drops the space a line wraps at
     await page.locator('#saveBtn').click();
     return { day, line, count, writes: () => page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length) };
 }
 test('admin: too little rest and 17 days in a row — the admin is asked, Cancel keeps the warning, and Override and save saves it', async ({ page }) => {
     const { writes, line, count } = await shortRestSaved(page, 'G. Miller', 'G. Miller');
-    expect(line).toMatch(/You’re about to change 1 day for G\. Miller\. Save will ask if you want to override\.\s+17 September 2026: .*; only 8 hours’ rest after the 16 September 2026 shift[^]*; 17 days at work in a row/);
+    expect(line).toMatch(/You’re about to change 1 day for G\. Miller\. Save will ask if you want to override\.\s*17 September 2026: .*; only 8 hours’ rest after the 16 September 2026 shift[^]*; 17 days at work in a row/);
     expect(count).toBe('1 day');
     const bar = page.locator('#alConfirmBar'), yes = page.locator('#alConfirmSaveBtn');
     await expect(bar).toHaveClass(/visible/);
