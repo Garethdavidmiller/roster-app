@@ -1867,5 +1867,5 @@ test('sign out: the session has gone while the page still waits for this deviceâ
     const held = () => page.evaluate(() => [location.pathname, localStorage.getItem('myb_admin_session') === null]);
     await page.locator('#navSignOutBtn').click();
     await expect.poll(held, { intervals: [50], timeout: 1400 }).toEqual(['/settings.html', true]);
-    await expect(page).toHaveURL(/\/(?:index\.html)?$/, { timeout: 5000 });
+    await expect(page).toHaveURL(/\/(?:index\.html)?$/);   // the wait for the record, then a page change: 5 s left Safari half of it
 });
