@@ -465,11 +465,16 @@ function noteGradeSave(ok, grade, start) {
 let _seen = null;
 export function _forgetGradeForTest() { _seen = null; }
 const _gradeBoxes = () => ['gradeSelect', 'gradeFrom'].map(id => /** @type {HTMLSelectElement|null} */ (document.getElementById(id))?.value ?? '').join('|');
-const _gradeStored = () => `${lsGet(SK.grade)}|${lsGet(SK.gradeFrom)}`;
-/** A save not kept may have kept half, the grade or its date, so the next one writes whatever the boxes say. @param {boolean} [ok] */
-const noteGradeSeen = (ok = true) => { _seen = ok ? { shown: _gradeBoxes(), stored: _gradeStored() } : null; };
+/** The grade and its date as stored, or null where either could not be read. */
+const _gradeStored = () => { const reads = [SK.grade, SK.gradeFrom].map(k => lsGetChecked(k)); return reads.every(r => r.ok) ? reads.map(r => r.value ?? '').join('|') : null; };
+/** A grade picked here and not kept may have been kept by half, the grade or its date, so the next save writes whatever the boxes say. @param {boolean} [ok] */
+const noteGradeSeen = (ok = true) => {
+  const shown = _gradeBoxes(), stored = ok ? _gradeStored() : null;
+  if (stored !== null) _seen = { shown, stored };
+  else if (ok || _seen?.shown !== shown) _seen = null;
+};
 /** Has another tab saved a grade since this one last read or saved it? */
-export const gradeChangedElsewhere = () => !!_seen && [SK.grade, SK.gradeFrom].every(k => lsGetChecked(k).ok) && lsGet(SK.grade) !== null && _gradeStored() !== _seen.stored;
+export const gradeChangedElsewhere = () => { const now = _seen && _gradeStored(); return now !== null && now !== _seen?.stored; };
 /** …and nobody has touched the boxes here: theirs stands. */
 const gradeIsTheirs = () => gradeChangedElsewhere() && _seen?.shown === _gradeBoxes();
 
