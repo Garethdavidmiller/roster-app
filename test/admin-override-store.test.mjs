@@ -450,6 +450,22 @@ describe('2a · a write that lands while a read is running (landWrite)', () => {
         assert.deepEqual(order, ['undo gone', 'drawn', 'undo gone', 'drawn']);
     });
 
+    // The line beside Save reads the days round the week, so a change no row shows can turn it (review, 2 Jan 2027).
+    test('what the staged week comes to is said again on every change of records: a landed write, and a read that may not redraw the week', async () => {
+        const { store } = await freshStore();
+        Object.assign(_els, { fieldMember: { value: 'A. One' }, fieldDate: { value: '2026-09-01' } });
+        /** @type {string[]} */ let said = []; let busy = true;
+        store.initOverrideStore({ renderTable: () => {}, renderWeekGrid: () => { said.push('drawn'); }, recount: () => { said.push(store.getAllOverrides().map(o => o.id).join()); }, holdsWork: () => busy, onAfterLoad: () => {}, onLanded: () => {} });
+        store.landWrite([row('a3', 'A. One', '2026-08-29')], []);
+        store.landWrite([], ['a3']);
+        assert.deepEqual(said, ['a3', ''], 'after the change, never before it');
+        for (busy of [true, false]) {
+            said = []; _handler = async () => [row('a1', 'A. One', '2026-08-30')];
+            await store.loadOverrides({ member: 'A. One' });
+            assert.equal(said.at(-1), busy ? 'a1' : 'drawn', 'a week drawn afresh counts itself');
+        }
+    });
+
     test('the read draws the list, the week and the leave figures on what was saved, and never the week over staged work', async () => {
         const { store } = await freshStore();
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];

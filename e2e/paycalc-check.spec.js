@@ -654,6 +654,17 @@ test('paycalc: a payslip ticked “No special-rate hours” is given 8h by the c
     expect(await saved()).toMatchObject({ rdwH: 0, noSpecialHours: true });
 });
 
+// Undo put the hours back and not whose they were: taken off the calendar later, they were still paid (1 Jan 2027).
+test('paycalc: the calendar’s hours changed by the check are the calendar’s again after Undo, on the page and when it is next opened', async ({ page }) => {
+    const { pc } = await open(page), rdw = page.locator('#rdwH');
+    await walkCheck(page, 'S more !rdw =8 add-missing');
+    await expect(rdw, 'an answer is the member’s').not.toHaveClass(/roster-suggested/);
+    await page.locator('#payCheck [data-do="undo"]').click();
+    await expect(rdw).toHaveValue('8');
+    await expect(rdw).toHaveClass(/roster-suggested/);
+    expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? '{}').rdwH, `${pc}snap_59`)).toBe(8);
+});
+
 /** An invented supervisor on the 18 December page, and what an ambassador's rate would make of the same hours: worked out by the page itself, given that grade in Settings, then put back. @param {import('@playwright/test').Page} page */
 async function openSupervisor(page) {
     const pc = await openInvented(page, { name: ME, clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', fields: { role: 'CES', rosterType: 'ces' },

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-*Last updated: December 2026 — v31.80 · Updated every 0.10 version*
+*Last updated: January 2027 — v31.90 · Updated every 0.10 version*
 
 # Claude Code Instructions — MYB Roster App
 
@@ -11,7 +11,7 @@
 | GitHub repository | `Garethdavidmiller/roster-app` |
 | Firebase project ID | `myb-roster` |
 | Firebase project region | `europe-west2` (London) |
-| Documentation milestone | `31.80` — the 0.10 checkpoint these docs were last reviewed at, **NOT the current version** (`app-version.js`). A bump crossing a 0.10 line fails until every stamped doc (`DOC_STAMPS`, `scripts/doc-stamps.mjs`) is reviewed and re-stamped. |
+| Documentation milestone | `31.90` — the 0.10 checkpoint these docs were last reviewed at, **NOT the current version** (`app-version.js`). A bump crossing a 0.10 line fails until every stamped doc (`DOC_STAMPS`, `scripts/doc-stamps.mjs`) is reviewed and re-stamped. |
 | Staff-facing URL | `https://myb-roster.web.app`, deployed by every push to `main` that changes it — the **only address**, for the app, for installing it and for notifications. The GitHub Pages mirror at `garethdavidmiller.github.io/roster-app/` was switched off in January 2027. **A phone that has its old copy keeps it**, so members still arrive from there until the install notice goes: `old-address.js`, OPERATIONS_RARE.md → "The Pages mirror". |
 | Cloud Function URLs | Base `https://europe-west2-myb-roster.cloudfunctions.net/` + the endpoint name. Each endpoint's header holds its rules: |
 | | `ingestHuddle` (Power Automate, server to server, bearer `HUDDLE_SECRET`) · `parseRosterPDF` (`.claude/rules/roster-import.md`) · `setupRosterAuth` (accounts and claim tiers from `functions/roster-members.json`) · `rotateDocumentLinks` (admin, EXC-007) · `getSignInStats` (admin READ, integers only, no identity) · `getAccountSetupGaps` (admin READ; it returns NAMES, so it stays apart from `getSignInStats`) |

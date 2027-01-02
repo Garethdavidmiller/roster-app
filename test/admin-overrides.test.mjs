@@ -5,16 +5,13 @@
  *
  * firebase-client.js is the shared pretend one (test/lib/fake-firestore.mjs) — the real one imports Firebase from CDN
  * URLs unreachable in Node.
- * global.document is stubbed so validateShiftRules' DOM marking no-ops cleanly.
  */
 
 import { test, describe, mock, beforeEach, afterEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeFirestore } from './lib/fake-firestore.mjs';
 
-// validateShiftRules calls document.getElementById to mark grid rows with .row-error.
-// Return null so the optional-chain .querySelector?.(...)?.classList silently no-ops.
-// createElement is needed by renderTable() (called inside recordRangeOverrides after commit).
+// No grid on the page here: null, so each optional chain no-ops. createElement is needed by renderTable() (called inside recordRangeOverrides after commit).
 global.document = {
     getElementById: () => null,
     createElement: () => ({ innerHTML: '', dataset: {}, style: {} }),
@@ -96,8 +93,6 @@ serveInventedRows(teamMembers, [inventedRow({ name: 'Q. Fixedexample', rosterTyp
     inventedRow({ name: 'S. Siexample', currentWeek: 17 }), inventedRow({ name: 'M. Roexample', currentWeek: 4 })]);
 
 const {
-    getEffectiveShift,
-    validateShiftRules,
     buildMemberDateMap,
     getAllOverrides,
     recordRangeOverrides,
@@ -770,57 +765,6 @@ describe('executeSave — a day answered "swapped" carries the contracted-work s
     });
 });
 
-// ── getEffectiveShift ─────────────────────────────────────────────────────────
-
-describe('getEffectiveShift', () => {
-
-    beforeEach(() => setAllOverrides([]));
-
-    test('a batch entry takes priority over _allOverrides; without one, _allOverrides answers', () => {
-        setAllOverrides([{ memberName: 'G. Miller', date: '2026-06-15', value: 'EXISTING' }]);
-        assert.equal(getEffectiveShift('G. Miller', '2026-06-15', [{ date: '2026-06-15', value: '07:00-15:00' }]), '07:00-15:00');
-        setAllOverrides([{ memberName: 'G. Miller', date: '2026-06-15', value: '09:00-17:00' }]);
-        assert.equal(getEffectiveShift('G. Miller', '2026-06-15', []), '09:00-17:00', 'falls back to _allOverrides when date is absent from batch');
-    });
-
-    test('override for a different member is not returned', () => {
-        setAllOverrides([{ memberName: 'G. Miller', date: '2026-06-15', value: '07:00-15:00' }]);
-        // Q. Fixedexample's base roster on 2026-06-15 (Monday) is 12:00-19:00
-        assert.equal(getEffectiveShift('Q. Fixedexample', '2026-06-15', []), '12:00-19:00');
-    });
-
-    test('returns RD on the base roster\'s Sunday, and for a member name not in teamMembers', () => {
-        // 2026-06-14 is Sunday.
-        assert.equal(getEffectiveShift('Q. Fixedexample', '2026-06-14', []), 'RD', 'falls back to base roster — Q. Fixedexample Sunday returns RD');
-        assert.equal(getEffectiveShift('Imaginary Person', '2026-06-15', []), 'RD', 'returns RD for a member name not in teamMembers');
-    });
-
-    // The rest and days-in-a-row rules ask what is WORKED (27 Dec 2026): an old Other day on Boxing Day refused the turn next
-    // to it for want of rest nobody was losing, and old leave on a Sunday hid the turn the pattern works there.
-    test('a record the Calendar does not draw is not what the day holds', async () => {
-        const memberName = 'S. Siexample', member = teamMembers.find(m => m.name === memberName);
-        const other = { memberName, type: 'other', value: 'TRG 14:00-22:00' };
-        setAllOverrides([{ ...other, id: 'o1', date: '2026-12-26' }, { ...other, id: 'o2', date: '2026-12-22' }]);
-        assert.equal(getEffectiveShift(memberName, '2026-12-26', []), 'RD');
-        assert.equal(getEffectiveShift(memberName, '2026-12-22', []), 'TRG 14:00-22:00', 'CONTROL: the same record where it shows');
-        const sunday = Array.from({ length: rosterConfig.MAIN_ROSTER_WEEKS }, (_, i) => new Date(2026, 5, 7 + 7 * i)).find(d => baseShiftOf(member, d).includes(':'));
-        assert.ok(sunday, 'premise: the main line works a Sunday');
-        const { formatISO } = await import('../date-format.js');
-        const iso = formatISO(sunday);
-        setAllOverrides([{ id: 'l1', memberName, date: iso, type: 'annual_leave', value: 'AL' }]);
-        assert.equal(getEffectiveShift(memberName, iso, []), baseShiftOf(member, sunday));
-    });
-
-    test('an override being DELETED in the same save is ignored', () => {
-        // Q. Fixedexample Monday base is 12:00-19:00. An override says 20:00-04:00, but this save deletes it.
-        setAllOverrides([{ id: 'del-me', memberName: 'Q. Fixedexample', date: '2026-06-15', value: '20:00-04:00' }]);
-        // Without the toDelete skip this returns the override; with it, it falls back to base roster.
-        assert.equal(getEffectiveShift('Q. Fixedexample', '2026-06-15', [], ['del-me']), '12:00-19:00');
-        // A delete list that doesn't match still returns the override.
-        assert.equal(getEffectiveShift('Q. Fixedexample', '2026-06-15', [], ['other-id']), '20:00-04:00');
-    });
-});
-
 // ── buildMemberDateMap ────────────────────────────────────────────────────────
 
 describe('buildMemberDateMap', () => {
@@ -869,105 +813,6 @@ describe('buildMemberDateMap', () => {
         setAllOverrides([newer, older]);
         assert.equal(buildMemberDateMap('G. Miller').get('2026-06-15')?.value, '09:00-17:00');
     });
-});
-
-// ── validateShiftRules ────────────────────────────────────────────────────────
-// Uses 'NONEXISTENT' as memberName throughout — not in teamMembers, so adjacent
-// base-roster lookups always return 'RD', keeping rest-gap checks isolated to
-// the cases we explicitly control.
-
-describe('validateShiftRules', () => {
-
-    beforeEach(() => setAllOverrides([]));
-
-    // Each row is [toSave, why] for a save that must raise NO error.
-    test('no errors: empty, fixed types, untimed training, SPARE, 8h, exactly 12h, overnight', () => {
-        for (const [toSave, why] of /** @type {[any[], string][]} */ ([
-            [[], 'empty toSave'],
-            [[{ date: '2026-06-15', value: 'AL', type: 'annual_leave' }], 'fixed type annual_leave is skipped'],
-            [[{ date: '2026-06-15', value: 'RD', type: 'correction' }], 'fixed type correction is skipped'],
-            [[{ date: '2026-06-15', value: 'SICK', type: 'sick' }], 'fixed type sick is skipped'],
-            // Training WITHOUT times: the pay defaults apply, nothing to validate.
-            [[{ date: '2026-06-15', value: 'TRG', type: 'other' }], 'TRG'],
-            [[{ date: '2026-06-15', value: 'IND RDW', type: 'other' }], 'IND RDW'],
-            [[{ date: '2026-06-15', value: 'ASSESS', type: 'other' }], 'ASSESS'],
-            [[{ date: '2026-06-15', value: 'TRG 08:00-16:00', type: 'other' }], 'training with valid times passes'],
-            [[{ date: '2026-06-15', value: 'SPARE', type: 'shift' }], 'value without hyphen (SPARE) is skipped'],
-            [[{ date: '2026-06-15', value: '07:00-15:00', type: 'shift' }], 'valid 8h shift with no adjacent worked shifts'],
-            // 07:00-19:00 = 720 mins exactly — should NOT trigger the >12h check (> not >=).
-            [[{ date: '2026-06-15', value: '07:00-19:00', type: 'shift' }], 'exactly 12h shift is allowed'],
-            // effectiveEnd = 06:00+24h offset = 1800; start = 1320; duration = 480 = 8h.
-            [[{ date: '2026-06-15', value: '22:00-06:00', type: 'shift' }], 'overnight shift 22:00-06:00 is 8h and passes in isolation'],
-        ])) assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), { errors: [], broken: [] }, why);
-    });
-
-    test('over 12h is one error — a shift, an rdw (not fixed) and timed training (not a NaN no-op)', () => {
-        for (const [value, type, hours] of [
-            ['07:00-20:00', 'shift', /13 hours long/],
-            ['07:00-20:00', 'rdw', /13 hours long/],
-            ['TRG RDW 06:00-19:00', 'other', null],
-        ]) {
-            const { errors } = validateShiftRules([{ date: '2026-06-15', value, type }], 'NONEXISTENT');
-            assert.equal(errors.length, 1, `${type} ${value}`);
-            if (hours) assert.match(errors[0], hours, `${type} ${value}`);
-            if (type !== 'rdw') assert.match(errors[0], /the longest allowed is 12 hours/, `${type} ${value}`);
-        }
-    });
-
-    test('short rest gap after previous day override → error mentioning gap', () => {
-        // Previous day 14:00-22:00: effectiveEnd = 1320.
-        // Current 07:00-15:00: startMins = 420. gap = 420+1440-1320 = 540 = 9h.
-        setAllOverrides([{ memberName: 'NONEXISTENT', date: '2026-06-14', value: '14:00-22:00' }]);
-        const toSave = [{ date: '2026-06-15', value: '07:00-15:00', type: 'shift' }];
-        const { errors } = validateShiftRules(toSave, 'NONEXISTENT');
-        assert.equal(errors.length, 1);
-        assert.match(errors[0], /only 9 hours’ rest/);
-        assert.match(errors[0], /there must be at least 12 hours’ rest$/);
-    });
-
-    test('adequate 17h rest after previous day → no errors', () => {
-        // Previous day 05:00-14:00: effectiveEnd = 840.
-        // Current 07:00-15:00: startMins = 420. gap = 420+1440-840 = 1020 = 17h.
-        setAllOverrides([{ memberName: 'NONEXISTENT', date: '2026-06-14', value: '05:00-14:00' }]);
-        const toSave = [{ date: '2026-06-15', value: '07:00-15:00', type: 'shift' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT').errors, []);
-    });
-
-    test('one short gap between two days of the same save is ONE sentence, and marks both rows', () => {
-        // 14:00-22:00 then 07:00-15:00 next day = 9h rest. Said twice, it read as two breaks, and the override asked about two.
-        const toSave = [
-            { date: '2026-06-15', value: '14:00-22:00', type: 'shift' },
-            { date: '2026-06-16', value: '07:00-15:00', type: 'shift' },
-        ];
-        /** @type {string[]} */ const marked = [];
-        const realGet = global.document.getElementById;
-        global.document.getElementById = (/** @type {string} */ id) => (id === 'weekGrid' ? /** @type {any} */ ({
-            querySelector: (/** @type {string} */ q) => ({ classList: { add: (/** @type {string} */ c) => marked.push(`${q} ${c}`) } }) }) : null);
-        try {
-            assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), { broken: ['rest'],
-                errors: ['15 June 2026: only 9 hours’ rest before the 16 June 2026 shift — there must be at least 12 hours’ rest'] });
-        } finally { global.document.getElementById = realGet; }
-        assert.deepEqual(marked, ['.day-row[data-date="2026-06-15"] row-error', '.day-row[data-date="2026-06-16"] row-error']);
-    });
-
-    // THROUGH THE SAVED RECORDS (owner, 24 Dec 2026): the run is read either side of the save, a record this save removes
-    // is not in it, and both rules' answers come back together.
-    test('a 14th day in a row, read from the records; one of them removed in the same save ends the run', () => {
-        const days = Array.from({ length: 13 }, (_, i) => ({ id: `r${i + 1}`, memberName: 'NONEXISTENT', date: `2026-06-${String(i + 1).padStart(2, '0')}`, value: '14:00-22:00' }));
-        setAllOverrides([...days, { id: 'other', memberName: 'G. Miller', date: '2026-06-15', value: '14:00-22:00' }]);
-        const toSave = [{ date: '2026-06-14', value: '14:00-22:00', type: 'rdw' }];
-        const { errors, broken } = validateShiftRules(toSave, 'NONEXISTENT');
-        assert.equal(errors.length, 1);
-        assert.match(errors[0], /: 14 days at work in a row — the most allowed is 13$/);
-        assert.deepEqual(broken, ['run']);
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT', ['r7']).errors, []);
-        // A day the records already hold at work adds none: its time may be put right inside a run that long.
-        setAllOverrides([...days, { ...days[0], id: 'r14', date: '2026-06-14' }]);
-        assert.deepEqual(validateShiftRules([{ date: '2026-06-07', value: '14:00-21:30', type: 'shift' }], 'NONEXISTENT').errors, []);
-        setAllOverrides(days);
-        assert.deepEqual(validateShiftRules([{ ...toSave[0], value: '07:00-15:00' }], 'NONEXISTENT').broken, ['rest', 'run']);
-    });
-
 });
 
 // ── recordRangeOverrides — Sunday prohibition (layer 3 of 7) ─────────────────

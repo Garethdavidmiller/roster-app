@@ -248,6 +248,9 @@ export function checkDaysInARow({ toSave, resolveShift, shiftBefore, formatDate,
  *  @param {string} memberName @param {ShiftRule[]} broken @returns {string} */
 export const overrideHeadline = (memberName, broken) => `Override ${new Set(broken).size > 1 ? 'these rules' : 'this rule'} for ${memberName.replace(/ /g, '\u00a0')}?`;
 
+/** Who can save past a broken rule, said to everybody else: at Save, and in the preview before it. @param {string} admin @returns {string} */
+export const ifItIsRight = admin => `If it’s right, ask ${admin.replace(/ /g, '\u00a0')} to save it.`;
+
 // ── THE CONFIGURED YEARS ARE THE EDGE OF THE WEEK GRID ──
 // Admin's arrows, swipe, date picker and `?date=` stop at CONFIG.MIN_YEAR–MAX_YEAR, as the Calendar and the
 // bank-holiday tables do: beyond them nothing saved could ever be opened on the Calendar.

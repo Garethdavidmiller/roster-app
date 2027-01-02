@@ -29,13 +29,21 @@ const { store: _store } = installMemoryStorage();
 
 const HM_IDS = ['satH', 'satM', 'bhH', 'bhM', 'bhOtH', 'bhOtM', 'otH', 'otM', 'rdwH', 'rdwM', 'sunH', 'sunM', 'boxH', 'boxM'];
 /** @type {Record<string, any>} */ let _els = {};
+/** A box's classes, as the page's own. */
+function classes() {
+    const c = new Set();
+    return { add: (/** @type {string} */ x) => { c.add(x); }, remove: (/** @type {string} */ x) => { c.delete(x); }, contains: (/** @type {string} */ x) => c.has(x),
+        toggle: (/** @type {string} */ x, /** @type {boolean} */ on) => { if (on) c.add(x); else c.delete(x); } };
+}
+/** A page opened afresh: no row is anybody's yet. */
 function setupDom(/** @type {string} */ period) {
-    const field = () => ({ value: '', classList: { add() {}, remove() {} } });
+    const field = () => ({ value: '', classList: classes() });
     _els = { periodSelect: { value: period }, fillFromRosterBtn: { disabled: false } };
     for (const id of HM_IDS) _els[id] = field();
     // No #rosterHintBar / #rosterHintText: updateRosterHint returns at its first lookup, which keeps
     // this suite about the write, not the hint bar's rendering.
     global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => _els[id] ?? null });
+    putOwners(new Map());
 }
 
 /** A suggestion a test supplies, or null for the default. @type {null | ((p: any) => any)} */
@@ -65,7 +73,8 @@ mock.module('../paycalc-roster-suggestions.js', {
     },
 });
 
-const { fillFromRoster, snapKey, _restoreRosterSuggested, _applyRosterSuggestion, updateRosterHint, recordCalendarFigures,
+const { giveRow, isTouched, putOwners, readOwners, noteSavedOwners, snapKey } = await import('../paycalc-row-owner.js');
+const { fillFromRoster, _applyRosterSuggestion, updateRosterHint,
     updateJoinerNotice, fillCategoryFromRoster, refreshFromCalendarInBackground } = await import('../paycalc-roster-hint.js');
 const { _confBadge } = await import('../paycalc-roster-rows.js');
 // The REAL roster array and period grid, for the joiner-notice block (a synthetic joiner is pushed
@@ -79,6 +88,13 @@ const { periodKey } = await import('../paycalc-migrations.js');
 const A = '60', B = '61';
 /** @type {number} */ let _autosaves = 0;
 const autosave = () => { _autosaves++; };
+/** …and one that lands, as paycalc-payslip-saving.js makes it: the boxes, then the note of whose each is. */
+function saveLands() {
+    autosave();
+    const num = Number(_els.periodSelect.value);
+    _store.set(periodKey(num), JSON.stringify(Object.fromEntries(HM_IDS.map(id => [id, Number(_els[id].value) || 0]))));
+    noteSavedOwners(num);
+}
 
 beforeEach(() => { _store.clear(); _fetchState = 'base-only'; _stateByNum.clear(); _fetchCalls = 0; _autosaves = 0; _suggestion = null; });
 
@@ -108,10 +124,11 @@ describe('fillFromRoster — the period on screen when the fetch returns is the 
         setupDom(A);
         for (const id of HM_IDS) _els[id] = input();
         _suggestion = () => ({ satH: 8, satM: 0 });
-        const typed = new Set(['rdw', 'sat']), run = fillFromRoster(autosave, typed);
+        for (const cat of ['rdw', 'sat']) giveRow(cat, 'member');
+        const run = fillFromRoster(autosave);
         _resolveFetch(answer);
         await run;
-        assert.deepEqual([typed.has('rdw'), typed.has('sat')], [still, false]);
+        assert.deepEqual([isTouched('rdw'), isTouched('sat')], [still, false]);
     });
 
     // Newer than the tap: the calendar's 16h went over 3h 15m typed, and saved, while it loaded (audit, 26 Dec 2026).
@@ -176,7 +193,7 @@ describe('fillFromRoster — the period on screen when the fetch returns is the 
 
     test('CONTROL: the same payslip still on screen is filled and saved', async () => {
         setupDom(A);
-        const run = fillFromRoster(autosave);
+        const run = fillFromRoster(saveLands);
         _resolveFetch('loaded');
         await run;
         assert.equal(String(_els.otH.value), '5');
@@ -196,7 +213,7 @@ describe('fillFromRoster — the period on screen when the fetch returns is the 
 describe('fillFromRoster — the minutes box shows two digits', () => {
     test('a whole-hour fill shows "00" and saves minutes as the number 0', async () => {
         setupDom(A);                            // period 60 → the mock's otM is 60 % 60 = 0
-        const run = fillFromRoster(autosave);
+        const run = fillFromRoster(saveLands);
         _resolveFetch('loaded');
         await run;
         assert.equal(_els.otM.value, '00', 'a filled zero-minute box must read "00", not "0"');
@@ -217,35 +234,25 @@ describe('fillFromRoster — the minutes box shows two digits', () => {
 describe('restoring the calendar-fill highlight after a reload', () => {
     test('a whole-hour fill (16h 0m) highlights the MINUTES box too, which writeFormData left blank', () => {
         setupDom('1');
-        /** @type {Record<string, Set<string>>} */ const cls = {};
-        for (const id of HM_IDS) {
-            cls[id] = new Set();
-            _els[id].classList = { add: (/** @type {string} */ c) => cls[id].add(c), remove: (/** @type {string} */ c) => cls[id].delete(c) };
-        }
         _store.set(snapKey(1), JSON.stringify({ satH: 16, satM: 0 }));
         // What writeFormData puts in the boxes for a saved 16h 0m: "16", and a BLANK minutes box.
         _els.satH.value = '16';
         _els.satM.value = '';
-        _restoreRosterSuggested(1);
-        assert.ok(cls.satH.has('roster-suggested'), 'the hours box is gold');
-        assert.ok(cls.satM.has('roster-suggested'), 'and so is the minutes box beside it — "00" never matched a blank');
+        readOwners(1);
+        assert.ok(_els.satH.classList.contains('roster-suggested'), 'the hours box is gold');
+        assert.ok(_els.satM.classList.contains('roster-suggested'), 'and so is the minutes box beside it — "00" never matched a blank');
     });
 
     test('a sub-hour fill (0h 30m) highlights the HOURS box too, which writeFormData left blank', () => {
         setupDom('1');
-        /** @type {Record<string, Set<string>>} */ const cls = {};
-        for (const id of HM_IDS) {
-            cls[id] = new Set();
-            _els[id].classList = { add: (/** @type {string} */ c) => cls[id].add(c), remove: (/** @type {string} */ c) => cls[id].delete(c) };
-        }
         _store.set(snapKey(1), JSON.stringify({ sunH: 0, sunM: 30 }));
         // What writeFormData puts in the boxes for a saved 0h 30m: a BLANK hours box, and "30".
         _els.peerVal = { textContent: '' }; _els.slSkipCheck = { checked: false }; _els.otherAdj = { value: '' };
         writeFormData({ sunH: 0, sunM: 30 });
         assert.deepEqual([_els.sunH.value, _els.sunM.value], ['', '30'], 'premise: a saved 0 hours comes back blank');
-        _restoreRosterSuggested(1);
-        assert.ok(cls.sunM.has('roster-suggested'), 'the minutes box is gold');
-        assert.ok(cls.sunH.has('roster-suggested'), 'and so is the hours box beside it — String(0) never matched a blank');
+        readOwners(1);
+        assert.ok(_els.sunM.classList.contains('roster-suggested'), 'the minutes box is gold');
+        assert.ok(_els.sunH.classList.contains('roster-suggested'), 'and so is the hours box beside it — String(0) never matched a blank');
     });
 });
 
@@ -259,10 +266,6 @@ describe('the background fill treats an hours box and its minutes box as ONE fig
     /** Fields with a working classList, so "typed" vs "gold" is real. */
     function gold() {
         setupDom('1');
-        for (const id of HM_IDS) {
-            const c = new Set();
-            _els[id].classList = { add: (/** @type {string} */ x) => c.add(x), remove: (/** @type {string} */ x) => c.delete(x), contains: (/** @type {string} */ x) => c.has(x) };
-        }
     }
     const CAL = { rdwH: 7, rdwM: 30 };
 
@@ -287,7 +290,7 @@ describe('the background fill treats an hours box and its minutes box as ONE fig
     // calendar now gives the same hours as Bank Holiday Rostered. Kept, the old gold figure doubled it.
     test('a gold figure the calendar no longer gives is cleared on COMPLETE data — the moved hours are not counted twice', () => {
         gold();
-        _els.bhOtH.value = '8'; _els.bhOtH.classList.add('roster-suggested');   // restored gold from the snapshot
+        _els.bhOtH.value = '8'; giveRow('bhOt', 'calendar');   // restored gold from the snapshot
         const moved = { bhH: 8, bhM: 0, bhOtH: 0, bhOtM: 0 };
         _applyRosterSuggestion(moved, false, { clearZeros: true });
         assert.equal(_els.bhH.value, '8', 'the new box fills');
@@ -297,7 +300,7 @@ describe('the background fill treats an hours box and its minutes box as ONE fig
 
     test('…never on incomplete data, and never a figure somebody typed, in any box of the pair', () => {
         gold();
-        _els.bhOtH.value = '8'; _els.bhOtH.classList.add('roster-suggested');
+        _els.bhOtH.value = '8'; giveRow('bhOt', 'calendar');
         _applyRosterSuggestion({ bhH: 8, bhM: 0, bhOtH: 0, bhOtM: 0 });               // base-only / cached: no clearZeros
         assert.equal(_els.bhOtH.value, '8', 'cleared on data that may be missing exactly these hours');
         gold();
@@ -305,7 +308,7 @@ describe('the background fill treats an hours box and its minutes box as ONE fig
         _applyRosterSuggestion({ bhOtH: 0, bhOtM: 0 }, false, { clearZeros: true });
         assert.equal(_els.bhOtH.value, '8', 'typed overtime was destroyed');
         gold();
-        _els.rdwH.value = '7'; _els.rdwH.classList.add('roster-suggested'); _els.rdwM.value = '15';   // half typed
+        _els.rdwH.value = '7'; _els.rdwM.value = '15'; giveRow('rdw', 'member');   // the calendar's 7h, its minutes typed
         _applyRosterSuggestion({ rdwH: 0, rdwM: 0 }, true, { clearZeros: true });
         assert.deepEqual([_els.rdwH.value, _els.rdwM.value], ['7', '15'], 'a pair with a typed half is the member\'s');
     });
@@ -489,10 +492,10 @@ describe('the fill receipt says what happened, and nothing it cannot do', () => 
         for (const id of HM_IDS) _els[id] = input();
         _els.rosterHintText = statusLine();
         _els.satH.value = '8';                                                   // typed
-        _els.bhH.value = '7'; _els.bhH.classList.add('roster-suggested');        // the calendar's, and saved
+        _els.bhH.value = '7'; giveRow('bh', 'calendar');        // the calendar's, and saved
         _store.set(periodKey(Number(A)), JSON.stringify({ bhH: 7, bhM: 0 }));
         _store.set(snapKey(Number(A)), JSON.stringify({ bhH: 7, bhM: 0 }));
-        _els.sunH.value = '8'; _els.sunH.classList.add('roster-suggested');      // suggested on view, saved nowhere
+        _els.sunH.value = '8'; giveRow('sun', 'calendar');      // suggested on view, saved nowhere
         _suggestion = () => ({ satH: 16, satM: 0, sunH: 8, sunM: 55, bhH: 14, bhM: 0, days: [] });
         const run = fillFromRoster(autosave);
         _resolveFetch('base-only');
@@ -569,12 +572,12 @@ describe('filling one row from the keyboard keeps the keyboard on that row', () 
 // minutes swapped into each other's boxes, the save never called, or the snapshot never written, every
 // test of this file passed.
 describe('filling one row from the calendar', () => {
-    test('writes that row\'s hours and minutes, gold, saves once, and adds it to the snapshot beside the rows already there', () => {
+    test('writes that row\'s hours and minutes, gold, saves once, and is noted beside the calendar\'s other rows', () => {
         setupDom(A);
         for (const id of HM_IDS) _els[id] = input();
         _suggestion = () => ({ rdwH: 8, rdwM: 5, rdwCount: 1, satH: 7, satM: 30, satCount: 1, defaulted8h: {}, defaulted7h: {} });
-        localStorage.setItem(snapKey(Number(A)), JSON.stringify({ sunH: 6, sunM: 20 }));   // a row filled earlier
-        fillCategoryFromRoster('rdw', autosave);
+        _els.sunH.value = '6'; _els.sunM.value = '20'; giveRow('sun', 'calendar');   // a row filled earlier
+        fillCategoryFromRoster('rdw', saveLands);
         assert.deepEqual([_els.rdwH.value, _els.rdwM.value], ['8', '05']);
         assert.deepEqual([_els.rdwH.classList.contains('roster-suggested'), _els.rdwM.classList.contains('roster-suggested')], [true, true]);
         assert.deepEqual([_els.satH.value, _els.satM.value], ['', ''], 'a row nobody tapped was filled');
@@ -662,11 +665,10 @@ function statusLine() {
 
 /** An <input> as the page has one: `value` is always a string, and its classList works. */
 function input() {
-    const c = new Set();
     let v = '';
     return {
         get value() { return v; }, set value(x) { v = String(x); },
-        classList: { add: (/** @type {string} */ x) => c.add(x), remove: (/** @type {string} */ x) => c.delete(x), contains: (/** @type {string} */ x) => c.has(x) },
+        classList: classes(),
     };
 }
 
@@ -685,7 +687,7 @@ describe('the background refresh never moves the snapshot of a saved figure', ()
         for (const id of HM_IDS) _els[id] = input();
         _els.peerVal = { textContent: '' }; _els.slSkipCheck = { checked: false }; _els.otherAdj = { value: '' };
         writeFormData(blob);
-        _restoreRosterSuggested(pNum);
+        readOwners(pNum);
         _applyRosterSuggestion(calendar);
         return { rdw: _els.rdwH.value, gold: _els.rdwH.classList.contains('roster-suggested') };
     }
@@ -721,17 +723,17 @@ describe('the background refresh never moves the snapshot of a saved figure', ()
 
     test('CONTROL: a figure the refresh fills from blank, then saved by the member, stays linked', () => {
         // Implicit acceptance (paycalc.md): typing anything else saves the gold figures with it —
-        // autosave writes the payslip and then `recordCalendarFigures` records the gold pairs it saved.
+        // autosave writes the payslip and then `noteSavedOwners` records the gold pairs it saved.
         assert.deepEqual(visit(58, {}, { rdwH: 8, rdwM: 0 }), { rdw: '8', gold: true });
         _els.otH.value = '2';                                               // the member types somewhere else…
         const savedByAutosave = { rdwH: 8, rdwM: 0, otH: 2, otM: 0 };     // …and autosave saves the form
         _store.set(periodKey(58), JSON.stringify(savedByAutosave));
-        recordCalendarFigures(58);
+        noteSavedOwners(58);
         assert.deepEqual(visit(58, savedByAutosave, { rdwH: 16, rdwM: 0 }), { rdw: '16', gold: true },
             'a figure the member accepted lost its calendar link');
     });
 
-    // The save's own half: `recordCalendarFigures`, which the coordinator's autosave calls once it
+    // The save's own half: `noteSavedOwners`, which the coordinator's autosave calls once it
     // has written the payslip. A REFRESHED figure (8h saved, 16h shown) that the member then saves by
     // typing somewhere else must stay linked — the display-only refresh no longer records it.
     test('a refreshed figure the member saves keeps its calendar link, through the save', () => {
@@ -740,7 +742,7 @@ describe('the background refresh never moves the snapshot of a saved figure', ()
         _els.otH.value = '3';                                               // the member types overtime…
         const saved = { rdwH: 16, rdwM: 0, otH: 3, otM: 0 };              // …and autosave saves the form
         _store.set(periodKey(58), JSON.stringify(saved));
-        recordCalendarFigures(58);
+        noteSavedOwners(58);
         assert.deepEqual(snapOf(58), { rdwH: 16, rdwM: 0 }, 'the snapshot must name exactly the gold figures saved');
         assert.deepEqual(visit(58, saved, { rdwH: 24, rdwM: 0 }), { rdw: '24', gold: true },
             'the saved 16 came back as typed, and stopped following the calendar');
@@ -750,11 +752,11 @@ describe('the background refresh never moves the snapshot of a saved figure', ()
     test('a saved figure the member typed is never recorded as the calendar\'s', () => {
         setupDom('58');
         for (const id of HM_IDS) _els[id] = input();
-        _els.rdwH.value = '8'; _els.rdwH.classList.add('roster-suggested'); _els.rdwM.classList.add('roster-suggested');
+        _els.rdwH.value = '8'; giveRow('rdw', 'calendar');
         _els.satH.value = '7';                                              // typed: no gold
         _store.set(snapKey(58), JSON.stringify({ satH: 7, satM: 0 }));     // a stale entry from an old fill
         _store.set(periodKey(58), JSON.stringify({ rdwH: 8, rdwM: 0, satH: 7, satM: 0 }));
-        recordCalendarFigures(58);
+        noteSavedOwners(58);
         assert.deepEqual(snapOf(58), { rdwH: 8, rdwM: 0 }, 'a typed 7h of Saturday would follow the calendar on the next visit');
     });
 });
@@ -767,10 +769,10 @@ test('a pair the member corrected is theirs whole, though one of its boxes still
     _store.set(snapKey(58), JSON.stringify({ rdwH: 8, rdwM: 0, satH: 7, satM: 30 }));
     _store.set(periodKey(58), JSON.stringify({ rdwH: 4, rdwM: 0, satH: 7, satM: 30 }));
     Object.assign(_els.rdwH, { value: '4' }); Object.assign(_els.satH, { value: '7' }); Object.assign(_els.satM, { value: '30' });
-    _restoreRosterSuggested(58);
+    readOwners(58);
     const gold = () => ['rdwH', 'rdwM', 'satH', 'satM'].filter(id => _els[id].classList.contains('roster-suggested'));
     assert.deepEqual(gold(), ['satH', 'satM']);
-    recordCalendarFigures(58);
+    noteSavedOwners(58);
     assert.deepEqual(JSON.parse(_store.get(snapKey(58)) ?? '{}'), { satH: 7, satM: 30 }, 'and the next save keeps it theirs');
 });
 
@@ -782,8 +784,8 @@ test('a suggestion the member emptied comes back gold on the next visit, and is 
     _suggestion = () => ({ satH: 16, satM: 50, sunH: 17, sunM: 25 }); _fetchState = 'loaded'; _stateByNum.clear();
     const saved = JSON.stringify({ satH: 0, satM: 0, sunH: 0, sunM: 0 });
     _store.set(periodKey(58), saved);
-    recordCalendarFigures(58);
-    const done = refreshFromCalendarInBackground(/** @type {any} */ ({ num: 58 }), 'A', { calculate: () => {}, typed: new Set(), loadWasCorrupt: () => false });
+    noteSavedOwners(58);
+    const done = refreshFromCalendarInBackground(/** @type {any} */ ({ num: 58 }), 'A', { calculate: () => {}, loadWasCorrupt: () => false });
     _resolveFetch('loaded');
     await done;
     assert.deepEqual([_els.satH.value, _els.satM.value, _els.sunH.value], ['16', '50', '17']);
@@ -881,12 +883,10 @@ describe('the background refresh a period change starts', () => {
     function staleGoldRdw() {
         setupDom('58');
         for (const id of HM_IDS) _els[id] = input();
-        _els.rdwH.value = '8'; _els.rdwH.classList.add('roster-suggested');
+        _els.rdwH.value = '8'; giveRow('rdw', 'calendar');
     }
     /** @type {number} */ let _calcs = 0;
-    /** @param {{ touched?: string[], corrupt?: boolean }} [o] */
-    const coord = ({ touched = [], corrupt = false } = {}) => ({
-        calculate: () => { _calcs++; }, typed: new Set(touched), loadWasCorrupt: () => corrupt });
+    const coord = ({ corrupt = false } = {}) => ({ calculate: () => { _calcs++; }, loadWasCorrupt: () => corrupt });
     beforeEach(() => { _calcs = 0; });
 
     test('the calendar\'s complete "none" takes a stale gold figure off the screen, and the £ is recalculated', async () => {
@@ -927,7 +927,7 @@ describe('the background refresh a period change starts', () => {
             for (const id of HM_IDS) _els[id] = input();
             _els.peerVal = { textContent: '' }; _els.slSkipCheck = { checked: false }; _els.otherAdj = { value: '' };
             _store.set(snapKey(58), JSON.stringify({ satH: 8, satM: 0 }));
-            writeFormData({ satH: 8, satM: 0 }); _restoreRosterSuggested(58);
+            writeFormData({ satH: 8, satM: 0 }); readOwners(58);
             _suggestion = () => ({ satH: 16, satM: 0, sunH: 8, sunM: 55, days: [] });   // the usual pattern alone
             const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord());
             _resolveFetch(answer);
@@ -939,7 +939,7 @@ describe('the background refresh a period change starts', () => {
 
     test('…and never a figure the member typed', async () => {
         staleGoldRdw();
-        _els.rdwH.classList.remove('roster-suggested');
+        giveRow('rdw', 'member');
         _suggestion = () => null;
         const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord());
         _resolveFetch('loaded');
@@ -986,7 +986,8 @@ describe('the background refresh a period change starts', () => {
         staleGoldRdw();
         _els.otH.value = '';                       // emptied meanwhile
         _suggestion = () => ({ satH: 16, satM: 0, otH: 5, otM: 0, rdwH: 0, rdwM: 0, days: [] });
-        const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord({ touched: ['rdw', 'ot'] }));
+        const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord());
+        for (const cat of ['rdw', 'ot']) giveRow(cat, 'member');   // read as the answer lands, not as it was asked for
         _resolveFetch('loaded');
         await run;
         assert.equal(_els.rdwH.value, '8', 'a figure the member was working on was changed under them');
@@ -1067,7 +1068,7 @@ describe('a payslip whose calendar now has nothing special', () => {
             for (const id of HM_IDS) _els[id] = input();
             Object.assign(_els, { rosterHintText: statusLine(), noSpecialCheck: { checked: false } });
             for (const [id, v] of Object.entries(typed)) _els[id].value = v;
-            _store.delete(periodKey(Number(A))); if (saved) _store.set(periodKey(Number(A)), JSON.stringify(saved));
+            _store.delete(periodKey(Number(A))); if (saved) { _store.set(periodKey(Number(A)), JSON.stringify(saved)); giveRow('rdw', 'member'); }   // emptied by hand, and the save refused
             _suggestion = () => calendar;
             _fetchState = state; _stateByNum.set(Number(A), state);
             await fillFromRoster(autosave);
@@ -1080,6 +1081,7 @@ describe('a payslip whose calendar now has nothing special', () => {
         const gone = await after({ saved: { rdwH: 8 } });
         assert.match(gone.said, /Cleared Rest Day Working — your calendar shows none/, 'emptied on screen already: the save is what takes it off');
         assert.equal(gone.ticked, true);
+        assert.equal(isTouched('rdw'), false, 'a Replace hands its rows back: a shift put on the calendar since is shown');
         assert.equal((await after({ typed: { bhH: '7', otH: '3' } })).ticked, false, 'typed overtime stays, so there are hours');
         assert.equal((await after({ typed: { bhH: '7' }, calendar: { satH: 7, satM: 30, satCount: 1 } })).ticked, false, 'the calendar has hours');
         assert.equal((await after({})).ticked, false, 'nothing was cleared: the member has not been answered for');
@@ -1091,7 +1093,7 @@ describe('a payslip whose calendar now has nothing special', () => {
     test('a fill from the usual pattern alone clears nothing — not even a suggested figure nobody saved', async () => {
         setupDom(A);
         for (const id of HM_IDS) _els[id] = input();
-        for (const id of ['rdwH', 'bhH']) { _els[id].value = '8'; _els[id].classList.add('roster-suggested'); }
+        for (const cat of ['rdw', 'bh']) { _els[`${cat}H`].value = '8'; giveRow(cat, 'calendar'); }
         _suggestion = () => ({ satH: 7, satM: 30, satCount: 1, days: [] });
         const run = fillFromRoster(autosave);
         _resolveFetch('base-only');
@@ -1164,8 +1166,8 @@ describe('the Fill button names what a tap would do to the member\'s own figures
     }
     /** The calendar's figure shown in gold, as the background refresh leaves it. */
     function gold() {
-        _els.satH.value = '16'; _els.satH.classList.add('roster-suggested');
-        _els.satM.value = '50'; _els.satM.classList.add('roster-suggested');
+        _els.satH.value = '16'; giveRow('sat', 'calendar');
+        _els.satM.value = '50'; giveRow('sat', 'calendar');
     }
 
     test('gold suggestions on a payslip with nothing saved read "Fill from calendar"', () => {

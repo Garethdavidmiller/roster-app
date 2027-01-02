@@ -7,7 +7,7 @@
  */
 import { test, expect, withInventedMember, withSecondAdmin, withManagers } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { seedSession, seedMember, chooseType, clickInView, isTouchProject } from './helpers.js';
+import { seedSession, seedMember, chooseType, clickInView, isTouchProject, pastDoubleTap } from './helpers.js';
 import { SUNDAY_FORBIDDEN_TYPES, isRestShift } from '../override-utils.js';
 import { getBaseShift, CONFIG } from '../roster-data.js';
 import { parseISODate } from '../date-format.js';
@@ -1713,11 +1713,15 @@ async function shortRestSaved(page, who, by) {
     await day.locator('.day-start').fill('07:00');
     await day.locator('.day-end').fill('15:00');
     await day.locator('.day-end').blur();   // as the 12-hour test above
+    // What the page promises before Save is pressed: held to what Save then does in each test below.
+    const [line, count] = await Promise.all(['#gridPreview', '#stagedCount'].map(async id => (await page.locator(id).textContent() ?? '').replace(/\s+/g, ' ')));   // WebKit's `innerText` drops the space a line wraps at
     await page.locator('#saveBtn').click();
-    return { day, writes: () => page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length) };
+    return { day, line, count, writes: () => page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length) };
 }
 test('admin: too little rest and 17 days in a row — the admin is asked, Cancel keeps the warning, and Override and save saves it', async ({ page }) => {
-    const { writes } = await shortRestSaved(page, 'G. Miller', 'G. Miller');
+    const { writes, line, count } = await shortRestSaved(page, 'G. Miller', 'G. Miller');
+    expect(line).toMatch(/You’re about to change 1 day for G\. Miller\. Save will ask if you want to override\.\s*17 September 2026: .*; only 8 hours’ rest after the 16 September 2026 shift[^]*; 17 days at work in a row/);
+    expect(count).toBe('1 day');
     const bar = page.locator('#alConfirmBar'), yes = page.locator('#alConfirmSaveBtn');
     await expect(bar).toHaveClass(/visible/);
     await expect(bar).toHaveAccessibleName('Override these rules for G. Miller?');
@@ -1739,11 +1743,41 @@ test('admin: too little rest and 17 days in a row — the admin is asked, Cancel
 // ANOTHER ADMIN IS REFUSED TOO (owner, 24 Dec 2026: "I remain master admin"): theirs is every member's week, and not this.
 for (const [name, seat] of /** @type {const} */ ([['a colleague', withInventedMember], ['another admin', withSecondAdmin]])) test(`admin: ${name} is refused the same save, offered no override, and told who can`, async ({ page }) => {
     const by = await seat(page);
-    const { writes } = await shortRestSaved(page, seat === withSecondAdmin ? 'G. Miller' : by, by);
+    const { writes, line, count } = await shortRestSaved(page, seat === withSecondAdmin ? 'G. Miller' : by, by);
+    // The line beside Save had already said so (1 Jan 2027: it had promised the change, and Save then refused it).
+    expect(line).toMatch(/Not ready to save for [^]*17 September 2026: Only 8 hours’ rest after the 16 September 2026 shift[^]*If it’s right, ask G\. Miller to save it\./);
+    expect(line).not.toContain('about to change');
+    expect(count).toBe('1 day not ready');
     await expect(page.locator('#formFeedback')).toContainText('only 8 hours’ rest after the 16 September 2026 shift');
     await expect(page.locator('#formFeedback')).toContainText(`ask ${CONFIG.MASTER_ADMIN} to save it`);
     await expect(page.locator('#alConfirmBar')).not.toHaveClass(/visible/);
     expect(await writes()).toBe(0);
+});
+
+// THE LINE BESIDE SAVE READS THE DAYS ROUND THE WEEK, so a day put right outside it turns the line, with no day on screen touched
+// (review, 2 Jan 2027: it said "Not ready to save… ask G. Miller" until the next edit).
+test('admin: too little rest after last Saturday, put right in Saved Changes, and the line beside Save says so at once', async ({ page }) => {
+    const me = await withInventedMember(page, { name: 'Q. Example', currentWeek: 3 });
+    await page.addInitScript((m) => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true,
+        docs: [{ id: 'sat', memberName: m, date: '2026-09-05', type: 'rdw', value: '14:00-22:00', note: '', source: 'manual' }] }; }, me);
+    await seedSession(page, me);
+    await page.goto('/admin.html?date=2026-09-08');
+    const sunday = page.locator('.day-row[data-date="2026-09-06"]'), line = page.locator('#gridPreview'), count = page.locator('#stagedCount');
+    await sunday.locator('.day-cb').click();
+    await chooseType(sunday, 'rdw');
+    await sunday.locator('.day-start').fill('07:00');
+    await sunday.locator('.day-end').fill('15:00');
+    await sunday.locator('.day-end').blur();
+    await expect(line).toContainText('Not ready to save for Q. Example');
+    await expect(line).toContainText('Only 9 hours’ rest after the 5 September 2026 shift');
+    const gone = page.locator('#overrideTableBody .btn-delete[data-id="sat"]');
+    if (!await gone.isVisible()) await page.locator('.card', { has: page.locator('#overrideTableBody') }).locator('.card-header-toggle').click();
+    await gone.click();
+    await pastDoubleTap(page);
+    await gone.click();
+    await expect(line).toContainText('You’re about to change 1 day for Q. Example');
+    await expect(line).not.toHaveClass(/needs-you/);
+    await expect(count).toHaveText(/^1\sday$/);
 });
 
 // THE NIGHT THE CLOCKS GO BACK (owner, 25 Dec 2026: "Yes, the override button should work for that night too"). 19:00 to 07:00
@@ -1797,7 +1831,7 @@ test('admin: a time typed short is counted beside Save as it is shown — while 
     await end.fill('');
     await end.pressSequentially('945');
     await expect(end, 'three digits whose first is 3–9 take their zero as typed').toHaveValue('09:45');
-    await expect(line, 'the day is in the line with the time it shows').toHaveText([/06:00–09:45$/]);
+    await expect(line, 'the day is in the line with the time it shows').toHaveText([/→\s06:00–09:45/]);
 
     await start.fill('');
     await start.pressSequentially('1800');
@@ -1806,7 +1840,7 @@ test('admin: a time typed short is counted beside Save as it is shown — while 
     await expect(end, 'still typing: it may yet be 2400').toHaveValue('24:0');
     await start.focus();   // leave the box: three digits settle as a dropped zero
     await expect(end).toHaveValue('02:40');
-    await expect(line, 'the settled time is counted, not left out until the next edit').toHaveText([/18:00–02:40$/]);
+    await expect(line, 'the settled time is counted, not left out until the next edit').toHaveText([/→\s18:00–02:40/]);
 });
 
 // WHOSE WEEK ADMIN OPENS ON (owner, 25 Dec 2026). A sign-in now clears the last person's pick, so an admin signing in here has

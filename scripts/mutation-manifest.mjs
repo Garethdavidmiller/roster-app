@@ -92,6 +92,20 @@ const ENTRIES = [
         replace: '',
         breaks: 'a pay figure the phone refused, brought back later, writes over another tab\'s newer one with no question',
     },
+    {
+        id: 'pay-row-owner-both-boxes',
+        file: 'paycalc-row-owner.js',
+        find: ' && Number(_box(mId)?.value) === m;',
+        replace: ';',
+        breaks: 'minutes typed over the calendar\'s hours become the calendar\'s, and the next visit puts its own figure back',
+    },
+    {
+        id: 'pay-row-owner-other-window',
+        file: 'paycalc-payslip-saving.js',
+        find: '    readOwners(pNum, unitIds);',
+        replace: '    ',
+        breaks: 'a figure typed in another window is kept as the calendar\'s here, and the calendar\'s goes over it',
+    },
     // ── WHO A PUSH REACHES (functions/) ────────────────────────────────────────────────────────
     {
         id: 'pay-reminder-own-account',
@@ -538,6 +552,13 @@ const ENTRIES = [
         find: "source: 'manual', changedBy: _currentUser, replacedType,",
         replace: "source: 'manual', changedBy: data.memberName, replacedType,",
         breaks: 'a week-grid change made on behalf is recorded as the member\'s own',
+    },
+    {
+        id: 'week-save-rules-refuse',
+        file: 'admin-week-save-flow.js',
+        find: 'if (rules.errors.some(e => !read.includes(e))) {',
+        replace: 'if (false) {',
+        breaks: 'a 13-hour shift, or two with too little rest between them, is saved by one press with nothing said',
     },
     {
         id: 'held-save-awaited',

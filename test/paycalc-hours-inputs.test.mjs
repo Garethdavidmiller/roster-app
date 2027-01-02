@@ -28,6 +28,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createAdjSign, wireHoursInputs, wirePayslipExtras, takeDownSatWarn, rowsTouched } = await import('../paycalc-hours-inputs.js');
+const { giveRow, isTouched, putOwners } = await import('../paycalc-row-owner.js');
 const { wireSettingsInputs } = await import('../paycalc-settings-inputs.js');
 const { getEffectiveContr } = await import('../paycalc-settings.js');
 const { viewedPeriod } = await import('../paycalc-periods.js');
@@ -47,16 +48,17 @@ const leave = id => $(id).dispatchEvent(new Event('blur'));
 beforeEach(() => {
     _ls.clear(); setUnread(null);
     const d = domFrom(BODY); doc = d.document; restore = installDom(d.document, d.window);
+    putOwners(new Map());
     $('periodSelect').innerHTML = `<option value="${lastPNumOf(TY)}" selected>x</option>`;
 });
 afterEach(() => restore());
 
 describe('the Hours card\'s pairs', () => {
     test('a decimal typed in an hours box is split when the box is left, and saved', () => {
-        let saves = 0, touched = /** @type {string[]} */ ([]);
-        wireHoursInputs({ autosave: () => { saves++; }, touched: cats => { touched.push(...cats); } });
+        let saves = 0;
+        wireHoursInputs({ autosave: () => { saves++; } });
         type('sunH', '7.5');
-        assert.deepEqual(touched, ['sun'], 'a real keystroke tells the coordinator which row was typed in');
+        assert.deepEqual([isTouched('sun'), isTouched('sat')], [true, false], 'a real keystroke makes its row the member’s, and no other');
         assert.equal(saves, 1, 'typing saves as it goes');
         leave('sunH');
         assert.deepEqual([$('sunH').value, $('sunM').value], ['7', '30'], '7.5 hours is 7 hrs 30 mins');
@@ -70,7 +72,7 @@ describe('the Hours card\'s pairs', () => {
     });
 
     test('"7." half typed as the page is hidden stays, or "5" on coming back would make 75', () => {
-        wireHoursInputs({ autosave: () => {}, touched: () => {} });
+        wireHoursInputs({ autosave: () => {} });
         Object.defineProperty(doc, 'hidden', { value: true, configurable: true });
         $('otH').value = '7.'; leave('otH');
         assert.equal($('otH').value, '7.');
@@ -81,7 +83,7 @@ describe('the Hours card\'s pairs', () => {
 
     test('a whole number left in an hours box is left alone, and nothing is saved for leaving it', () => {
         let saves = 0;
-        wireHoursInputs({ autosave: () => { saves++; }, touched: () => {} });
+        wireHoursInputs({ autosave: () => { saves++; } });
         $('otH').value = '8'; $('otM').value = '15';
         leave('otH');
         assert.deepEqual([$('otH').value, $('otM').value, saves], ['8', '15', 0]);
@@ -91,7 +93,7 @@ describe('the Hours card\'s pairs', () => {
         const contr = getEffectiveContr(viewedPeriod());
         assert.ok(contr > 0, 'premise: the payslip on screen has contracted hours');
         let saves = 0;
-        wireHoursInputs({ autosave: () => { saves++; }, touched: () => {} });
+        wireHoursInputs({ autosave: () => { saves++; } });
         type('satH', String(contr + 20));
         assert.equal($('satH').value, String(contr + 20), 'typing is never rewritten under the finger');
         assert.ok($('satWarn').classList.contains('show'), 'the warning is up');
@@ -109,7 +111,7 @@ describe('the Hours card\'s pairs', () => {
 
     test('a separator left with nothing after it is whole hours: the minutes stay, and the box says what was priced', () => {
         let saves = 0;
-        wireHoursInputs({ autosave: () => { saves++; }, touched: () => {} });
+        wireHoursInputs({ autosave: () => { saves++; } });
         for (const text of ['8.', '8,', '8:']) {
             $('otH').value = text; $('otM').value = '30';
             leave('otH');
@@ -119,7 +121,7 @@ describe('the Hours card\'s pairs', () => {
     });
 
     test('Saturday\'s warning is about the payslip it was typed into: loading or clearing a payslip takes it down', () => {
-        wireHoursInputs({ autosave: () => {}, touched: () => {} });
+        wireHoursInputs({ autosave: () => {} });
         type('satH', String(getEffectiveContr(viewedPeriod()) + 5));
         assert.ok($('satWarn').classList.contains('show'), 'premise: the warning is up');
         takeDownSatWarn();
@@ -127,22 +129,22 @@ describe('the Hours card\'s pairs', () => {
     });
 
     test('typing in either box of a pair makes the whole pair the member\'s: the calendar\'s gold comes off both', () => {
-        wireHoursInputs({ autosave: () => {}, touched: () => {} });
-        for (const id of ['bhH', 'bhM', 'rdwH', 'rdwM']) $(id).classList.add('roster-suggested');
+        wireHoursInputs({ autosave: () => {} });
+        for (const cat of ['bh', 'rdw']) giveRow(cat, 'calendar');
         type('bhM', '30');
         assert.deepEqual(['bhH', 'bhM'].map(id => $(id).classList.contains('roster-suggested')), [false, false]);
         assert.deepEqual(['rdwH', 'rdwM'].map(id => $(id).classList.contains('roster-suggested')), [true, true], 'another pair keeps its own');
     });
 
     test('minutes past 59 are held at 59', () => {
-        wireHoursInputs({ autosave: () => {}, touched: () => {} });
+        wireHoursInputs({ autosave: () => {} });
         type('otM', '75');
         assert.equal($('otM').value, '59');
     });
 
     test('the peer-training stepper counts from 0 to the payslip\'s 28 days and saves each step', () => {
         let saves = 0;
-        wireHoursInputs({ autosave: () => { saves++; }, touched: () => {} });
+        wireHoursInputs({ autosave: () => { saves++; } });
         $('peerVal').textContent = '9';
         for (let i = 0; i < 22; i++) $('peerPlus').dispatchEvent(new Event('click'));
         assert.equal($('peerVal').textContent, '28');   // it can be every shift (owner, 1 Jan 2027); it stopped at 10

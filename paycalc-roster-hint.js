@@ -3,8 +3,8 @@
  * paycalc-roster-hint.js — Roster-assist hint bar UI for paycalc.html.
  *
  * Owns: when the hint bar shows and its button, the fills ("Fill from calendar", one row, and a period change's
- *   display-only refresh), the joiner's notice, and the snapshot of which saved figures came from the calendar.
- * Does NOT own: how a row is drawn (paycalc-roster-rows.js), period arithmetic (paycalc-periods.js), override cache / suggestion
+ *   display-only refresh), and the joiner's notice.
+ * Does NOT own: whose a row's figure is (paycalc-row-owner.js), how a row is drawn (paycalc-roster-rows.js), period arithmetic (paycalc-periods.js), override cache / suggestion
  *   engine (paycalc-roster-suggestions.js), calculation (paycalc-price-and-paint.js).
  */
 
@@ -13,9 +13,8 @@ import { currentPeriodNum, periodByNum, viewedPeriod } from './paycalc-periods.j
 import { getLoggedMember, getEffectiveContr } from './paycalc-settings.js';
 import { getContr } from './paycalc-grade-setting.js';
 import { getRosterSuggestion, getOverridesFetchState, fetchOverridesForPeriod, resetOverrides } from './paycalc-roster-suggestions.js';
-import { lsGet } from './ls.js';
-import { paySet } from './paycalc-store.js';
-import { pcPrefix, readSavedPeriod } from './paycalc-migrations.js';
+import { readSavedPeriod } from './paycalc-migrations.js';
+import { giveRow, isCalendars, isTouched } from './paycalc-row-owner.js';
 import { fdLong, minutesFieldText } from './paycalc-format.js';
 import { proRateDays } from './paycalc-calc.js';
 import { hmPair } from './paycalc-inputs.js';
@@ -32,103 +31,19 @@ import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 /** @typedef {import('./paycalc-roster-suggestions.js').RosterSuggestion} RosterSuggestion */
 /** @typedef {import('./paycalc-roster-suggestions.js').RosterDay} RosterDay */
 
-/** Put a calendar figure in a pair of boxes, gold: the ONE place a figure becomes the calendar's.
- *  @param {HTMLInputElement} elH @param {HTMLInputElement} elM @param {number} hVal @param {number} mVal */
-function _writePair(elH, elM, hVal, mVal) {
-  elH.value = String(hVal ?? '');
-  elM.value = minutesFieldText(mVal);   // "00", not "0" — display only
-  for (const el of [elH, elM]) el.classList.add('roster-suggested');
+const _box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
+
+/** Put a calendar figure in a row: the ONE place a figure becomes the calendar's. @param {{ cat: string, hId: string, mId: string }} row @param {number} hVal @param {number} mVal */
+function _writePair({ cat, hId, mId }, hVal, mVal) {
+  _box(hId).value = String(hVal ?? '');
+  _box(mId).value = minutesFieldText(mVal);   // "00", not "0" — display only
+  giveRow(cat, 'calendar');
 }
 
-/** Empty a pair, and take its gold off. @param {HTMLInputElement} elH @param {HTMLInputElement} elM */
-function _clearPair(elH, elM) {
-  for (const el of [elH, elM]) { el.value = ''; el.classList.remove('roster-suggested'); }
-}
-
-/**
- * Fill one H/M pair if the member typed NEITHER box.
- * @param {HTMLInputElement} elH
- * @param {HTMLInputElement} elM
- * @param {any} hVal
- * @param {any} mVal
- */
-function _suggestIfBlank(elH, elM, hVal, mVal) {
-  // Zero for BOTH is no information, and a gold "0" would look like a confirmed "none". A 0 in one box (5h 0m) is real.
-  if (!_hasFigure(hVal, mVal)) return;
-  // ONE PAIR, ONE AUTHOR: filled independently, a typed 8h beside a blank minutes box takes the calendar's 30 and
-  // prices 8h 30m, a figure nobody gave.
-  const hEdited = elH.value !== '' && !elH.classList.contains('roster-suggested');
-  const mEdited = elM.value !== '' && !elM.classList.contains('roster-suggested');
-  if (!hEdited && !mEdited) _writePair(elH, elM, hVal, mVal);
-}
-
-// ── SNAP PERSISTENCE ──
-
-/** The key of a payslip's last roster snapshot. @param {number|string} pNum */
-export const snapKey = pNum => `${pcPrefix()}snap_${pNum}`;
-
-/**
- * Save the suggestion just applied, so a reload can mark those fields as the calendar's again.
- * @param {number|string} pNum
- * @param {any} s
- */
-function _saveRosterSnap(pNum, s) {
-  const ids = HM_PAIRS.flatMap(({ hId, mId }) => [hId, mId]);
-  paySet(snapKey(pNum), JSON.stringify(Object.fromEntries(ids.map(id => [id, s[id]]))));   // not kept, only the calendar mark is lost
-}
-
-/**
- * Merge just these pairs into the snapshot.
- * @param {number|string} pNum
- * @param {{ hId: string, mId: string, hVal: any, mVal: any }[]} pairs
- */
-function _mergeRosterSnap(pNum, pairs) {
-  try {
-    const snap = JSON.parse(lsGet(snapKey(pNum)) || '{}');
-    for (const { hId, mId, hVal, mVal } of pairs) { snap[hId] = hVal ?? ''; snap[mId] = mVal ?? ''; }
-    paySet(snapKey(pNum), JSON.stringify(snap));
-  } catch { /* a corrupt snapshot: only the calendar mark is lost */ }
-}
-
-/**
- * Re-record which SAVED figures came from the calendar: the gold pairs on screen, at the values the payslip now holds.
- * Call it straight after a period is saved: an edit saves every box, gold ones included (implicit acceptance —
- * paycalc.md), and a pair the member typed over drops out, so it is never taken for the calendar's later. Read back
- * from storage, so a save that failed changes nothing here.
- * @param {number} pNum
- */
-export function recordCalendarFigures(pNum) {
-  const { data } = readSavedPeriod(pNum);
-  if (!data) return;
-  /** @type {Record<string, any>} */ const snap = {};
-  for (const { hId, mId } of HM_PAIRS) {
-    const gold = _calendarOwns(/** @type {HTMLInputElement} */ (document.getElementById(hId)), /** @type {HTMLInputElement} */ (document.getElementById(mId)));
-    if (gold) { snap[hId] = data[hId] ?? 0; snap[mId] = data[mId] ?? 0; }
-  }
-  paySet(snapKey(pNum), JSON.stringify(snap));
-}
-
-/** Mark as the calendar's every field whose value still matches the last snapshot. Called straight after
- *  writeFormData, so `_suggestIfBlank` can update those fields when Firestore answers.
- * @param {number|string} pNum
- */
-export function _restoreRosterSuggested(pNum) {
-  let snap;
-  try { const raw = lsGet(snapKey(pNum)); if (raw) snap = JSON.parse(raw); } catch { /* unreadable or corrupt: nothing is marked */ }
-  if (!snap) return;
-  for (const { hId, mId } of HM_PAIRS) {
-    const hVal = snap[hId], mVal = snap[mId];
-    const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
-    const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
-    if (!elH || !elM) continue;
-    // A 0/0 pair is the calendar suggesting NOTHING, and the snapshot holds one for every such category: matched, it
-    // would turn a blank minutes box gold beside hand-typed hours.
-    if (!(+hVal > 0) && !(+mVal > 0)) continue;
-    // Both compare in the form writeFormData writes them: a saved 0 comes back as a BLANK box, so a snapped 0 (half
-    // of a 0h 30m or 5h 0m fill, a REAL suggestion) matches ''; and a 5 in the minutes box shows as "05".
-    // ONE PAIR, ONE AUTHOR: both, or 4h corrected from the payslip had its blank minutes gold, and went back to the calendar's 8h at the next save but one.
-    if (elH.value === (hVal ? String(hVal) : '') && elM.value === (mVal ? minutesFieldText(mVal) : '')) for (const el of [elH, elM]) el.classList.add('roster-suggested');
-  }
+/** Empty a row, as the calendar has nothing for it. @param {{ cat: string, hId: string, mId: string }} row */
+function _clearPair({ cat, hId, mId }) {
+  _box(hId).value = _box(mId).value = '';
+  giveRow(cat, null);
 }
 
 // ── ROSTER HINT BAR ──
@@ -232,17 +147,12 @@ export function updateJoinerNotice(p) {
   el.style.display = '';
 }
 
-/** Removes the roster-suggested highlight from all hour input fields. */
-export function clearRosterSuggestedAll() {
-  document.querySelectorAll('.hhmm-field input.roster-suggested')
-    .forEach(el => el.classList.remove('roster-suggested'));
-}
-
 // ── FILL LOGIC ──
 
 /**
- * Apply a suggestion to the H/M pairs. `force` (an explicit Replace) overwrites every row but those in `keep`;
- * without `force`, only pairs the member has not typed in are filled.
+ * Apply a suggestion to the rows. `force` (an explicit Replace) overwrites every row but those in `keep`; without it, only a
+ * blank row or the calendar's own is filled: a row is one figure, so a typed 8h beside blank minutes never takes the calendar's 30.
+ * It marks whose each row is and SAVES NOTHING (invariant 11): a fill's own save follows, and the note with it.
  * @param {any} s
  * @param {boolean} [force]
  * @param {{ clearZeros?: boolean, keep?: Set<string>|null }} [o] keep — the rows left exactly as they are
@@ -251,55 +161,35 @@ export function clearRosterSuggestedAll() {
 export function _applyRosterSuggestion(s, force = false, { clearZeros = false, keep = null } = {}) {
   // Count what was actually WRITTEN: "✓ Filled" after a tap that wrote nothing reads as a broken button.
   const written = [], cleared = [], kept = [];
-  for (const { hId, mId, cat } of HM_PAIRS) {
-    const hVal = s[hId], mVal = s[mId], figure = _hasFigure(hVal, mVal);
+  for (const row of HM_PAIRS) {
+    const { hId, mId, cat } = row, hVal = s[hId], mVal = s[mId], figure = _hasFigure(hVal, mVal);
     // `kept` names the rows it had a figure for, for the receipt.
     if (keep?.has(cat)) { if (figure) kept.push(cat); continue; }
-    const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
-    const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
-    if (!elH || !elM) continue;
+    if (!_box(hId) || !_box(mId)) continue;
     // A CALENDAR FIGURE THE CALENDAR NO LONGER GIVES. When a record moves CATEGORY, a payslip filled before keeps its
-    // old figure, still gold, while the new box fills: the same hours twice. So on COMPLETE data a still-gold box is
-    // cleared when the calendar's answer for it is now nothing, in ANY category and on the background refresh too. A
-    // hand-typed figure is never gold, so CLEARABLE_CATS below still protects it.
-    if (clearZeros && !figure && _calendarOwns(elH, elM)) {
-      _clearPair(elH, elM);
+    // old figure, still the calendar's, while the new box fills: the same hours twice. So on COMPLETE data a calendar's row is
+    // cleared when its answer for it is now nothing, in ANY category and on the background refresh too. A hand-typed
+    // figure is the member's, so CLEARABLE_CATS below still protects it.
+    if (clearZeros && !figure && isCalendars(cat)) {
+      _clearPair(row);
       cleared.push(cat);
-    } else if (!force) {
-      _suggestIfBlank(elH, elM, hVal, mVal);
-    } else if (figure) {
-      _writePair(elH, elM, hVal, mVal);
+    } else if (figure && (force || isCalendars(cat) || !_hasEntry(cat))) {
+      _writePair(row, hVal, mVal);
       written.push(cat);
-    } else if (clearZeros && CLEARABLE_CATS.has(cat) && _hasEntry(cat)) {
+    } else if (force && !figure && clearZeros && CLEARABLE_CATS.has(cat) && _hasEntry(cat)) {
       // Zero is TWO different answers: "the engine knows nothing" (never write: a gold 0 would look like a confirmed
       // none) and "the calendar says NONE" (a shift removed in Admin, whose stale 7h a Replace must take down). Only
       // `clearZeros` says which; it is never set in the base-only state, where the missing record might be exactly
       // the hours on screen.
-      _clearPair(elH, elM);
+      _clearPair(row);
       cleared.push(cat);
     }
   }
-  // THE SNAPSHOT DESCRIBES WHAT IS SAVED: it tells a reload which saved figures came from the calendar. An explicit
-  // fill is saved straight after, so it writes the lot. The background refresh saves NOTHING (invariant 11), the
-  // snapshot included, or a look alone would write pay data and a saved figure would change on the next visit. A
-  // member's next edit records the gold pairs it saved (`recordCalendarFigures`).
-  if (force) _snapFill(currentPeriodNum(), s, keep, written);
   return { written, cleared, kept };
 }
 
 /** Does the calendar's answer hold a figure for a pair? @param {unknown} hVal @param {unknown} mVal */
 const _hasFigure = (hVal, mVal) => (Number(hVal) || 0) > 0 || (Number(mVal) || 0) > 0;
-
-/**
- * Record an explicit fill in the snapshot — when rows were KEPT, only the rows written, so a kept figure's entry stays
- * what was saved.
- * @param {number} pNum @param {Record<string, unknown>} s @param {Set<string>|null} keep @param {string[]} written
- */
-function _snapFill(pNum, s, keep, written) {
-  if (!keep) { _saveRosterSnap(pNum, s); return; }
-  _mergeRosterSnap(pNum, HM_PAIRS.filter(hm => written.includes(hm.cat))
-    .map(({ hId, mId }) => ({ hId, mId, hVal: s[hId], mVal: s[mId] })));
-}
 
 /**
  * The rows an answer that is NOT COMPLETE (cached, failed, refused, late) leaves exactly as they are: the usual pattern
@@ -323,13 +213,6 @@ function _rowsToKeep(pNum, fill = false) {
  */
 const CLEARABLE_CATS = new Set(['sat', 'sun', 'bh', 'box']);
 
-/** Is this pair the calendar's own figure — something in it, and every filled box still gold?
- *  @param {HTMLInputElement} elH @param {HTMLInputElement} elM */
-function _calendarOwns(elH, elM) {
-  const filled = [elH, elM].filter(el => el && el.value.trim() !== '');
-  return filled.length > 0 && filled.every(el => el.classList.contains('roster-suggested'));
-}
-
 /** Every row's two boxes as they stand, to tell what was typed since. @returns {Record<string, string>} by category */
 const _rowTexts = () => Object.fromEntries(HM_PAIRS.map(({ cat, hId, mId }) => [cat, [hId, mId].map(id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '').join('|')]));
 
@@ -341,18 +224,14 @@ function _hasEntry(cat) {
 }
 
 /**
- * Does any of these categories hold a figure of the MEMBER'S — typed (a box that is not gold), or saved? The gold boxes
- * are display-only suggestions, so the boxes alone cannot say. Storage is read ONLY when no box holds a typed figure;
+ * Does any of these categories hold a figure of the MEMBER'S — typed, or saved? The calendar's are
+ * display-only suggestions, so the boxes alone cannot say. Storage is read ONLY when no box holds a typed figure;
  * emptying the last typed box therefore reads it, so the label is refreshed only after that keystroke's save has landed
  * (paycalc-payslip-saving.js → autosave). A saved period that cannot be read counts as entered: something may be there.
  * @param {number} pNum @param {string[]} cats @returns {boolean}
  */
 function _hasMembersOwn(pNum, cats) {
-  const typed = cats.some(cat => [cat + 'H', cat + 'M'].some(id => {
-    const el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
-    return !!el && el.value.trim() !== '' && !el.classList.contains('roster-suggested');
-  }));
-  if (typed) return true;
+  if (cats.some(cat => _hasEntry(cat) && !isCalendars(cat))) return true;
   const saved = readSavedPeriod(pNum);
   if (saved.error) return true;
   const d = saved.data;
@@ -381,26 +260,17 @@ function _suggestionOrNone(p, member) {
  * Fill one category from the roster suggestion. It overwrites: a row tap is an explicit act.
  * @param {string} cat - Category key (e.g. 'sat', 'rdw').
  * @param {Function} autosave - Coordinator autosave callback.
- * @param {Set<string>} [typed] as `fillFromRoster`
  */
-export function fillCategoryFromRoster(cat, autosave, typed = new Set()) {
+export function fillCategoryFromRoster(cat, autosave) {
   const p = viewedPeriod();
   if (!p) return;
   const s = getRosterSuggestion(p, getLoggedMember());
   if (!s) return;
   const pair = HM_PAIRS.find(hm => hm.cat === cat);
   if (!pair) return;
-  const { hId, mId } = pair;
   const byId = /** @type {Record<string, number>} */ (/** @type {unknown} */ (s));   // a figure by its field id
-  const hVal = byId[hId], mVal = byId[mId];
-  const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
-  const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
-  if (elH && elM && hVal != null) {
-    _writePair(elH, elM, hVal, mVal);
-    _mergeRosterSnap(currentPeriodNum(), [{ hId, mId, hVal, mVal }]);
-  }
+  if (_box(pair.hId) && _box(pair.mId) && byId[pair.hId] != null) _writePair(pair, byId[pair.hId], byId[pair.mId]);
   autosave();
-  typed.delete(cat);
   // Programmatic value changes fire no input listeners, so the row's "→" would not turn to "✓".
   updateRosterHint();
 }
@@ -411,13 +281,11 @@ export function fillCategoryFromRoster(cat, autosave, typed = new Set()) {
  * and back pay. Saving needs an explicit act: typing anything, or a Fill.
  * @param {Period} p - the payslip the fetch is for
  * @param {string} memberName
- * @param {{ calculate: () => void, typed: Set<string>, loadWasCorrupt: () => boolean }} coordinator
- *   typed — the rows the member typed in or cleared on this visit: those stay as they are,
- *   and the rest are filled, or the estimate would depend on who was faster; loadWasCorrupt — the payslip's saved blob was unreadable (paycalc-payslip-saving.js says why).
- *   Both are read when the fetch ANSWERS, not when it starts.
+ * @param {{ calculate: () => void, loadWasCorrupt: () => boolean }} coordinator
+ *   loadWasCorrupt — the payslip's saved blob was unreadable (paycalc-payslip-saving.js says why): read when the fetch ANSWERS, not when it starts.
  * @returns {Promise<void>}
  */
-export function refreshFromCalendarInBackground(p, memberName, { calculate, typed, loadWasCorrupt }) {
+export function refreshFromCalendarInBackground(p, memberName, { calculate, loadWasCorrupt }) {
   const fetchedPNum = p.num;
   return fetchOverridesForPeriod(p, memberName).then(status => {
     if (status === 'cancelled') return;
@@ -434,8 +302,8 @@ export function refreshFromCalendarInBackground(p, memberName, { calculate, type
     // clearZeros on the server's complete answer only, so a record that moved category is not counted twice. On any
     // other answer only blank rows are filled (`_rowsToKeep`).
     const complete = status === 'loaded';
-    // A row emptied meanwhile is left empty, or a cleared auto-fill would be silently reinstated.
-    const keep = new Set([...typed, ...(complete ? [] : _rowsToKeep(fetchedPNum))]);
+    // A row typed in or emptied meanwhile stays as it is, and the rest are filled, or the estimate would depend on who was faster.
+    const keep = new Set([...HM_PAIRS.map(hm => hm.cat).filter(isTouched), ...(complete ? [] : _rowsToKeep(fetchedPNum))]);
     if (s) { _applyRosterSuggestion(s, false, { clearZeros: complete, keep }); calculate(); updateRosterHint(); }   // the hint again AFTER the fill
   });
 }
@@ -446,10 +314,8 @@ let _fillInFlight = false;
 /**
  * "Fill from calendar" / "Replace with calendar values": every category.
  * @param {Function} autosave - Coordinator autosave callback.
- * @param {Set<string>} [typed] the rows that are the member's on this visit (paycalc-app.js). What this fills, clears or leaves blank is the calendar's again, or a
- *   record deleted later left a figure typed once and since replaced (1 Jan 2027)
  */
-export async function fillFromRoster(autosave, typed = new Set()) {
+export async function fillFromRoster(autosave) {
   if (_fillInFlight) return;
   const pNum = currentPeriodNum();
   const p = periodByNum(pNum);
@@ -473,8 +339,7 @@ export async function fillFromRoster(autosave, typed = new Set()) {
     // No answer in time fills the usual pattern: one landing later would call that "Includes recorded changes".
     if (res === 'timeout') resetOverrides('base-only');
     const now = _rowTexts();
-    since = HM_PAIRS.filter(({ cat, hId, mId }) => now[cat] !== at[cat]
-      && !_calendarOwns(/** @type {HTMLInputElement} */ (document.getElementById(hId)), /** @type {HTMLInputElement} */ (document.getElementById(mId)))).map(hm => hm.cat);
+    since = HM_PAIRS.map(hm => hm.cat).filter(cat => now[cat] !== at[cat] && !isCalendars(cat));
   }
   const s = _suggestionOrNone(p, member);
   if (!s) return;
@@ -494,8 +359,9 @@ export async function fillFromRoster(autosave, typed = new Set()) {
   const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));
   if (tick && complete && s.none && cleared.length && !HM_PAIRS.some(({ cat }) => _hasEntry(cat))) tick.checked = true;
   autosave();
-  // On its complete answer, every blank row too, but one touched while it was asked: after Clear all seven were theirs, and a row left blank took no shift recorded later.
-  for (const { cat } of HM_PAIRS) if (written.includes(cat) || (complete && !_hasEntry(cat) && !since.includes(cat))) typed.delete(cat);
+  // On its complete answer every blank row is the calendar's to fill again, but one touched while it was asked: after Clear all seven were the member's, and
+  // a row left blank took no shift recorded later.
+  if (complete) for (const { cat } of HM_PAIRS) if (!_hasEntry(cat) && !since.includes(cat)) giveRow(cat, null);
   // Row states first: the receipt below replaces the hint's words.
   updateRosterHint();
   const hint = document.getElementById('rosterHintText');
