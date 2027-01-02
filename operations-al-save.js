@@ -386,8 +386,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             return refusal ? 'check-only' : 'asked';
         },
 
-        /** A person's rest days, as answered so far (`restDays`). @param {import('./al-leave-compare.js').PersonComparison} p */
-        restDays: p => restDays(p, planOf(p.name, false)),
+        /** A person's rest days, as answered so far (`restDays`): what the Save would do, whether or not they are ticked yet. @param {import('./al-leave-compare.js').PersonComparison} p */
+        restDays: p => restDays(p, planOf(p.name, true)),
 
         /** Is there a January day whose allowance the admin can still choose here? @param {{ name: string }} p */
         januaryOpen(p) { const j = refusal ? null : januaryOf(p.name); return !!j && (j.open || j.moved.length > 0); },
