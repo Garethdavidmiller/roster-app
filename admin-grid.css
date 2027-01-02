@@ -310,6 +310,9 @@
             line-height: 1.4;
         }
         .grid-preview[hidden] { display: none; }
+        /* Something is to be done before it can be saved, or as it is: the register's orange, in the Quiet tint. */
+        .grid-preview.needs-you { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
+        .grid-preview.needs-you li + li, .grid-preview p { margin-top: 4px; }   /* each reason runs to lines of its own */
         /* nowrap: a member's name is never split at its initial. */
         .grid-preview strong { color: var(--primary-blue); white-space: nowrap; }
         /* What each staged day becomes (owner, 27 Nov 2026): under the sentence, one day a line, the time

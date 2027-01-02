@@ -6,7 +6,7 @@
  * colleague saving the same day unseen, and the page loaded again. Every named test drives one story; this looks for two meeting, as
  * paycalc-random-steps.spec.js does for Pay.
  *
- * SIX RULES, asked as it goes:
+ * SEVEN RULES, asked as it goes:
  *  1. A step changes the days it is about, and no other.
  *  2. A day nobody has touched shows what is saved, and says so.
  *  3. Save writes what each changed day SHOWS, and nothing else; refused, it writes nothing and the week stays as it was.
@@ -14,6 +14,8 @@
  *  5. Undo leaves the database as it was before the save.
  *  6. Unsaved work is never lost without a word: a question before another week, a sentence when a booking clears it, and back after a
  *     reload exactly as it was left.
+ *  7. THE LINE BESIDE SAVE PROMISES WHAT SAVE THEN DOES: so many days, or that it will not save. Only a colleague's change, which the page
+ *     cannot know of until it asks, may turn a promise into a refusal. (Over 110 saves before they shared one plan, 19 broke it.)
  *
  * What a day shows is read as a person reads it (the pressed choices and the boxes), never from what the page keeps on the row. It runs
  * inside the page, so a hundred steps take seconds. A failure names its walk and its last steps: `WALK=7` runs that one alone, and
@@ -97,13 +99,16 @@ async function walkOn({ walk, load, steps, state, me }) {
             const want = new Map(rows().filter(r => touched.has(dayOf(r)) && (see(r) || badge(r))).map(r => [dayOf(r), see(r)])), before = all(), others = JSON.stringify(server().filter(d => d.memberName !== me || !want.has(d.date)));
             const shown = rows().map(see);
             trail.push(`SAVE ${[...want].map(([d, v]) => `${d}=${v || 'nothing'}`).join(', ')}`);
-            b.click(); await idle();
-            if ($('alConfirmBar').classList.contains('visible')) { const go = rnd() < .6; trail.push(go ? 'save anyway' : 'not now'); (go ? $('alConfirmSaveBtn') : $('alConfirmCancelBtn')).click(); await tick(50); await idle(); }
+            const line = $('gridPreview').textContent, willNot = /Not ready to save|waiting for “/.test(line), promised = [/change (\d+) day/, /remove (\d+) change/].reduce((n, q) => n + Number(q.exec(line)?.[1] ?? 0), 0);
+            let declined = false; b.click(); await idle();
+            if ($('alConfirmBar').classList.contains('visible')) { const go = rnd() < .6; declined = !go; trail.push(go ? 'save anyway' : 'not now'); (go ? $('alConfirmSaveBtn') : $('alConfirmCancelBtn')).click(); await tick(50); await idle(); }
             const said = $('formFeedback').textContent, landed = /^✓/.test(said);
             const behind = [...want.keys()].filter(d => stale.has(d));
             if (behind.length && landed) throw new Error(`written over a colleague's change on ${behind}: ${said}`);
             if (behind.length && /Someone else has changed/.test(said)) count('a colleague’s change kept');
+            if (landed ? willNot || promised !== Number(/^✓ (\d+) change/.exec(said)?.[1] ?? 0) : !willNot && !behind.length && !declined) throw new Error(`the line beside Save said "${line}", and Save said "${said}"`);
             if (!landed) {
+                if (willNot) count('refused, as the line had said');
                 count(`refused: ${said.replace(/\w{3} \d+ \w{3}( \d{4})?/g, 'DAY').slice(0, 90)}`);
                 if (all() !== before) throw new Error(`refused, and something was written: ${said}`);
                 if (JSON.stringify(rows().map(see)) !== JSON.stringify(shown)) throw new Error(`refused, and the week changed: ${said}`);
@@ -177,6 +182,9 @@ async function walkOn({ walk, load, steps, state, me }) {
             await STEP[kind](); await tick(10);
             if (named) { const other = rows().find(r => !named.includes(dayOf(r)) && see(r) !== was.get(dayOf(r))); if (other) wrong = `${dayOf(other)} changed from "${was.get(dayOf(other))}" to "${see(other)}"`; }
             wrong ||= wrongNow();
+            // Rule 7 between steps: nothing has to be edited before the line is true again, whatever changed it, a saved day outside this week included.
+            const line = $('gridPreview').textContent, count = $('stagedCount').textContent; editor.updateSaveBtn();
+            if (!wrong && ($('gridPreview').textContent !== line || $('stagedCount').textContent !== count)) wrong = `the line beside Save still said "${line}" (${count}), and should say "${$('gridPreview').textContent}" (${$('stagedCount').textContent})`;
         }
         // LEFT WITH WORK UNFINISHED, four times in five: leave, and its rest-day question answered, as often as not.
         if (!wrong && rnd() < .8) { const r = pick(open()), al = r.querySelector('.pill-annual_leave:not([disabled])'); if (al && !pressed(r, '.pill-annual_leave')) { trail.push(`${dayOf(r)} annual_leave, and not saved`); al.click(); touched.add(dayOf(r)); mend(); } }

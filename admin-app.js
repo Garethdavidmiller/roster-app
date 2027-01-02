@@ -357,12 +357,13 @@ export function init() {
     /** Whose days they are to the reader, asked live, as `_syncMemberFor`. @returns {'their'|'your'} */
     const whose = () => (currentIsAdmin || currentIsManager ? 'their' : 'your');
 
+    /** Only the master admin: never a manager, nor another admin (owner decision). Read at each asking: an in-place sign-in sets who it is late. */
+    const mayOverride = () => currentIsAdmin && currentUser === CONFIG.MASTER_ADMIN;
+
     // One press of Save (admin-week-save-flow.js). The bar is read when a save asks: it is built further down.
     saveBtn.addEventListener('click', createWeekSave({ doc: document, weekGrid, fieldMember, showError, hideFeedback,
         askOverAllowance: (o) => _confirmBar.show(o),
-        // Only the master admin: never a manager, nor another admin (owner decision). Read at the press: an in-place
-        // sign-in sets who it is late.
-        mayOverride: () => currentIsAdmin && currentUser === CONFIG.MASTER_ADMIN,
+        mayOverride,
         askOverride: (o) => _confirmBar.show({ ...o, owner: 'week', yes: 'Override and save' }),
         whose }));
 
@@ -767,7 +768,7 @@ export function init() {
             currentIsManager,
             showSuccess,
             showError,
-            onSending: _discardQuestion.sync,
+            onSending: _discardQuestion.sync, mayOverride,
             onAfterSave: () => {   // does NOT touch userMadeChanges: loads call this too
                 // The previews too: a range already picked was drawn while this member's records were loading.
                 refreshLeaveViews();

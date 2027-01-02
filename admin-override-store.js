@@ -64,6 +64,7 @@ export function onAllowanceFiguresSettled(fn) {
 
 /** @type {() => void} */            let _renderTable    = () => {};
 /** @type {() => void} */            let _renderWeekGrid = () => {};
+/** @type {() => void} */            let _recount        = () => {};
 /** @type {() => boolean} */         let _holdsWork = () => false;
 /** @type {() => void} */            let _onAfterLoad    = () => {};
 /** @type {() => void} */            let _onLanded       = () => {};
@@ -72,14 +73,17 @@ export function onAllowanceFiguresSettled(fn) {
  * @param {object} deps
  * @param {() => void} deps.renderTable
  * @param {() => void} deps.renderWeekGrid
+ * @param {() => void} [deps.recount] says again what the staged week comes to: its rules read days outside the week on screen, so ANY change of records
+ *   can turn it, and no row says so
  * @param {() => boolean} deps.holdsWork staged rows on the week grid, or the bulk bar's ticks and type
  * @param {() => void} deps.onAfterLoad refreshes the AL and absence views after a load
  * @param {() => void} [deps.onLanded] a write has landed: the last one's Undo goes (admin-undo.js)
  * @returns {void}
  */
-export function initOverrideStore({ renderTable, renderWeekGrid, holdsWork, onAfterLoad, onLanded }) {
+export function initOverrideStore({ renderTable, renderWeekGrid, recount, holdsWork, onAfterLoad, onLanded }) {
     _renderTable    = renderTable;
     _renderWeekGrid = renderWeekGrid;
+    _recount        = recount ?? (() => {});
     _holdsWork = holdsWork;
     _onAfterLoad    = onAfterLoad;
     _onLanded       = onLanded ?? _onLanded;
@@ -145,6 +149,7 @@ export function landWrite(written, gone, draw = _renderTable) {
     mergeWritten(written, ids);
     if (_loadInFlight) _landed.push({ written, gone: ids });
     draw();
+    _recount();
 }
 /** @param {{ date?: string }} a @param {{ date?: string }} b */
 const _newestDayFirst = (a, b) => String(b.date ?? '').localeCompare(String(a.date ?? ''));
@@ -642,7 +647,7 @@ async function _loadOverridesInner(opts) {
         const fieldDate = /** @type {HTMLInputElement|null} */ (document.getElementById('fieldDate'));
         // Do NOT redraw over the admin's work: on a slow first load they can already have chosen pills or ticked days
         // (`holdsWork`). The cache is updated either way; the week re-syncs on the next save or navigation.
-        if (fieldMember?.value && fieldDate?.value && !_holdsWork()) _renderWeekGrid();
+        if (fieldMember?.value && fieldDate?.value && !_holdsWork()) _renderWeekGrid(); else _recount();
         _onAfterLoad();
     } catch (err) {
         console.error('[Admin] Load failed:', err);

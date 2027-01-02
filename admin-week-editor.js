@@ -28,13 +28,13 @@ import { isChristmasLeaveDay, resolveDayShift, boxingDayWorkedLine } from './chr
 import { TYPES, PILL_TYPES, typePillHtml } from './admin-shift-types.js';
 import { weekStepAllowed, weekSunday, LIMIT_WORDS } from './admin-shift-rules.js';
 import { restrictDayPills } from './admin-day-pills.js';
-import { hasOverrideAuthorityFor, loadFailedFor, loadOverrides } from './admin-override-store.js';
+import { hasOverrideAuthorityFor, loadFailedFor, loadOverrides, getAllOverrides, withManualDuplicates } from './admin-override-store.js';
 // Appearance rules, in admin-week-row-state.js.
 import { _syncOtherRdwWarn, _syncOtherSpareMode, _activateRow, _syncOverwriteBadge, _deactivateRow, isStagedRow, prefillRow,
-         rosteredWords, askRow } from './admin-week-row-state.js';
+         rosteredWords, askRow, warnRestDay } from './admin-week-row-state.js';
 import { initBulkBar, updateBulkSelCount, resetBulkPills } from './admin-bulk-bar.js';
 import { initTimeInputs } from './admin-time-inputs.js';
-import { previewChanges, gridPreviewHtml, stagedCountWords, nowShows } from './admin-day-change.js';
+import { previewChanges, stagedWords, nowShows } from './admin-day-change.js';
 import { scrollMotion, redrawInPlace } from './card-collapse.js';
 import { STILL_SAVING_LINE } from './slow-save.js';
 import { noteOpened } from './overlay-tap.js';
@@ -46,15 +46,14 @@ import { noteOpened } from './overlay-tap.js';
 const NOT_ON_ROSTER_LINE = 'Your account is no longer on the roster — please contact the admin.';
 
 let _canPickMember = false;   // admin or manager
-/** Whose day it is, to the reader: their colleague's, or their own. */
-const whose = () => (_canPickMember ? 'their' : 'your');
+/** May the reader save past a broken rule? @type {() => boolean} */ let _mayOverride = () => false;
+/** Whose day it is, to the reader: their colleague's, or their own. */ const whose = () => (_canPickMember ? 'their' : 'your');
 /** @type {() => void} */              let _markChanged  = () => {};
 /** @type {() => void} */              let _clearRefusal = () => {};
 /** @type {(sending: import('./admin-discard-question.js').Sending) => void} */ let _onSending = () => {};
 /** @type {(m: string) => Map<string, any>} */ let buildMemberDateMap = () => new Map();
 
-/** Delegated listeners are attached once per page life. */
-let _wired = false;
+/** Delegated listeners are attached once per page life. */ let _wired = false;
 
 
 /**
@@ -64,6 +63,7 @@ let _wired = false;
  * @param {() => void} [deps.clearRefusal] take down the line that said why a save was refused
  * @param {(sending: import('./admin-discard-question.js').Sending) => void} [deps.onSending] a save has gone out or come back
  * @param {(m: string) => Map<string, any>} deps.memberDateMap
+ * @param {() => boolean} [deps.mayOverride] is the reader the one who may save past a broken rule, asked live
  * @returns {void}
  */
 export function initWeekEditor(deps) {
@@ -72,6 +72,7 @@ export function initWeekEditor(deps) {
     _clearRefusal     = deps.clearRefusal ?? (() => {});
     _onSending        = deps.onSending ?? (() => {});
     buildMemberDateMap = deps.memberDateMap;
+    _mayOverride      = deps.mayOverride ?? (() => false);
     // DEPS EVERY TIME; WIRING ONCE: `initOverrides` can run twice (the in-place login), and a second attach
     // double-fires every click, so one tap both arms AND runs Delete.
     if (_wired) return;
@@ -484,8 +485,7 @@ function _noWeekHtml(memberName, dateStr) {
 // A save awaiting the server: Save and both sticky-bar buttons stay disabled, or a keystroke re-arms Save and a
 // "discarded" save lands anyway.
 let _saveInFlight = false;
-/** Is the week itself held still for its own save? @type {boolean} */
-let _weekHeld = false;
+/** Is the week itself held still for its own save? @type {boolean} */ let _weekHeld = false;
 /** What the week's save in flight sends, for a draft kept mid-save.
  *  @type {null|import('./admin-week-row-state.js').SendingDay[]} */ let _sending = null;
 /**
@@ -546,7 +546,7 @@ function syncStagedBar(total, words) {
         const receipt = document.getElementById('formFeedback');
         (receipt?.textContent?.trim() ? receipt : document.getElementById('weekNavLabel'))?.focus({ preventScroll: true });
     }
-    if (stagedCount) stagedCount.textContent = words;
+    if (stagedCount && stagedCount.textContent !== words) stagedCount.textContent = words;   // a live region
     // MEASURED AS IT RISES, not when the observer (admin-app.js) gets to it: a slow Safari had the bar at 0px when the picked day
     // was brought into view, and left its time boxes 36px under it (28 Dec 2026).
     const height = rises ? stagedBar.getBoundingClientRect?.().height : 0;
@@ -555,23 +555,25 @@ function syncStagedBar(total, words) {
 
 /** The change preview: what you are about to do, and what each day becomes (admin-day-change.js). A live region asked
  *  on every keystroke, so it is rewritten (and re-announced) only on a change.
- *  @param {ReturnType<typeof gridPreviewHtml>|null} preview @returns {boolean} is it shown? */
+ *  @param {ReturnType<typeof stagedWords>['preview']} preview @returns {boolean} is it shown? */
 function syncPreview(preview) {
     const gridPreview = document.getElementById('gridPreview');
     if (!gridPreview) return false;
     gridPreview.hidden = !preview;
+    gridPreview.classList.toggle('needs-you', !!preview?.needsYou);
     if (!preview) { gridPreview.textContent = ''; delete gridPreview.dataset.sig; }
     else if (gridPreview.dataset.sig !== preview.sig) { gridPreview.innerHTML = preview.html; gridPreview.dataset.sig = preview.sig; }
     return !!preview;
 }
 
-/** Everything that says what is staged: Save, the sticky bars' buttons, the staged bar, the preview and Save's hint. */
-export function updateSaveBtn() {
+/** Everything that says what is staged: Save, the sticky bars' buttons, the staged bar, the preview and Save's hint. `recordsOnly`: the saved records changed, not
+ *  the rows, so the bulk bar's note stays; a week held for its own save is counted when that ends. @param {{ recordsOnly?: boolean }} [why] */
+export function updateSaveBtn({ recordsOnly = false } = {}) {
     const weekGrid = document.getElementById('weekGrid');
     const saveBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('saveBtn'));
-    if (!weekGrid || !saveBtn) return;
+    if (!weekGrid || !saveBtn || (recordsOnly && _weekHeld)) return;
     const rows       = /** @type {HTMLElement[]} */ ([...weekGrid.querySelectorAll('.day-row')]);
-    rows.forEach(_syncOverwriteBadge); updateBulkSelCount();
+    rows.forEach(_syncOverwriteBadge); if (!recordsOnly) updateBulkSelCount();
     const staged     = rows.filter(isStagedRow), total = staged.length;
     const saveCount  = staged.filter(r => r.dataset.type).length, delCount = total - saveCount;   // a staged row with no type is a removal
     saveBtn.disabled = total === 0 || _saveInFlight;
@@ -582,15 +584,13 @@ export function updateSaveBtn() {
     // The discard question holds its Discard too (a landing save would reset the NEW view's rows). Only this WEEK's save leaves nothing staged, and moves on.
     _onSending({ saving: _saveInFlight, week: _weekHeld });
 
-    // The save's own plan, asked ONCE, so the bar and the preview count from one answer.
     const memberName = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value ?? '';
-    const planned = total > 0 && memberName ? previewChanges(rows, memberName, weekGrid, buildMemberDateMap(memberName), whose()) : null;
-    const { changes, leftAlone, waiting = [] } = planned ?? { changes: new Map(), leftAlone: [] };
-    const counts = { saveCount, delCount, leftAlone: leftAlone.length, waiting: waiting.length };
-    syncStagedBar(total, stagedCountWords(counts));
-    // The count always says what the save writes; the day lines only for a few days.
-    const lines = saveCount <= 4 || counts.leftAlone + counts.waiting === saveCount ? changes : new Map();
-    const previewShown = syncPreview(planned && gridPreviewHtml({ ...counts, memberName, changes: lines }));
+    const plan = total && memberName ? previewChanges(rows, memberName, weekGrid, buildMemberDateMap(memberName),
+        { overrides: getAllOverrides(), withCopies: withManualDuplicates, whose: whose(), mayOverride: _mayOverride() }) : null;
+    rows.filter(r => plan?.waiting.includes(r.dataset.date ?? '')).forEach(warnRestDay);
+    const said = stagedWords({ saveCount, delCount, memberName }, plan);
+    syncStagedBar(total, said.bar);
+    const previewShown = syncPreview(said.preview);
 
     // Never an enabled Save with no explanation: blank only while the preview carries it. While the week is held, it says why a tap does nothing.
     const hint = document.getElementById('saveBtnHint');

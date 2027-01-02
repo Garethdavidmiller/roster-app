@@ -122,7 +122,8 @@ let shown = null;
 /** A first run: nobody has chosen a name on this device. */
 let firstRun = false;
 mock.module('../calendar-member.js', { namedExports: { getCurrentMember: () => shown, isFirstRun: () => firstRun } });
-const THIS_YEAR = new Date().getFullYear();
+const { formatISO, parseISODate, londonNow } = await import('../date-format.js');   // the app's date is London's; a computer on UTC is a day out for an hour each summer night
+const THIS_YEAR = londonNow().getFullYear();
 let displayYear = THIS_YEAR;
 mock.module('../calendar-state.js', { namedExports: { getDisplayYear: () => displayYear } });
 
@@ -136,7 +137,6 @@ const { resetAllowanceKnowledge } = await import('../al-allowance-state.js');
 const clearAllowanceFigures = () => { clearFiguresOnly(); resetAllowanceKnowledge(); };
 const { CONFIG } = await import('../roster-data.js');
 const { getPaydaysAndCutoffs } = await import('../special-days.js');
-const { formatISO, parseISODate } = await import('../date-format.js');
 const { initCalendarLightboxes } = await import('../calendar-al-lightbox.js');
 
 // calendar-app.js's own listener, wired as the page wires it: a Calendar that has lost access keeps
@@ -274,7 +274,7 @@ describe('on a colleague\'s calendar the panel shows the colleague\'s leave, nev
         const every = (/** @type {string} */ name, /** @type {number} */ month) => Array.from({ length: 28 }, (_, i) =>
             ({ memberName: name, date: day(month, i + 1), type: 'annual_leave', value: 'AL' })).filter(r => parseISODate(r.date).getDay() !== 0);
         const theirs = every(EXAMPLE.name, 5), own = every(PERSON.name, 2);
-        const want = alPosition({ overrides: theirs, member: EXAMPLE, year: THIS_YEAR, todayStr: formatISO(new Date()) });
+        const want = alPosition({ overrides: theirs, member: EXAMPLE, year: THIS_YEAR, todayStr: formatISO(londonNow()) });
         assert.ok(want.taken + want.booked > 0, 'premise: the colleague has leave that counts');
         shown = EXAMPLE;
         try {
@@ -352,7 +352,7 @@ describe('the figures are alPosition\'s — the Admin banner\'s own answer', () 
         }
         openLeavePanel();
         await answer(rows);
-        const want = alPosition({ overrides: rows, member: PERSON, year: THIS_YEAR, todayStr: formatISO(new Date()) });
+        const want = alPosition({ overrides: rows, member: PERSON, year: THIS_YEAR, todayStr: formatISO(londonNow()) });
         assert.ok(want.taken + want.booked > 0, 'premise: the fixture counts some leave');
         assert.equal(byId('alLbTaken').textContent, String(want.taken));
         assert.equal(byId('alLbBooked').textContent, String(want.booked));
@@ -648,7 +648,7 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
     test('a day in NEXT January taken from this year\'s allowance is counted, and said to be', async () => {
         const jan = workedDayFrom(PERSON, `${THIS_YEAR + 1}-01-05`);
         const rows = [AL(PERSON, jan, { leaveYear: THIS_YEAR })];
-        const todayStr = formatISO(new Date());
+        const todayStr = formatISO(londonNow());
         const want = alPosition({ overrides: rows, member: PERSON, year: THIS_YEAR, todayStr });
         const none = alPosition({ overrides: [], member: PERSON, year: THIS_YEAR, todayStr });
         assert.equal(want.taken + want.booked, none.taken + none.booked + 1, 'premise: the day counts towards this year');
@@ -856,7 +856,7 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
         shown = worker;
         displayYear = year;
         const rows = [{ memberName: worker.name, date: formatISO(boxingDay), type: 'shift', value: '06:00-14:00' }];
-        const todayStr = formatISO(new Date());
+        const todayStr = formatISO(londonNow());
         const want = alPosition({ overrides: rows, member: worker, year, todayStr });
         const none = alPosition({ overrides: [], member: worker, year, todayStr });
         assert.equal(want.entitlement, /** @type {number} */ (none.entitlement) + 1, 'premise: working it earns this year a day');
@@ -969,7 +969,7 @@ describe('panels audit B4: a late answer about the clerks’ figures redraws fro
         assert.ok(day, 'premise: a worked day ahead');
         displayYear = day.getFullYear();
         const rows = [{ memberName: PERSON.name, date: formatISO(day), type: 'annual_leave', value: 'AL' }];
-        const want = alPosition({ overrides: rows, member: PERSON, year: displayYear, todayStr: formatISO(new Date()) });
+        const want = alPosition({ overrides: rows, member: PERSON, year: displayYear, todayStr: formatISO(londonNow()) });
         assert.equal(want.booked, 1, 'premise: the day is booked leave in the year the panel opens on');
         saveLeaveBalance(PERSON.name, displayYear, { taken: 0, booked: 0, entitlement: 32, breakdown: null, sheetFigure: 32 });
         /** @type {any} */ let release = null;

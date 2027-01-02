@@ -554,6 +554,13 @@ const ENTRIES = [
         breaks: 'a week-grid change made on behalf is recorded as the member\'s own',
     },
     {
+        id: 'week-save-rules-refuse',
+        file: 'admin-week-save-flow.js',
+        find: 'if (rules.errors.some(e => !read.includes(e))) {',
+        replace: 'if (false) {',
+        breaks: 'a 13-hour shift, or two with too little rest between them, is saved by one press with nothing said',
+    },
+    {
         id: 'held-save-awaited',
         file: 'admin-override-store.js',
         find: '    await batch.commit();\n    return { checked: false, done: false, goneFirst: new Set() };',

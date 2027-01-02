@@ -90,11 +90,15 @@ globalThis.document = {
 let _authority = true;
 let _failed    = false;
 const _loadCalls = [];
+/** Every record the page holds: the preview's rules read the days round the week from these. */
+const EVERY_RECORD = [{ id: 'x' }];
 mock.module('../admin-override-store.js', {
     namedExports: {
         hasOverrideAuthorityFor: name => (name === onPage() ? _authority : !_authority),
         loadFailedFor:           name => (name === onPage() ? _failed : !_failed),
         loadOverrides:           (...a) => { _loadCalls.push(a); },
+        getAllOverrides:         () => EVERY_RECORD,
+        withManualDuplicates:    ids => ids.flatMap(id => [id, `${id}-older`]),
     },
 });
 
@@ -104,13 +108,16 @@ let _previewLines = new Map();
 let _leftAlone = [];
 /** The days of rest-day leave whose warning is not accepted yet, which Save refuses. @type {string[]} */
 let _waiting = [];
+/** What the plan was asked about besides the week: every record, whose it is, and may the reader override. @type {any} */
+let _askedWith = null;
+/** Is something to be put right before, or as, it is saved? */ let _needsYou = false;
 const _realDayChange = await import('../admin-day-change.js');
 mock.module('../admin-day-change.js', {
-    namedExports: { ..._realDayChange, previewChanges: (_rows, name, _grid, ovByDate) => (name === onPage() && ovByDate === _dateMap
-        ? { changes: _previewLines, leftAlone: _leftAlone, waiting: _waiting } : { changes: new Map(), leftAlone: [], waiting: [] }) },
+    namedExports: { ..._realDayChange, previewChanges: (_rows, name, _grid, ovByDate, o) => { const right = name === onPage() && ovByDate === _dateMap; _askedWith = o;
+        return { changes: right ? _previewLines : new Map(), leftAlone: right ? _leftAlone : [], waiting: right ? _waiting : [], stops: [], asks: [], askAdmin: false, needsYou: _needsYou }; } },
 });
 
-const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initWeekEditor }
+const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initWeekEditor, setSaveInFlight }
     = await import('../admin-week-editor.js');
 const { rosteredWords } = await import('../admin-week-row-state.js');
 const { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getShiftBadge, CONFIG } = await import('../roster-data.js');
@@ -240,6 +247,43 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
         });
     }
 
+    test('the plan is asked with every record held, each delete\'s copies, whose days they are and whether the reader may override', () => {
+        const as = (/** @type {any} */ o) => initWeekEditor({ canPickMember: true, markChanged: () => { _changed.push(1); }, memberDateMap, onSending: s => sent.push(s), ...o });
+        as({ canPickMember: false, mayOverride: () => true });
+        try { saveEnabledFor([row({ type: 'rdw' })]); } finally { as({}); }
+        assert.deepEqual([_askedWith.overrides, _askedWith.withCopies(['a']), _askedWith.whose, _askedWith.mayOverride], [EVERY_RECORD, ['a', 'a-older'], 'your', true]);
+        saveEnabledFor([row({ type: 'rdw' })]);
+        assert.deepEqual([_askedWith.whose, _askedWith.mayOverride], ['their', false], 'and nobody may unless the page says so');
+    });
+
+    // Review, 2 Jan 2027: a read landing wiped "6 days set below…" before it was read, and told a save going through that its own day had changed.
+    test('when only the saved records change, the line is brought up to date, the bulk bar\'s note stays, and a week held for its save is left alone', () => {
+        const note = put('bulkFeedback'), line = () => byId.get('gridPreview').innerHTML;
+        const now = (/** @type {string} */ words) => { _previewLines = new Map([['2026-12-01', words]]); updateSaveBtn({ recordsOnly: true }); };
+        try {
+            saveEnabledFor([row({ type: 'rdw' })]);
+            note.textContent = '6 days set below, not saved yet.';
+            now('first');
+            assert.match(line(), /first/);
+            assert.equal(note.textContent, '6 days set below, not saved yet.');
+            setSaveInFlight(true, { grid: true });
+            now('second');
+            assert.match(line(), /first/, 'the save is going through: its own record landing is not news');
+            setSaveInFlight(false);
+            assert.match(line(), /second/, 'and it is counted when that ends');
+            updateSaveBtn();
+            assert.equal(note.textContent, '', 'CONTROL: an edit does clear the note');
+        } finally { setSaveInFlight(false); _previewLines = new Map(); byId.delete('bulkFeedback'); }
+    });
+
+    test('the preview wears orange while something is to be put right, and only then', () => {
+        const orange = () => byId.get('gridPreview').classList.contains('needs-you');
+        _needsYou = true;
+        try { saveEnabledFor([row({ type: 'rdw' })]); assert.equal(orange(), true); } finally { _needsYou = false; }
+        saveEnabledFor([row({ type: 'rdw' })]);
+        assert.equal(orange(), false);
+    });
+
     test('the staged bar states both halves separately', () => {
         saveEnabledFor([row({ type: 'rdw' }), row({ type: 'shift' }), row({ existingId: 'ov1' })]);
         assert.equal(byId.get('stagedCount').textContent, '2\u00a0days,\n1\u00a0to\u00a0remove');
@@ -300,10 +344,10 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
 
     // A DAY SAVE WILL REFUSE IS NOT A CHANGE IT MAKES: leave on a rest day whose warning is not accepted said
     // "You're about to change 2 days" over a Save that then refused one of them.
-    test('a rest day waiting for “Use a leave day” is not counted as a change, and the count says it waits', () => {
+    test('a rest day waiting for “Use a leave day” holds the whole week, and the count says it waits', () => {
         _waiting = ['2026-12-05'];
         try { saveEnabledFor([row({ type: 'annual_leave' }), row({ type: 'rdw' })]); } finally { _waiting = []; }
-        assert.match(byId.get('gridPreview').innerHTML, /You’re about to change <strong>1 day<\/strong> for <strong>G\. Miller<\/strong> \(1 waiting for “Use a leave day”\)\./);
+        assert.match(byId.get('gridPreview').innerHTML, /Nothing will be recorded for <strong>G\. Miller<\/strong> \(1 waiting for “Use a leave day”\)\./, 'Save refuses the day beside it too');
         assert.equal(byId.get('stagedCount').textContent, '2\u00a0days,\n1 to answer');
         _waiting = ['2026-12-05'];
         try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _waiting = []; }
@@ -662,7 +706,7 @@ describe('the "Base roster" column says what the day WAS', () => {
 // THE ROW'S OWN STATE — every path that turns a row on or off (review A6, A18, A9)
 
 const { _activateRow, _deactivateRow, prefillRow } = await import('../admin-week-row-state.js');
-const { setSaveInFlight, sendingDays, keepSending, sendAlone, isSaveInFlight } = await import('../admin-week-editor.js');
+const { sendingDays, keepSending, sendAlone, isSaveInFlight } = await import('../admin-week-editor.js');
 
 /** A row as the bulk path meets it: the row-state module is handed the row alone, and finds its controls itself. */
 function liveRow(state) {
