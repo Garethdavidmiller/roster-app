@@ -191,7 +191,7 @@ export function gridPreviewHtml({ saveCount, delCount, memberName, changes, left
  * @param {{ saveCount: number, delCount: number, memberName: string }} staged
  * @param {ReturnType<typeof previewChanges>|null} plan none with nothing staged, or nobody chosen: there is then no preview
  * @returns {{ bar: string, preview: ReturnType<typeof gridPreviewHtml>|null, filling?: boolean }} `filling`: all that holds it up is a day still being filled
- *   in, so neither place says it aloud: each digit of a time was read out as “Not ready to save”, twice over
+ *   in (`hushWhileTyping`)
  */
 export function stagedWords({ saveCount, delCount, memberName }, plan) {
     if (!plan) return { bar: stagedCountWords({ saveCount, delCount }), preview: null };
@@ -201,4 +201,14 @@ export function stagedWords({ saveCount, delCount, memberName }, plan) {
     const holds = [...stops, ...waiting], told = new Set(holds.length ? holds : [...asks, ...leftAlone]);
     const lines = !holds.length && saveCount <= 4 ? changes : new Map([...changes].filter(([d]) => told.has(d)));
     return { bar: stagedCountWords(counts), filling: stops.length > 0 && !needsYou, preview: gridPreviewHtml({ ...counts, asks: asks.length, askAdmin, needsYou, years, memberName, changes: lines }) };
+}
+
+/**
+ * The line beside Save and the Unsaved bar are read aloud as they change, but not while a time is being typed: each digit was “Not ready to save”, twice
+ * over. Once it is whole they speak, and for another day changed meanwhile.
+ * @param {boolean} [filling] as `stagedWords`
+ */
+export function hushWhileTyping(filling = false) {
+    const quiet = filling && !!document.activeElement?.matches?.('.day-start, .day-end');
+    for (const id of ['gridPreview', 'stagedBar']) document.getElementById(id)?.setAttribute('aria-live', quiet ? 'off' : 'polite');
 }

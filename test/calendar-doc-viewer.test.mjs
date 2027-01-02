@@ -129,6 +129,7 @@ describe('doc viewer — THE DOCUMENT GATE: a locked tap reads nothing, and the 
         assert.equal(fetched, 0, 'a locked viewer must not issue the read — the local cache would answer it');
         assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/);
         assert.equal(subs.length, 1, 'it subscribes to the gate so the unlock can finish the tap');
+        assert.notEqual(document.activeElement?.textContent, 'Sign in', 'nothing was taken down, so the dialog places the keyboard itself');
     });
 
     test('the grant finishes the held tap — the deep link survives the unlock', async () => {
@@ -192,7 +193,7 @@ describe('doc viewer — a LOCK while a document is loading takes it down', () =
         await flush();
         assert.doesNotMatch(bodyText(), /Open/, 'a read from before the lock must not offer the document');
         assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/);
-        assert.equal(document.activeElement?.textContent, 'Sign in', 'the lock took the button the keyboard was on');
+        assert.equal(document.activeElement?.textContent, 'Sign in', 'the lock took down what the keyboard was on');
         let fetched = 0;
         _circularImpl = () => { fetched++; return Promise.resolve(null); };
         open = true; subs.forEach(fn => fn(true));   // the sign-in it asked for goes in

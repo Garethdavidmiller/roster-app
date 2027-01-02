@@ -313,8 +313,7 @@
         /* Something is to be done before it can be saved, or as it is: the register's orange, in the Quiet tint. */
         .grid-preview.needs-you { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
         .grid-preview.needs-you li + li, .grid-preview p { margin-top: 4px; }   /* each reason runs to lines of its own */
-        /* A name or a count is one piece (no-break spaces, admin-day-change.js) until it is wider than the box itself. */
-        .grid-preview > div { min-width: 0; }
+        /* A name or a count does not break at its spaces (no-break ones, admin-day-change.js), and wraps where it is wider than the box itself. */
         .grid-preview strong { color: var(--primary-blue); overflow-wrap: anywhere; }
         /* What each staged day becomes (owner, 27 Nov 2026): under the sentence, one day a line, the time
            pair kept whole. The emoji stays at the top of a preview that grows to more than one line. */
@@ -335,7 +334,7 @@
         .feedback.success, .feedback.note { display: block; }
         /* Nothing was saved (days set below and still waiting, or nothing to record): a breath of navy, never green. */
         .feedback.note { padding: 10px 14px; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
-        /* The member's name in a range card's receipt stays on one line, as `.grid-preview strong` above. */
+        /* The member's name in a range card's receipt stays on one line. */
         .feedback-name { white-space: nowrap; }
         .feedback.error   { display: block; }
 
