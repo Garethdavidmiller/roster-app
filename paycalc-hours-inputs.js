@@ -16,7 +16,7 @@ import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, hoursTextToHM } from './paycalc-inputs.js';
 import { setStatus } from './status-text.js';
 import { showPeerDays } from './paycalc-form-data.js';
-import { giveRow } from './paycalc-row-owner.js';
+import { giveRow, typedIn } from './paycalc-row-owner.js';
 
 /**
  * The adjustment's ± sign: the INTENDED sign, kept apart so the box can hold a plain amount. One per page start; the
@@ -95,16 +95,14 @@ function stepPeer(delta, autosave) {
  *  it. ITS WORDS GO TOO: both boxes are described by it, and a screen reader reads a description that is hidden (1 Jan 2027). */
 export function takeDownSatWarn() { const warn = document.getElementById('satWarn'); if (!warn) return; warn.classList.remove('show'); warn.textContent = ''; }
 
-/** The rows an edit to one of the card's boxes makes the member's own: its row, or every row for "No special-rate hours".
- *  @param {string} id @returns {string[]} HM_PAIRS `cat`s */
-export const rowsTouched = id => HM_PAIRS.filter(p => id === 'noSpecialCheck' || p.hId === id || p.mId === id).map(p => p.cat);
-
 /** Wire the Hours card's rows and the peer stepper. @param {{ autosave: () => void }} deps */
 export function wireHoursInputs({ autosave }) {
-    // AN EDIT MAKES ITS WHOLE ROW THE MEMBER'S (paycalc-row-owner.js), in the CAPTURE phase: before the save and the pricing below ask whose it is.
-    // On 'input', so what the calendar writes never trips it.
+    // AN EDIT MAKES ITS WHOLE ROW THE MEMBER'S (paycalc-row-owner.js), and the "none" tick every row, in the CAPTURE phase: before the save and the pricing
+    // below ask whose it is. On 'input', so what the calendar writes never trips it.
     /** @type {HTMLElement|null} */ (document.getElementById('hoursCard'))?.addEventListener('input', e => {
-      for (const cat of rowsTouched(/** @type {HTMLElement} */ (e.target).id)) giveRow(cat, 'member');
+      const { id } = /** @type {HTMLElement} */ (e.target);
+      if (id === 'noSpecialCheck') for (const { cat } of HM_PAIRS) giveRow(cat, 'member');
+      else typedIn(id);
     }, true);
 
     // Saturday: warned as typed, capped when either box is left (onHhMm says why).

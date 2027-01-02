@@ -125,15 +125,15 @@ export function hmPair(hId, mId) {
 }
 
 /**
- * Does this row SAY NONE: a 0 in its hours box, and no minutes? A blank row says nothing, and neither do the "00" minutes a
- * calendar figure leaves behind when its hours are deleted: the calendar may suggest a figure for either (owner).
+ * Does this row SAY NONE: a typed 0, and no hours or minutes? A blank row says nothing: the calendar may suggest a figure for it (owner). Nor does "00" alone
+ * in the minutes, which is the page's own way of writing none and never somebody's.
  * @param {string} hId @param {string} mId
  * @returns {boolean}
  */
 export function saysNone(hId, mId) {
-  const text = (/** @type {string} */ id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
+  const [hours, minutes] = [hId, mId].map(id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value.trim() ?? '');
   const { h, m } = hmPair(hId, mId);
-  return !h && !m && /\d/.test(text(hId)) && hoursTextReads(text(hId)) && minutesTextReads(text(mId));
+  return !h && !m && hoursTextReads(hours) && minutesTextReads(minutes) && (/\d/.test(hours) || minutes === '0');
 }
 
 /** @param {string} hId @param {string} mId */

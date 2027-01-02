@@ -209,9 +209,9 @@ describe('a typed 0 is an answer, and a blank row is not', () => {
     });
     test('what is not a 0 is not taken for one', () => {
         const none = (/** @type {string} */ h, /** @type {string} */ m = '') => { _els.sunH.value = h; _els.sunM.value = m; return readFormData().sunNone; };
-        for (const [h, m] of [['0', ''], ['00', '00'], ['0', '00'], ['0:00', ''], ['0.0', ''], [' 0 ', '']]) assert.equal(none(h, m), true, `${h}|${m}`);
-        // '|00' is a calendar 8h 00m whose 8 was deleted: emptied, so it comes back.
-        for (const [h, m] of [['', ''], ['', '00'], ['', '0'], ['.', ''], ['0', '30'], ['8', '00'], ['0.5', ''], ['0x', ''], ['abc', ''], ['0', '3O']]) assert.equal(none(h, m), false, `${h}|${m}`);
+        for (const [h, m] of [['0', ''], ['00', '00'], ['0', '00'], ['0:00', ''], ['0.0', ''], [' 0 ', ''], ['', '0'], ['0', '0']]) assert.equal(none(h, m), true, `${h}|${m}`);
+        // '|00' is the page's own way of writing no minutes, left when the hours beside it went: emptied, so it comes back.
+        for (const [h, m] of [['', ''], ['', '00'], ['.', ''], ['0', '30'], ['8', '00'], ['0.5', ''], ['0x', ''], ['abc', ''], ['0', '3O']]) assert.equal(none(h, m), false, `${h}|${m}`);
     });
     test('hours saved over it supersede it, and the payslip written next has none of it', () => {
         writeFormData({ ...emptyPeriodData(), sunH: 8, sunNone: true });

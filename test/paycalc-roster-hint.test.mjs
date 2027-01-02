@@ -449,6 +449,7 @@ describe('the estimate badge reaches the rendered row', () => {
         updateRosterHint();
         assert.match(String(_els.rosterRows.innerHTML), /roster-row--differs/);
         assert.doesNotMatch(String(_els.rosterRows.innerHTML), /matches your calendar/);
+        assert.match(String(_els.rosterRows.innerHTML), /<span class="roster-row-total">0m entered<\/span>/, 'a box that cannot be read says nothing of none');
         _els.rdwH.value = '0';
         updateRosterHint();
         assert.match(String(_els.rosterRows.innerHTML), /<span class="roster-row-total">None entered<\/span>/, 'a typed 0 stays, and “0m entered” is no way to say it');
@@ -802,7 +803,8 @@ test('a 0 the member typed is still 0 on the next visit, and Replace still gives
         setupDom('58');
         for (const id of HM_IDS) _els[id] = input();
         _suggestion = () => ({ satH: 16, satM: 50, sunH: 17, sunM: 25 }); _fetchState = answer === 'loaded' ? 'loaded' : 'base-only'; _stateByNum.clear();
-        _els.sunH.value = '0'; readOwners(58);   // as the payslip's load leaves it
+        _els.peerVal = { textContent: '' }; _els.slSkipCheck = { checked: false }; _els.otherAdj = { value: '' };
+        writeFormData({ sunNone: true }); readOwners(58);   // as the payslip's load leaves it
         const done = refreshFromCalendarInBackground(/** @type {any} */ ({ num: 58 }), 'A', { calculate: () => {}, loadWasCorrupt: () => false });
         _resolveFetch(answer);
         await done;
@@ -812,6 +814,9 @@ test('a 0 the member typed is still 0 on the next visit, and Replace still gives
     _fetchState = 'loaded';
     await fillFromRoster(saveLands);
     assert.equal(_els.sunH.value, '17', 'Replace with calendar values is an explicit act');
+    _els.sunH.value = '0'; _els.sunM.value = ''; giveRow('sun', 'member'); _suggestion = () => ({ satH: 9, satM: 0, sunH: 0, sunM: 0 });
+    assert.deepEqual(_applyRosterSuggestion(_suggestion(), true, { clearZeros: true }).cleared, [], 'the calendar has none too: nothing to clear, or to say was cleared');
+    assert.equal(_els.sunH.value, '0');
 });
 
 // THE CARD AND THE FILL ASK ABOUT THEIR OWN PAYSLIP (the paycalc-2-8 lead)

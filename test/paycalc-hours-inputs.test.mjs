@@ -6,10 +6,8 @@
  * paycalc-settings-inputs.js → wireSettingsInputs) on the page's own markup.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/paycalc-hours-inputs.test.mjs
  *
- * These listeners lived inside paycalc-app.js's init() until 22 Dec 2026, where no Node test could reach them: the
- * readers they call were tested (paycalc-inputs.test.mjs) and the journeys are e2e/paycalc-hours-entry.spec.js's, but
- * WHICH box re-runs WHAT, and whether a save follows, was held by the browser lane alone. The REAL ls.js, settings and
- * periods, over memory storage; only the Firebase leaves are stubbed. Figures invented.
+ * WHICH box re-runs WHAT, and whether a save follows; the journeys are e2e/paycalc-hours-entry.spec.js's. The REAL ls.js, settings and periods, over
+ * memory storage; only the Firebase leaves are stubbed. Figures invented.
  */
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,8 +25,8 @@ mock.module('../paycalc-roster-suggestions.js', {
 });
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
-const { createAdjSign, wireHoursInputs, wirePayslipExtras, takeDownSatWarn, rowsTouched } = await import('../paycalc-hours-inputs.js');
-const { giveRow, isTouched, putOwners } = await import('../paycalc-row-owner.js');
+const { createAdjSign, wireHoursInputs, wirePayslipExtras, takeDownSatWarn } = await import('../paycalc-hours-inputs.js');
+const { giveRow, isCalendars, isTouched, putOwners } = await import('../paycalc-row-owner.js');
 const { wireSettingsInputs } = await import('../paycalc-settings-inputs.js');
 const { getEffectiveContr } = await import('../paycalc-settings.js');
 const { viewedPeriod } = await import('../paycalc-periods.js');
@@ -66,9 +64,46 @@ describe('the Hours card\'s pairs', () => {
     });
 
     test('the rows an edit makes the member’s own: its own row; every row for the "none" tick; none for the adjustment', () => {
-        assert.deepEqual(rowsTouched('bhOtM'), ['bhOt']);
-        assert.equal(rowsTouched('noSpecialCheck').length, 7);
-        assert.deepEqual(rowsTouched('otherAdj'), [], 'an adjustment typed on a slow signal stopped the calendar for every row');
+        wireHoursInputs({ autosave: () => {} });
+        const theirs = (/** @type {string} */ id) => { putOwners(new Map()); type(id, '5'); return ['sat', 'sun', 'bh', 'bhOt', 'ot', 'rdw', 'box'].filter(isTouched); };
+        assert.deepEqual(theirs('bhOtM'), ['bhOt']);
+        assert.equal(theirs('noSpecialCheck').length, 7);
+        assert.deepEqual(theirs('otherAdj'), [], 'an adjustment typed on a slow signal stopped the calendar for every row');
+    });
+
+    // 2 Jan 2027: a 0 typed over the calendar's 17h 25m left 25 minutes saved and paid; so did deleting its hours, before that.
+    describe('the calendar’s figure goes as one', () => {
+        /** A row as the calendar fills it, then each text typed in a box of it; what the two boxes show after each. @param {string} h @param {string} m @param {...[string, string]} steps */
+        const after = (h, m, ...steps) => {
+            putOwners(new Map()); $('sunH').value = h; $('sunM').value = m; giveRow('sun', 'calendar');
+            return steps.map(([id, v]) => { type(id, v); return `${$('sunH').value}:${$('sunM').value}`; });
+        };
+        beforeEach(() => wireHoursInputs({ autosave: () => {} }));
+        test('a 0 over its hours, or its hours deleted, takes its minutes', () => {
+            assert.deepEqual(after('17', '25', ['sunH', '0']), ['0:']);
+            assert.deepEqual(after('8', '00', ['sunH', '']), [':'], 'emptied, so the calendar may offer it again');
+            assert.deepEqual(after('0', '30', ['sunM', '']), [':'], 'its 0 hours are not a 0 they typed');
+            assert.deepEqual(after('0', '30', ['sunM', '0']), [':0']);
+        });
+        test('the start of another figure brings them back, and hours or minutes changed leave the other alone', () => {
+            assert.deepEqual(after('17', '25', ['sunH', '0'], ['sunH', '08']), ['0:', '08:25']);
+            assert.deepEqual(after('17', '25', ['sunH', '1'], ['sunH', ''], ['sunH', '1'], ['sunH', '16']), ['1:25', ':', '1:25', '16:25']);
+            assert.deepEqual(after('17', '25', ['sunM', ''], ['sunM', '0']), ['17:', '17:0']);
+            assert.deepEqual(after('0', '30', ['sunM', ''], ['sunM', '45']), [':', '0:45']);
+        });
+        test('minutes typed by hand are theirs, and no later 0 takes them', () => {
+            assert.deepEqual(after('17', '25', ['sunM', '30'], ['sunH', '0']), ['17:30', '0:30']);
+            assert.deepEqual(after('17', '25', ['sunH', '0'], ['sunM', '45'], ['sunH', '']), ['0:', '0:45', ':45']);
+            after('17', '25', ['sunH', '16']);   // the calendar's row, and then a payslip where it is their own
+            putOwners(new Map()); $('sunH').value = '17'; $('sunM').value = '25'; type('sunH', '0');
+            assert.equal($('sunM').value, '25', 'a figure of their own');
+        });
+        test('what leaving the box wrote is not written over: 7.5 is 7h 30m, then 8 is 8h 30m', () => {
+            after('17', '25', ['sunH', '7.5']); leave('sunH');
+            assert.deepEqual([$('sunH').value, $('sunM').value], ['7', '30'], 'premise');
+            type('sunH', ''); type('sunH', '8');
+            assert.deepEqual([$('sunH').value, $('sunM').value, isCalendars('sun')], ['8', '30', false]);
+        });
     });
 
     test('"7." half typed as the page is hidden stays, or "5" on coming back would make 75', () => {

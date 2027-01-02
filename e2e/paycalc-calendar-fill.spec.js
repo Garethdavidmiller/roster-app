@@ -277,7 +277,7 @@ test('paycalc: reload — a saved figure is not dashed; one the calendar has sin
 test('paycalc: a suggestion emptied comes back after a reload, in gold and not saved', async ({ page }) => {
     await openJuly(page);
     await expect(page.locator('#rdwH'), 'premise: the calendar gives it').toHaveValue('8');
-    await page.locator('#rdwH').fill('');
+    await page.locator('#rdwH').fill('');   // the 00 beside it goes too
     await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
     await page.reload();
     await calendarLoaded(page);
@@ -286,13 +286,29 @@ test('paycalc: a suggestion emptied comes back after a reload, in gold and not s
     expect(await unsavedRows(page), 'offered, not entered').toEqual(['rdw']);
 });
 
+// Most shifts have minutes. A 0 typed over 17h 25m left the calendar's 25 saved and paid, and deleting those brought the whole 17h 25m back.
+for (const [typed, back] of /** @type {[string, string[]][]} */ ([['0', ['0', '']], ['', ['17', '25']]])) {
+    test(`paycalc: a Sunday of 17h 25m with its hours ${typed ? 'typed 0' : 'deleted'} loses its minutes with them, and is ${typed ? 'still 0' : 'offered again'} next time`, async ({ page }) => {
+        await openJuly(page);
+        const hours = page.locator('#sunH'), minutes = page.locator('#sunM');
+        await expect(hours).toHaveValue('17'); await expect(minutes, 'premise').toHaveValue('25');
+        await hours.fill(typed);
+        await expect(minutes).toHaveValue('');
+        await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+        const now = await page.locator('#netDisplay').textContent();
+        await page.reload(); await calendarLoaded(page);
+        await expect(hours).toHaveValue(back[0]); await expect(minutes).toHaveValue(back[1]);
+        if (typed) await expect(page.locator('#netDisplay')).toHaveText(/** @type {string} */ (now));
+        else await expect(hours).toHaveClass(/roster-suggested/);
+    });
+}
+
 // Owner, 2 Jan 2027. It said "✓ Entries saved", and the calendar's 8h were back in the estimate on the next visit.
 test('paycalc: a 0 typed over the calendar’s hours is still 0 after a reload, pays nothing, and the row gives the hours back', async ({ page }) => {
     await openJuly(page);
     await expect(page.locator('#rdwH'), 'premise: the calendar gives it').toHaveValue('8');
     const with8 = await page.locator('#netDisplay').textContent();
     await page.locator('#rdwH').fill('0');
-    await page.locator('#rdwM').fill('');
     await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
     const without = await page.locator('#netDisplay').textContent();
     expect(without).not.toBe(with8);

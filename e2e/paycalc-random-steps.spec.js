@@ -59,8 +59,8 @@ async function walkOn({ walk, load, steps, state }) {
     const STEP = {
         async type() { const c = pick(CATS.filter(c => there(`${c}H`))), h = String(1 + Math.floor(rnd() * 6)), m = pick(['', '30', '15']); trail.push(`type ${c} ${h}:${m || 0}`); type(`${c}H`, h); type(`${c}M`, m); mine()[c] = hm(h, m); empty.delete(c); return true; },
         /** None worked: a figure like any other, and told apart from a row emptied only by what comes after. */
-        async nought() { const c = pick(CATS.filter(c => there(`${c}H`))); trail.push(`type ${c} 0`); type(`${c}H`, '0'); type(`${c}M`, ''); mine()[c] = '0:0'; empty.delete(c); return true; },
-        async empty() { const c = pick(CATS.filter(c => there(`${c}H`))); trail.push(`empty ${c}`); type(`${c}H`, ''); type(`${c}M`, ''); delete mine()[c]; empty.add(c); return true; },
+        async nought() { const c = pick(CATS.filter(c => there(`${c}H`))); const gold0 = gold(c); trail.push(`type ${c} 0${gold0 ? ' over the calendar’s' : ''}`); type(`${c}H`, '0'); if (!gold0) type(`${c}M`, ''); mine()[c] = '0:0'; empty.delete(c); return true; },
+        async empty() { const c = pick(CATS.filter(c => there(`${c}H`))), gold0 = gold(c); trail.push(`empty ${c}`); type(`${c}H`, ''); if (!gold0) type(`${c}M`, ''); delete mine()[c]; empty.add(c); return true; },
         async other() { trail.push('save a pension figure'); const b = box('pensionAmt'), was = b.value; type('pensionAmt', '99.99'); type('pensionAmt', was); return true; },
         async adjust() { const v = pick(['10', '25.50', '']); trail.push(`adjustment ${v || 'none'}`); type('otherAdj', v); return true; },
         async one() {
@@ -83,7 +83,7 @@ async function walkOn({ walk, load, steps, state }) {
             const b = /** @type {HTMLButtonElement} */ (document.getElementById('fillFromRosterBtn'));
             if (b.disabled || !b.offsetParent || offline) return;
             trail.push(b.textContent ?? 'fill'); b.click(); await tick();
-            for (const c of CATS) { if (calendars(c) !== '0:0' || ROSTERED.includes(c)) { delete mine()[c]; if (calendars(c) !== '0:0') empty.delete(c); } }
+            for (const c of CATS) { if (calendars(c) !== '0:0' || (ROSTERED.includes(c) && mine()[c] !== '0:0')) { delete mine()[c]; if (calendars(c) !== '0:0') empty.delete(c); } }
             return true;
         },
         async calendar() {

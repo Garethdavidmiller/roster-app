@@ -24,7 +24,7 @@
 import { parseAmountOrNull } from './number-utils.js';
 import { readTaxCode, shownPennies as pennies } from './paycalc-calc.js';
 import { fmt, minutesFieldText, plural, HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
-import { isCalendars } from './paycalc-row-owner.js';
+import { giveRow, isCalendars } from './paycalc-row-owner.js';
 import { fmtHrsMins, plainTaxCode, shownTaxCode } from './paycalc-breakdown.js';
 import { hoursTextToHM, notKeptLine, TOO_MANY_HOURS } from './paycalc-inputs.js';
 import { setDisclosure } from './paycalc-disclosures.js';
@@ -73,7 +73,7 @@ function tick(id, on = true) {
 
 /** Every box of the page a change here can write. */
 const WRITES = [...HM_PAIRS.flatMap(p => [p.hId, p.mId]), 'taxCode', 'pensionAmt', 'otherAdj', 'priorHppActualInput', 'slSkipCheck', 'studentLoan', 'pgLoanCheck', 'hppBannerTick', 'bpBannerTick'];
-/** What one holds, however it is spelt: a payslip left and come back to has no hours as nothing, not "0", and its money to the penny. @param {string} id */
+/** What one holds, however it is spelt: a payslip left and come back to has no hours as nothing or "0", and its money to the penny. @param {string} id */
 function holds(id) {
   const el = boxOf(id), text = el.value.toUpperCase().replace(/\s+/g, '');
   return el.type === 'checkbox' ? el.checked : parseAmountOrNull(text || '0') ?? text;
@@ -559,6 +559,7 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly, handBack }
   /** An Hours row, as typing it would be. @param {string} k @param {number} mins */
   function setHours(k, mins) {
     const { hId, mId } = hoursFields(k);
+    giveRow(k, 'member');   // both boxes, before either is written: the calendar's minutes are not these
     boxOf(mId).value = mins % 60 ? minutesFieldText(mins % 60) : '';
     // ITS LAST HOURS TAKEN OFF, it is still entered, with none: the page's own tick says so, or it is "Not entered yet" and its pay leaves "This tax year so far" (1 Jan 2027). Hours put back untick it.
     if (!mins && HM_PAIRS.every(p => p.cat === k || !ownMins(p.cat))) boxOf('noSpecialCheck').checked = true;

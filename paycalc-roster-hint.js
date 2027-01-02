@@ -64,7 +64,7 @@ export function updateRosterHint() {
 
   const state = getOverridesFetchState(p);
   showStateBadge(state);
-  const drawn = hintRows(s).map(r => ({ r, look: rowLook(r, estimateHours(s, r.cat), unsaved, enteredMinutes(r.cat)) }));
+  const drawn = hintRows(s).map(r => ({ r, look: rowLook(r, estimateHours(s, r.cat), unsaved, enteredMinutes(r.cat), saysNone(r.cat + 'H', r.cat + 'M')) }));
   const rows = document.getElementById('rosterRows');
   if (rows) {
     redrawRows(rows, drawn.map(({ r, look }) => rowHtml(r, look)).join('')
@@ -177,7 +177,7 @@ export function _applyRosterSuggestion(s, force = false, { clearZeros = false, k
     } else if (figure && (force || isCalendars(cat) || !_hasEntry(cat))) {
       _writePair(row, hVal, mVal);
       written.push(cat);
-    } else if (force && !figure && clearZeros && CLEARABLE_CATS.has(cat) && _hasEntry(cat)) {
+    } else if (force && !figure && clearZeros && CLEARABLE_CATS.has(cat) && _hasHours(cat)) {
       // Zero is TWO different answers: "the engine knows nothing" (never write: a gold 0 would look like a confirmed
       // none) and "the calendar says NONE" (a shift removed in Admin, whose stale 7h a Replace must take down). Only
       // `clearZeros` says which; it is never set in the base-only state, where the missing record might be exactly

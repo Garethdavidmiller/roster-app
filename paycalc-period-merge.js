@@ -24,7 +24,8 @@
  * unreadable. A disk byte-identical to the base takes the form exactly as it is (the single-tab path).
  *
  * AN HOURS ROW IS ONE UNIT, not two fields: merged by field, 8h → 3h in one tab and 8h → 8h 30m in the other
- * makes 3h 30m, a figure nobody typed. Whether its 0 was TYPED goes with it (HM_PAIRS, paycalc-format.js).
+ * makes 3h 30m, a figure nobody typed. Whether its 0 was TYPED goes with it (HM_PAIRS, paycalc-format.js), and a typed 0 in one
+ * tab stands over a row emptied in the other: both read "none", and given up for the blank, the calendar's hours came back.
  *
  * A CALENDAR SUGGESTION IS NOT AN EDIT (viewing never saves): a figure another tab TYPED wins over the gold
  * suggestion, unasked.
@@ -146,7 +147,8 @@ export function planPeriodSave({ base, diskRaw, form, suggested = new Set() }) {
         const diskChanged = !_same(u, disk.data, was);
         if (!diskChanged) continue;                               // only this tab, or nobody: the form's
         const mineChanged = !_same(u, form, was) && !u.fields.some(f => suggested.has(f));
-        if (!mineChanged) {                                        // only the other tab: storage's
+        const typed0 = u.kind === 'hours' && _field(disk.data, u.fields[2]) && unitValueText(u, form) === unitValueText(u, disk.data);
+        if (!mineChanged || typed0) {                              // only the other tab, or its typed 0 beside none here: storage's
             for (const f of u.fields) merged[f] = _field(disk.data, f);
             fromDisk.push(u.id);
         } else if (!_same(u, form, disk.data) && unitValueText(u, form) !== unitValueText(u, disk.data)) {

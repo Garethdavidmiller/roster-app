@@ -94,7 +94,9 @@ describe('two tabs — the three-way merge', () => {
         assert.ok(fieldsOfUnits(['sun']).has('sunNone'), 'or the box is brought up to a blank');
         assert.equal(planPeriodSave({ base: base(period()), diskRaw: typed0, form: period({ sunH: 8 }) }).kind, 'conflict');
         const blank = /** @type {any} */ (planPeriodSave({ base: base(period({ sunH: 8 })), diskRaw: typed0, form: period() }));
-        assert.equal(blank.kind, 'write', '“none in the other tab, none on this screen” is no choice');
+        assert.deepEqual([blank.kind, blank.data.sunNone, blank.fromDisk], ['write', true, ['sun']], '“none in the other tab, none on this screen” is no choice: the 0 somebody typed stands');
+        const mine = /** @type {any} */ (planPeriodSave({ base: base(period({ sunH: 8 })), diskRaw: raw(period()), form: period({ sunNone: true }) }));
+        assert.deepEqual([mine.kind, mine.data.sunNone], ['write', true], '…whichever tab it was typed in');
     });
 
     test('…and the same row TYPED in this tab is a conflict', () => {
