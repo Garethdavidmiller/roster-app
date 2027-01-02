@@ -26,7 +26,7 @@ import { getLoggedMember, getProRateFactor, isPeriodPriced } from './paycalc-set
 import { readSavedPeriod, periodKey } from './paycalc-migrations.js';
 import { getRosterSuggestion, fetchOverridesForPeriod, resetOverrides } from './paycalc-roster-suggestions.js';
 import { updateRosterHint } from './paycalc-roster-hint.js';
-import { snapKey } from './paycalc-row-owner.js';
+import { snapKey } from './paycalc-hours-rows.js';
 import { fillYearFromCalendar, fillYearReceipt, answerWithin, FETCH_TIMEOUT_MS } from './paycalc-fill-year.js';
 import { fmt, fdList, fdShort, unpricedLeftOut } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';

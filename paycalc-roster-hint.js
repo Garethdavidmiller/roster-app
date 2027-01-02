@@ -4,7 +4,7 @@
  *
  * Owns: when the hint bar shows and its button, the fills ("Fill from calendar", one row, and a period change's
  *   display-only refresh), and the joiner's notice.
- * Does NOT own: whose a row's figure is (paycalc-row-owner.js), how a row is drawn (paycalc-roster-rows.js), period arithmetic (paycalc-periods.js), override cache / suggestion
+ * Does NOT own: what a row's boxes hold, or whose its figure is (paycalc-hours-rows.js), how a row is drawn (paycalc-roster-rows.js), period arithmetic (paycalc-periods.js), override cache / suggestion
  *   engine (paycalc-roster-suggestions.js), calculation (paycalc-price-and-paint.js).
  */
 
@@ -14,10 +14,9 @@ import { getLoggedMember, getEffectiveContr } from './paycalc-settings.js';
 import { getContr } from './paycalc-grade-setting.js';
 import { getRosterSuggestion, getOverridesFetchState, fetchOverridesForPeriod, resetOverrides } from './paycalc-roster-suggestions.js';
 import { readSavedPeriod } from './paycalc-migrations.js';
-import { giveRow, isCalendars, isTouched } from './paycalc-row-owner.js';
-import { fdLong, minutesFieldText } from './paycalc-format.js';
+import { emptyRow, fillRow, giveRow, isCalendars, isTouched, rowFigure, rowHasText, rowSaysNone, rowText } from './paycalc-hours-rows.js';
+import { fdLong } from './paycalc-format.js';
 import { proRateDays } from './paycalc-calc.js';
-import { hmPair, saysNone } from './paycalc-inputs.js';
 import { unsavedCalendarCats, fillReceiptWords } from './paycalc-calendar-figures.js';
 import { answerWithin, FETCH_TIMEOUT_MS } from './paycalc-fill-year.js';
 
@@ -30,21 +29,6 @@ import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 /** @typedef {import('./paycalc-roster-suggestions.js').RosterSuggestion} RosterSuggestion */
 /** @typedef {import('./paycalc-roster-suggestions.js').RosterDay} RosterDay */
-
-const _box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
-
-/** Put a calendar figure in a row: the ONE place a figure becomes the calendar's. @param {{ cat: string, hId: string, mId: string }} row @param {number} hVal @param {number} mVal */
-function _writePair({ cat, hId, mId }, hVal, mVal) {
-  _box(hId).value = String(hVal || '');       // no hours is a blank, as when the payslip is opened again: a 0 in that box is one somebody typed
-  _box(mId).value = minutesFieldText(mVal);   // "00", not "0" — display only
-  giveRow(cat, 'calendar');
-}
-
-/** Empty a row, as the calendar has nothing for it. @param {{ cat: string, hId: string, mId: string }} row */
-function _clearPair({ cat, hId, mId }) {
-  _box(hId).value = _box(mId).value = '';
-  giveRow(cat, null);
-}
 
 // ── ROSTER HINT BAR ──
 
@@ -64,7 +48,7 @@ export function updateRosterHint() {
 
   const state = getOverridesFetchState(p);
   showStateBadge(state);
-  const drawn = hintRows(s).map(r => ({ r, look: rowLook(r, estimateHours(s, r.cat), unsaved, enteredMinutes(r.cat), saysNone(r.cat + 'H', r.cat + 'M')) }));
+  const drawn = hintRows(s).map(r => ({ r, look: rowLook(r, estimateHours(s, r.cat), unsaved, enteredMinutes(r.cat), rowSaysNone(r.cat)) }));
   const rows = document.getElementById('rosterRows');
   if (rows) {
     redrawRows(rows, drawn.map(({ r, look }) => rowHtml(r, look)).join('')
@@ -87,8 +71,8 @@ export function updateRosterHint() {
 /** The minutes in a category's two boxes, or null when both are blank — by the price's own reader, so text that prices
  *  nothing matches nothing. @param {string} cat */
 function enteredMinutes(cat) {
-  if (!_hasEntry(cat)) return null;
-  const { h, m } = hmPair(cat + 'H', cat + 'M');
+  if (!rowHasText(cat)) return null;
+  const { h, m } = rowFigure(cat);
   return h * 60 + m;
 }
 
@@ -162,27 +146,26 @@ export function updateJoinerNotice(p) {
 export function _applyRosterSuggestion(s, force = false, { clearZeros = false, keep = null } = {}) {
   // Count what was actually WRITTEN: "✓ Filled" after a tap that wrote nothing reads as a broken button.
   const written = [], cleared = [], kept = [];
-  for (const row of HM_PAIRS) {
-    const { hId, mId, cat } = row, hVal = s[hId], mVal = s[mId], figure = _hasFigure(hVal, mVal);
+  for (const { cat, hId, mId } of HM_PAIRS) {
+    const hVal = s[hId], mVal = s[mId], figure = _hasFigure(hVal, mVal);
     // `kept` names the rows it had a figure for, for the receipt.
     if (keep?.has(cat)) { if (figure) kept.push(cat); continue; }
-    if (!_box(hId) || !_box(mId)) continue;
     // A CALENDAR FIGURE THE CALENDAR NO LONGER GIVES. When a record moves CATEGORY, a payslip filled before keeps its
     // old figure, still the calendar's, while the new box fills: the same hours twice. So on COMPLETE data a calendar's row is
     // cleared when its answer for it is now nothing, in ANY category and on the background refresh too. A hand-typed
     // figure is the member's, so CLEARABLE_CATS below still protects it.
     if (clearZeros && !figure && isCalendars(cat)) {
-      _clearPair(row);
+      emptyRow(cat);
       cleared.push(cat);
-    } else if (figure && (force || isCalendars(cat) || !_hasEntry(cat))) {
-      _writePair(row, hVal, mVal);
+    } else if (figure && (force || isCalendars(cat) || !rowHasText(cat))) {
+      fillRow(cat, hVal, mVal);
       written.push(cat);
     } else if (force && !figure && clearZeros && CLEARABLE_CATS.has(cat) && _hasHours(cat)) {
       // Zero is TWO different answers: "the engine knows nothing" (never write: a gold 0 would look like a confirmed
       // none) and "the calendar says NONE" (a shift removed in Admin, whose stale 7h a Replace must take down). Only
       // `clearZeros` says which; it is never set in the base-only state, where the missing record might be exactly
       // the hours on screen.
-      _clearPair(row);
+      emptyRow(cat);
       cleared.push(cat);
     }
   }
@@ -201,7 +184,7 @@ const _hasFigure = (hVal, mVal) => (Number(hVal) || 0) > 0 || (Number(mVal) || 0
  * @returns {Set<string>} HM_PAIRS `cat`s
  */
 function _rowsToKeep(pNum, fill = false) {
-  return new Set(HM_PAIRS.map(hm => hm.cat).filter(cat => _hasEntry(cat) && (!fill || _hasMembersOwn(pNum, [cat]))));
+  return new Set(HM_PAIRS.map(hm => hm.cat).filter(cat => rowHasText(cat) && (!fill || _hasMembersOwn(pNum, [cat]))));
 }
 
 /**
@@ -214,18 +197,11 @@ function _rowsToKeep(pNum, fill = false) {
  */
 const CLEARABLE_CATS = new Set(['sat', 'sun', 'bh', 'box']);
 
-/** Every row's two boxes as they stand, to tell what was typed since. @returns {Record<string, string>} by category */
-const _rowTexts = () => Object.fromEntries(HM_PAIRS.map(({ cat, hId, mId }) => [cat, [hId, mId].map(id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '').join('|')]));
+/** Every row as it stands, to tell what was typed since. @returns {Record<string, string>} by category */
+const _rowTexts = () => Object.fromEntries(HM_PAIRS.map(({ cat }) => { const { h, m } = rowText(cat); return [cat, `${h}|${m}`]; }));
 
-/** Is there anything in this category's hours or minutes box? @param {string} cat */
-function _hasEntry(cat) {
-  const h = /** @type {HTMLInputElement} */ (document.getElementById(cat + 'H'))?.value.trim() ?? '';
-  const m = /** @type {HTMLInputElement} */ (document.getElementById(cat + 'M'))?.value.trim() ?? '';
-  return h !== '' || m !== '';
-}
-
-/** …other than a typed 0? @param {string} cat */
-const _hasHours = cat => _hasEntry(cat) && !saysNone(cat + 'H', cat + 'M');
+/** Is there anything in a row other than a typed 0? @param {string} cat */
+const _hasHours = cat => rowHasText(cat) && !rowSaysNone(cat);
 
 /**
  * Does any of these categories hold a figure of the MEMBER'S — typed, or saved? The calendar's are
@@ -235,7 +211,7 @@ const _hasHours = cat => _hasEntry(cat) && !saysNone(cat + 'H', cat + 'M');
  * @param {number} pNum @param {string[]} cats @returns {boolean}
  */
 function _hasMembersOwn(pNum, cats) {
-  if (cats.some(cat => _hasEntry(cat) && !isCalendars(cat))) return true;
+  if (cats.some(cat => rowHasText(cat) && !isCalendars(cat))) return true;
   const saved = readSavedPeriod(pNum);
   if (saved.error) return true;
   const d = saved.data;
@@ -270,10 +246,10 @@ export function fillCategoryFromRoster(cat, autosave) {
   if (!p) return;
   const s = getRosterSuggestion(p, getLoggedMember());
   if (!s) return;
-  const pair = HM_PAIRS.find(hm => hm.cat === cat);
-  if (!pair) return;
+  const row = HM_PAIRS.find(hm => hm.cat === cat);
+  if (!row) return;
   const byId = /** @type {Record<string, number>} */ (/** @type {unknown} */ (s));   // a figure by its field id
-  if (_box(pair.hId) && _box(pair.mId) && byId[pair.hId] != null) _writePair(pair, byId[pair.hId], byId[pair.mId]);
+  if (byId[row.hId] != null) fillRow(cat, byId[row.hId], byId[row.mId]);
   autosave();
   // Programmatic value changes fire no input listeners, so the row's "→" would not turn to "✓".
   updateRosterHint();
@@ -358,14 +334,14 @@ export async function fillFromRoster(autosave) {
   const { written, cleared, kept } = _applyRosterSuggestion(s, true,
     { clearZeros: complete, keep: since.length || !complete ? new Set([...since, ...(complete ? [] : _rowsToKeep(pNum, true))]) : null });
   // Emptied on screen already, so the save below is what takes them off: said with the rest.
-  cleared.push(...gone.filter(cat => !_hasEntry(cat)));
+  cleared.push(...gone.filter(cat => !rowHasText(cat)));
   // THE CALENDAR'S NONE, CHECKED (as paycalc-fill-year.js writes it): all noughts alone would take the payslip out of the year so far.
   const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));
-  if (tick && complete && s.none && cleared.length && !HM_PAIRS.some(({ cat }) => _hasEntry(cat))) tick.checked = true;
+  if (tick && complete && s.none && cleared.length && !HM_PAIRS.some(({ cat }) => rowHasText(cat))) tick.checked = true;
   autosave();
   // On its complete answer every blank row is the calendar's to fill again, but one touched while it was asked: after Clear all seven were the member's, and
   // a row left blank took no shift recorded later.
-  if (complete) for (const { cat } of HM_PAIRS) if (!_hasEntry(cat) && !since.includes(cat)) giveRow(cat, null);
+  if (complete) for (const { cat } of HM_PAIRS) if (!rowHasText(cat) && !since.includes(cat)) giveRow(cat, null);
   // Row states first: the receipt below replaces the hint's words.
   updateRosterHint();
   const hint = document.getElementById('rosterHintText');

@@ -208,7 +208,7 @@ the page on desktop — `e2e/paycalc-grades.spec.js`.
 It pre-fills every special-rate row's hours, in gold, from the base roster + Firestore overrides. Never standard weekday hours.
 - **Viewing never persists:** the background fetch's auto-apply is DISPLAY-ONLY — the suggestion shows gold and feeds the live
   estimate (`_applyRosterSuggestion` + `calculate()`, no `autosave()`), but is NOT written to the period blob, nor to the
-  note of whose each figure is (invariant 11; the next save writes both, `paycalc-row-owner.js`). Typing anything into
+  note of whose each figure is (invariant 11; the next save writes both, `paycalc-hours-rows.js`). Typing anything into
   the period saves the gold values too, and so do the "Fill from calendar" buttons.
 - **Only the server's answer is "recorded changes loaded":** offline, the persistent cache answers instead of throwing, so
   `fetchOverridesForPeriod` returns `'cached'`, treated as `base-only` (⚠ badge). On any answer but `'loaded'` the refresh and
@@ -462,7 +462,7 @@ has no time limit and ends when it is answered or left, and a confirming tap wit
 same gesture and is ignored. The coordinator calls its `reset` on a change of payslip and when the tab is hidden.
 
 **`CONDITIONAL_ROWS`** (`paycalc-periods.js`, beside `updateBhRows(p)`, which iterates it) — a data-driven array: condition → row
-IDs → field IDs. It holds the bank holiday rows alone: the Boxing Day row is shown and hidden BY HAND in `paintPayslipHeader`
+IDs → their hours. It holds the bank holiday rows alone: the Boxing Day row is shown and hidden BY HAND in `paintPayslipHeader`
 (`paycalc-payslip-header.js`, beside the Boxing Day banner it toggles too). A new conditional row can be one entry here, unless
 it carries something else to toggle, as Boxing Day does.
 

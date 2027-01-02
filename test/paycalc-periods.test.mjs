@@ -372,7 +372,7 @@ describe('updateBhRows — bank holiday hours do not stay behind in a hidden row
             els[id] = { hiddenClass: /** @type {boolean|null} */ (null),
                 classList: { toggle(/** @type {string} */ c, /** @type {boolean} */ on) { if (c === 'hidden') els[id].hiddenClass = on; } } };
         }
-        Object.assign(els, { bhH: { value: '8' }, bhM: { value: '30' }, bhOtH: { value: '2' }, bhOtM: { value: '15' }, satH: { value: '7' } });
+        for (const [id, value] of Object.entries({ bhH: '8', bhM: '30', bhOtH: '2', bhOtM: '15', satH: '7' })) els[id] = { value, classList: { toggle() {} } };
         global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] ?? null });
         return els;
     }

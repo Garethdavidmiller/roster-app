@@ -10,9 +10,10 @@
  * `periodDefaultPension` are injected, so it needs no coordinator state.
  */
 
-import { hmPair, numVal, saysNone } from './paycalc-inputs.js';
+import { numVal } from './paycalc-inputs.js';
+import { anyRowHours, rowFigure, rowSaysNone, showRow } from './paycalc-hours-rows.js';
 import { parseAmountOrNull } from './number-utils.js';
-import { minutesFieldText, moneyFieldText, HM_PAIRS } from './paycalc-format.js';
+import { moneyFieldText, HM_PAIRS } from './paycalc-format.js';
 import { isSavedPeriodShape } from './paycalc-inventory.js';
 
 // isDataEmpty, which reads this schema's fields, is in paycalc-format.js (no page or Firebase behind it, so it loads in Node).
@@ -37,11 +38,6 @@ export function emptyPeriodData() {
              actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null, askAbout: null, matched: null };
 }
 
-/** Does the form hold any special-rate hours, read as `readFormData` stores them? */
-function _specialHoursOnScreen() {
-    return HM_PAIRS.some(({ hId, mId }) => { const r = hmPair(hId, mId); return r.h > 0 || r.m > 0; });
-}
-
 /**
  * The "No special-rate hours on this payslip" tick shows only while the payslip holds no special-rate hours. HOURS
  * SUPERSEDE THE TICK, typed or the calendar's gold, so what it shows is what the next save stores and a payslip can
@@ -52,7 +48,7 @@ export function syncNoSpecialTick() {
     const row = document.getElementById('noSpecialRow');
     const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));
     if (!row || !tick) return;
-    const hours = _specialHoursOnScreen();
+    const hours = anyRowHours();
     row.classList.toggle('hidden', hours);
     if (hours) tick.checked = false;
 }
@@ -104,17 +100,16 @@ const _readWords = id => /** @type {HTMLInputElement|null} */ (document.getEleme
  */
 export function readFormData({ adjNegative = false, periodDefaultPension = null, savedPension = null } = {}) {
     const _pa = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionAmt'));
-    // hmPair, not two intVal reads: an hours box still holding "7.5" is stored as the 7h 30m the blur would write.
-    const _hours = Object.assign({}, ...HM_PAIRS.map(({ hId, mId, noneId }) => {
-        const r = hmPair(hId, mId);
-        return { [hId]: r.h, [mId]: r.m, [noneId]: saysNone(hId, mId) };
+    const _hours = Object.assign({}, ...HM_PAIRS.map(({ cat, hId, mId, noneId }) => {
+        const { h, m } = rowFigure(cat);
+        return { [hId]: h, [mId]: m, [noneId]: rowSaysNone(cat) };
     }));
     const _noSpecial = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));
     return {
         ..._hours,
         peer: +(/** @type {HTMLElement} */ (document.getElementById('peerVal'))).textContent,
         slSkip: /** @type {HTMLInputElement} */ (document.getElementById('slSkipCheck')).checked,
-        noSpecialHours: !!_noSpecial?.checked && !_specialHoursOnScreen(),
+        noSpecialHours: !!_noSpecial?.checked && !anyRowHours(),
         otherAdj: readOtherAdj(adjNegative),
         pension: _pa?.disabled ? (savedPension ?? null) : pensionToStore(_pa?.value ?? '', periodDefaultPension),
         // Null when blank or garbage: a mid-edit autosave must not store a phantom £0 "actual", which would render a
@@ -174,7 +169,7 @@ export function showPeerDays(days) {
 }
 
 /**
- * Write a saved period back into the form. The caller then says whose each row is (`readOwners`, paycalc-row-owner.js).
+ * Write a saved period back into the form. The caller then says whose each row is (`readOwners`, paycalc-hours-rows.js).
  * `only` writes just the named SAVED fields: a merge with another tab's save must not rewrite the box being typed in
  * ("7." would become "7").
  * @param {any} d a saved period object (or `emptyPeriodData()`)
@@ -183,15 +178,7 @@ export function showPeerDays(days) {
  */
 export function writeFormData(d, { only } = {}) {
     const want = (/** @type {string} */ f) => !only || only.has(f);
-    const set = /** @param {string} id @param {any} v */ (id, v) => {
-        if (want(id)) /** @type {HTMLInputElement} */ (document.getElementById(id)).value = v || '';
-    };
-    // Two digits ("05"), DISPLAY ONLY: readFormData parses the box. A saved 0 stays BLANK, which is what "nothing
-    // entered" checks look for, unless the member typed it.
-    for (const { hId, mId, noneId } of HM_PAIRS) {
-        set(hId, d[hId] || (d[noneId] ? '0' : ''));
-        set(mId, d[mId] ? minutesFieldText(d[mId]) : '');
-    }
+    for (const { cat, hId } of HM_PAIRS) if (want(hId)) showRow(cat, d);   // a row's fields are always wanted together (`periodUnits`)
     if (want('peer')) showPeerDays(String(d.peer || 0));
     if (want('slSkip')) /** @type {HTMLInputElement} */ (document.getElementById('slSkipCheck')).checked = d.slSkip || false;
     const _noSpecial = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));

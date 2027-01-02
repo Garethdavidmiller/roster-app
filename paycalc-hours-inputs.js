@@ -4,19 +4,19 @@
  *
  * LISTENER ORDER MATTERS: two on one box run in the order added here (Saturday's cap before the decimal split).
  * Owns the listeners on the hours pairs, the peer stepper, this payslip's two ticks and the adjustment box with its ±
- * sign. Not saving or pricing (`autosave`, handed in), how a field is stored (paycalc-form-data.js), the calendar's
- * figures (paycalc-roster-hint.js) or the Settings card's boxes (paycalc-settings-inputs.js).
+ * sign. Not what a row holds, or what typing in it does to it (paycalc-hours-rows.js), saving or pricing (`autosave`, handed in), how a field is
+ * stored (paycalc-form-data.js) or the Settings card's boxes (paycalc-settings-inputs.js).
  */
 
 import { parseSmartFloat } from './number-utils.js';
 import { PAYDAY_INTERVAL_DAYS } from './special-days.js';
 import { viewedPeriod } from './paycalc-periods.js';
 import { getEffectiveContr } from './paycalc-settings.js';
-import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
-import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, hoursTextToHM } from './paycalc-inputs.js';
+import { HM_PAIRS } from './paycalc-format.js';
+import { wireIosTap } from './paycalc-inputs.js';
 import { setStatus } from './status-text.js';
 import { showPeerDays } from './paycalc-form-data.js';
-import { giveRow, isCalendars, isTouched } from './paycalc-row-owner.js';
+import { capRow, enterBox, holdMinutes, leaveBox, previewSplit, rowHours, splitRow, typedInBox } from './paycalc-hours-rows.js';
 
 /**
  * The adjustment's ± sign: the INTENDED sign, kept apart so the box can hold a plain amount. One per page start; the
@@ -35,25 +35,6 @@ export function createAdjSign() {
   };
 }
 
-/** "7.5" (or "7,5", "7:30") splits into 7 hrs 30 mins on blur, never truncates to 7.
- *  @param {string} hId @param {string} mId @param {() => void} autosave */
-function autoDecimalHours(hId, mId, autosave) {
-  const box = /** @type {HTMLInputElement} */ (document.getElementById(hId));
-  const hm = hoursTextToHM(box.value);
-  if (!hm) {
-    // A separator with nothing after it ("8.") was priced and stored as whole hours, so the box is tidied to say so.
-    const whole = /^\s*(\d+)[.,:]\s*$/.exec(box.value);
-    // Never as the page is hidden: somebody back from another app types on, and "7." and "5" would make 75.
-    if (whole && !document.hidden) box.value = whole[1];
-    return;
-  }
-  /** @type {HTMLInputElement} */ (document.getElementById(hId)).value = String(hm.h);
-  /** @type {HTMLInputElement} */ (document.getElementById(mId)).value = hm.m ? minutesFieldText(hm.m) : '';
-  const hint = /** @type {HTMLElement | null} */ (_decHintEl(hId, false));
-  if (hint) hint.hidden = true; // the split now shows in the hrs/mins fields
-  autosave();
-}
-
 /**
  * Saturday's cap, the contracted hours. It does not re-price: every caller follows it with `autosave()`.
  * CAPPED WHEN THE BOX IS LEFT, WARNED WHILE TYPING: per keystroke it would cap an edit passing through a larger number
@@ -63,12 +44,11 @@ function autoDecimalHours(hId, mId, autosave) {
  */
 function capSaturday({ typing = false } = {}) {
   const contr = getEffectiveContr(viewedPeriod());
-  if (!(hhmmDec('satH', 'satM') > contr)) { takeDownSatWarn(); return false; }
+  if (!(rowHours('sat') > contr)) { takeDownSatWarn(); return false; }
   const warn = document.getElementById('satWarn');
   if (warn) { setStatus(warn, typing ? `⚠ More than ${contr} hrs, your contracted maximum for this period — it is capped there when you leave the box` : `⚠ Capped at ${contr} hrs — your contracted maximum for this period`); warn.classList.add('show'); }
   if (typing) return false;
-  /** @type {HTMLInputElement} */ (document.getElementById('satH')).value = String(contr);
-  /** @type {HTMLInputElement} */ (document.getElementById('satM')).value = minutesFieldText(0);
+  capRow('sat', contr);
   return true;
 }
 
@@ -83,70 +63,26 @@ function stepPeer(delta, autosave) {
  *  it. ITS WORDS GO TOO: both boxes are described by it, and a screen reader reads a description that is hidden (1 Jan 2027). */
 export function takeDownSatWarn() { const warn = document.getElementById('satWarn'); if (!warn) return; warn.classList.remove('show'); warn.textContent = ''; }
 
-/**
- * THE MINUTES GO WITH THE HOURS: 17h 25m with its hours typed 0, or deleted, left 25 minutes saved and paid, which nobody typed (2 Jan 2027). They come back
- * if that was only the start of another figure ("08", or 17 deleted to type 16): while the keyboard is in the box, and no longer, or a figure typed later
- * would carry minutes nobody can see. Only of a figure that HAD hours, or the calendar's: a 0 typed beside minutes of their own is half an hour, and one over
- * the calendar's half hour is none of it. A figure written while the keyboard stays in the box (a tap on the calendar's row) is a new one: what was set
- * aside is not its, and 30 minutes of a 7h 30m came back beside a 9 typed over the calendar's 8h 00m.
- *
- * NEVER KEPT FOR SOMEBODY WHO HAS LOOKED AT ANOTHER APP, which takes the keyboard out of the box: the minutes are blank, where they can see it, and are typed
- * again. Keeping them was tried the same day and let old minutes back beside another figure five different ways.
- * @returns {{ enter: (id: string) => void, leave: () => void, typed: (id: string) => void }}
- */
-function minutesGoWithHours() {
-  /** The row whose hours are being typed in: whether the figure had hours, its minutes as they were left, and those taken off it.
-   *  @type {{ cat: string, hId: string, mId: string, whole: boolean, left: string, off: string|null, typed: boolean }|null} */ let at = null;
-  const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
-  const none = (/** @type {string} */ id) => /^[\s0.,:]*$/.test(box(id).value);
-  return {
-    enter(id) { const row = HM_PAIRS.find(p => p.hId === id); at = row ? { ...row, whole: !none(id), left: box(row.mId).value, off: null, typed: false } : null; },
-    leave() { at = null; },
-    /** Asked BEFORE the row is made theirs. Of the box the keyboard is in, never one the page writes (the payslip check's half hour). */
-    typed(id) {
-      if (at?.hId !== id) return;
-      const minutes = box(at.mId);
-      if (isCalendars(at.cat) || (at.typed && !isTouched(at.cat)) || minutes.value !== at.left) Object.assign(at, { whole: true, off: null });
-      if (at.whole && none(id)) { at.off ??= minutes.value; minutes.value = ''; }
-      else if (at.off !== null) { minutes.value = at.off; at.off = null; }
-      Object.assign(at, { typed: true, left: minutes.value });
-    },
-  };
-}
-
 /** Wire the Hours card's rows and the peer stepper. @param {{ autosave: () => void }} deps */
 export function wireHoursInputs({ autosave }) {
-    // AN EDIT MAKES ITS WHOLE ROW THE MEMBER'S (paycalc-row-owner.js), and the "none" tick every row, in the CAPTURE phase: before the save and the pricing
-    // below ask whose it is. On 'input', so what the calendar writes never trips it.
-    const card = /** @type {HTMLElement|null} */ (document.getElementById('hoursCard')), pair = minutesGoWithHours();
-    card?.addEventListener('input', e => {
-      const { id } = /** @type {HTMLElement} */ (e.target);
-      pair.typed(id);
-      for (const { cat, hId, mId } of HM_PAIRS) if (id === 'noSpecialCheck' || id === hId || id === mId) giveRow(cat, 'member');
-    }, true);
-    card?.addEventListener('focusin', e => pair.enter(/** @type {HTMLElement} */ (e.target).id));
-    card?.addEventListener('focusout', () => pair.leave());
+    // AN EDIT MAKES ITS WHOLE ROW THE MEMBER'S, in the CAPTURE phase: before the save and the pricing below ask whose it is. On 'input', so what the
+    // calendar writes never trips it.
+    const card = /** @type {HTMLElement|null} */ (document.getElementById('hoursCard')), idOf = (/** @type {Event} */ e) => /** @type {HTMLElement} */ (e.target).id;
+    card?.addEventListener('input', e => typedInBox(idOf(e)), true);
+    card?.addEventListener('focusin', e => enterBox(idOf(e)));
+    card?.addEventListener('focusout', leaveBox);
 
-    // Saturday: warned as typed, capped when either box is left (`capSaturday`).
-    /** @type {HTMLElement} */ (document.getElementById('satH')).addEventListener('input', () => { capSaturday({ typing: true }); autosave(); });
-    /** @type {HTMLElement} */ (document.getElementById('satM')).addEventListener('input', () => { clampMins('satM'); capSaturday({ typing: true }); autosave(); });
-    for (const id of ['satH', 'satM']) {
-      // SAVED ON LEAVING ONLY WHEN THE CAP REWROTE THE BOXES: a save on every blur would also save the display-only
-      // gold figures of a box merely tapped and left (invariant 11).
-      /** @type {HTMLElement} */ (document.getElementById(id)).addEventListener('blur', () => { if (capSaturday()) autosave(); });
-    }
-
+    const on = (/** @type {string} */ id, /** @type {string} */ event, /** @type {() => void} */ act) => /** @type {HTMLElement} */ (document.getElementById(id)).addEventListener(event, act);
     for (const { cat, hId, mId } of HM_PAIRS) {
-      if (cat === 'sat') continue;
-      /** @type {HTMLElement} */ (document.getElementById(hId)).addEventListener('input', autosave);
-      /** @type {HTMLElement} */ (document.getElementById(mId)).addEventListener('input', () => { clampMins(mId); autosave(); });
+      // Saturday: warned as typed, capped when either box is left (`capSaturday`).
+      const warn = () => { if (cat === 'sat') capSaturday({ typing: true }); };
+      on(hId, 'input', () => { warn(); autosave(); previewSplit(cat); });
+      on(mId, 'input', () => { holdMinutes(cat); warn(); autosave(); });
+      // SAVED ON LEAVING ONLY WHEN THAT REWROTE THE ROW: a save on every blur would also save the display-only gold figures of a box merely tapped and
+      // left (invariant 11).
+      if (cat === 'sat') for (const id of [hId, mId]) on(id, 'blur', () => { if (capSaturday()) autosave(); });
+      on(hId, 'blur', () => { if (splitRow(cat)) autosave(); });
     }
-
-    // Decimal auto-correction with its live "= 7h 30m" preview.
-    HM_PAIRS.forEach(({ hId: h, mId: m }) => {
-      /** @type {HTMLElement} */ (document.getElementById(h)).addEventListener('input', () => decPreview(h));
-      /** @type {HTMLElement} */ (document.getElementById(h)).addEventListener('blur', () => autoDecimalHours(h, m, autosave));
-    });
 
     // Through wireIosTap, like the period arrows: the field in hand commits first.
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('peerMinus')), () => stepPeer(-1, autosave), { releaseFocus: true });

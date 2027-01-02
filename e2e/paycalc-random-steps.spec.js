@@ -6,12 +6,13 @@
  * page loaded again. Every named test drives one story; the faults that got through were two stories meeting (v31.84, 1 Jan 2027: a day that moved on the calendar was paid twice once
  * anything else had been saved, about £148 too much).
  *
- * FOUR RULES, asked after every step:
+ * FIVE RULES, asked after every step:
  *  1. A row the member typed is theirs, a 0 included, whatever the calendar says since. Every other row is what the calendar says NOW; with the
  *     calendar out of reach, what was saved, else the usual roster.
  *  2. What a save keeps is what is on screen.
  *  3. The same entries are the same take-home, however they were come to: a payslip opened again pays what it did.
  *  4. Gold is the calendar's figure, and never the member's.
+ *  5. Only paycalc-hours-rows.js reads or writes an hours box: each box is made to say who did.
  *
  * THE WALK KEEPS ITS OWN SMALL RECORD of whose each row is (`mine`), and asks the page's own calendar engine for the rest. It
  * runs inside the page, so a hundred steps take seconds. A failure names its walk and its last steps: `WALK=7` runs that one
@@ -49,6 +50,11 @@ async function walkOn({ walk, load, steps, state }) {
     const BANK_HOLIDAY = '2026-05-25', holds = (/** @type {any} */ p, /** @type {string} */ day) => format.formatISO(p.start) <= day && day <= format.formatISO(p.cutoff);
     const payslips = state.payslips ??= [num(), periods.getPeriods().find((/** @type {any} */ p) => holds(p, BANK_HOLIDAY)).num];
     /** On screen: a row this payslip does not have cannot be typed in. */ const there = (/** @type {string} */ id) => !!document.getElementById(id)?.offsetParent;
+    /** What in the app took hold of an hours box for itself (rule 5). The line under the box's own is the one that asked; this walk's has no file. @type {Set<string>} */ const reached = new Set();
+    const real = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'));
+    const asked = (/** @type {string} */ id) => { const line = String(new Error().stack).split('\n').filter(l => l && l !== 'Error')[2] ?? ''; if (/[\w-]+\.js/.test(line) && !line.includes('paycalc-hours-rows.js')) reached.add(`${id}, by ${line.trim()}`); };
+    for (const id of [...CATS, 'box'].flatMap(c => [`${c}H`, `${c}M`])) Object.defineProperty(box(id), 'value', { configurable: true,
+        get() { asked(id); return real.get?.call(this); }, set(v) { asked(id); real.set?.call(this, v); } });
     const mine = () => state.mine[num()] ??= {}, trail = /** @type {string[]} */ ([]);
     /** Rows emptied on this visit: left alone until the payslip is opened again, when the calendar may fill them. */ let empty = /** @type {Set<string>} */ (new Set());
     const go = async (/** @type {number} */ p) => { select.value = String(p); select.dispatchEvent(new Event('change', { bubbles: true })); empty = new Set(); await opened(); };
@@ -131,6 +137,7 @@ async function walkOn({ walk, load, steps, state }) {
             if (is !== '0:0' && !gold(c) && !own[c]) return `${c} ${is} is the calendar's, and not marked so`;
         }
         if (saved) for (const c of CATS) if (hm(stored[`${c}H`], stored[`${c}M`]) !== shown(c)) return `${c} shows ${shown(c)}, and ${hm(stored[`${c}H`], stored[`${c}M`])} is saved`;
+        if (reached.size) return `an hours box was taken hold of: ${[...reached].join('; ')}`;
         const entries = [p, ...CATS.map(shown), box('pensionAmt').value, document.getElementById('adjSignBtn')?.textContent, box('otherAdj').value].join(' '), net = document.getElementById('netDisplay')?.textContent ?? '';
         const before = state.pays[entries] ??= net;
         return before === net ? '' : `the same entries (${entries}) paid ${before}, and now ${net}`;

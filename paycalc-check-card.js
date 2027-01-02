@@ -24,13 +24,13 @@
 import { parseAmountOrNull } from './number-utils.js';
 import { readTaxCode, shownPennies as pennies } from './paycalc-calc.js';
 import { fmt, minutesFieldText, plural, HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
-import { isCalendars } from './paycalc-row-owner.js';
+import { isCalendars, rowText, typeRow } from './paycalc-hours-rows.js';
 import { fmtHrsMins, plainTaxCode, shownTaxCode } from './paycalc-breakdown.js';
 import { hoursTextToHM, notKeptLine, TOO_MANY_HOURS } from './paycalc-inputs.js';
 import { setDisclosure } from './paycalc-disclosures.js';
 import { openCard, initCardCollapse, scrollMotion } from './card-collapse.js';
 import { setStatus, speakAfterMount } from './status-text.js';
-import { checkView, newCheck, checkFrom, answersNow, clearNote, dropStale, asShown, hoursFields, calendarWeeks, lineOf, minsOn, askText, readAsk, matchText, readMatch, ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
+import { checkView, newCheck, checkFrom, answersNow, clearNote, dropStale, asShown, calendarWeeks, lineOf, minsOn, askText, readAsk, matchText, readMatch, ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { lateBy, allOf, shareOut } from './paycalc-check-owed.js';
 import { agrees, WHY } from './paycalc-check-parts.js';
 import { gradeAt } from './paycalc-check-rate.js';
@@ -72,13 +72,13 @@ function tick(id, on = true) {
 }
 
 /** Every box of the page a change here can write. */
-const WRITES = [...HM_PAIRS.flatMap(p => [p.hId, p.mId]), 'taxCode', 'pensionAmt', 'otherAdj', 'priorHppActualInput', 'slSkipCheck', 'studentLoan', 'pgLoanCheck', 'hppBannerTick', 'bpBannerTick'];
-/** What one holds, however it is spelt: a payslip left and come back to has no hours as nothing or "0", and its money to the penny. @param {string} id */
-function holds(id) {
-  const el = boxOf(id), text = el.value.toUpperCase().replace(/\s+/g, '');
-  return el.type === 'checkbox' ? el.checked : parseAmountOrNull(text || '0') ?? text;
-}
-const held = () => WRITES.map(id => /** @type {const} */ ([id, holds(id)]));
+const WRITES = ['taxCode', 'pensionAmt', 'otherAdj', 'priorHppActualInput', 'slSkipCheck', 'studentLoan', 'pgLoanCheck', 'hppBannerTick', 'bpBannerTick'];
+/** A box's text, however it is spelt: a payslip left and come back to has no hours as nothing or "0", and its money to the penny. @param {string} raw */
+const _spelt = raw => { const text = raw.toUpperCase().replace(/\s+/g, ''); return parseAmountOrNull(text || '0') ?? text; };
+/** What each of them holds, an Hours row by its name. @returns {Record<string, string|number|boolean>} */
+const held = () => Object.fromEntries([
+  ...HM_PAIRS.map(({ cat }) => { const { h, m } = rowText(cat); return [cat, `${_spelt(h)}:${_spelt(m)}`]; }),
+  ...WRITES.map(id => { const el = boxOf(id); return [id, el.type === 'checkbox' ? el.checked : _spelt(el.value)]; })]);
 
 /** The cards an answer can open, with the focus on what it is about: left behind, the next Tab jumps back here. @type {Record<string, () => void>} */
 const OPEN = {
@@ -174,7 +174,7 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly, handBack }
   function view() {
     const p = /** @type {CheckPass} */ (pass), { premium } = p, was = askNow(), { note } = check;
     if (!gradeAt(check.rate, p.rates)) check.rate = 0;   // the page is paid it now
-    dropStale(check, { priced, owed: p.owed, premiumKnown: premium?.actual != null, settling: p.settling, byHand: Object.entries(check.wrote).some(([id, v]) => holds(id) !== v) || check.undo?.stands() === false });
+    dropStale(check, { priced, owed: p.owed, premiumKnown: premium?.actual != null, settling: p.settling, byHand: Object.entries(check.wrote).some(([id, v]) => held()[id] !== v) || check.undo?.stands() === false });
     if (note && !check.note && spoken) spoken.textContent = '';   // what was said of it goes too: a screen reader can still reach it
     // The box follows with no save of its own: a pass only draws, and the next save takes it.
     if (askNow() !== was) { boxOf(`${ASK_FIELD}Input`).value = askNow(); asks.set(p.key, askNow()); }
@@ -354,9 +354,9 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly, handBack }
    *   (the boxes are `wrote`'s to say); entry — for the end's words: a thing changed twice is one change, and one put back to how it began is none
    */
   function change({ told, write, undo, ask = ' Is this the same on yours now?', entry, stands = () => true }) {
-    const was = answersNow(check), keeps = KEEPS.map(f => boxOf(`${f}Input`).value), boxes = Object.fromEntries(held()), net = bankNow(), line = last?.view.now ?? null;
+    const was = answersNow(check), keeps = KEEPS.map(f => boxOf(`${f}Input`).value), boxes = held(), net = bankNow(), line = last?.view.now ?? null;
     write(); keepAsk();
-    check.wrote = { ...was.wrote, ...Object.fromEntries(held().filter(([id, v]) => v !== boxes[id])) };
+    check.wrote = { ...was.wrote, ...Object.fromEntries(Object.entries(held()).filter(([id, v]) => v !== boxes[id])) };
     if (entry) {
       const { name, to, now, ...more } = entry, from = was.changes.find(c => c.name === name)?.from ?? entry.from;
       check.changes = [...was.changes.filter(c => c.name !== name), ...(from === to ? [] : [{ ...more, name, from, now: now(from) }])];
@@ -553,16 +553,14 @@ export function createPayslipCheck({ setOther, goTo, agree, keepOnly, handBack }
    *  payslip went to "Not entered yet" (1 Jan 2027). Whose it was goes back too: the calendar's hours came back as the member's, and were paid after the shift
    *  left the calendar (1 Jan 2027). @param {string} k */
   function hoursBack(k) {
-    const { hId, mId } = hoursFields(k), h = boxOf(hId).value, m = boxOf(mId).value, none = boxOf('noSpecialCheck').checked, calendars = isCalendars(k);
-    return () => { boxOf(mId).value = m; boxOf('noSpecialCheck').checked = none; type(hId, h); if (calendars) handBack(k); };
+    const { h, m } = rowText(k), none = boxOf('noSpecialCheck').checked, calendars = isCalendars(k);
+    return () => { boxOf('noSpecialCheck').checked = none; typeRow(k, h, m); if (calendars) handBack(k); };
   }
   /** An Hours row, as typing it would be. @param {string} k @param {number} mins */
   function setHours(k, mins) {
-    const { hId, mId } = hoursFields(k);
-    boxOf(mId).value = mins % 60 ? minutesFieldText(mins % 60) : '';
     // Its last hours taken off, the page's own tick says there are none. Hours put back untick it.
     if (!mins && HM_PAIRS.every(p => p.cat === k || !ownMins(p.cat))) boxOf('noSpecialCheck').checked = true;
-    type(hId, String(Math.floor(mins / 60)));   // none is a typed 0, and stays one
+    typeRow(k, String(Math.floor(mins / 60)), mins % 60 ? minutesFieldText(mins % 60) : '');   // none is a typed 0, and stays one
   }
   /** What "Any other payslip adjustment" holds, whatever lines it is for. */
   const inTheBox = () => /** @type {CheckPass} */ (pass).figuresOn({}).money.other;

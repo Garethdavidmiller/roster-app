@@ -94,8 +94,8 @@ const ENTRIES = [
     },
     {
         id: 'pay-row-owner-both-boxes',
-        file: 'paycalc-row-owner.js',
-        find: ' && Number(_box(mId)?.value) === m;',
+        file: 'paycalc-hours-rows.js',
+        find: ' && Number(shown.m) === m;',
         replace: ';',
         breaks: 'minutes typed over the calendar\'s hours become the calendar\'s, and the next visit puts its own figure back',
     },

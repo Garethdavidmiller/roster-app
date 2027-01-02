@@ -3,7 +3,7 @@
  * paycalc-calendar-figures.js — the calendar's figures in the hours boxes: which are NOT SAVED yet, and what a fill
  * tells the member it did to the take-home.
  *
- * Does NOT own whose a figure is, or its gold (paycalc-row-owner.js), the save
+ * Does NOT own whose a figure is, or its gold (paycalc-hours-rows.js), the save
  * line's words (paycalc-save-line.js) or the calendar rows (paycalc-roster-hint.js).
  *
  * ── THE RULES ──
@@ -28,70 +28,50 @@
 
 import { HM_PAIRS } from './paycalc-format.js';
 import { readSavedPeriod } from './paycalc-migrations.js';
-import { isCalendars } from './paycalc-row-owner.js';
+import { edgeRows, isCalendars, rowText } from './paycalc-hours-rows.js';
 
-/** The dashed edge, on a gold box only. */
-const UNSAVED_CLASS = 'roster-unsaved';
-
-/** A box's text as a number, or NaN for text that is not one. @param {string} s */
-const _num = (s) => Number(String(s).trim());
+/** A box's text as a number, or NaN for text that is not one; blank is 0. @param {string} s */
+const _num = (s) => Number(s.trim());
 
 /**
  * The calendar figures on screen that storage does not hold (rules 1, 3, 4, 5). Pure.
- * @param {{ boxes: Record<string, { value: string, gold: boolean }|undefined>, saved: { data: any, error?: boolean, unread?: boolean }|null }} a
- *   boxes — each hours box by its id; saved — `readSavedPeriod`'s answer for the payslip on screen
- * @returns {{ ids: string[], cats: string[], gone: string[] }} the boxes to edge, the rows (one per figure) they belong to, and the rows saved but
- *   emptied on screen
+ * @param {{ rows: { cat: string, h: string, m: string, gold: boolean }[], saved: { data: any, error?: boolean, unread?: boolean }|null }} a
+ *   rows — each row as it stands, and whether its figure is the calendar's; saved — `readSavedPeriod`'s answer for the payslip on screen
+ * @returns {{ cats: string[], gone: string[] }} the rows not saved, by HM_PAIRS `cat`, and the rows saved but emptied on screen
  */
-export function unsavedCalendarFigures({ boxes, saved }) {
-  if (saved?.unread) return { ids: [], cats: [], gone: [] };   // rule 5
+export function unsavedCalendarFigures({ rows, saved }) {
+  if (saved?.unread) return { cats: [], gone: [] };   // rule 5
   const data = saved && !saved.error ? saved.data : null;
-  /** @type {string[]} */ const ids = [];
   /** @type {string[]} */ const cats = [];
   /** @type {string[]} */ const gone = [];
-  for (const { cat, hId, mId } of HM_PAIRS) {
-    const gold = [hId, mId].filter(id => boxes[id]?.gold), text = (/** @type {string} */ id) => String(boxes[id]?.value ?? '').trim();
+  for (const { cat, h, m, gold } of rows) {
+    const { hId, mId } = /** @type {typeof HM_PAIRS[number]} */ (HM_PAIRS.find(hm => hm.cat === cat)), holds = h.trim() !== '' || m.trim() !== '';
     // A blank box of a row that holds something is a 0: compared as one, or an hour saved for a shift that is now half an hour long "matched".
-    if (gold.some(text) && gold.some(id => !data || _num(text(id)) !== (Number(data[id]) || 0))) { ids.push(...gold); cats.push(cat); }
-    const empty = [hId, mId].every(id => boxes[id] && String(boxes[id]?.value).trim() === '');
-    if (empty && data && (Number(data[hId]) > 0 || Number(data[mId]) > 0)) gone.push(cat);
+    if (gold && holds && (!data || _num(h) !== (Number(data[hId]) || 0) || _num(m) !== (Number(data[mId]) || 0))) cats.push(cat);
+    if (!holds && data && (Number(data[hId]) > 0 || Number(data[mId]) > 0)) gone.push(cat);
   }
-  return { ids, cats, gone };
+  return { cats, gone };
 }
 
-/** The hours boxes as the derivation reads them. @returns {Record<string, { value: string, gold: boolean }|undefined>} */
-function _boxesOnScreen() {
-  /** @type {Record<string, { value: string, gold: boolean }|undefined>} */ const boxes = {};
-  for (const { cat, hId, mId } of HM_PAIRS) {
-    for (const id of [hId, mId]) {
-      const el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
-      if (el) boxes[id] = { value: el.value ?? '', gold: isCalendars(cat) };
-    }
-  }
-  return boxes;
-}
+/** The rows as the derivation reads them. */
+const _rowsOnScreen = () => HM_PAIRS.map(({ cat }) => ({ cat, ...rowText(cat), gold: isCalendars(cat) }));
 
 /**
  * Which rows' figures on screen are the calendar's and not saved, for payslip `pNum` (rule 2), and which are saved and gone from it (rule 3).
  * @param {number} pNum @returns {{ unsaved: Set<string>, gone: string[] }} the HM_PAIRS `cat`s
  */
 export function unsavedCalendarCats(pNum) {
-  const { cats, gone } = unsavedCalendarFigures({ boxes: _boxesOnScreen(), saved: readSavedPeriod(pNum) });
+  const { cats, gone } = unsavedCalendarFigures({ rows: _rowsOnScreen(), saved: readSavedPeriod(pNum) });
   return { unsaved: new Set(cats), gone };
 }
 
 /**
- * Paint the dashed edge on every unsaved calendar box of payslip `pNum`, and take it off every other. Run at the end of
+ * Paint the dashed edge on every unsaved calendar row of payslip `pNum`, both its boxes, and take it off every other. Run at the end of
  * every calculate(), where every path that changes a box or storage ends. @param {number} pNum
  */
 export function markUnsavedCalendarFigures(pNum) {
   const saved = readSavedPeriod(pNum);
-  if (saved.unread) return;   // rule 5
-  const { ids } = unsavedCalendarFigures({ boxes: _boxesOnScreen(), saved });
-  const edged = new Set(ids);
-  for (const { hId, mId } of HM_PAIRS) {
-    for (const id of [hId, mId]) document.getElementById(id)?.classList.toggle(UNSAVED_CLASS, edged.has(id));
-  }
+  if (!saved.unread) edgeRows(new Set(unsavedCalendarFigures({ rows: _rowsOnScreen(), saved }).cats));   // rule 5
 }
 
 /** A take-home as the result card shows one ("£3,003.16"), or null. @param {string|null|undefined} s */

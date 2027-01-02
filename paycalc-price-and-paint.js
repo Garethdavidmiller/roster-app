@@ -38,7 +38,7 @@ import { viewedAwardTaxYear, awardMayLandOn, bpState } from './paycalc-backpay.j
 import { SK, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { fdShort, fmt, HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 import { renderYearCard } from './paycalc-year-card.js';
-import { hhmmDec, paintTaxCodeWarning, saysNone, setHtml } from './paycalc-inputs.js';
+import { paintTaxCodeWarning, setHtml } from './paycalc-inputs.js';
 import { readOtherAdj, syncNoSpecialTick } from './paycalc-form-data.js';
 import { buildSummaryRows, buildLoanLines, scottishStandIn, buildBreakdownRows, buildProvChips, buildBreakBar, notEnteredNames, notEnteredRow } from './paycalc-breakdown.js';
 import { renderResultHeadline, renderYtdLine, renderUnpricedPayslip } from './paycalc-result-headline.js';
@@ -49,7 +49,7 @@ import { checkFigures, hoursAsSlip } from './paycalc-check.js';
 import { checkKey, lastToCheck, nextToAsk, otherPayslips, payslipName } from './paycalc-check-saved.js';
 import { updateYtdNote } from './paycalc-ytd-card.js';
 import { ytdPayoff } from './paycalc-ytd-payoff.js';
-import { isCalendars } from './paycalc-row-owner.js';
+import { isCalendars, rowHours, rowSaysNone } from './paycalc-hours-rows.js';
 
 /**
  * The "Coming up" rows for the payslip on screen (paycalc-lumps-coming.js → lumpsComing). The premium's figure is the
@@ -245,7 +245,7 @@ function _paintEstimate({ p, ty, thresholds, rate, parts, peer, otherAdj, bp, hp
     paidOffDay, ytdFrom,
     gross, grossWithBp,   // the Total pay the summary shows, for the ledger's penny note
   }) + notEnteredRow(notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs, peer, otherAdj,
-    hasBh: hasBankHoliday(p), hasBox: hasBoxingDay(p), none: HM_PAIRS.filter(({ hId, mId }) => saysNone(hId, mId)).map(({ cat }) => HOURS_LABELS[cat]),
+    hasBh: hasBankHoliday(p), hasBox: hasBoxingDay(p), none: HM_PAIRS.filter(({ cat }) => rowSaysNone(cat)).map(({ cat }) => HOURS_LABELS[cat]),
     noSpecial: /** @type {HTMLInputElement} */ (document.getElementById('noSpecialCheck')).checked }));
   if (bd !== drawn.ledger) {
     // #bdRows, not #bdBody: the notes in the panel are static siblings and must survive the rebuild.
@@ -308,7 +308,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck
     const grossOn = (/** @type {(hId: string, mId: string) => number} */ hours, days = { hasBankHoliday, hasBoxingDay }, at = rate) => payslipGross(_curP, _ty, {
       rate: at, peerDays: peer, otherAdj, hours, ...days, getProRateFactor, getEffectiveContr,
     });
-    const parts = grossOn(hhmmDec);
+    const parts = grossOn(hoursAsSlip(rowHours, {}));
     const { satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs, gross } = parts;
 
     // Whether the back-pay lump JOINS is takeHomeInputs' rule.

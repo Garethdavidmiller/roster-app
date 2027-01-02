@@ -120,7 +120,7 @@ export async function fillYearFromCalendar({ periods, member, now, deps }) {
         for (const { hId, mId } of HM_PAIRS) {
             data[hId] = byId?.[hId] ?? 0;
             data[mId] = byId?.[mId] ?? 0;
-            snap[hId] = byId ? byId[hId] : 0; snap[mId] = byId ? byId[mId] : 0;   // rule 4: the note paycalc-row-owner.js reads
+            snap[hId] = byId ? byId[hId] : 0; snap[mId] = byId ? byId[mId] : 0;   // rule 4: the note paycalc-hours-rows.js reads
         }
         if (!s) data.noSpecialHours = true;                            // the calendar's none, checked
         // RULE 6 — A RECEIPT ONLY COUNTS A VERIFIED WRITE. `lsSet` deliberately swallows a failed write (iOS private

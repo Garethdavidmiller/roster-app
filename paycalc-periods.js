@@ -13,6 +13,7 @@ import { TAX_YEARS, getTaxYearForOffset, periodInTaxYear, offsetOf, pNumAt, firs
 import { getBankHolidays } from './special-days.js';
 import { periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { fdLong } from './paycalc-format.js';
+import { emptyRow } from './paycalc-hours-rows.js';
 import { MONTH_NAMES, londonNow } from './date-format.js';
 
 // ── CONFIG ──
@@ -221,17 +222,17 @@ export function hasBankHoliday(/** @type {{ start: Date, cutoff: Date }} */ p) {
 const CONDITIONAL_ROWS = [
   {
     condition: hasBankHoliday,
-    rows:   ['bhRow', 'bhOtRow'],
-    fields: ['bhH', 'bhM', 'bhOtH', 'bhOtM'],
+    rows:  ['bhRow', 'bhOtRow'],
+    hours: ['bh', 'bhOt'],   // HM_PAIRS `cat`s
   },
 ];
 
 /** Show/hide the bank-holiday rows, blanking them when hidden. */
 export function updateBhRows(/** @type {{ start: Date, cutoff: Date }} */ p) {
-  CONDITIONAL_ROWS.forEach(({ condition, rows, fields }) => {
+  CONDITIONAL_ROWS.forEach(({ condition, rows, hours }) => {
     const show = condition(p);
     rows.forEach(id => document.getElementById(id)?.classList.toggle('hidden', !show));
-    if (!show) fields.forEach(id => { const el = document.getElementById(id); if (el) /** @type {HTMLInputElement} */ (el).value = ''; });
+    if (!show) hours.forEach(emptyRow);
   });
 }
 

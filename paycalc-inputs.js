@@ -1,6 +1,6 @@
 // @ts-check
-// Pay-calculator form-field input helpers: they read the numbers a member types into the hours and figures fields, and
-// own the live "= 7h 30m" hint and each box's own warning.
+// Pay-calculator form-field input helpers: what a member's text in an hours or a money box comes to, the money boxes' reads, and how a box's
+// own warning is drawn. The Hours rows' boxes themselves are paycalc-hours-rows.js's.
 //
 // They depend ONLY on the DOM and the imports below, never coordinator state, so they are unit-testable against a fake
 // `document`. The event WIRING is paycalc-hours-inputs.js and the coordinator's.
@@ -46,17 +46,13 @@ export function pctVal(id) {
     return parseSmartFloat(String(/** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '').replace(/%\s*$/, ''));
 }
 
-/** @param {string} id */
-// Floors at zero: a typed "-5" would subtract pay. For hour/minute reads only, never a signed field.
-export function intVal(id)    { return Math.max(0, parseInt(/** @type {HTMLInputElement} */ (document.getElementById(id))?.value ?? '') || 0); }
-
 /**
  * Can an hours box's text be READ at all? Blank, a whole number, a decimal (point or comma) or a clock time ("7:30"),
  * and the shapes each passes through as it is typed ("7.", ".", "7:"), so nothing flashes on the way to a figure. PURE.
  *
  * ANYTHING ELSE IS UNREADABLE, AND PRICES NOTHING (owner decision). "7 30", "7h30", "1e3" and "-5" must never fall to
  * `parseInt`, which prices 7, 7, 1 and 0. Such a box adds no hours (its minutes box still reads), is stored as no
- * hours, keeps its text and says why under it (`paintHoursWarning`).
+ * hours, keeps its text and says why under it (`paintRowWarnings`, paycalc-hours-rows.js).
  * @param {string} raw the hours box's text
  * @returns {boolean}
  */
@@ -92,7 +88,7 @@ export const MINUTES_UNREADABLE = '⚠ Minutes need a whole number, 0 to 59';
  * What an hours box holding MORE than whole hours means, as hours + minutes, or null for whole hours or nothing. PURE.
  *  - a decimal: "7.5" or, from a decimal-comma keypad, "7,5" → 7h 30m;
  *  - a clock time: "7:30" → 7h 30m, minutes above 59 held at 59, as the minutes box holds them.
- * The ONE reader behind the price (`hmPair`), the live preview and the blur split, so the three cannot disagree.
+ * The ONE reader behind the price, the live preview and the split on leaving the box (all paycalc-hours-rows.js), so the three cannot disagree.
  * @param {string} raw the hours box's text
  * @returns {{ h: number, m: number } | null}
  */
@@ -107,63 +103,6 @@ export function hoursTextToHM(raw) {
   if (clock) return clock[1] || clock[2] ? { h: parseInt(clock[1] || '0', 10), m: clampMinute(parseInt(clock[2] || '0', 10)) } : null;
   // An hours figure has no thousands, so a comma is only ever a decimal comma.
   return /[.,]/.test(s) ? decimalToHM(Math.max(0, parseSmartFloat(s.replace(',', '.')))) : null;
-}
-
-/**
- * An hours/minutes pair as whole hours + minutes. A decimal or clock time still in the hours box is read as the blur
- * split will write it, the minutes box REPLACED; otherwise "7.5" prices and saves 7h. An unreadable hours box gives NO
- * hours, never `parseInt`'s truncation, and its minutes box still reads; an unreadable minutes box gives no minutes. The ONE reader for the price and the stored
- * figure (paycalc-form-data.js).
- * @param {string} hId @param {string} mId
- * @returns {{ h: number, m: number }}
- */
-export function hmPair(hId, mId) {
-  const raw = /** @type {HTMLInputElement} */ (document.getElementById(hId))?.value ?? '';
-  const hm = hoursTextToHM(raw);
-  const mins = /** @type {HTMLInputElement} */ (document.getElementById(mId))?.value ?? '';
-  return hm ?? { h: hoursTextReads(raw) ? intVal(hId) : 0, m: minutesTextReads(mins) ? intVal(mId) : 0 };
-}
-
-/**
- * Does this row SAY NONE: a typed 0, and no hours or minutes? A blank row says nothing: the calendar may suggest a figure for it (owner). Nor does "00" alone
- * in the minutes, which is the page's own way of writing none and never somebody's.
- * @param {string} hId @param {string} mId
- * @returns {boolean}
- */
-export function saysNone(hId, mId) {
-  const [hours, minutes] = [hId, mId].map(id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value.trim() ?? '');
-  const { h, m } = hmPair(hId, mId);
-  return !h && !m && hoursTextReads(hours) && minutesTextReads(minutes) && (/\d/.test(hours) || minutes === '0');
-}
-
-/** @param {string} hId @param {string} mId */
-export function hhmmDec(hId, mId) { const { h, m } = hmPair(hId, mId); return h + m / 60; }
-
-/** @param {string} mId */
-export function clampMins(mId) {
-  const el = /** @type {HTMLInputElement|null} */ (document.getElementById(mId));
-  if (!el) return;
-  const v  = parseInt(el.value);
-  if (isNaN(v)) return;
-  const c = clampMinute(v);
-  if (c !== v) el.value = String(c); // only when out of range (preserves a typed "05")
-}
-
-// The live decimal hint beneath an hours pair, created on first need. Null if the markup is missing.
-/** @param {string} hId @param {boolean} make */
-export function _decHintEl(hId, make) {
-  const wrap = document.getElementById(hId)?.closest('.hhmm-wrap');
-  if (!wrap) return null;
-  const col = wrap.parentElement;
-  if (!col) return null;
-  let hint = col.querySelector('.hhmm-dec-hint');
-  if (!hint && make) {
-    hint = document.createElement('div');
-    hint.className = 'hhmm-dec-hint';
-    hint.setAttribute('aria-hidden', 'true');
-    col.appendChild(hint);
-  }
-  return hint;
 }
 
 /**
@@ -188,19 +127,6 @@ export function decimalHoursText(raw) {
   if (hm.h === 0) return mins;
   if (hm.m === 0) return hrs;
   return `${hrs} ${mins}`;
-}
-
-// Live preview WHILE a decimal is typed, so the on-blur split is visible rather than silent.
-/** @param {string} hId */
-export function decPreview(hId) {
-  const hm = hoursTextToHM(/** @type {HTMLInputElement} */ (document.getElementById(hId)).value);
-  if (hm) {
-    const hint = /** @type {HTMLElement | null} */ (_decHintEl(hId, true));
-    if (hint) { hint.textContent = `= ${hm.h}h ${String(hm.m).padStart(2, '0')}m`; hint.hidden = false; }
-  } else {
-    const hint = /** @type {HTMLElement | null} */ (_decHintEl(hId, false));
-    if (hint) hint.hidden = true;
-  }
 }
 
 /**
@@ -243,26 +169,15 @@ function _paintFault(input, warn, show, fault = show) {
 }
 
 /**
- * An hours box's own warning while its text cannot be read, or reads as too many (`tooManyHoursWords`), built like the Tax Code box's. Shown AS IT IS TYPED: no
- * figure passes through an unreadable shape on its way to a readable one.
- *
- * It shares the row's `.h-info` with Saturday's contracted-hours cap (`#satWarn`). The two are never up together: an
- * unreadable box adds no hours, so the cap cannot hold.
- *
- * Painted before every price, so a payslip loaded, cleared or filled over a box takes its line down with it. Writes
- * only on a change, so a screen reader hears it once.
- * @param {string} hId the hours box's id; or its minutes box's, with the reader and the words that are the minutes' own
- * @param {(raw: string) => boolean} [reads] @param {string} [words]
+ * An hours or minutes box's own warning, built like the Tax Code box's: `say` is its words, or '' for none. The caller says when (`paintRowWarnings`,
+ * paycalc-hours-rows.js). Writes only on a change, so a screen reader hears it once. It shares the row's `.h-info` with Saturday's contracted-hours cap.
+ * @param {string} boxId @param {string} say @param {boolean} [fault] the text cannot be used; false for a figure that stands, to be checked
  * @returns {void}
  */
-export function paintHoursWarning(hId, reads = hoursTextReads, words = HOURS_UNREADABLE) {
-  const input = document.getElementById(hId);
+export function paintBoxWarning(boxId, say, fault = !!say) {
+  const input = document.getElementById(boxId);
   if (!input) return;
-  const text = /** @type {HTMLInputElement} */ (input).value, fault = !reads(text);
-  // Saturday has its own cap and words; the minutes box is spoken for by its hours box.
-  const high = fault || reads !== hoursTextReads || hId === 'satH' ? '' : tooManyHoursWords(text, hhmmDec(hId, hId.replace(/H$/, 'M')));
-  const show = fault || !!high, say = fault ? words : high;
-  const id = `${hId}Unreadable`;
+  const show = !!say, id = `${boxId}Unreadable`;
   let warn = document.getElementById(id);
   if (!warn) {
     if (!show) return;
@@ -337,7 +252,7 @@ export function wireMoneyBoxesLeft(doc, ids) {
 }
 
 /**
- * A money box's own warning while its text cannot be read (`paintHoursWarning`'s recipe) or the device has not kept its
+ * A money box's own warning while its text cannot be read (`paintBoxWarning`'s recipe) or the device has not kept its
  * figure (`markMoneyKept`, no fault of the box's). Writes only when the words change, so a screen reader hears each once.
  * @param {string} id the money box's id
  * @returns {void}

@@ -73,7 +73,7 @@ mock.module('../paycalc-roster-suggestions.js', {
     },
 });
 
-const { giveRow, isTouched, putOwners, readOwners, noteSavedOwners, snapKey } = await import('../paycalc-row-owner.js');
+const { giveRow, isTouched, putOwners, readOwners, noteSavedOwners, snapKey } = await import('../paycalc-hours-rows.js');
 const { fillFromRoster, _applyRosterSuggestion, updateRosterHint,
     updateJoinerNotice, fillCategoryFromRoster, refreshFromCalendarInBackground } = await import('../paycalc-roster-hint.js');
 const { _confBadge } = await import('../paycalc-roster-rows.js');
