@@ -1,11 +1,11 @@
 // @lane hygiene
-// Tests for paycalc-inputs.js — the DOM-pure form-field readers + live decimal hint extracted
-// from paycalc-app.js (v18.60, review item 10). No module mocks: the helpers read a global
+// Tests for paycalc-inputs.js — what a member's text comes to, and how a box's own warning is drawn. The Hours rows'
+// boxes are paycalc-hours-rows.test.mjs's. No module mocks: the helpers read a global
 // `document`, so we install a minimal fake DOM. Part of test:hygiene.
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { numVal, pctVal, intVal, hhmmDec, hmPair, clampMins, _decHintEl, decPreview, wireIosTap, decimalHoursText, commitFocusedField,
-    paintTaxCodeWarning, hoursTextToHM, hoursTextReads, paintHoursWarning, HOURS_UNREADABLE, minutesTextReads, MINUTES_UNREADABLE, tooManyHoursWords, setHtml } from '../paycalc-inputs.js';
+import { numVal, pctVal, wireIosTap, decimalHoursText, commitFocusedField,
+    paintTaxCodeWarning, hoursTextToHM, hoursTextReads, paintBoxWarning, HOURS_UNREADABLE, minutesTextReads, tooManyHoursWords, setHtml } from '../paycalc-inputs.js';
 
 // ── Minimal fake DOM ───────────────────────────────────────────────────────────
 class FakeEl {
@@ -58,38 +58,9 @@ test('pctVal reads a percentage with or without its own % sign', () => {
   assert.equal(pctVal('missing'), 0);
 });
 
-// ── intVal (floors at 0, integers only) ──────────────────────────────────────────
-test('intVal floors negatives to 0 and truncates to an integer', () => {
-  installDom({ h: field('8'), frac: field('7.9'), neg: field('-5'), junk: field('abc') });
-  assert.equal(intVal('h'), 8);
-  assert.equal(intVal('frac'), 7);   // parseInt truncates
-  assert.equal(intVal('neg'), 0);    // Math.max(0, …) floor
-  assert.equal(intVal('junk'), 0);
-});
-
-// ── hhmmDec (hours + minutes → decimal) ──────────────────────────────────────────
-// A DECIMAL IN THE HOURS BOX, BEFORE BLUR (72-hour review). "7.5" is split into 7h 30m on blur,
-// but every keystroke before that recalculates — and the read was parseInt, so the live estimate
-// priced 7h, and an autosave while the field still held focus stored 7h. The read now mirrors the
-// blur split exactly (the minutes box is REPLACED by the fraction, as the blur does), so what is
-// priced, what is stored and what the member sees after blur are the same number.
-test('hhmmDec / hmPair read a decimal hours value the way the blur split will', () => {
-  installDom({ h: field('7.5'), m: field('') });
-  assert.equal(hhmmDec('h', 'm'), 7.5, 'a typed 7.5 prices as 7.5 hours, not 7');
-  assert.deepEqual(hmPair('h', 'm'), { h: 7, m: 30 });
-  installDom({ h: field('7.5'), m: field('15') });
-  assert.deepEqual(hmPair('h', 'm'), { h: 7, m: 30 }, 'the blur replaces the minutes — so does the read');
-  installDom({ h: field('7.999'), m: field('') });
-  assert.deepEqual(hmPair('h', 'm'), { h: 8, m: 0 }, 'a fraction that rounds to 60m carries');
-  installDom({ h: field('-2.5'), m: field('') });
-  assert.equal(hhmmDec('h', 'm'), 0, 'hours can never be negative');
-  installDom({ h: field('8'), m: field('45') });
-  assert.deepEqual(hmPair('h', 'm'), { h: 8, m: 45 }, 'no decimal → the two fields as typed');
-});
-
 // A desk keyboard can type a clock time into the hours box, and parseInt stopped at the colon: "7:30"
 // was priced and saved as 7h while the box went on reading 7:30 (whole-app review, Nov 2026).
-test('an hours box holding a clock time reads as hours and minutes — priced, previewed and split alike', () => {
+test('an hours box holding a clock time reads as hours and minutes', () => {
   for (const [typed, want] of [['7:30', { h: 7, m: 30 }], [' 7:30 ', { h: 7, m: 30 }], ['7:5', { h: 7, m: 5 }],
                                [':30', { h: 0, m: 30 }], ['7:0', { h: 7, m: 0 }], ['7:75', { h: 7, m: 59 }]]) {
     assert.deepEqual(hoursTextToHM(typed), want, JSON.stringify(typed));
@@ -100,84 +71,8 @@ test('an hours box holding a clock time reads as hours and minutes — priced, p
   // A SEPARATOR WITH NOTHING AFTER IT IS WHOLE HOURS, AND THE MINUTES BOX STANDS (Pay review, 22 Dec 2026). Read as
   // "8h 0m" it replaced the minutes: 7h 30m with its hours retyped as "8." was priced, saved and split as 8h 00m.
   // Never 0h either: the shared parser holds a trailing comma as unfinished money (0).
-  for (const typed of ['8.', '8,', '8:', '0.']) {
-    installDom({ h: field(typed), m: field('30') });
-    assert.deepEqual(hmPair('h', 'm'), { h: parseInt(typed, 10), m: 30 }, `${JSON.stringify(typed)} beside 30 minutes`);
-    assert.equal(hoursTextToHM(typed), null, `${JSON.stringify(typed)}: the blur split must leave the minutes box alone`);
-  }
+  for (const typed of ['8.', '8,', '8:', '0.']) assert.equal(hoursTextToHM(typed), null, `${JSON.stringify(typed)}: the minutes box stands`);
   assert.equal(decimalHoursText('7,'), '7 hrs', 'and the Decimal Hours Converter still answers a trailing comma');
-  installDom({ h: field('.'), m: field('30') });
-  assert.deepEqual(hmPair('h', 'm'), { h: 0, m: 30 }, 'a separator alone in the hours box keeps the minutes box');
-  installDom({ h: field('7:30'), m: field('15') });
-  assert.deepEqual(hmPair('h', 'm'), { h: 7, m: 30 }, 'the minutes box is replaced, as the blur split will');
-  assert.equal(hhmmDec('h', 'm'), 7.5);
-  const hint = new FakeEl('div');
-  const col = new FakeEl('div'); const wrap = new FakeEl('div'); wrap.className = 'hhmm-wrap';
-  const h = field('7:30'); col.appendChild(wrap); wrap.appendChild(h); col.appendChild(hint); hint.className = 'hhmm-dec-hint';
-  installDom({ h });
-  decPreview('h');
-  assert.equal(hint.textContent, '= 7h 30m', 'the live preview shows it before the split');
-  assert.equal(hint.hidden, false);
-});
-
-// ── clampMins (rewrites only when out of range) ──────────────────────────────────
-test('clampMins clamps an out-of-range minute to 59 and leaves valid/typed values alone', () => {
-  const els = installDom({ over: field('75'), ok: field('30'), typed: field('05'), empty: field('') });
-  clampMins('over');  assert.equal(els.over.value, '59');   // clamped
-  clampMins('ok');    assert.equal(els.ok.value, '30');     // unchanged
-  clampMins('typed'); assert.equal(els.typed.value, '05');  // valid → NOT rewritten (preserves "05")
-  clampMins('empty'); assert.equal(els.empty.value, '');    // NaN → no rewrite
-  clampMins('missing');                                     // absent → no throw
-});
-
-// ── _decHintEl (lazy hint element under the hrs:mins pair) ────────────────────────
-test('_decHintEl finds/creates the hint only when asked, and returns null on missing markup', () => {
-  const wrap = new FakeEl('div'); wrap.className = 'hhmm-wrap';
-  const col = new FakeEl('div'); col.appendChild(wrap);   // wrap.parentElement = col
-  const h = field('7.5'); wrap.appendChild(h);            // h.closest('.hhmm-wrap') = wrap
-  installDom({ h });
-
-  assert.equal(_decHintEl('h', false), null);             // make=false and none exists → null
-  const created = _decHintEl('h', true);                  // make=true → creates + appends to col
-  assert.ok(created);
-  assert.equal(created.className, 'hhmm-dec-hint');
-  assert.equal(col.children.includes(created), true);
-  assert.equal(_decHintEl('h', false), created);          // second call finds the same one
-
-  installDom({ lone: field('7.5') });                     // no .hhmm-wrap ancestor
-  assert.equal(_decHintEl('lone', true), null);
-});
-
-// ── decPreview (live "= 7h 30m" while typing a decimal) ──────────────────────────
-test('decPreview writes the hh/mm hint for a decimal and hides it for a whole number', () => {
-  const wrap = new FakeEl('div'); wrap.className = 'hhmm-wrap';
-  const col = new FakeEl('div'); col.appendChild(wrap);
-  const h = field('7.5'); wrap.appendChild(h);
-  installDom({ h });
-
-  decPreview('h');
-  const hint = col.querySelector('.hhmm-dec-hint');
-  assert.ok(hint);
-  assert.equal(hint.textContent, '= 7h 30m');
-  assert.equal(hint.hidden, false);
-
-  h.value = '8';           // no decimal point → hint hidden
-  decPreview('h');
-  assert.equal(hint.hidden, true);
-});
-
-// A DECIMAL COMMA (whole-app review, Oct 2026). A phone set to a decimal-comma region offers "," on
-// the decimal keypad, and "7,5" priced 7h — the preview and the blur split looked for "." only.
-test('a decimal COMMA in an hours box is read as the point, by the read and by the preview', () => {
-  installDom({ h: field('7,5'), m: field('') });
-  assert.deepEqual(hmPair('h', 'm'), { h: 7, m: 30 });
-  assert.equal(hhmmDec('h', 'm'), 7.5);
-  const wrap = new FakeEl('div'); wrap.className = 'hhmm-wrap';
-  const col = new FakeEl('div'); col.appendChild(wrap);
-  const h = field('7,5'); wrap.appendChild(h);
-  installDom({ h });
-  decPreview('h');
-  assert.equal(col.querySelector('.hhmm-dec-hint')?.textContent, '= 7h 30m');
 });
 
 // ── decimalHoursText (the Decimal Hours Converter card) ──────────────────────────
@@ -502,34 +397,13 @@ describe('an hours box whose text cannot be read', () => {
         for (const bad of ['7 30', '7h30', '7h', '1e3', '-5', '−5', '+5', '7.5.3', '7:300', '7:3:0', 'abc', '7.5h', '£7'])
             assert.equal(hoursTextReads(bad), false, JSON.stringify(bad));
     });
-    test('it prices NO hours — never parseInt\'s truncation — and its minutes box still reads', () => {
-        for (const raw of ['7 30', '7h30', '1e3', '-5', '7.5.3']) {
-            installDom({ h: field(raw), m: field('15') });
-            assert.deepEqual(hmPair('h', 'm'), { h: 0, m: 15 }, `${JSON.stringify(raw)} was priced as hours`);
-            assert.equal(hhmmDec('h', 'm'), 0.25);
-        }
-    });
-    test('a minutes box is held to the same: "3O" is no minutes, never 3, and its hours still read', () => {
+    test('a minutes box is held to the same: "3O" is no minutes, never 3', () => {
         for (const ok of ['', ' ', '0', '5', '05', '59']) assert.equal(minutesTextReads(ok), true, JSON.stringify(ok));
-        for (const bad of ['3O', 'O5', '-5', '1.', '1e']) {
-            assert.equal(minutesTextReads(bad), false, JSON.stringify(bad));
-            installDom({ h: field('7'), m: field(bad) });
-            assert.deepEqual(hmPair('h', 'm'), { h: 7, m: 0 }, `${JSON.stringify(bad)} was priced as minutes`);
-        }
+        for (const bad of ['3O', 'O5', '-5', '1.', '1e']) assert.equal(minutesTextReads(bad), false, JSON.stringify(bad));
     });
-    test('…and is never split on leaving, nor previewed', () => {
+    test('…and is never split', () => {
         assert.equal(hoursTextToHM('7.5.3'), null, '"7.5.3" was read as 7h 30m');
         assert.equal(hoursTextToHM('7 30'), null);
-        const wrap = new FakeEl('div'); wrap.className = 'hhmm-wrap';
-        const col = new FakeEl('div'); col.appendChild(wrap);
-        const h = field('7.5'); wrap.appendChild(h);
-        installDom({ h });
-        decPreview('h');
-        const hint = col.querySelector('.hhmm-dec-hint');
-        assert.equal(hint.hidden, false, 'premise: "7.5" is previewed');
-        h.value = '7.5.3';
-        decPreview('h');
-        assert.equal(hint.hidden, true, '"7.5.3" was previewed as a time it does not read as');
     });
     /** An hours row: `.hours-row` > `.h-info` + the column with the box, as paycalc.html draws it. */
     function hoursRow(/** @type {string} */ value, /** @type {string|null} */ describedBy = null, id = 'satH') {
@@ -546,9 +420,9 @@ describe('an hours box whose text cannot be read', () => {
         if (describedBy) input.setAttribute('aria-describedby', describedBy);
         return { info, input, warn: () => rowNodes[`${id}Unreadable`] ?? null };
     }
-    test('paintHoursWarning: built under the row, shown, spoken without its ⚠, and named by the box', () => {
+    test('paintBoxWarning: built under the row, shown, spoken without its ⚠, and named by the box', () => {
         const r = hoursRow('7h30', 'satWarn');
-        paintHoursWarning('satH');
+        paintBoxWarning('satH', HOURS_UNREADABLE);
         const w = r.warn();
         assert.ok(w, 'built on first need');
         assert.equal(w.parentElement, r.info, 'in the row\'s text, under the box');
@@ -577,42 +451,27 @@ describe('an hours box whose text cannot be read', () => {
         for (const [text, hours] of /** @type {[string, number][]} */ ([['999', 999], ['999999', 999999], ['2530', 2530], ['010', 100]])) assert.match(tooManyHoursWords(text, hours), /weeks\. Check it\.$/, text);
         assert.equal(tooManyHoursWords('99', 99.99), '');
         const r = hoursRow('730', null, 'rdwH');
-        paintHoursWarning('rdwH');
-        assert.equal(r.warn().textContent, tooManyHoursWords('730', 730));
-        assert.deepEqual([r.warn().classList.contains('show'), r.warn().classList.contains('is-fault'), r.input.getAttribute('aria-invalid')], [true, false, null], 'the figure is used, so the box is not at fault');
-        r.input.value = '7300';
-        paintHoursWarning('rdwH');
-        assert.match(r.warn().textContent, /7,300 hours in four weeks\. Check it\./, 'said again as the figure moves');
-        r.input.value = '7h';
-        paintHoursWarning('rdwH');
+        paintBoxWarning('rdwH', tooManyHoursWords('730', 730), false);
+        assert.deepEqual([r.warn().classList.contains('show'), r.warn().classList.contains('is-fault'), r.input.getAttribute('aria-invalid')], [true, false, null]);
+        paintBoxWarning('rdwH', HOURS_UNREADABLE);
         assert.deepEqual([r.warn().textContent, r.input.getAttribute('aria-invalid')], [HOURS_UNREADABLE, 'true']);
-        r.input.value = '7';
-        paintHoursWarning('rdwH');
+        paintBoxWarning('rdwH', '');
         assert.deepEqual([r.warn().classList.contains('show'), r.warn().textContent], [false, '']);
-        const sat = hoursRow('730');
-        paintHoursWarning('satH');
-        assert.equal(sat.warn(), null, 'Saturday has its own cap, and its own words');
     });
-    test('the minutes box says it in the minutes’ own words', () => {
-        const r = hoursRow('3O');
-        paintHoursWarning('satH', minutesTextReads, MINUTES_UNREADABLE);
-        assert.equal(r.warn().textContent, '⚠ Minutes need a whole number, 0 to 59');
-    });
-    test('it goes once the box reads, and is written only on a change — a screen reader hears it once', () => {
+    test('it goes once there is nothing to say, and is written only on a change — a screen reader hears it once', () => {
         const r = hoursRow('7h30');
-        paintHoursWarning('satH');
+        paintBoxWarning('satH', HOURS_UNREADABLE);
         const writes = r.warn().writes;
-        paintHoursWarning('satH');                    // the next keystroke, still unreadable
+        paintBoxWarning('satH', HOURS_UNREADABLE);                    // the next keystroke, still unreadable
         assert.equal(r.warn().writes, writes, 'the line was written again with nothing changed');
-        r.input.value = '7:30';
-        paintHoursWarning('satH');
+        paintBoxWarning('satH', '');
         assert.equal(r.warn().classList.contains('show'), false);
         assert.equal(r.warn().textContent, '');
         assert.ok(!r.input.getAttribute('aria-invalid'), 'the box is still marked at fault once it reads');
     });
-    test('a box that reads builds nothing', () => {
+    test('nothing to say builds nothing', () => {
         const r = hoursRow('7.5');
-        paintHoursWarning('satH');
+        paintBoxWarning('satH', '');
         assert.equal(r.warn(), null);
     });
 });

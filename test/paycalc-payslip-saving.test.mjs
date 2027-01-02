@@ -28,7 +28,8 @@ mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createPayslipSaving } = await import('../paycalc-payslip-saving.js');
 const { createAdjSign } = await import('../paycalc-hours-inputs.js');
-const { giveRow, isCalendars, isTouched, snapKey } = await import('../paycalc-row-owner.js');
+const { HM_PAIRS } = await import('../paycalc-format.js');
+const { giveRow, isCalendars, isTouched, snapKey } = await import('../paycalc-hours-rows.js');
 const { SK, bpKey, periodKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
 const { periodByNum } = await import('../paycalc-periods.js');
@@ -432,7 +433,7 @@ test('a setting saves only its own field, never the calendar’s suggestion on s
     assert.notEqual(kept(OCT, 'sunH'), '6');
 });
 
-// WHOSE A FIGURE IS, where two records of it disagreed (1 Jan 2027, each seen on the page; paycalc-row-owner.js).
+// WHOSE A FIGURE IS, where two records of it disagreed (1 Jan 2027, each seen on the page; paycalc-hours-rows.js).
 test('minutes typed over the calendar’s hours stay the member’s, whatever else is saved after', () => {
     _ls.set(periodKey(OCT), JSON.stringify({ rdwH: 8, rdwM: 30, satH: 9 }));
     _ls.set(snapKey(OCT), JSON.stringify({ rdwH: 8, rdwM: 0, satH: 8, satM: 0 }));   // a payslip filled, then corrected, before v25.68
@@ -536,6 +537,13 @@ test('an Undo another window’s figure is asked about keeps this screen’s, wh
     undoTo8();
     await settle();
     assert.deepEqual([asked.length, box('rdwH').value, kept(OCT, 'rdwH')], [1, '8', '8']);
+});
+
+test('a payslip opened writes all seven rows, a blank one too: hours left behind in a hidden bank holiday row would be saved into it', () => {
+    _ls.set(periodKey(NOV), JSON.stringify({ satH: 7, satM: 5 }));
+    for (const { hId, mId } of HM_PAIRS) { box(hId).value = '9'; box(mId).value = '45'; }
+    show(NOV);
+    assert.deepEqual(HM_PAIRS.map(({ hId, mId }) => `${box(hId).value}:${box(mId).value}`), ['7:05', ...Array(HM_PAIRS.length - 1).fill(':')]);
 });
 
 test('a row made blank on this visit stays blank through another window’s save, and a clear the device refused', () => {

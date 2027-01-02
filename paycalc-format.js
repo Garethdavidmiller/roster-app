@@ -111,7 +111,7 @@ export function fdList(dates, cap = 4) {
     return `${names.slice(0, cap).join(', ')} and ${names.length - cap} more`;
 }
 
-// ── Time-input helpers (the pure cores; the DOM wrappers are paycalc-inputs.js's and paycalc-hours-inputs.js's) ──
+// ── Time-input helpers (the pure cores; what reads and writes the boxes is paycalc-hours-rows.js) ──
 
 /**
  * Clamp a minutes value to the valid 0–59 range.
@@ -147,7 +147,7 @@ export function decimalToHM(val) {
  * the saved-period data keys. Here so paycalc-fill-year.js can load in Node.
  *
  * `noneId` is saved beside them and has no box: the member typed 0, "I worked none of this". 0 hours alone is also what a
- * blank row saves, and the calendar may suggest a figure for that one (owner, 2 Jan 2027; `saysNone`, paycalc-inputs.js).
+ * blank row saves, and the calendar may suggest a figure for that one (owner, 2 Jan 2027; `rowSaysNone`, paycalc-hours-rows.js).
  */
 export const HM_PAIRS = [
     { cat: 'sat',  hId: 'satH',  mId: 'satM',  noneId: 'satNone'  },

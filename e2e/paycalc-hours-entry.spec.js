@@ -52,7 +52,7 @@ test('paycalc: "7:30" in an hours box is seven and a half hours — priced, save
     await page.locator('#otH').fill('7:30');
     await expect(page.locator('#otH').locator('xpath=ancestor::div[contains(@class,"hhmm-wrap")]/..').locator('.hhmm-dec-hint'))
         .toHaveText('= 7h 30m');
-    // PRICED, which nothing here read: this passed with calculate()'s read of the boxes (`hhmmDec`) put back to two integers (audit, 22 Dec 2026).
+    // PRICED, which nothing here read: this passed with calculate()'s read of the row (`rowHours`) put back to two integers (audit, 22 Dec 2026).
     const rate = AWARD_RATES.cea['2026/27'].rate;   // what it is priced at; the box shows it to the penny, as a payslip does
     await expect.poll(async () => poundsOf(await page.locator('#bdRows [data-row="bd-ot"] .b-val').textContent()),
         'the Overtime row is 7h 30m at 1.25× the rate, never parseInt\'s seven').toBe(Math.round(7.5 * 1.25 * rate * 100) / 100);

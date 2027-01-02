@@ -6,12 +6,13 @@
  * page loaded again. Every named test drives one story; the faults that got through were two stories meeting (v31.84, 1 Jan 2027: a day that moved on the calendar was paid twice once
  * anything else had been saved, about £148 too much).
  *
- * FOUR RULES, asked after every step:
+ * FIVE RULES, asked after every step:
  *  1. A row the member typed is theirs, a 0 included, whatever the calendar says since. Every other row is what the calendar says NOW; with the
  *     calendar out of reach, what was saved, else the usual roster.
  *  2. What a save keeps is what is on screen.
  *  3. The same entries are the same take-home, however they were come to: a payslip opened again pays what it did.
  *  4. Gold is the calendar's figure, and never the member's.
+ *  5. Only paycalc-hours-rows.js reads or writes an hours box: each box is made to say who did (one-file-rule.js, which the browser tests run under).
  *
  * THE WALK KEEPS ITS OWN SMALL RECORD of whose each row is (`mine`), and asks the page's own calendar engine for the rest. It
  * runs inside the page, so a hundred steps take seconds. A failure names its walk and its last steps: `WALK=7` runs that one
@@ -131,6 +132,7 @@ async function walkOn({ walk, load, steps, state }) {
             if (is !== '0:0' && !gold(c) && !own[c]) return `${c} ${is} is the calendar's, and not marked so`;
         }
         if (saved) for (const c of CATS) if (hm(stored[`${c}H`], stored[`${c}M`]) !== shown(c)) return `${c} shows ${shown(c)}, and ${hm(stored[`${c}H`], stored[`${c}M`])} is saved`;
+        const took = /** @type {any} */ (window).__tookHold; if (took) return `an hours box was taken hold of: ${took.join('; ')}`;
         const entries = [p, ...CATS.map(shown), box('pensionAmt').value, document.getElementById('adjSignBtn')?.textContent, box('otherAdj').value].join(' '), net = document.getElementById('netDisplay')?.textContent ?? '';
         const before = state.pays[entries] ??= net;
         return before === net ? '' : `the same entries (${entries}) paid ${before}, and now ${net}`;

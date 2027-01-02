@@ -221,17 +221,16 @@ export function hasBankHoliday(/** @type {{ start: Date, cutoff: Date }} */ p) {
 const CONDITIONAL_ROWS = [
   {
     condition: hasBankHoliday,
-    rows:   ['bhRow', 'bhOtRow'],
-    fields: ['bhH', 'bhM', 'bhOtH', 'bhOtM'],
+    rows:  ['bhRow', 'bhOtRow'],
   },
 ];
 
-/** Show/hide the bank-holiday rows, blanking them when hidden. */
-export function updateBhRows(/** @type {{ start: Date, cutoff: Date }} */ p) {
-  CONDITIONAL_ROWS.forEach(({ condition, rows, fields }) => {
+/** Show/hide the bank-holiday rows. What they hold is the payslip's: opened, it writes all seven, a blank one too (`load`, paycalc-payslip-saving.js).
+ *  @param {{ start: Date, cutoff: Date }} p */
+export function updateBhRows(p) {
+  CONDITIONAL_ROWS.forEach(({ condition, rows }) => {
     const show = condition(p);
     rows.forEach(id => document.getElementById(id)?.classList.toggle('hidden', !show));
-    if (!show) fields.forEach(id => { const el = document.getElementById(id); if (el) /** @type {HTMLInputElement} */ (el).value = ''; });
   });
 }
 

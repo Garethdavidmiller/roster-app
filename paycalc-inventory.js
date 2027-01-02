@@ -4,7 +4,7 @@
  *
  * Owns: the classification of every `pcPrefix()` key into a KIND, whether it is only the app's own, and the member-facing
  *   inventory built from it.
- * Does NOT own: the key BUILDERS (paycalc-migrations.js / paycalc-settings.js / paycalc-row-owner.js), the backup
+ * Does NOT own: the key BUILDERS (paycalc-migrations.js / paycalc-settings.js / paycalc-hours-rows.js), the backup
  * format (paycalc-transfer.js), or any DOM (paycalc-transfer-card.js).
  *
  * One classifier, because a second hand-written list of key types under-counts. A parity test drives the REAL key

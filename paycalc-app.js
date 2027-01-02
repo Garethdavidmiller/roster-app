@@ -55,10 +55,9 @@ import { recordUsage } from './usage-reporter.js';
 import { recordPageLatency, markPageReady, clearLoginStart } from './perf-reporter.js';
 import { SK, pcPrefix, runMigrations } from './paycalc-migrations.js';
 import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js';
-import { HM_PAIRS } from './paycalc-format.js';
 import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine, periodFace, drawNowDot } from './paycalc-payslip-header.js';
 import { initYearCard } from './paycalc-year-card.js';
-import { wireIosTap, commitFocusedField, paintHoursWarning, minutesTextReads, MINUTES_UNREADABLE, paintMoneyWarning, wireMoneyBoxesLeft, MONEY_BOXES } from './paycalc-inputs.js';
+import { wireIosTap, commitFocusedField, paintMoneyWarning, wireMoneyBoxesLeft, MONEY_BOXES } from './paycalc-inputs.js';
 import { initTransferCard } from './paycalc-transfer-card.js';
 import { createCalculate } from './paycalc-price-and-paint.js';
 import { wireBackPayInputs, wireHppInputs } from './paycalc-card-inputs.js';
@@ -74,7 +73,7 @@ import { ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { wireBannerTicks, premiumBoxWaiting } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { markUnsavedCalendarFigures } from './paycalc-calendar-figures.js';
-import { forgetOwners } from './paycalc-row-owner.js';
+import { forgetOwners, paintRowWarnings } from './paycalc-hours-rows.js';
 import { wireYtdCard, refreshYtdSrc } from './paycalc-ytd-card.js';
 import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleDisclaimer } from './paycalc-disclosures.js';
 
@@ -293,10 +292,10 @@ export function init() {
       // looking for a line their payslip never had.
       paintCheck: (pass, p) => _check.paint({ ...pass, daysOf: _daysOf, settling: getOverridesFetchState(p) === 'checking', days: getOverridesFetchState(p) === 'loaded' ? getRosterSuggestion(p, getLoggedMember())?.days ?? [] : null }),
     });
-    // Each hours box's "needs a number" line on EVERY price, so a payslip loaded over an unreadable box takes it down;
+    // Each hours row's own warnings on EVERY price, so a payslip loaded over an unreadable box takes its line down;
     // the money boxes' after the pass, which repaints the premium card's. LAST, the calendar figures not saved (owner
     // decision; paycalc-calendar-figures.js), and the welcome's list, which names what Settings shows.
-    const calculate = () => { for (const { hId, mId } of HM_PAIRS) { paintHoursWarning(hId); paintHoursWarning(mId, minutesTextReads, MINUTES_UNREADABLE); }
+    const calculate = () => { paintRowWarnings();
       const priced = _priceAndPaint(); for (const id of MONEY_BOXES) paintMoneyWarning(id);
       markUnsavedCalendarFigures(currentPeriodNum()); _saving.passed({ priced }); paintWelcomeFor(viewedPeriod()); };
 

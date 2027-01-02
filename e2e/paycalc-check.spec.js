@@ -49,6 +49,21 @@ async function openInHand(page) {
     await expect(check(page), 'premise: the payslip is in hand, so the check shows').toBeVisible();
 }
 
+// Undo puts back a whole row, so it is offered only while the row holds what the check put there. Here the pay does not move to say that it no longer does.
+test('paycalc: something typed in a row the check has just filled takes the Undo away, though it is worth nothing', async ({ page }) => {
+    await open(page, { otM: 0, rdwH: 8 }, { docs: [] });
+    await walkCheck(page, 'DD');
+    const overtime = check(page).locator('.pck-line--now[data-line="ot"]');
+    for (let i = 0; i < 12 && !await overtime.count(); i++) await walkCheck(page, 'S');
+    await walkCheck(page, 'D =5 theirs');
+    const undo = check(page).locator('[data-do="undo"]'), net = await page.locator('#netDisplay').textContent();
+    await expect(page.locator('#otH')).toHaveValue('5');
+    await expect(undo, 'premise').toBeVisible();
+    await page.locator('#otM').fill('3O');
+    await expect(page.locator('#netDisplay'), 'premise: no more pay for it').toHaveText(String(net));
+    await expect(undo, 'pressed, it would have wiped what was typed').toHaveCount(0);
+});
+
 // WHERE IT IS (owner, 26 Dec 2026): a folded card on the first screen, wanted at once on the one day a month it is for.
 test('paycalc: the check is a folded card under the payslip’s dates — on a phone’s first screen, and so is its first question once opened', async ({ page }) => {
     const errors = collectFatalErrors(page);

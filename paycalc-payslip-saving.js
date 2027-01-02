@@ -21,12 +21,12 @@ import {
   applyPensionOptOutUI, periodDefaultPension, updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear, loadSettings, settingsRead,
 } from './paycalc-settings.js';
 import { updateRosterHint } from './paycalc-roster-hint.js';
-import { giveRow, isCalendars, isTouched, ownersNow, putOwners, forgetOwners, readOwners, noteSavedOwners, snapKey } from './paycalc-row-owner.js';
+import { anyRowHours, giveRow, isCalendars, isTouched, ownersNow, putOwners, forgetOwners, readOwners, noteSavedOwners, rowHasText, snapKey } from './paycalc-hours-rows.js';
 import { runCalcBackPay, syncBackPayForViewedYear } from './paycalc-backpay.js';
 import { confirmDialog } from './overlay.js';
 import { SK, pcPrefix, periodKey, parseSavedPeriod, ytdPayKey, ytdTaxKey, ytdSrcKey } from './paycalc-migrations.js';
 import { HM_PAIRS, moneyFieldText } from './paycalc-format.js';
-import { commitFocusedField, hmPair } from './paycalc-inputs.js';
+import { commitFocusedField } from './paycalc-inputs.js';
 import { emptyPeriodData, readFormData, writeFormData, planSettingWrite } from './paycalc-form-data.js';
 import { planPeriodSave, periodSaveQuestion, fieldsOfUnits, formChangedSince } from './paycalc-period-merge.js';
 import { takeDownSatWarn } from './paycalc-hours-inputs.js';
@@ -57,8 +57,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
    *  with it, the calendar's none checked (as `fillFromRoster` does): all noughts alone would take the whole payslip out of the year so far. */
   function _tickCalendarsNone() {
     const was = parseSavedPeriod(_base.raw).data;
-    const empty = HM_PAIRS.every(({ hId, mId }) => { const r = hmPair(hId, mId); return !(r.h > 0) && !(r.m > 0); });   // no HOURS: a “0” typed in a box is none
-    if (was && empty && HM_PAIRS.some(({ cat, hId, mId }) => !isTouched(cat) && (Number(was[hId]) > 0 || Number(was[mId]) > 0))) {
+    if (was && !anyRowHours() && HM_PAIRS.some(({ cat, hId, mId }) => !isTouched(cat) && (Number(was[hId]) > 0 || Number(was[mId]) > 0))) {
       const tick = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck')); if (tick) tick.checked = true;
     }
   }
@@ -398,7 +397,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     const read = _line.text ? null : lsGetChecked(periodKey(pNum));
     const raw = read && (read.ok ? read.value : _base.raw);   // refused: the copy last read or written
     const { unsavedShown, gone } = _calendarNow(pNum);
-    const ownToo = HM_PAIRS.some(({ cat, hId, mId }) => !isCalendars(cat) && [hId, mId].some(id => /** @type {HTMLInputElement} */ (document.getElementById(id)).value.trim()));
+    const ownToo = HM_PAIRS.some(({ cat }) => !isCalendars(cat) && rowHasText(cat));
     const { text, cls } = saveStatusWords({ failure: _line.text, saved: raw ? parseSavedPeriod(raw) : null,
       defaultPension: periodDefaultPension(periodByNum(pNum)),
       unsavedShown, gone, ownToo, counted: _priced, canSave: unsavedShown === 0 || lsAvailable() });   // the probe WRITES

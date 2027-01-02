@@ -27,6 +27,7 @@ import { test as base, expect } from '@playwright/test';
 // The key the app keeps the latest Newsletter's date under — the app's own constant, so there is one spelling.
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { keepToChangedPages } from './changed-pages.js';
+import { oneFileHasTheRows } from './one-file-rule.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { CONFIG } from '../roster-data.js';
 import { clockDelta, moveClock } from '../scripts/shift-clock.mjs';
@@ -95,6 +96,8 @@ export async function appTab(context) {
 export async function freshBrowser(browser, info) {
     const { baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId } = info.project.use;
     const context = await browser.newContext({ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId, serviceWorkers: 'block' });
+    const rowsKept = await oneFileHasTheRows(context), close = context.close.bind(context);
+    context.close = async o => { try { await rowsKept(); } finally { await close(o); } };   // asked as the test closes it
     const page = await context.newPage();
     await routeAppPage(page);
     return { context, page };
@@ -196,6 +199,7 @@ export const test = base.extend({
         if (clockDelta) await page.context().addInitScript(moveClock, clockDelta);   // run as at a later date (TEST_NOW, date-ahead.yml)
         await routeAppPage(page);
         keepToChangedPages(page, info);
+        const rowsKept = await oneFileHasTheRows(page.context());
         await use(page);
         // A test that ends mid-navigation leaves this route's `route.fetch()` in flight when the context
         // closes, and Playwright fails the TEST for it ("Target page, context or browser has been closed")
@@ -204,6 +208,7 @@ export const test = base.extend({
         // remedy Playwright's own message names. It runs after the test body, so it hides nothing a test
         // could have asserted.
         await page.unrouteAll({ behavior: 'ignoreErrors' });
+        await rowsKept();
     },
 });
 
