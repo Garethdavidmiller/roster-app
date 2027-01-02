@@ -251,7 +251,6 @@ function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
 /**
  * EACH SETTING AS THIS TAB LAST PAINTED OR WROTE IT: what its box showed, and what was stored. An edit writes every setting, EXCEPT one another tab has
  * saved since and nobody has touched here: a tab that had missed another's save put its own old tax code back when a loan was ticked (2 Jan 2027).
- * A write the device refused is forgotten: what it kept is not known.
  * @type {Map<string, { shown: string, stored: string|null }>}
  */
 const _last = new Map();
@@ -259,9 +258,14 @@ export function _forgetSettingsForTest() { _last.clear(); _forgetGradeForTest();
 /** The opt-out's two controls as one answer: the payslip it is from counts only while it is ticked. */
 const _optOutShown = () => (/** @type {HTMLInputElement|null} */ (document.getElementById('pensionOptOutCheck'))?.checked
   ? `from ${/** @type {HTMLSelectElement|null} */ (document.getElementById('pensionOptOutFrom'))?.value ?? ''}` : '');
-/** Has another tab saved setting `k` since this one last read or wrote it? The browser tells a tab, and the card is read again; a tab can miss it.
- *  @param {string} k */
-const changedElsewhere = (k) => { const was = _last.get(k), now = lsGetChecked(k); return !!was && now.ok && now.value !== null && now.value !== was.stored; };
+/** Note setting `k` as it is now: `shown` by its box, and stored. Unread is not "nothing stored", so it is not noted. @param {string} k @param {string} shown */
+const noteSetting = (k, shown) => { const now = lsGetChecked(k); if (now.ok) _last.set(k, { shown, stored: now.value }); else _last.delete(k); };
+/** The device refused to save setting `k`. One changed here may have been kept all the same, so what is stored is no longer known; one untouched is as it
+ *  was noted. @param {string} k @param {string} shown */
+const noteRefused = (k, shown) => { if (_last.get(k)?.shown !== shown) _last.delete(k); };
+/** Has another tab saved setting `k`, or removed it, since this one last read or wrote it? The browser tells a tab, and the card is read again; a tab
+ *  can miss it. @param {string} k */
+const changedElsewhere = (k) => { const was = _last.get(k), now = lsGetChecked(k); return !!was && now.ok && now.value !== was.stored; };
 /** Is any of these another tab's to keep: saved there since, and every box as it was here? @param {...[string, string]} boxes each key, and what its box shows */
 const theirs = (...boxes) => boxes.some(([k]) => changedElsewhere(k)) && boxes.every(([k, shown]) => _last.get(k)?.shown === shown);
 /** Has another tab saved one of the card's settings? The Year to Date figures are not asked about: they are another card's. */
@@ -279,7 +283,7 @@ export function saveSettings() {
   /** Save these boxes, together where there is more than one. @param {...[string, string]} boxes */
   const put = (...boxes) => {
     if (theirs(...boxes)) return;
-    for (const [k, v] of boxes) if (paySetVerified(k, v)) _last.set(k, { shown: v, stored: v }); else { ok = false; _last.delete(k); }
+    for (const [k, v] of boxes) if (paySetVerified(k, v)) _last.set(k, { shown: v, stored: v }); else { ok = false; noteRefused(k, v); }
   };
   const pNum    = currentPeriodNum();
   const curP    = periodByNum(pNum);
@@ -310,8 +314,8 @@ export function saveSettings() {
     const _from = Number.isFinite(_fromNum) ? _fromNum : (_recorded ?? currentPeriodNum());
     if (_tlRead.ok && savePensionTimeline(_optOut.checked ? withOptOutStartAt(_tl, _from) : withRejoinAt(_tl, _from))) {
       const start = optOutStartsAt(getPensionTimeline());   // what the two controls are painted from next, not the pick: the record may refuse it
-      _last.set(SK.pensionTimeline, { shown: start === null ? '' : `from ${start}`, stored: lsGet(SK.pensionTimeline) });
-    } else { ok = false; _last.delete(SK.pensionTimeline); }
+      noteSetting(SK.pensionTimeline, start === null ? '' : `from ${start}`);
+    } else { ok = false; noteRefused(SK.pensionTimeline, _optOutShown()); }
   }
   // No member-level pension is stored: each payslip keeps its own.
   // Figures this page could not read are never written back as blanks (`updateYtdForTaxYear`).
@@ -574,7 +578,7 @@ export function loadSettings({ again = false } = {}) {
   buildPensionFromSelect(_tl);
   // As painted, and as stored once the conversions above have run.
   for (const [k, shown] of /** @type {[string, string][]} */ ([[SK.code, _codeEl.value], [SK.sl, _slEl.value], [SK.pgLoan, pgLoan === '1' ? '1' : ''],
-    [SK.slPaidOff, _slPaidOffEl?.value ?? ''], [SK.pensionTimeline, _optOutShown()]])) _last.set(k, { shown, stored: lsGet(k) });
+    [SK.slPaidOff, _slPaidOffEl?.value ?? ''], [SK.pensionTimeline, _optOutShown()]])) noteSetting(k, shown);
   // Today's default, so the box is never left on static text; loadPeriodData paints the payslip's own a moment later.
   // Not on a re-read: the box is then the payslip's on screen, and may hold a figure not yet saved.
   if (!again) {

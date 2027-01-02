@@ -628,6 +628,35 @@ describe('Save settings, beside another tab', () => {
         assert.deepEqual([saveSettings(), _ls.get(SK.code)], [true, '1257L']);
     });
 
+    test('a write refused for a setting nobody touched does not make the other tab’s next save this tab’s to write over', () => {
+        refuse.write.add(SK.code); refuse.write.add(SK.grade); box('pgLoanCheck').checked = true;
+        assert.equal(saveSettings(), false, 'premise'); refuse.write.clear();
+        _ls.set(SK.code, '1190L'); _ls.set(SK.grade, 'ces'); _ls.set(SK.gradeFrom, String(OCT - 2));
+        box('pgLoanCheck').checked = false; saveSettings();
+        assert.deepEqual([_ls.get(SK.code), _ls.get(SK.grade), _ls.get(SK.pgLoan)], ['1190L', 'ces', '']);
+    });
+
+    test('one removed there, as a backup restored without it does, is not put back', () => {
+        _ls.set(SK.slPaidOff, String(OCT)); loadSettings(); show(OCT);
+        _ls.delete(SK.slPaidOff);
+        box('pgLoanCheck').checked = true; saveSettings();
+        assert.equal(_ls.has(SK.slPaidOff), false);
+        assert.deepEqual([save().outcome, box('slPaidOffFrom').value], ['refused', '']);
+    });
+
+    test('one read refused as the settings are noted is not “changed in another tab” at the next Save', () => {
+        const real = globalThis.localStorage.getItem;
+        let loaded = 0;
+        for (const key of [SK.code, SK.pensionTimeline, SK.grade, SK.gradeFrom]) for (let nth = 1; nth <= 8; nth++) {
+            let n = 0;
+            globalThis.localStorage.getItem = (/** @type {string} */ k) => { if (k === key && ++n === nth) throw new Error('busy'); return real.call(globalThis.localStorage, k); };
+            let read; try { read = loadSettings({ again: true }); } finally { globalThis.localStorage.getItem = real; }
+            if (read && n >= nth) { loaded++; assert.equal(save().outcome, 'saved', `${key}, read ${nth}`); }
+            loadSettings({ again: true });
+        }
+        assert.ok(loaded >= 4, `premise: ${loaded} loads went on past a refused read`);
+    });
+
     test('an old loan plan whose conversion was not kept goes when its tick is taken off', () => {
         refuse.write.add(SK.sl); _ls.set(SK.sl, 'postgrad'); loadSettings(); refuse.write.clear();
         box('pgLoanCheck').checked = false; saveSettings();
