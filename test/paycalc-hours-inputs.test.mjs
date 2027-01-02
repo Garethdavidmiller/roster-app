@@ -148,7 +148,7 @@ describe('the Hours card\'s pairs', () => {
             assert.equal(row(), '8:10');
             typeRow('ot', '0', '');                                      // another row's, written by the page
             assert.equal(row(), '8:10'); away('sunH');
-            [$('sunH').value, $('sunM').value] = ['', '30']; type('sunH', '0');   // the payslip check writes a half hour
+            [$('sunH').value, $('sunM').value] = ['', '30']; type('sunH', '0');   // typed with the keyboard elsewhere
             assert.equal(row(), '0:30');
             [$('sunH').value, $('sunM').value] = ['17', '25']; type('sunH', '0');
             assert.equal(row(), '0:25');

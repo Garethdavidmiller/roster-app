@@ -164,12 +164,13 @@ test('a note that cannot be read makes nothing the calendar’s', () => {
     for (const bad of ['{"satH":', 'null', '7']) { store.set(snapKey(58), bad); giveRow('sat', 'calendar'); readOwners(58); assert.equal(isCalendars('sat'), false, bad); }
 });
 
-// RULE 5. Every fault of 1 and 2 Jan 2027 in these rows was one file writing, or reading, half of what another thought it knew. Pay's random walk holds the
-// same of the page as it runs (e2e/paycalc-random-steps.spec.js), which no search of the text can.
-test('no other file the app serves takes hold of one of these boxes but to listen to it, or names their marks', () => {
+// RULE 5. Every fault of 1 and 2 Jan 2027 in these rows was one file writing, or reading, half of what another thought it knew. This search sees the PLAIN ways
+// in, at once and without a browser; an id kept in a variable gets past it. What holds the rule is every browser test, where each box says who took hold of it
+// (e2e/one-file-rule.js).
+test('no other file the app serves plainly takes hold of one of these boxes but to listen to it, or names their marks', () => {
     const files = readdirSync(ROOT).filter(f => f.endsWith('.js') && f !== 'paycalc-hours-rows.js');
     const MARK = /roster-(?:suggested|unsaved)/, BOX = /(?:getElementById|querySelector|\$|[bB]ox(?:Of)?|byId|type)\(\s*(?:[\w.]*\b[hm]Id\b|\w+ \+ '[HM]'|`\$\{\w+\}[HM]`|'(?:sat|sun|bh|bhOt|ot|rdw|box)[HM]')/, LIST = /\['(?:sat|sun|bh|bhOt|ot|rdw|box)[HM]'(?:, '\w+')*\]/;
-    assert.ok(BOX.test("document.getElementById(hId)") && BOX.test("_box(cat + 'H')") && BOX.test("type('satM'") && BOX.test('$(row.mId)'), 'premise: it sees each way there has been');
+    assert.ok(BOX.test("document.getElementById(hId)") && BOX.test("_box(cat + 'H')") && BOX.test("type('satM'") && BOX.test('$(row.mId)'), 'premise: it sees the plain ways');
     /** @type {string[]} */ const found = [];
     for (const f of files) for (const [i, line] of read(f).split('\n').entries()) if (MARK.test(line) || BOX.test(line) || LIST.test(line)) found.push(`${f}:${i + 1}: ${line.trim()}`);
     assert.deepEqual(found, []);

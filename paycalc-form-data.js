@@ -178,7 +178,7 @@ export function showPeerDays(days) {
  */
 export function writeFormData(d, { only } = {}) {
     const want = (/** @type {string} */ f) => !only || only.has(f);
-    for (const { cat, hId } of HM_PAIRS) if (want(hId)) showRow(cat, d);   // a row's fields are always wanted together (`periodUnits`)
+    for (const { cat, hId } of HM_PAIRS) if (want(hId)) showRow(cat, d);   // a row's fields are always wanted together (`PERIOD_UNITS`, paycalc-period-merge.js)
     if (want('peer')) showPeerDays(String(d.peer || 0));
     if (want('slSkip')) /** @type {HTMLInputElement} */ (document.getElementById('slSkipCheck')).checked = d.slSkip || false;
     const _noSpecial = /** @type {HTMLInputElement|null} */ (document.getElementById('noSpecialCheck'));

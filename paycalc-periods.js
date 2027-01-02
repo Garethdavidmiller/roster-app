@@ -13,7 +13,6 @@ import { TAX_YEARS, getTaxYearForOffset, periodInTaxYear, offsetOf, pNumAt, firs
 import { getBankHolidays } from './special-days.js';
 import { periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { fdLong } from './paycalc-format.js';
-import { emptyRow } from './paycalc-hours-rows.js';
 import { MONTH_NAMES, londonNow } from './date-format.js';
 
 // ── CONFIG ──
@@ -227,12 +226,13 @@ const CONDITIONAL_ROWS = [
   },
 ];
 
-/** Show/hide the bank-holiday rows, blanking them when hidden. */
-export function updateBhRows(/** @type {{ start: Date, cutoff: Date }} */ p) {
+/** Show/hide the bank-holiday rows, emptying them when hidden. @param {{ start: Date, cutoff: Date }} p @param {(cat: string) => void} emptyRow
+ *  paycalc-hours-rows.js's, handed in: this file is dates, and Settings loads it too */
+export function updateBhRows(p, emptyRow) {
   CONDITIONAL_ROWS.forEach(({ condition, rows, hours }) => {
     const show = condition(p);
     rows.forEach(id => document.getElementById(id)?.classList.toggle('hidden', !show));
-    if (!show) hours.forEach(emptyRow);
+    if (!show) hours.forEach(cat => emptyRow(cat));
   });
 }
 

@@ -27,6 +27,7 @@ import { test as base, expect } from '@playwright/test';
 // The key the app keeps the latest Newsletter's date under — the app's own constant, so there is one spelling.
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { keepToChangedPages } from './changed-pages.js';
+import { oneFileHasTheRows } from './one-file-rule.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { CONFIG } from '../roster-data.js';
 import { clockDelta, moveClock } from '../scripts/shift-clock.mjs';
@@ -196,7 +197,9 @@ export const test = base.extend({
         if (clockDelta) await page.context().addInitScript(moveClock, clockDelta);   // run as at a later date (TEST_NOW, date-ahead.yml)
         await routeAppPage(page);
         keepToChangedPages(page, info);
+        const rowsKept = await oneFileHasTheRows(page.context());
         await use(page);
+        rowsKept();
         // A test that ends mid-navigation leaves this route's `route.fetch()` in flight when the context
         // closes, and Playwright fails the TEST for it ("Target page, context or browser has been closed")
         // although every assertion passed — once in a full run (3 Nov 2026), on a spec whose last step was a

@@ -434,10 +434,10 @@ roster-app/
 ├── paycalc-card-inputs.js ← what each back-pay and premium control re-runs
 ├── paycalc-check-card.js ← "Check Your Payslip" on the page: its taps and drawing
 ├── paycalc-check-html.js ← "Check Your Payslip": its words and markup
-├── paycalc-check-names.js ← "Check Your Payslip", the two payslips staff can download: what each calls a line, and where
+├── paycalc-check-names.js ← "Check Your Payslip", the two payslips staff can download: what each calls a line, where it prints it, and what the line is.
 ├── paycalc-check-owed-html.js ← "Check Your Payslip", the words for what an EARLIER payslip got wrong, from the question to its own end
 ├── paycalc-check-owed.js ← "Check Your Payslip", what it REMEMBERS: hours an earlier payslip was said to be short of, asked about on the next one
-├── paycalc-check-parts.js ← "Check Your Payslip", the pieces its two files of words share: a button, a box, a question's tile
+├── paycalc-check-parts.js ← "Check Your Payslip", the pieces its two files of words share: a button, a box, a question's tile, an hours line put to the payroll
 ├── paycalc-check-saved.js ← "Check Your Payslip", the STORED payslips' checks: what is still owed, what was put right, and the last one to check
 ├── paycalc-check-rate.js ← "Check Your Payslip", a payslip PAID AT ANOTHER GRADE'S RATE: the rule that knows it, and its words.
 ├── paycalc-check-loan.js ← "Check Your Payslip", the STUDENT LOAN: which plan the payslip took, and its words.
@@ -1080,6 +1080,7 @@ roster-app/
 │   ├── flaky-reporter.mjs ← names retry-only passes; fails a PR's run on one
 │   ├── touch-projects.js ← `TOUCH_PROJECTS`; imports nothing
 │   ├── changed-pages.js ← `E2E_PAGES`: a run told which pages changed opens no others
+│   ├── one-file-rule.js ← asked of every browser test: which file took hold of Pay's hours boxes
 │   ├── click-once.js ← `clickInView`'s fallback never clicks twice
 │   ├── helpers.js ← shared helpers, the session seeders among them
 │   ├── satin-density.spec.js ← the space a phone screen spends

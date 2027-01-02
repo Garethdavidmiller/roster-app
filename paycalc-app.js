@@ -73,7 +73,7 @@ import { ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { wireBannerTicks, premiumBoxWaiting } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { markUnsavedCalendarFigures } from './paycalc-calendar-figures.js';
-import { forgetOwners, paintRowWarnings } from './paycalc-hours-rows.js';
+import { emptyRow, forgetOwners, paintRowWarnings } from './paycalc-hours-rows.js';
 import { wireYtdCard, refreshYtdSrc } from './paycalc-ytd-card.js';
 import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleDisclaimer } from './paycalc-disclosures.js';
 
@@ -219,7 +219,7 @@ export function init() {
       // The hint, setup banner and "New tax year" notice for this payslip's tax year.
       paintSettingsForYear(ty, p);
 
-      updateBhRows(p);
+      updateBhRows(p, emptyRow);
 
       const session2 = getSession();
 

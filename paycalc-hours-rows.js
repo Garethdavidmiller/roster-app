@@ -12,14 +12,16 @@
  * asks for a box here. They ask for a row, and get, or give, the whole of it.
  *
  * ── THE RULES ──
- * 1. A ROW IS ONE FIGURE, hours and minutes together, with one owner. Never half of each. Every write but the finger's own is `_put`.
+ * 1. A ROW IS ONE FIGURE, hours and minutes together, with one owner. Never half of each. Whatever the page writes goes in by `_put`, both boxes at once; only
+ *    what follows a keystroke (the minutes taken off and put back, and held at 59) touches the minutes alone.
  * 2. THE GOLD SHOWS THE OWNER AND IS NEVER ASKED FOR IT. A calendar figure follows the calendar; a member's never moves. Told three ways (the gold on two
  *    boxes, a list of the rows typed in, and the note), it was told wrong wherever they disagreed (1 Jan 2027).
  * 3. A ROW TYPED IN, EMPTIED OR CLEARED is the member's for the rest of the visit, a blank one too, or a late calendar answer would fill it again:
  *    so through anything read again meanwhile. Left and opened again (`forgetOwners`), a blank row is the calendar's to suggest (v31.39).
  * 4. THE NOTE SPEAKS OF SAVED FIGURES. It is written after a save that landed, and nowhere else but the year's fill, which saves the two together
  *    (paycalc-year-card.js). It is believed of a row only where both its boxes show what it says.
- * 5. NO OTHER FILE THE APP SERVES reads or writes one of these boxes, or its marks (paycalc-hours-rows.test.mjs, and Pay's random walk, which asks each box).
+ * 5. NO OTHER FILE THE APP SERVES reads or writes one of these boxes, or its marks (paycalc-hours-rows.test.mjs; and every browser test, which makes each box
+ *    say who did: e2e/one-file-rule.js).
  */
 
 import { lsGet } from './ls.js';

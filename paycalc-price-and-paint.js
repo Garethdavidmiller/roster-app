@@ -308,7 +308,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck
     const grossOn = (/** @type {(hId: string, mId: string) => number} */ hours, days = { hasBankHoliday, hasBoxingDay }, at = rate) => payslipGross(_curP, _ty, {
       rate: at, peerDays: peer, otherAdj, hours, ...days, getProRateFactor, getEffectiveContr,
     });
-    const parts = grossOn(hoursAsSlip(rowHours, {}));
+    const parts = grossOn(hoursAsSlip(rowHours, {}));   // `payslipGross` asks by a box's id, and this answers by its row
     const { satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs, gross } = parts;
 
     // Whether the back-pay lump JOINS is takeHomeInputs' rule.
